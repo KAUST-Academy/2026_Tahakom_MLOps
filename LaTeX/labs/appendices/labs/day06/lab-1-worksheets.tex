@@ -1,0 +1,40 @@
+% Required lab worksheet, part of the same C06.1 exercise.
+
+% Relocated from extensions/topics/day06/optional-labs.tex; original day06 frame 16.
+\mlopsFrameContext{v7-day06-restored-016}
+\begin{frame}[label=v7-day06-restored-016]{Lab C06.1 Exported Engine Builds}
+\compactlists
+
+\begin{lab}[export and engine build]
+\textbf{Objective.} Take ResNet-50 through the whole lane and fill the comparison table.
+\begin{enumerate}
+  \item Export dynamo, batch 1-64, \inlinecode{opset\_version=20}; \cmd{polygraphy surgeon sanitize}
+  \item 200 warm-up, 1{,}000 timed calls at batch 1/16/64 on CPU, CUDA and TRT EPs; time the \emph{first} call apart
+  \item \emph{GPU:} \cmd{modelopt.onnx.quantization} on 200 images, then \cmd{trtexec} INT8
+  \item \cmd{polygraphy run --trt --onnxrt}; top-1 on 1{,}000 images per variant
+  \item Restart; confirm the engine cache removed the build
+\end{enumerate}
+\textbf{Expected result.} Latency, throughput, accuracy delta and build time per lane; cold start 71\,s \(\rightarrow\) under 2\,s.
+\end{lab}
+\note{CPU-only students stop after step 2 and substitute ORT static INT8 from Lab 6.2; the EP ladder still shows. The emotional core is step 5 - watching a 71-second first call become 1.8 seconds is what makes engine caching a policy rather than a tip. Checkpoint question to close on: why is the INT8 gain at batch 1 much smaller than at batch 16? Day 6 GPU Optimization answers it.}
+\end{frame}
+
+% Relocated from extensions/topics/day06/optional-labs.tex; original day06 frame 29.
+\mlopsFrameContext{v7-day06-restored-029}
+\begin{frame}[label=v7-day06-restored-029]{Lab C06.1 Quantization Quality Gates}
+\compactlists
+
+\begin{lab}[quantization quality gate]
+\textbf{Objective.} Produce a versioned quantization recipe and prove it with a gate.
+\begin{enumerate}
+  \item Static INT8 with 300 in-domain images; repeat with 300 noise inputs
+  \item Evaluate both: top-1 overall and per class, mean KL to FP32, disagreement
+  \item Write \file{recipe.json}: algorithm, calibration hash, excluded nodes, versions
+  \item Encode ``\(\geq\)99\,\% of FP32 top-1, no class worse than 2 points'' as a CI script
+  \item \emph{GPU:} FP8 dynamic-activation config on a BERT classifier; re-run the gate
+\end{enumerate}
+\textbf{Expected result.} In-domain calibration passes (76.1\(\rightarrow\)75.9); noise calibration fails (71.3, worst class \(-9.8\)).
+\end{lab}
+\note{The noise-calibration arm is the whole lab: the model still looks fine on aggregate accuracy for easy classes and collapses on the rest, which is exactly how a bad calibration set reaches production. Have students commit recipe.json and diff it after a re-run - if the calibration hash is missing, the next retrain is unreproducible. Checkpoint question: when would you switch this model to QAT?}
+\end{frame}
+

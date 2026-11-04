@@ -1,0 +1,30 @@
+% Preserved optional content; not referenced by main.tex.
+
+% Original source frame 1: (cover or separator)
+\begin{frame}[plain,noframenumbering]\titlepage\end{frame}
+
+% Original source frame 2: Learning outcomes
+\begin{frame}{Learning outcomes}
+\begin{learningobjectives}
+  \item Integrate the components of Days 1--10 into one traceable, reproducible platform
+  \item Turn business and compliance requirements into SLOs, gates and budgets
+  \item Operate the full loop: validate, train, promote, deploy, canary, detect drift, retrain
+  \item Measure serving honestly: p95, throughput, TTFT, tokens/s, cost per 1,000 requests
+  \item Produce the launch-review record: model card, datasheet, PRR, risk register, runbook
+  \item Assess your system against an explicit rubric and defend the trade-offs you made
+\end{learningobjectives}
+\note{Read these as the exit criteria of the whole course, not of a lecture. Every verb here is demonstrated live on demo day, which is why the outcomes are phrased as things the team does rather than knows. Timing: this frame takes two minutes; the room's questions about ``how much do we build from scratch'' are answered by the next frame --- almost nothing, because the daily threads already left the components in the repository.}
+\end{frame}
+
+% Original source frame 43: Key takeaways
+\begin{frame}{Key takeaways}
+\begin{keytakeaways}
+  \item The whole system is graded; half the points sit in the four platform areas
+  \item Integration is the exercise --- the daily threads leave the components, you build the seams
+  \item Evidence beats description: a blocked batch, a red run, an aborted canary, a live walk
+  \item Gates fail closed or they are decoration; retraining automatically is not promoting automatically
+  \item Measure honestly and show the arithmetic, including cost at the utilization you achieved
+  \item Governance is a build activity: record evidence as it is produced, not on Day 12
+\end{keytakeaways}
+\note{Run these as retrieval practice rather than a summary: ask the room to name the mechanism behind each line --- which gate, which alert, which artifact. If only one survives the fortnight, take the third: the difference between the top and the middle of every cohort is a team that made its system prove things. Close by naming the timeline: freeze, demo, feedback within 24 hours, gap list for teams below 70 points.}
+\end{frame}

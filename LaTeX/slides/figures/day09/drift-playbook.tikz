@@ -1,0 +1,21 @@
+\begin{tikzpicture}[font=\sffamily\scriptsize]
+  \node[storage, small, minimum width=30mm] (ref) at (0,0.8) {reference window\\training set or golden\\production period, versioned};
+  \node[storage, small, minimum width=30mm] (cur) at (0,-0.8) {current window\\daily / hourly, min $N$,\\seasonality-aligned};
+  \node[comp, small, minimum width=32mm] (tests) at (3.9,0) {per-feature tests\\KS / $\chi^2$ if $\le$ 1k rows;\\$W_1$, JS $\ge 0.1$ if large $N$;\\PSI on top features};
+  \node[comp, small, minimum width=32mm] (mt) at (7.7,0) {control multiplicity\\BH / Bonferroni, share of\\drifted columns, importance\\weights $\rightarrow$ dataset score};
+  \node[box=amber, small, minimum width=32mm] (dec) at (11.5,0) {does it hurt?\\estimated / realized\\performance, KPI guardrail,\\plausible mechanism};
+  \node[bad, small, minimum width=30mm] (act) at (15.3,0) {mitigate first\\rollback model, disable\\feature, fallback scorer};
+  \node[llm, small, minimum width=30mm] (retrain) at (18.9,0) {retrain + validate\\new data, eval gates,\\canary; then reset reference};
+  \node[box=gray, small, minimum width=32mm] (tick) at (11.5,-2.1) {no: ticket, investigate\\upstream schema / unit /\\segment mix; keep observing};
+  \node[bad, small, minimum width=34mm] (dq) at (3.9,-2.1) {hard data-quality checks\\schema hash, nulls, freshness,\\volume $\rightarrow$ page + block};
+  \draw[flow] (ref) -- (tests);
+  \draw[flow] (cur) -- (tests);
+  \draw[flow] (tests) -- (mt);
+  \draw[flow] (mt) -- (dec);
+  \draw[flow red] (dec) -- node[edge label]{yes} (act);
+  \draw[flow] (act) -- (retrain);
+  \draw[flow gray] (dec) -- (tick);
+  \draw[flow red] (cur.south) |- (dq.west);
+  \draw[flow red, dashed] (dq.south) -- ++(0,-0.4) -| node[edge label, pos=0.5]{fast path: page and mitigate without a drift verdict} (act.south);
+  \draw[flow dashed] (retrain.north) -- ++(0,1.15) -| node[edge label, pos=0.3]{new reference after validation} (ref.north);
+\end{tikzpicture}

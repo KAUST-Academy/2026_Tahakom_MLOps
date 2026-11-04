@@ -1,0 +1,5 @@
+% Editable stack placement; all original concepts retained.
+\begin{stackplacementcanvas}
+\stacklanerow{0.0}{0.62}{Network path}{operator|host drivers and plugins|network interfaces}
+\stacklanerow{0.82}{0.62}{Storage path}{volume claim|CSI driver|storage backend|mounted workload volume}
+\end{stackplacementcanvas}

@@ -1,0 +1,4 @@
+% Editable stack placement; all original concepts retained.
+\begin{stackplacementcanvas}
+\stackrow{0}{1.1}{Chart + versioned values|rendered Kubernetes manifests|delivery controller or Helm release|running service}
+\end{stackplacementcanvas}

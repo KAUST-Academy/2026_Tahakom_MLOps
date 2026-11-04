@@ -1,0 +1,15 @@
+\begin{tikzpicture}[node distance=5mm and 8mm, font=\sffamily\scriptsize]
+  \node[svc, align=center, minimum width=26mm] (gw) {gateway\\tenant $\to$ adapter name\\(OpenAI \texttt{model} field)\\authz + metering};
+  \node[comp, right=of gw, align=center, minimum width=28mm] (epp) {LoRA-aware router (EPP)\\prefers replicas where\\the adapter is resident};
+  \node[llm, right=of epp, align=center, minimum width=44mm, minimum height=15mm] (base) {replica: frozen base model (16 GB BF16)\\GPU active set: adapters A, B, C ($\approx$ 80 MB each)\\SGMV kernel: batch rows grouped by adapter,\\one gathered GEMM per segment};
+  \node[box=gray, above=4mm of base, align=center, minimum width=44mm] (batch) {mixed batch: [T1:A] [T2:B] [T1:A] [T3:C] $\to$ segments A, B, C};
+  \node[storage, below=of base, align=center, minimum width=30mm] (cpu) {host-RAM LRU tier\\\texttt{--max-cpu-loras}};
+  \node[db, below=of cpu] (obj) {object store\\all adapters:\\200 $\times$ 80 MB $=$ 16 GB};
+  \node[note, align=left, left=8mm of cpu] (n1) {\texttt{--max-loras} = adapters per batch\\(default 1: unset, tenants serialize)\\\texttt{--max-lora-rank} reserves memory\\fleet-wide: keep $r$ outliers off\\shared pools; pre-warm top-$N$};
+  \draw[flow] (gw) -- (epp);
+  \draw[flow] (epp) -- (base);
+  \draw[flow gray, dashed] (batch) -- (base);
+  \draw[flow both, thin] (base) -- node[edge label]{load / evict} (cpu);
+  \draw[flow both, thin] (cpu) -- node[edge label]{cold load: 100s ms-s} (obj);
+  \draw[flow dashed, gray] (n1.east) -- (cpu.west);
+\end{tikzpicture}

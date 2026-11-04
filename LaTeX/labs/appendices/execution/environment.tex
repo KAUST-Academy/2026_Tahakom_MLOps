@@ -1,0 +1,43 @@
+\mlopsFrameContext{v25-environment-readiness}
+\begin{frame}[label=v25-environment-readiness]{Lab Environment Readiness}
+\begingroup
+\overviewstyle
+\overviewlead{Instructors provision a compatible environment before participants begin the scheduled practical work.}
+\begin{traininggrid}{2}
+\trainingcard[\mlopsGuideCardHeight]{GPU runtime}{Provide NVIDIA runtime and Kubernetes access. Check driver/runtime compatibility and the GPU capabilities required by TensorRT, DeepStream, MIG, and video exercises.}
+\trainingcard[\mlopsGuideCardHeight]{Kubernetes readiness}{Verify GPU discovery, namespace permissions, quotas, queues, storage, networking, and access to the approved registry and secrets.}
+\trainingcard[\mlopsGuideCardHeight]{Shared fixtures}{Provision runtime fixtures, datasets, services, model artifacts, and a published GPU slot schedule before class.}
+\trainingcard[\mlopsGuideCardHeight]{Environment selection}{Choose the local, cloud, shared-cluster, or enterprise environment before Day 1; arrange registry allow-lists and gated-model licences in advance.}
+\end{traininggrid}
+
+\endgroup
+\executionEnvironmentNotes
+\end{frame}
+\mlopsFrameContext{v25-distributed-reservations}
+\begin{frame}[label=v25-distributed-reservations]{Distributed Experiment Reservations}
+\begingroup
+\overviewstyle
+\overviewlead{Reserve the communicating worker group as one experiment so training and serving comparisons use a known topology.}
+\begin{traininggrid}{2}
+\trainingcard[\mlopsGuideCardHeight]{Day 3 training}{Reserve two GPUs for the DDP and FSDP2 comparison. Keep the fixture, data splits, checkpoint policy, and comparison conditions fixed.}
+\trainingcard[\mlopsGuideCardHeight]{Day 7 LLM experiments}{Reserve two GPUs for tensor-parallel and data-parallel measurements. Identify the GPU model, worker topology, and measurement slot.}
+\trainingcard[\mlopsGuideCardHeight]{Shared capacity}{Publish the GPU slot schedule before execution and record the assigned slot. Repeat measurements affected by another team's load burst.}
+\trainingcard[\mlopsGuideCardHeight]{Capability check}{Verify compatible drivers, runtimes, memory, MIG/video support, and network resources before the scheduled experiment.}
+\end{traininggrid}
+
+\endgroup
+\end{frame}
+\mlopsFrameContext{v25-tgi-runtime-readiness}
+\begin{frame}[label=v25-tgi-runtime-readiness]{TGI Runtime Readiness}
+\begingroup
+\overviewstyle
+\overviewlead{The retained TGI example supports existing-estate operations and requires an explicitly provisioned GPU environment.}
+\begin{traininggrid}{2}
+\trainingcard[\mlopsGuideCardHeight]{Model and memory}{The example uses a public Zephyr 7B checkpoint compatible with the Mistral serving path. Reserve roughly a 24 GB class GPU and verify weights, activations, allocator, and KV demand.}
+\trainingcard[\mlopsGuideCardHeight]{Runtime and identity}{Use a compatible NVIDIA runtime and the approved image digest. Pin the model revision, tokenizer, and template; a 0.90 CUDA memory fraction is a budget rather than a fit guarantee.}
+\trainingcard[\mlopsGuideCardHeight]{Kubernetes setup}{Declare the GPU resource, persist the model cache, mount memory-backed /dev/shm, budget model loading in a startup probe, route ready replicas, and restrict network access.}
+\trainingcard[\mlopsGuideCardHeight]{Reference implementation}{Use the retained pinned launch example in the companion source files. This teaching example does not add a third required lab.}
+\end{traininggrid}
+\companioncode{code/day07/p405-operate-the-engine-behind-explicit/}
+\endgroup
+\end{frame}

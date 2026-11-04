@@ -1,0 +1,4 @@
+% Editable stack placement; all original concepts retained.
+\begin{stackplacementcanvas}
+\stackrow{0}{1.1}{Prompt and provider candidate|evaluation suite|recorded results|release gate}
+\end{stackplacementcanvas}

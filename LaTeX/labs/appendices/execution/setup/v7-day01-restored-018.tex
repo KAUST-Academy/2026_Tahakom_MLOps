@@ -1,0 +1,30 @@
+\mlopsFrameContext{v7-day01-restored-018}
+\begin{frame}[fragile,label=v7-day01-restored-018]{Generating Portable CDI Device Specifications}
+\begingroup
+\overviewstyle
+\overviewlead{CDI makes GPU access reproducible by translating named device requirements into runtime configuration and verifying visibility inside the container.}
+\small
+\begin{columns}[T,onlytextwidth]
+\column{0.317\textwidth}
+\begin{conceptcard}
+\conceptheading{Generate the device mapping}Generate a CDI specification that maps named devices to runtime requirements.
+\end{conceptcard}
+\column{0.317\textwidth}
+\begin{conceptcard}
+\conceptheading{Select the device}Select a named device when starting the container.
+\end{conceptcard}
+\column{0.317\textwidth}
+\begin{conceptcard}
+\conceptheading{Verify container access}Verify device visibility from inside the container.
+\end{conceptcard}
+\end{columns}
+\begin{conceptcheck}
+\textbf{Check:} What does the CDI specification describe beyond the GPU's name?
+\end{conceptcheck}
+\companioncode{code/day01/p043-make-gpu-devices-portable-across/}
+
+\note{Demo-worthy: cat the generated YAML and show it is just device nodes, mounts, and env - nothing magic, fully reviewable by security teams. The device-name grammar covers whole GPUs, all, and MIG instances. Kubernetes-side plumbing: DevicePluginCDIDevices has been GA since 1.31, so kubelet passes CDI names straight to the runtime; keep legacy mode only for runtimes too old to know CDI. The same spec serves the device plugin (cdi-cri strategy) and DRA plugins, which is why CDI is the convergence point of modules 2 and 3.}
+\note{Companion teaching update: Make GPU devices portable across runtimes. Generate a CDI specification that maps named devices to runtime requirements. Select a named device when starting the container. Verify device visibility from inside the container. Ask: What does the CDI specification describe beyond the GPU's name? Full displayed reference listings are in code/day01/p043-make-gpu-devices-portable-across. The CPU demonstration is an additional illustration, not a new required lab.}
+
+\endgroup
+\end{frame}

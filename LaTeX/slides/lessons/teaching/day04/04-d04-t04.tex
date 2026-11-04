@@ -1,0 +1,83 @@
+\subsection{Continuous Training Workflows}
+
+\mlopsFrameContext{v35-topic-d04-t04}
+
+\begin{frame}[plain,label=v35-topic-d04-t04]
+\topiccover{Continuous Training Workflows}{}
+\note{Continuous Training (CT) workflows}
+\end{frame}
+
+\mlopsFrameContext{v7-day04-core-144}
+
+\begin{frame}[label=v7-day04-core-144]{Triggering Continuous Training Automatically}
+\begin{itemize}
+  \item Automatic, recurrent execution of the \emph{deployed} training pipeline
+  \item The candidate is evaluated and validated automatically before promotion
+  \item TFX: the Evaluator writes a \inlinecode{ModelBlessing} the Pusher requires
+  \item Databricks: a validation job sets \inlinecode{Challenger}; a deploy job flips \inlinecode{Champion}
+  \item SageMaker: \inlinecode{RegisterModel} records a \inlinecode{ModelApprovalStatus} automation watches
+\end{itemize}
+\begin{keypoint}
+Human approval, where required, is a step \emph{in} the pipeline with a recorded identity - never a Slack thread beside it.
+\end{keypoint}
+\source{Google MLOps Level 1; TFX Evaluator; Databricks MLOps workflow; SageMaker Pipelines steps (2026).}
+\note{The defining property of CT is who decides. Every managed platform implements the same DAG with its own blessing primitive, so the transferable skill is recognizing the primitive, not memorizing the API. Ask the room: today, if your model retrained itself overnight and scored 0.002 better, would it ship? The answer reveals whether they have CT or a cron job.}
+\end{frame}
+
+\mlopsFrameContext{v7-day04-core-145}
+
+\begin{frame}[label=v7-day04-core-145]{Combining Retraining Triggers and Gates}
+\begin{mlfigurefit}[0.66]\input{figures/day04/ct-triggers.tikz}\end{mlfigurefit}
+\source{Synthesized from Google MLOps Level 1, TFX Evaluator, and Databricks CT workflow patterns (2026).}
+\note{Any trigger enters the same validated, seeded, cost-capped pipeline; the candidate is evaluated against the champion on the same fresh slice; gates decide; only small, clearly better candidates auto-promote under rate limits and a kill switch. Everything else waits for a recorded human decision. Walk the diagram left to right once and then ask which box their current system is missing - it is almost always the champion re-evaluation.}
+\end{frame}
+
+\mlopsFrameContext{v19-tool-bridge-21}
+
+\begin{frame}[label=v19-tool-bridge-21]{Running Retraining Workflows on Kubernetes}
+\begingroup
+\overviewstyle
+\overviewlead{Continuous training needs repeatable container execution with dependencies, limits, and controlled triggers.}
+\begin{traininggrid}{3}
+\trainingcard[\mlopsBridgeCardHeight]{Execute with Argo Workflows}{Argo Workflows is a Kubernetes-native engine for step-based and DAG-based container workflows.}
+\trainingcard[\mlopsBridgeCardHeight]{Trigger deliberately}{CronWorkflows provide scheduled execution; Argo Events can connect external events to workflow submission.}
+\trainingcard[\mlopsBridgeCardHeight]{Bound the run}{Declare dependencies, concurrency, deadlines, and artifact identities so retries cannot create uncontrolled training work.}
+\end{traininggrid}
+\stackplacementdiagram{v19-tool-bridge-21}
+\endgroup
+\note{Tool introduction. Explain the operational problem first, walk the cards in order, and locate each component in the stack before the following implementation slide.}
+\end{frame}
+
+\mlopsFrameContext{v7-day04-restored-017}
+
+\begin{frame}[label=v7-day04-restored-017]{Automating GPU Training and Registration}
+\begin{referencecanvas}
+\refineLead{Fast checks protect expensive GPU time. Candidate capture, production approval and traffic exposure remain separate controlled events.}
+\refineBox{f0}{0.000}{1.1}{4.45}{2.5}{refPurplePale}{\mlopsCompactNumberBadge{1}\mlopsCardBreak Pass inexpensive checks}{Run unit, data and policy checks before the GPU training job becomes eligible.}
+\refineBox{f1}{5.075}{1.1}{4.45}{2.5}{refSkyPale}{\mlopsCompactNumberBadge{2}\mlopsCardBreak Capture and evaluate}{Persist candidate c42, run/data identity and reports even when it fails. Compare with the named champion.}
+\draw[refine arrow] (f0.east) -- (f1.west);
+\refineBox{f2}{10.150}{1.1}{4.45}{2.5}{refGreenPale}{\mlopsCompactNumberBadge{3}\mlopsCardBreak Authorize promotion}{Apply versioned gates and approval. Only the approved release tuple may enter deployment and controlled traffic exposure.}
+\draw[refine arrow] (f1.east) -- (f2.west);
+\refineText{0}{4.08}{7.0}{Two valid registry policies}{A registry may record an unapproved candidate before gates, or accept only gated candidates. State which write is controlled.}
+\refineText{7.55}{4.08}{7.05}{Companion example}{The supplied CI listing uses train, gate, then reviewed registry publication. A rejected candidate still retains its run and evaluation evidence.}
+\refineBand{5.58}{Registering a candidate records identity. It does not by itself grant production approval or release traffic.}
+\end{referencecanvas}
+\note{The gate example implements gate-before-registration as one valid local policy. Other systems register every immutable candidate first and enforce promotion separately. Avoid teaching these choices as contradictory lifecycle semantics. Retain failure reports and candidate digests in both designs. An audited registry environment and reviewed thresholds can constrain the controlled write. Reviewers can see the metric table and confusion matrix rather than only a green job status. Approval authorizes the resolved tuple; deployment status and observed traffic are separate records.}
+\end{frame}
+
+\mlopsFrameContext{v7-day04-core-147}
+
+\begin{frame}[label=v7-day04-core-147]{Combining Automatic Promotion Conditions}
+\begin{itemize}
+  \item All hard gates pass - quality, slices, fairness, latency, supply chain
+  \item Predefine a practically meaningful gain or noninferiority margin; require the paired uncertainty interval to meet that release rule
+  \item No slice regresses beyond tolerance
+  \item The change is \emphk{small}: same architecture and hyperparameters, fresh data
+\end{itemize}
+\begin{keypoint}
+Anything else stops at \inlinecode{@challenger} for a human: architecture changes, new features, inconclusive evidence. Around it sit rate limits, quiet hours, and a platform-wide kill switch.
+\end{keypoint}
+
+\note{Use the same fraud baseline/candidate and held-out cohorts as the evaluation decision example. MDE describes study sensitivity at a chosen power/significance; it is not itself a release threshold. Define practical improvement or noninferiority, uncertainty rules, minimum slice evidence, latency and fairness guardrails before observing results. Pass only if every gate meets policy; reject harmful changes; hold inconclusive results. Small data-only changes can be eligible for automation, while model/system risk can require human approval regardless of gain.}
+\end{frame}
+

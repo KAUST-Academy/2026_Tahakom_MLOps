@@ -1,0 +1,56 @@
+% Day/topic navigation and companion-file pointers.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{common/mlops-navigation}[2026/10/16 v36 Day and topic navigation]
+\RequirePackage{mlops-settings}
+\newcommand{\mlopsFooterDay}{0}
+\newcommand{\mlopsFooterDayTitle}{}
+\newcommand{\mlopsTopicTitle}{Course Roadmap}
+\newcommand{\mlopsFooterText}{MLOps - Course Roadmap}
+\newcommand{\mlopsFrameContext}[1]{%
+  \ifcsdef{mlops@context@#1}{\csuse{mlops@context@#1}}{%
+    \PackageError{mlops}{Missing day/topic context for #1}{Add the stable frame ID to course-navigation.tex.}}}
+\newcommand{\slidesectionlabel}{\daylabel}
+\newcommand{\labnavlinks}{}
+\newcommand{\mlopsGuideContext}{}
+\newcommand{\labappendixnav}[2]{%
+  \gdef\labnavlinks{\hyperlink{#1}{\textcolor{mlBlue}{Lab brief}}\qquad%
+    \hyperlink{#2}{\textcolor{mlBlue}{Lab index}}}}
+\newcommand{\clearlabnav}{\gdef\labnavlinks{}}
+\newsavebox{\mlopsFooterBox}
+\newcommand{\mlopsFittedFooter}{%
+  \sbox{\mlopsFooterBox}{\usebeamerfont{footline}\mlopsFooterText}%
+  \ifdim\wd\mlopsFooterBox>\mlopsFooterTextWidth
+    \resizebox{\mlopsFooterTextWidth}{!}{\usebox{\mlopsFooterBox}}%
+  \else\usebox{\mlopsFooterBox}\fi}
+\setbeamertemplate{footline}{%
+  \leavevmode\hbox{\begin{beamercolorbox}[wd=\paperwidth,
+      ht=\mlopsFooterHeight,dp=\mlopsFooterDepth,
+      leftskip=\mlopsMargin,rightskip=\mlopsMargin]{footline}%
+    \usebeamerfont{footline}\usebeamercolor[fg]{footline}%
+    \mlopsFittedFooter\hfill\insertframenumber
+  \end{beamercolorbox}}}
+% Lab navigation sits in the existing reserved source-pointer area, above the
+% footer, so the complete day/topic breadcrumb never competes with the links.
+\addtobeamertemplate{frametitle}{}{%
+  \ifdefempty{\labnavlinks}{}{%
+    \begin{tikzpicture}[remember picture,overlay]
+      \node[anchor=south east,inner sep=0pt,text=mlGray,
+        font=\sffamily\mlopsfont{footer}] at
+        ([xshift=-\mlopsMargin,yshift=\mlopsLabLinksOffset]current page.south east)
+        {\labnavlinks};
+    \end{tikzpicture}}}
+\addtobeamertemplate{title page}{}{%
+  \ifdefempty{\labnavlinks}{}{%
+    \begin{tikzpicture}[remember picture,overlay]
+      \node[anchor=south west,fill=white,rounded corners=\mlopsCardRadius,inner sep=4pt]
+        at ([xshift=\mlopsCoverLeft,yshift=0.4cm]current page.south west)
+        {\mlopsfont{footer}\labnavlinks};
+    \end{tikzpicture}}}
+\newcommand{\companioncode}[1]{%
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=south west,inner sep=0pt,text=mlGray,
+      font=\sffamily\tiny,text width=14.2cm,align=left] at
+      ([xshift=\mlopsMargin,yshift=\mlopsCompanionOffset]current page.south west)
+      {Files: \texttt{\detokenize{#1}}};
+  \end{tikzpicture}}
+\endinput

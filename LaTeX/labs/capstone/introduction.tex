@@ -1,0 +1,119 @@
+% Required course content, compiled through days/day01.tex.
+
+% Relocated from extensions/topics/capstone/advanced.tex; original capstone frame 5.
+\mlopsFrameContext{v7-capstone-restored-005}
+\begin{frame}[label=v7-capstone-restored-005]{Defining Capstone Service Requirements}
+
+\begingroup
+\trainingband{Enterprise workload}{A bank or telco receives millions of support messages per month across three channels}
+\vspace{\mlopsGapBlock}
+\begin{traininggrid}{3}
+\trainingcard[\mlopsCardSupportHeight]{Intent routing}{\emphk{Ask 1}: real-time intent classification and routing on the incoming stream}
+\trainingcard[\mlopsCardSupportHeight]{Grounded agent assistance}{\emphk{Ask 2}: agent-assist LLM drafting grounded replies from policy and FAQ documents}
+\trainingcard[\mlopsCardSupportHeight]{Platform controls}{\emphk{Ask 3}: platform hygiene - audit trail, drift alerts, safe rollouts, documented models}
+\end{traininggrid}
+\endgroup
+\note{Name the roles the instructors play in the design review: risk, operations and finance. Agents are the primary users - they see the predicted intent and confidence and accept, edit or reject a draft, which is both the product and the label source. Push back on teams that treat the LLM as the interesting part: routing a complaint to the wrong queue is an operational error, drafting a reply that misstates a fee is a conduct problem.}
+\end{frame}
+
+\mlopsFrameContext{v7-capstone-restored-005-b}
+\begin{frame}[label=v7-capstone-restored-005-b]{Gathering Capstone Stakeholder Feedback}
+\begin{itemize}
+\item Five parties: customers, support agents, operations, risk and compliance, finance
+  \item Agent accept/edit/reject events are the platform's label source and its feedback loop
+\end{itemize}
+
+\begin{keypoint}
+The first two asks are ordinary ML engineering. The third is what turns the exercise into MLOps - and it is the one the model-risk function can veto a launch over.
+\end{keypoint}
+\note{Name the roles the instructors play in the design review: risk, operations and finance. Agents are the primary users - they see the predicted intent and confidence and accept, edit or reject a draft, which is both the product and the label source. Push back on teams that treat the LLM as the interesting part: routing a complaint to the wrong queue is an operational error, drafting a reply that misstates a fee is a conduct problem.}
+\end{frame}
+
+% Relocated from extensions/topics/capstone/gpu.tex; original capstone frame 6.
+\mlopsFrameContext{v7-capstone-restored-006}
+\begin{frame}[label=v7-capstone-restored-006]{Selecting Accessible Capstone Model Artifacts}
+\slidetablesmall
+\begin{tabularx}{\linewidth}{@{}lYlY@{}}\toprule
+\headrow \colhead{Asset} & \colhead{What it is} & \colhead{License} & \colhead{Role}\\ \midrule
+banking77 & 13,083 queries, 77 intents (10,003 / 3,080) & CC-BY-4.0 & classifier train and pinned test\\
+\lightrow Bitext support & 26,872 instruction/response rows, 27 intents & CDLA-1.0 & LoRA tone and format; RAG Q/A seed\\
+Policy corpus & about 50 markdown docs, about 30k tokens & course & RAG corpus; bge-small embeddings\\
+\lightrow \inlinecode{distilbert-base-uncased} & 66M-parameter encoder & Apache-2.0 & ONNX on Triton; TensorRT on GPU\\
+\inlinecode{Qwen/Qwen3-0.6B} & 32k context, switchable thinking mode & Apache-2.0 & vLLM agent-assist with LoRA adapter\\
+\bottomrule
+\end{tabularx}
+\source{Research brief day00 section B; Hugging Face Hub dataset and model cards, checked August 2026.}
+\note{Licences are part of the exercise, not paperwork: everything here is redistributable, which is why teams can publish results without a review. Drift is simulated rather than waited for - hold out one or two intent groups from training and inject them at demo time, with paraphrases and typos. The CPU fallback is real: DistilBERT fine-tunes on banking77 in under 15 minutes on CPU, and Qwen3-0.6B runs as a Q4 GGUF build behind the same OpenAI-compatible route.}
+\end{frame}
+
+% Relocated from extensions/topics/capstone/gpu.tex; original capstone frame 7.
+\mlopsFrameContext{v7-capstone-restored-007}
+\begin{frame}[label=v7-capstone-restored-007]{Defining Capstone Acceptance Targets}
+\slidetablesmall
+\begin{tabularx}{\linewidth}{@{}lYY@{}}\toprule
+\headrow \colhead{Area} & \colhead{Target} & \colhead{Verified by}\\ \midrule
+Intent (sync) & p95 $\leq$ 100 ms at 100 req/s on one L4 & k6 or Locust, 5 min; results CSV\\
+\lightrow Event path & 95\,\% scored within 2 s at a 200 events/s burst & replay burst; KEDA and lag panels\\
+LLM path & TTFT p95 $\leq$ 2 s at concurrency 8, 1k-token prompts & \cmd{vllm bench serve}; vLLM metrics\\
+\lightrow Availability & 99.5\,\% over the demo window; no single replica & burn-rate panel; rollout history\\
+Quality gate & challenger within tolerance of champion, with CIs & CI model test; MLflow eval run\\
+\lightrow Cost, security & cost per 1k requests and per 1M tokens; no static creds & cost sheet; Kyverno policy report\\
+\bottomrule
+\end{tabularx}
+\source{Research brief day00 section B: instructor-set targets calibrated for one NVIDIA L4 per team - not benchmark claims.}
+\note{Stress that these are assignment targets, not vendor numbers. Teams on the CPU fallback report measured values next to the targets and explain the gap; renegotiating a target with a documented capacity argument costs no points, silently missing one does. The security row is where most teams lose time late: ESO-synced secrets, signed and admission-verified images, PII redaction in logs, payload retention of at most seven days, and a card plus PRR per served model version.}
+\end{frame}
+
+% Relocated from extensions/topics/capstone/gpu.tex; original capstone frame 8.
+
+
+% Relocated from extensions/topics/capstone/advanced.tex; original capstone frame 9.
+\mlopsFrameContext{v7-capstone-restored-009}
+\begin{frame}[label=v7-capstone-restored-009]{Specifying Capstone Request Path Contracts}
+
+\begingroup
+\trainingcompactcode
+\begin{traininggrid}{3}
+\trainingcard[\mlopsCardReferenceHeight]{Streaming contract}{\emphk{Streaming}: replayed events on \inlinecode{support.requests}, feature job, classifier, \inlinecode{support.predictions}, DLQ}
+\trainingcard[\mlopsCardReferenceHeight]{Synchronous contract}{\emphk{Synchronous}: gateway with TLS, JWT, rate limits and token budgets in front of both models}
+\trainingcard[\mlopsCardReferenceHeight]{Offline release contract}{\emphk{Offline}: validated pipeline to an MLflow \inlinecode{@challenger}, CI, Argo CD, canary}
+\end{traininggrid}
+\endgroup
+\note{This frame is the functional specification in six lines: stream scoring, synchronous scoring for the agent desktop, grounded drafts with citations, a feedback loop that turns accept/edit/reject into labels, and operability where promotion is an alias change and rollback takes minutes. The trace id and version headers in the last bullet are what make the traceability walk possible on demo day - if they are not injected at the gateway on day one, no amount of governance writing can add them later.}
+\end{frame}
+
+\mlopsFrameContext{v7-capstone-restored-009-b}
+\begin{frame}[label=v7-capstone-restored-009-b]{Separating Capstone Data and Control Paths}
+\begin{itemize}
+\item \emphk{Observability rail}: Prometheus with DCGM, Grafana, Evidently drift, LLM judge, Alertmanager
+  \item \emphk{Governance rail}: card, datasheet, PRR, risk register, ESO secrets, Kyverno admission
+  \item Every served result carries model, prompt and adapter version plus a trace id
+\end{itemize}
+
+\begin{keypoint}
+One alert closes the loop: a drift signal starts a retraining run. It never promotes one - promotion is a gate with a recorded human approval.
+\end{keypoint}
+\note{This frame is the functional specification in six lines: stream scoring, synchronous scoring for the agent desktop, grounded drafts with citations, a feedback loop that turns accept/edit/reject into labels, and operability where promotion is an alias change and rollback takes minutes. The trace id and version headers in the last bullet are what make the traceability walk possible on demo day - if they are not injected at the gateway on day one, no amount of governance writing can add them later.}
+\end{frame}
+
+% Relocated from extensions/topics/capstone/gpu.tex; original capstone frame 16.
+\mlopsFrameContext{v7-capstone-restored-016}
+\begin{frame}[label=v7-capstone-restored-016]{Tracking Capstone Checkpoints Across Course Days}
+\slidetablesmall
+\begin{coursevisual}[standard]{3}
+\visualcaption{(0,0)}{Checkpoint / Teaching days / Required evidence}
+\visualnode{m1}{(0.0,-0.38)}{M1}{\textbf{Day 1}\par GPU runtime, placement, isolation, and platform health verified}
+\visualnode{m2}{(4.95,-0.38)}{M2}{\textbf{Days 2-3}\par versioned data; a rejected bad batch; tracked training and registry candidate}
+\visualnode{m3}{(9.9,-0.38)}{M3}{\textbf{Day 4}\par green and deliberate red CI runs; controlled IaC and GitOps deployment}
+\visualanchor{firstrow}{(m1)(m2)(m3)}
+\visualnode{m4}{([xshift=2*\mlopsVisualThreeStep,yshift=-\mlopsVisualRowGap]firstrow.south west)}{M4}{\textbf{Days 5-8}\par secure serving, optimization, LLM/agent operation, and scaling results}
+\visualnode{m5}{([xshift=1*\mlopsVisualThreeStep,yshift=-\mlopsVisualRowGap]firstrow.south west)}{M5}{\textbf{Day 9}\par correlated telemetry, drift/evaluation evidence, and a fired alert with response}
+\visualnode{m6}{([yshift=-\mlopsVisualRowGap]firstrow.south west)}{M6-M7}{\textbf{Day 10}\par release/rollback history, governance record, live demonstration and defense}
+\visualedge{m1.east}{m2.west}{}
+\visualedge{m2.east}{m3.west}{}
+\visualedge{m3.south}{m4.north}{}
+\visualedge{m4.west}{m5.east}{}
+\visualedge{m5.west}{m6.east}{}
+\end{coursevisual}
+\note{These checkpoints are built through the two required labs per instructional day. The original separate Day 11-12 capstone schedule remains archived.}
+\end{frame}

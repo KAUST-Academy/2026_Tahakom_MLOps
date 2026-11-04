@@ -1,0 +1,12 @@
+% Inline code typography used by the classroom teaching slides.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{common/mlops-code}[2026/10/18 v63 Inline teaching code]
+\RequirePackage{mlops-settings}
+\newif\ifmlopsCompactCode
+\newcommand{\inlinecode}[1]{{\ifmlopsCompactCode\mlopsfont{inline-compact}\fi\texttt{#1}}}
+\newcommand{\cmd}[1]{\texttt{#1}}
+\newcommand{\file}[1]{\texttt{#1}}
+\newcommand{\kbd}[1]{\texttt{#1}}
+\newcommand{\envvar}[1]{\texttt{#1}}
+\newcommand{\httpverb}[1]{\texttt{#1}}
+\endinput

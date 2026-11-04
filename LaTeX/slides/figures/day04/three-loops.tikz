@@ -1,0 +1,37 @@
+\begin{tikzpicture}[font=\sffamily\scriptsize]
+  % - CI row
+  \node[comp, small] (c1) at (0mm,0mm) {commit};
+  \node[comp, small] (c2) at (22mm,0mm) {build};
+  \node[comp, small] (c3) at (44mm,0mm) {test};
+  \node[comp, small] (c4) at (66mm,0mm) {package};
+  \node[box=amber, small] (mon) at (100mm,0mm) {monitoring};
+  \draw[flow] (c1) -- (c2); \draw[flow] (c2) -- (c3); \draw[flow] (c3) -- (c4);
+  \begin{scope}[on background layer]
+    \node[group, fit=(c1)(c4), label={[group label]north west:CI: code, data and model tests}] (ci) {};
+  \end{scope}
+  % - CD row
+  \node[svc, small, minimum width=18mm] (d1) at (0mm,-18mm) {deploy\\pipeline};
+  \node[svc, small, minimum width=18mm] (d2) at (22mm,-18mm) {deploy\\model};
+  \node[svc, small, minimum width=18mm] (d3) at (44mm,-18mm) {production};
+  \draw[flow] (d1) -- (d2); \draw[flow] (d2) -- (d3);
+  \begin{scope}[on background layer]
+    \node[group, fit=(d1)(d3), label={[group label]north west:CD: pipeline first, then models}] (cd) {};
+  \end{scope}
+  % - CT row
+  \node[box=purple, small] (t1) at (0mm,-40mm) {trigger};
+  \node[box=purple, small] (t2) at (20mm,-40mm) {train};
+  \node[box=purple, small] (t3) at (40mm,-40mm) {evaluate};
+  \node[box=purple, small] (t4) at (60mm,-40mm) {register};
+  \node[box=purple, small] (t5) at (80mm,-40mm) {promote};
+  \draw[flow] (t1) -- (t2); \draw[flow] (t2) -- (t3); \draw[flow] (t3) -- (t4); \draw[flow] (t4) -- (t5);
+  \begin{scope}[on background layer]
+    \node[group, fit=(t1)(t5), label={[group label]north west:CT: the deployed pipeline runs on triggers}] (ct) {};
+  \end{scope}
+  % - cross-loop flows
+  \draw[flow] (c4.south) -- ++(0,-4.5mm) -| node[edge label, pos=0.25]{tested, packaged pipeline} (d1.north);
+  \draw[flow] (d1.south) -- node[edge label, align=center, pos=0.42]{deployed\\pipeline} (t1.north);
+  \draw[flow] (t5.north) -- ++(0,8mm) -| node[edge label, pos=0.25]{validated candidate (model CD)} (d2.south);
+  \draw[flow gray] (d3.east) -| node[edge label, pos=0.3]{traffic, predictions} (mon.south);
+  \draw[flow amber] (mon.east) -- ++(4mm,0) |- ([yshift=-6mm]t1.south) node[edge label, pos=0.75]{decay, drift, new data} -- (t1.south);
+  \draw[flow gray, dashed] (mon.north) -- ++(0,4mm) -| node[edge label, pos=0.3]{issues, new tests} (c3.north);
+\end{tikzpicture}

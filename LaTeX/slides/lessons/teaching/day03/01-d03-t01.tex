@@ -1,0 +1,283 @@
+\subsection{Distributed Training Strategies}
+
+\mlopsFrameContext{v35-topic-d03-t01}
+
+\begin{frame}[plain,label=v35-topic-d03-t01]
+\topiccover{Distributed Training Strategies}{}
+\note{Distributed training strategies}
+\end{frame}
+
+\mlopsFrameContext{v30-intro-ddp}
+
+\begin{frame}[label=v30-intro-ddp]{PyTorch DDP Gradient Synchronization}
+\begin{referencecanvas}
+\toolLead{The application shards input data. DDP synchronizes gradients across full replicas when each device can hold the replicated training state.}
+\toolNode{n0}{0}{1.05}{4.2}{1.15}{refSkyPale}{Rank 0}{Full replica with data shard A}
+\toolNode{n1}{0}{2.75}{4.2}{1.15}{refPurplePale}{Rank 1}{Full replica with data shard B}
+\toolNode{n2}{5.15}{1.85}{4.2}{1.45}{refGreenPale}{All-reduce gradients}{Backpropagation synchronizes gradients across ranks}
+\toolNode{n3}{10.3}{1.85}{4.3}{1.45}{refPale}{Matching updates}{Each optimizer applies the synchronized gradient}
+\draw[tool arrow] (n0.east) -- (n2.west);
+\draw[tool arrow] (n1.east) -- (n2.west);
+\draw[tool arrow] (n2.east) -- (n3.west);
+\toolNote{0}{3.9}{7.0}{Execution layer}{DDP lives inside the training program above collectives such as NCCL. A launcher creates processes on allocated workers.}
+\toolNote{7.6}{3.9}{7.0}{Input and batch contract}{Use DistributedSampler or an equivalent input partitioner. With 8 ranks, batch 4 per rank and 2 accumulation steps, effective batch = 64.}
+\toolTakeaway{Use DDP as the data-parallel baseline before introducing model-state sharding.}
+\toolSource{\href{https://docs.pytorch.org/tutorials/intermediate/ddp_tutorial.html}{Source: official PyTorch DDP Gradient Synchronization documentation}}
+\end{referencecanvas}
+\note{Instructor emphasis: Use DDP as the data-parallel baseline before introducing model-state sharding.}
+\note{What it is: PyTorch DistributedDataParallel is a distributed training wrapper that keeps model replicas on multiple workers and synchronizes their gradients during backpropagation. Why it is needed: Independent training replicas would diverge; synchronized gradients let workers process different data shards while participating in one coordinated parameter-update process. Where it fits: It sits inside the training program above collective communication backends such as NCCL; cluster schedulers and launchers provide the worker processes. When to choose it: Choose it as a straightforward data-parallel baseline when replicated training state fits each device; profile communication before adding sharding or model parallelism.}
+\note{Explain the platform boundary before the subsequent architecture or configuration. Selection guidance is an instructional inference from the documented capabilities; validate workload and operating constraints before adoption.\par Official sources: \url{https://docs.pytorch.org/tutorials/intermediate/ddp_tutorial.html}}
+\note{DDP does not shard or split input tensors. The user supplies a sampler or equivalent partitioning. The effective-batch example assumes equal per-rank batches and synchronized optimizer steps: local batch times world size times accumulation steps. Call the sampler epoch hook where required to vary shuffled ordering between epochs. Replicated model/optimizer state, stragglers and communication remain scaling limits. Source: \url{https://docs.pytorch.org/docs/2.14/generated/torch.nn.parallel.DistributedDataParallel.html}.}
+\end{frame}
+
+\mlopsFrameContext{v7-day03-restored-010}
+
+\begin{frame}[label=v7-day03-restored-010]{Calculating Ring All Reduce Communication}
+\begin{mlfigure}
+\begin{tikzpicture}[node distance=8mm and 14mm, font=\sffamily\scriptsize]
+  \node[gpu, minimum width=16mm] (g0) {GPU 0};
+  \node[gpu, right=of g0, minimum width=16mm] (g1) {GPU 1};
+  \node[gpu, below=of g1, minimum width=16mm] (g2) {GPU 2};
+  \node[gpu, below=of g0, minimum width=16mm] (g3) {GPU 3};
+  \draw[flow teal] (g0) -- node[edge label]{chunk} (g1);
+  \draw[flow teal] (g1) -- (g2);
+  \draw[flow teal] (g2) -- (g3);
+  \draw[flow teal] (g3) -- (g0);
+  \node[tag teal, right=24mm of g1] (p1) {PHASE 1};
+  \node[lbl, below=1.5mm of p1, text width=50mm] (l1) {reduce-scatter: \(N-1\) steps;\\each rank owns one reduced chunk};
+  \node[tag amber, below=2.5mm of l1] (p2) {PHASE 2};
+  \node[lbl, below=1.5mm of p2, text width=50mm] (l2) {all-gather: \(N-1\) steps;\\every rank holds the full result};
+\end{tikzpicture}
+\end{mlfigure}
+\begin{itemize}
+  \item Bytes sent per rank \(= 2(N-1)/N \times S\) - receives the same amount; algorithm choice depends on message size and topology
+  \item Supported NCCL topologies can use NVLS/SHARP; overlap communication via streams and buckets
+  \item Ops: \envvar{NCCL\_DEBUG=WARN}, flight recorder; pre-flight \cmd{dcgmi diag} + \cmd{nccl-tests}
+\end{itemize}
+\source{\href{https://github.com/NVIDIA/nccl-tests/blob/master/doc/PERFORMANCE.md}{NVIDIA nccl-tests bandwidth accounting}; NCCL algorithm documentation.}
+\note{Also set TORCH\_NCCL\_ASYNC\_ERROR\_HANDLING so a failed collective raises instead of hanging. Walk the two phases on the ring: after N-1 reduce-scatter steps every rank owns one fully reduced chunk; after N-1 all-gather steps everyone has everything. The formula explains why all-reduce cost is nearly independent of N in bandwidth terms - and why a single slow GPU or link throttles the whole ring, the straggler lesson from Day 1. A hang can arise from collective mismatches, a rank that never reaches synchronization, communication faults or hardware faults. Inspect application evidence first, then communication and hardware evidence; the later production-hardening slide provides that diagnostic sequence.}
+\end{frame}
+
+\mlopsFrameContext{v7-day03-restored-006}
+
+\begin{frame}[label=v7-day03-restored-006]{Sharding Training State with ZeRO}
+\begin{referencecanvas}
+\refineLead{DeepSpeed ZeRO partitions training state across data-parallel ranks; select the smallest stage that meets memory and throughput needs.}
+\path[fill=refSkyPale] (0,1.1) rectangle (7.6,1.7);
+\node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=1.8cm] at (0.15,1.27) {Stage};
+\node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=3.1cm] at (2.25,1.27) {Newly sharded state};
+\node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=1.8cm] at (5.65,1.27) {B/parameter};
+\path[fill=refPale] (0,1.7) rectangle (7.6,2.29);
+\node[ref text,font=\refineBodyFont,text width=1.8cm] at (0.15,1.8599999999999999) {Baseline};
+\node[ref text,font=\refineBodyFont,text width=3.1cm] at (2.25,1.8599999999999999) {Nothing};
+\node[ref text,font=\refineBodyFont,text width=1.8cm] at (5.65,1.8599999999999999) {\(16\)};
+\node[ref text,font=\refineBodyFont,text width=1.8cm] at (0.15,2.45) {ZeRO-1};
+\node[ref text,font=\refineBodyFont,text width=3.1cm] at (2.25,2.45) {Optimizer state};
+\node[ref text,font=\refineBodyFont,text width=1.8cm] at (5.65,2.45) {\(2+2+12/N_d\)};
+\path[fill=refPale] (0,2.88) rectangle (7.6,3.4699999999999998);
+\node[ref text,font=\refineBodyFont,text width=1.8cm] at (0.15,3.04) {ZeRO-2};
+\node[ref text,font=\refineBodyFont,text width=3.1cm] at (2.25,3.04) {Also gradients};
+\node[ref text,font=\refineBodyFont,text width=1.8cm] at (5.65,3.04) {\(2+14/N_d\)};
+\node[ref text,font=\refineBodyFont,text width=1.8cm] at (0.15,3.63) {ZeRO-3};
+\node[ref text,font=\refineBodyFont,text width=3.1cm] at (2.25,3.63) {Also parameters};
+\node[ref text,font=\refineBodyFont,text width=1.8cm] at (5.65,3.63) {\(16/N_d\)};
+\node[anchor=north west,inner sep=0pt] at (8.28,1.15) {
+\begin{tikzpicture}
+\begin{axis}[width=6.05cm,height=3.6cm,ybar,bar width=7mm,symbolic x coords={Baseline,ZeRO-1,ZeRO-2,ZeRO-3},xtick=data,ymin=0,ymax=140,
+ ylabel={GB per GPU},title={7.5B parameters, \(N_d=64\)},
+ title style={font=\scriptsize},nodes near coords,every node near coord/.append style={font=\scriptsize},
+ tick label style={font=\scriptsize},label style={font=\scriptsize}]
+\addplot[fill=brandaccent!65,draw=none] coordinates {(Baseline,120) (ZeRO-1,31.4) (ZeRO-2,16.6) (ZeRO-3,1.9)};
+\end{axis}
+\end{tikzpicture}};
+\refineText{0}{4.28}{7.1}{Memory assumptions}{16 B = 2 B BF16 weights + 2 B gradients + 12 B FP32 master weights and Adam moments. Excludes activations, buffers and runtime overhead.}
+\refineText{7.7}{4.28}{6.9}{Communication and offload}{The paper models ZeRO-1/2 communication near DDP and ZeRO-3 near 1.5x. Supported CPU/NVMe offload adds transfer and host-resource costs. Test throughput and checkpoint recovery.}
+\refineSource{\href{https://arxiv.org/abs/1910.02054}{ZeRO paper, state-memory model and Figure 1}; \href{https://www.deepspeed.ai/tutorials/zero/}{DeepSpeed ZeRO documentation}}
+\end{referencecanvas}
+\note{Restores the original quantitative ZeRO chart and merges the tool introduction without removing its operational trade-offs. Values are decimal GB and a stated 16-byte mixed-precision Adam model, not a universal optimizer footprint. The formulas use Nd data-parallel ranks. The paper communication ratios assume its collective schedule; implementation, overlap and offload change observed performance. A 70B ZeRO-2 example at Nd=64 uses (2+14/64)*70 GB =155.3 GB per GPU for the modeled state, before activations and buffers. DeepSpeed integrates in the training program; scheduling allocates workers separately.}
+\note{Do the worked example live: a 70B model under ZeRO-2 with 64 ranks costs 2 + 14/64 = 2.22 bytes per parameter, about 155 GB per GPU - still over an 80 GB card, which is why FSDP/ZeRO-3 is the default for large models. That derivation is a quiz question tonight and a favorite interview question. Also flag what the chart excludes: activations and buffers, which module frames on recomputation and context parallelism address.}
+\note{Instructor emphasis: Choose the smallest ZeRO stage that meets memory needs, then validate throughput and recovery.}
+\note{What it is: DeepSpeed is a deep-learning optimization library; its Zero Redundancy Optimizer partitions training state across data-parallel workers through progressively broader sharding stages. Why it is needed: Replicated optimizer states, gradients, and parameters consume GPU memory that larger models or batches need, limiting training capacity under ordinary data parallelism. Where it fits: It sits inside the training runtime between model code and distributed execution, coordinating state shards, communication, and optional supported offload mechanisms. When to choose it: Choose it when DeepSpeed integration and ZeRO memory savings fit the training stack; benchmark communication, offload, numerical behavior, and checkpoint recovery costs.}
+\note{Explain the platform boundary before the subsequent architecture or configuration. Selection guidance is an instructional inference from the documented capabilities; validate workload and operating constraints before adoption.\par Official sources: \url{https://www.deepspeed.ai/tutorials/zero/}}
+\end{frame}
+
+\mlopsFrameContext{v30-intro-fsdp2}
+
+\begin{frame}[label=v30-intro-fsdp2]{PyTorch FSDP2 Parameter Sharding}
+\begin{referencecanvas}
+\refineLead{FSDP2 keeps parameter shards as DTensors and materializes the full parameter group only for computation; resharding trades memory for another gather.}
+\refineBox{fs0}{0.0}{1.1}{4.45}{1.5}{refSkyPale}{All-gather}{Materialize the full parameters.}
+\refineBox{fs1}{5.075}{1.1}{4.45}{1.5}{refPurplePale}{Forward}{Compute with the gathered group.}
+\refineBox{fs2}{10.15}{1.1}{4.45}{1.5}{refPale}{Release full copy}{Retain each rank's local shards.}
+\refineBox{fs3}{0.0}{3.22}{4.45}{1.5}{refSkyPale}{All-gather again}{Required if forward resharded.}
+\refineBox{fs4}{5.075}{3.22}{4.45}{1.5}{refPurplePale}{Backward}{Compute gradients for the group.}
+\refineBox{fs5}{10.15}{3.22}{4.45}{1.5}{refPale}{Reduce-scatter}{Keep gradient shards for updates.}
+\draw[refine arrow] (fs0.east) -- (fs1.west);
+\draw[refine arrow] (fs1.east) -- (fs2.west);
+\draw[refine arrow] (fs2.south) -- (12.375,3.02) -- (2.225,3.02) -- (fs3.north);
+\draw[refine arrow] (fs3.east) -- (fs4.west);
+\draw[refine arrow] (fs4.east) -- (fs5.west);
+\refineBand{5.36}{With reshard\_after\_forward=False, keep the full parameters and skip the second gather. Grouping and prefetching control memory lifetime and communication overlap.}
+\refineSource{\href{https://docs.pytorch.org/docs/stable/distributed.fsdp.fully_shard.html}{PyTorch FSDP2 fully\_shard reference and tutorial}}
+\end{referencecanvas}
+\note{This is a per-parameter-group mechanism, not an entire model gathered onto one rank. The displayed six stages illustrate forward resharding enabled. Release the temporary gathered full-parameter copy while retaining the local parameter shards; do not label this as deleting the shards. If reshard\_after\_forward=False, retain full parameters between forward and backward and omit the second gather. Integer and hybrid choices are implementation-specific extensions. FSDP2 operates in PyTorch above collectives and supports compatible distributed checkpointing. Choose group granularity and prefetching against measured peak memory and throughput; validate checkpoint restores. Sources: https://docs.pytorch.org/docs/2.14/distributed.fsdp.fully\_shard.html and https://docs.pytorch.org/tutorials/intermediate/FSDP\_tutorial.html .}
+\note{Instructor emphasis: The cycle is schematic. Parameter resharding depends on policy. The forward and backward gather schedule can overlap computation. Optimizers operate on sharded gradients and parameters.}
+\note{What it is: Fully Sharded Data Parallel 2 is PyTorch distributed training functionality that shards model parameters, gradients, and optimizer state across workers. Why it is needed: Full replicas can exceed device memory; sharding distributes training state and gathers required parameters around computation to make larger models feasible. Where it fits: It sits inside the PyTorch training program, using DTensor-backed parameter shards and collective communication above the GPU transport and cluster allocation layers. When to choose it: Choose it when a PyTorch-native sharded training approach fits your model; validate layer boundaries, communication overhead, precision choices, and distributed checkpoint compatibility.}
+\note{Explain the platform boundary before the subsequent architecture or configuration. Selection guidance is an instructional inference from the documented capabilities; validate workload and operating constraints before adoption.\par Official sources: \url{https://docs.pytorch.org/tutorials/intermediate/FSDP_tutorial.html}}
+\end{frame}
+
+\mlopsFrameContext{v7-day03-restored-009}
+
+\begin{frame}[label=v7-day03-restored-009]{Matching Training Parallelism to Topology}
+\slidetablesmall
+\begin{center}
+\begin{tabular}{@{}lllll@{}}\toprule
+\headrow \colhead{Strategy} & \colhead{What splits} & \colhead{Collective} & \colhead{Placement} & \colhead{Use when}\\ \midrule
+DDP & state replicated & all-reduce grads & adequate links & full training state fits\\
+\lightrow ZeRO/FSDP & optim/grads/params & all-gather + RS & DP dimension & optimizer state overflows\\
+TP + SP & weight matrices & 2 all-reduce/layer & NVLink node & single layer too big\\
+\lightrow PP & layer stages & point-to-point & across nodes & model too deep per node\\
+CP & sequence & ring / AG of KV & as needed & long-context memory\\
+\lightrow EP & MoE experts & all-to-all & expert groups & sparse MoE models\\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{keypoint}
+Start from a fitting DDP baseline. Compare FSDP/HSDP for state memory, TP/PP for model partitioning, CP for long context and EP for MoE. Select from measured memory, topology and step time. No universal GPU count selects HSDP.
+\end{keypoint}
+\source{Research brief day03; Megatron-LM parallelism guide.}
+\note{This is the module's decision table - screenshot material. The ordering is a starting heuristic rather than a mandatory ladder. HSDP trades a smaller sharding group against replicated inter-group state. No universal GPU-count threshold selects it. Compare peak memory, communication and step time on the actual device mesh. Common misconfiguration to call out: running TP across nodes, which turns two all-reduces per layer into inter-node latency and destroys MFU. That is also a quiz question.}
+\end{frame}
+
+\mlopsFrameContext{v30-intro-transformer-engine}
+
+\begin{frame}[label=v30-intro-transformer-engine]{Transformer Engine Precision Management}
+\begin{referencecanvas}
+\toolLead{Transformer Engine combines optimized Transformer modules with managed low-precision computation on supported NVIDIA GPUs.}
+\toolNode{n0}{0.0}{1.35}{4.467}{1.65}{refSkyPale}{Precision recipe}{Select supported formats and scaling behavior}
+\toolNode{n1}{5.067}{1.35}{4.467}{1.65}{refPurplePale}{Scaled computation}{Modules manage casts, scaling metadata and optimized kernels}
+\toolNode{n2}{10.133}{1.35}{4.467}{1.65}{refGreenPale}{Numerical validation}{Compare convergence and task quality with the baseline}
+\draw[tool arrow] (n0.east) -- (n1.west);
+\draw[tool arrow] (n1.east) -- (n2.west);
+\toolNote{0}{3.8}{7.0}{Integration point}{PyTorch or JAX model modules call Transformer Engine kernels. Distributed placement remains a separate layer.}
+\toolNote{7.6}{3.8}{7.0}{Hardware contract}{FP8 and newer formats require compatible GPU support, kernels and model recipes.}
+\toolTakeaway{Adopt low precision only when measured throughput or memory gains preserve the task-quality target.}
+\toolSource{\href{https://docs.nvidia.com/deeplearning/transformer-engine/}{Source: official Transformer Engine Precision Management documentation}}
+\end{referencecanvas}
+\note{Instructor emphasis: Adopt low precision only when measured throughput or memory gains preserve the task-quality target.}
+\note{What it is: NVIDIA Transformer Engine is a library of optimized Transformer building blocks and mixed-precision interfaces, including supported low-precision training recipes. Why it is needed: Raw low-precision casts do not manage all scaling and kernel requirements; stable acceleration needs compatible implementations and validated numerical behavior. Where it fits: It sits within model computation beneath PyTorch or JAX modules and above optimized NVIDIA GPU kernels, complementing distributed training and resource scheduling. When to choose it: Choose it for supported Transformer workloads and NVIDIA hardware when measured throughput or memory gains justify integration and task-specific convergence validation.}
+\note{Explain the platform boundary before the subsequent architecture or configuration. Selection guidance is an instructional inference from the documented capabilities; validate workload and operating constraints before adoption.\par Official sources: \url{https://docs.nvidia.com/deeplearning/transformer-engine/}}
+\end{frame}
+
+\mlopsFrameContext{v7-day03-restored-011}
+
+\begin{frame}[label=v7-day03-restored-011]{Choosing Distributed Training Precision}
+\slidetablesmall
+\begin{center}
+\begin{tabular}{@{}lllll@{}}\toprule
+\headrow \colhead{Format} & \colhead{Bits} & \colhead{Scaling} & \colhead{Hardware} & \colhead{Status (Aug 2026)}\\ \midrule
+BF16 & 16 & none (8-bit exponent) & Ampere+ & default, no loss scaling\\
+\lightrow FP8 (E4M3/E5M2) & 8 & per-tensor delayed/current & Hopper+ & production (DeepSeek-V3)\\
+MXFP8 & 8 & block-of-32, E4M3 & Blackwell & TE 2.18 recipe\\
+\lightrow NVFP4 (E2M1) & 4 & block-of-16 + stoch.\ round & Blackwell & up to 1.73\(\times\) vs FP8\\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{itemize}
+  \item Transformer Engine \(\geq\) 2.9: \inlinecode{te.autocast(recipe=...)} replaces \inlinecode{fp8\_autocast} \pillred{Deprecated}
+  \item Keep master weights and optimizer state in FP32; keep loss, softmax, and norm reductions in higher precision
+\end{itemize}
+\source{Transformer Engine 2.18 documentation; NVIDIA blog on NVFP4 pre-training (MaxText/Blackwell).}
+\note{The pattern across the ladder: fewer bits demand finer-grained scaling - per-tensor for FP8, block-of-32 for MXFP8, block-of-16 plus stochastic rounding and Hadamard transforms for NVFP4. The 1.73x NVFP4 figure is NVIDIA's own on Blackwell; label it a vendor claim. The non-negotiable rule is the last bullet: running FP8 without FP32 master weights is the classic silent-divergence anti-pattern.}
+\end{frame}
+
+\mlopsFrameContext{v30-intro-pytorch-dcp}
+
+\begin{frame}[label=v30-intro-pytorch-dcp]{PyTorch Distributed Checkpointing}
+\begin{referencecanvas}
+\toolLead{PyTorch Distributed Checkpoint saves distributed state without first assembling the entire model on one rank.}
+\toolNode{n0}{0}{1.65}{3.6}{1.45}{refSkyPale}{Distributed state dict}{Model and optimizer expose compatible state}
+\toolNode{n1}{4.55}{1.05}{4.3}{1.15}{refPurplePale}{Rank 0 writes shards}{Participate in the coordinated save}
+\toolNode{n2}{4.55}{2.55}{4.3}{1.15}{refGreenPale}{Rank 1 writes shards}{Persist a different portion of the state}
+\toolNode{n3}{9.8}{1.65}{4.8}{1.45}{refPale}{Restore state}{Load and reshard into a supported target topology}
+\draw[tool arrow] (n0.east) -- (n1.west);
+\draw[tool arrow] (n0.east) -- (n2.west);
+\draw[tool arrow] (n1.east) -- (n3.west);
+\draw[tool arrow] (n2.east) -- (n3.west);
+\toolNote{0}{3.9}{7.0}{Recovery contract}{The application also owns step counters, scheduler and random state needed for a correct restart.}
+\toolNote{7.6}{3.9}{7.0}{Compatibility gate}{Test save completion, restore correctness and version support. Async saves require additional staging resources.}
+\toolTakeaway{Choose DCP for compatible sharded PyTorch jobs and prove restoration before depending on it.}
+\toolSource{\href{https://docs.pytorch.org/tutorials/recipes/distributed_checkpoint_recipe.html}{Source: official PyTorch Distributed Checkpointing documentation}}
+\end{referencecanvas}
+\note{Instructor emphasis: Choose DCP for compatible sharded PyTorch jobs and prove restoration before depending on it.}
+\note{What it is: PyTorch Distributed Checkpoint provides APIs for saving and loading distributed training state, including sharded models and compatible state redistribution during restoration. Why it is needed: Gathering a large model onto one worker can exhaust memory; incomplete or incompatible saves also undermine recovery after failures or topology changes. Where it fits: It sits in training-state persistence between framework state dictionaries and durable storage, coordinating participating workers while the application controls checkpoint policy. When to choose it: Choose it for compatible distributed PyTorch workloads that need sharded persistence; test restoration, version compatibility, and asynchronous-save resource costs before relying on it.}
+\note{Explain the platform boundary before the subsequent architecture or configuration. Selection guidance is an instructional inference from the documented capabilities; validate workload and operating constraints before adoption.\par Official sources: \url{https://docs.pytorch.org/tutorials/recipes/distributed_checkpoint_recipe.html}}
+\end{frame}
+
+\mlopsFrameContext{v7-day03-restored-016}
+
+\begin{frame}[fragile,label=v7-day03-restored-016]{Launching Training Across Cluster Platforms}
+\begingroup
+\overviewstyle
+\overviewlead{A distributed launch must align reserved capacity and rendezvous configuration with restart behavior that can recover valid checkpoints.}
+\small
+\begin{columns}[T,onlytextwidth]
+\column{0.317\textwidth}
+\begin{conceptcard}
+\conceptheading{Reserve the topology}Reserve the nodes and GPU resources before launching worker processes.
+\end{conceptcard}
+\column{0.317\textwidth}
+\begin{conceptcard}
+\conceptheading{Configure worker rendezvous}Supply a rendezvous address, group identity, and workers per node.
+\end{conceptcard}
+\column{0.317\textwidth}
+\begin{conceptcard}
+\conceptheading{Bind checkpoint recovery}Bind restart behavior to recoverable checkpoints rather than blind retries.
+\end{conceptcard}
+\end{columns}
+\begin{conceptcheck}
+\textbf{Check:} Which launch settings must agree across every worker?
+\end{conceptcheck}
+\source{Kubeflow Trainer v2.2 release blog (Mar 20, 2026); Slurm 26.05 news.}
+\note{The convergence point is torchrun with c10d rendezvous - Slurm supplies nodes via srun, Kubernetes via the TrainJob runtime that renders a JobSet, and the training script does not change. Recall Day 1: the queue-name label plugs the TrainJob into Kueue gang admission. The requeue flag plus max-restarts is the Slurm-side equivalent of the restart policies Trainer gives you; activeDeadlineSeconds is the v2.2 timeout guard against zombie jobs holding GPUs.}
+\note{Instructor emphasis: Keep launch topology explicit across schedulers. Reserve the nodes and GPU resources before launching worker processes. Supply a rendezvous address, group identity, and workers per node. Bind restart behavior to recoverable checkpoints rather than blind retries. Ask: Which launch settings must agree across every worker? }
+
+\endgroup
+\end{frame}
+
+\mlopsFrameContext{v7-day03-restored-012}
+
+\begin{frame}[label=v7-day03-restored-012]{Measuring Model FLOPs Utilization}
+\begin{referencecanvas}
+\refineLead{Model FLOPs Utilization (MFU) relates observed useful model computation to a stated fleet peak; it is derived from the workload rather than a GPU-busy counter.}
+\node[ref text,font=\refineLeadFont,text width=14.6cm] at (0,1.00) {\(\displaystyle \mathrm{MFU}=\frac{\mathrm{tokens/s}\;\times\;\mathrm{model\ FLOPs/token}}{G\;\times\;\mathrm{peak\ FLOPs/s/GPU}}\)};
+\refineBox{inputs}{0}{2.05}{7.05}{1.55}{refSkyPale}{Illustrative matmul-only inputs}{7B parameters; 6N = 42 GFLOPs/token. Fleet throughput: 8,000 tokens/s. Eight GPUs, each with an assumed matched-precision peak of 100 TFLOPs/s.}
+\refineBox{result}{7.55}{2.05}{7.05}{1.55}{refPurplePale}{Normalize the useful model rate}{8,000 x 42 GFLOPs = 336 TFLOPs/s. Fleet peak = 8 x 100 = 800 TFLOPs/s. Estimated MFU = 336 / 800 = 42\%.}
+\path[fill=refPale,rounded corners=2pt] (0,3.99) rectangle (14.6,4.56);\path[fill=brandaccent,rounded corners=2pt] (0,3.99) rectangle (6.132,4.56);
+\node[anchor=center,font=\refineHeadFont,text=white] at (3.066,4.275) {42\% useful model FLOPs};\node[anchor=center,font=\refineBodyFont,text=refMuted] at (10.366,4.275) {58\% remaining nominal peak};
+\refineText{0}{4.7}{7.05}{Interpret the denominator}{Remaining nominal peak does not measure idle time. HFU includes recomputation. Record tokens/s/GPU, goodput and ETTR alongside MFU.}
+\refineText{7.55}{4.7}{7.05}{Compare the same contract}{Match precision, peak convention, model and sequence length. The 6N estimate omits attention terms; include them when material. Cross-paper bars are context, not a ranking.}
+\refineSource{\href{https://cloud.google.com/blog/products/compute/the-worlds-largest-distributed-llm-training-job-on-tpu-v5e}{Google Cloud training-efficiency accounting; example assumptions are hypothetical}}
+\end{referencecanvas}
+\note{The example is arithmetic for an explicitly simplified dense-weight matmul model, not a benchmark for a particular accelerator. Aggregate throughput is measured across all eight GPUs, not per GPU. The peak uses the same precision and dense/sparse convention as the FLOP estimate. More complete Transformer accounting includes attention terms that depend on sequence length and architecture. MFU excludes activation recomputation from useful model work; HFU can include it. A lower MFU does not identify a unique cause: inspect data delivery, communication, memory behavior, kernels and numerical settings. Historical reported system comparisons and Chinchilla/overtraining examples remain exactly recoverable in the v57 source snapshot, rather than being used as a controlled performance ranking.}
+\end{frame}
+
+\mlopsFrameContext{v7-day03-restored-018}
+
+\begin{frame}[label=v7-day03-restored-018]{Hardening Training for Production}
+\begin{referencecanvas}
+\refineLead{A production training run needs a reproducible baseline, recoverable progress and a diagnostic sequence that separates symptoms from causes.}
+\refineText{0}{1.05}{7.05}{Run evidence and preflight}{Pin NCCL, driver and CUDA. Validate supported DCGM diagnostics and nccl-tests before large runs. Record rank seeds, source/config and framework version. Measure MFU, tokens/s/GPU and stragglers.}
+\refineText{7.55}{1.05}{7.05}{Checkpoint and restoration}{For blocking writes, \(T\approx\sqrt{2CM}\), with pause cost C and job MTBF M in the same units. Async cadence must also bound time to durable commit. Use DCP for sharded state and test restores.}
+\refineBox{diag0}{0.0}{2.85}{4.45}{2.2}{refPurplePale}{\mlopsCompactNumberBadge{1}\mlopsCardBreak Application evidence}{Find the first failed rank. Inspect exceptions/OOM, collective order, shapes and rank participation.}
+\refineBox{diag1}{5.075}{2.85}{4.45}{2.2}{refSkyPale}{\mlopsCompactNumberBadge{2}\mlopsCardBreak Communication evidence}{Inspect transport/topology logs. Compare collective tests and per-rank step times. One slow rank can delay the group.}
+\draw[refine arrow] (diag0.east) -- (diag1.west);
+\refineBox{diag2}{10.15}{2.85}{4.45}{2.2}{refGreenPale}{\mlopsCompactNumberBadge{3}\mlopsCardBreak Hardware evidence}{Correlate DCGM, Xid/ECC and link errors before node repair. A NCCL timeout alone does not prove a hardware fault.}
+\draw[refine arrow] (diag1.east) -- (diag2.west);
+\refineBand{5.58}{Avoid a full state dictionary on rank 0 under sharding. Measure cross-node TP costs and follow the precision recipe\textquotesingle s stable master-state requirements.}
+\node[ref text,font=\toolSmallFont,text=refSlate,text width=14.6cm] at (0,6.34) {\href{https://docs.pytorch.org/docs/2.14/distributed.html}{PyTorch distributed diagnostics}; checkpoint cadence is a blocking-cost approximation.};
+\end{referencecanvas}
+\note{A collective timeout identifies unfinished distributed work. It does not establish the root cause. First find application exceptions, rank exits or OOM, uneven progress, and mismatched collective order, type, or tensor sizes. A monitored barrier can identify missing ranks where supported; the PyTorch monitored barrier uses Gloo. Next inspect NCCL transport and topology diagnostics and compare a controlled communication test. Finally correlate device health, Xid/ECC, and network-link evidence before repair or replacement. Hardware degradation is one possible cause. Preserve first-failure timestamps and rank logs rather than treating the final watchdog timeout as the initiating event. The existing preflight, checkpoint, MFU, and state-dict guidance remains applicable.}
+\note{Young's approximation assumes infrequent independent failures, periodic blocking checkpoints and stable checkpoint cost. For C=60 seconds and job-level M=10 hours=36,000 seconds, the baseline interval is about 2,078 seconds or 35 minutes. This is not a universal asynchronous schedule. An asynchronous snapshot can stop blocking the application before its upload becomes durable. Track both pause cost and time-to-durable completion, bound overlapping writes, and test restoration from the last committed checkpoint. The failure domain and durability contract connect to the earlier storage/checkpoint diagram. The example is illustrative.}
+\end{frame}
+

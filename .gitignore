@@ -1,0 +1,34 @@
+# Generated site and bundles — never commit these, they are rebuilt by
+# `python3 build.py`. Committing them is what makes course repos bloat.
+/_site/
+/dist/
+
+# LaTeX intermediates: LaTeX/build.sh keeps them, and the logs of failed decks, in LaTeX/build/.
+/LaTeX/build/
+*.aux
+*.nav
+*.out
+*.snm
+*.toc
+*.vrb
+*.synctex.gz
+
+# The two source archives as received (MLOps_slides.zip, MLOps_Labs_and_Capstone.zip).
+# Their contents are LaTeX/slides/ and LaTeX/labs/; see LaTeX/README.md.
+/*.zip
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+
+# Editors / OS
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Claude Code local settings (machine-specific, never share)
+.claude/

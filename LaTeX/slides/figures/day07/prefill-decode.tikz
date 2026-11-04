@@ -1,0 +1,28 @@
+\begin{tikzpicture}[node distance=4mm and 4mm, font=\sffamily\scriptsize]
+  \node[box=gray, small] (tok) {tokenize};
+  \node[box=blue, right=of tok, minimum width=30mm, align=center, minimum height=11mm] (pre) {prefill: whole prompt\\in parallel; often compute-heavy\\(large GEMMs); emits $t_1$};
+  \node[box=purple, right=of pre, small, align=center] (d1) {decode\\$t_2$};
+  \node[box=purple, right=of d1, small, align=center] (d2) {decode\\$t_3$};
+  \node[box=purple, right=of d2, small, align=center] (d3) {decode\\$t_4$};
+  \node[lbl, right=of d3] (dots) {$\cdots$};
+  \node[box=purple, right=of dots, small, align=center] (dn) {decode\\$t_n$};
+  \node[box=gray, right=of dn, small, align=center] (det) {detokenize\\+ stream};
+  \draw[flow] (tok) -- (pre);
+  \draw[flow] (pre) -- (d1);
+  \draw[flow] (d1) -- (d2);
+  \draw[flow] (d2) -- (d3);
+  \draw[flow] (d3) -- (dots);
+  \draw[flow] (dots) -- (dn);
+  \draw[flow] (dn) -- (det);
+  % metric braces
+  \draw[decorate, decoration={brace, amplitude=3pt}, mlNavy] ([yshift=2.5mm]tok.north west) -- ([yshift=2.5mm]pre.north east)
+    node[midway, above=4pt, lbl dark, align=center]{TTFT = queue + prefill (+ network)};
+  \draw[decorate, decoration={brace, amplitude=3pt}, mlPurple] ([yshift=2.5mm]d1.north west) -- ([yshift=2.5mm]dn.north east)
+    node[midway, above=4pt, lbl dark, align=center]{TPOT / ITL per step; E2E $=$ TTFT $+$ TPOT $\times (n-1)$};
+  % KV cache growth wedge
+  \coordinate (kvl) at ([yshift=-4mm]pre.south west);
+  \coordinate (kvr) at ([yshift=-4mm]det.south west);
+  \fill[mlAmber!30, draw=mlAmber!85!black] (kvl) -- (kvr) -- ([yshift=-6mm]kvr) -- ([yshift=-3mm]kvl) -- cycle;
+  \node[lbl dark, anchor=north west, align=left] at ([yshift=-7mm]kvl) {KV cache: prompt K/V written during prefill, then +1 token of K/V per decode step.\\Dense full-attention decode uses active weights and required KV; small batches often stress bandwidth.\\MoE, attention windows, cache reuse, batch and kernels change the physical reads and limiting resource.};
+  \node[lbl, anchor=south west] at ([xshift=1mm,yshift=0.2mm]kvl) {KV bytes};
+\end{tikzpicture}

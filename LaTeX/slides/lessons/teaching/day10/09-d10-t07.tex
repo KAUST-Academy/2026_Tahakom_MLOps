@@ -1,0 +1,121 @@
+\subsection{Production Readiness Criteria}
+
+\mlopsFrameContext{v35-topic-d10-t07}
+
+\begin{frame}[plain,label=v35-topic-d10-t07]
+\topiccover{Production Readiness Criteria}{}
+\note{Production readiness reviews}
+\end{frame}
+
+\mlopsFrameContext{v7-day10-core-395}
+
+\begin{frame}[label=v7-day10-core-395]{Production Readiness for ML Systems}
+\begingroup
+\overviewstyle
+\overviewlead{An ML readiness review extends service reliability checks to data, evaluation, governance, and cost before operational ownership changes.}
+\begin{coursevisual}[compact]{2}
+\visualcaption{(0,0)}{Lifecycle}
+\begin{scope}
+\def\mlopsVisualWidth{\mlopsVisualThreeWidth}
+\visualnode{prr1}{(0,-0.38)}{Phases: engagement with SLOs agreed}{}
+\visualnode{prr2}{([xshift=1*\mlopsVisualThreeStep]prr1.north west)}{analysis against a checklist}{}
+\visualnode{prr3}{([xshift=2*\mlopsVisualThreeStep]prr1.north west)}{improvements}{}
+\visualanchor{prrrow}{(prr1)(prr2)(prr3)}
+\visualnode{prr4}{([xshift=2*\mlopsVisualThreeStep,yshift=-\mlopsVisualRowGap]prrrow.south west)}{training}{}
+\visualnode{prr5}{([xshift=1*\mlopsVisualThreeStep,yshift=-\mlopsVisualRowGap]prrrow.south west)}{onboarding}{}
+\visualnode{prr6}{([yshift=-\mlopsVisualRowGap]prrrow.south west)}{continuous improvement}{}
+\end{scope}
+\visualedge{prr1.east}{prr2.west}{}
+\visualedge{prr2.east}{prr3.west}{}
+\visualedge{prr3.south}{prr4.north}{}
+\visualedge{prr4.west}{prr5.east}{}
+\visualedge{prr5.west}{prr6.east}{}
+\visualanchor{prrall}{(prr1)(prr2)(prr3)(prr4)(prr5)(prr6)}
+\visualnode{review0}{([yshift=-\mlopsVisualRowGap]prrall.south west)}{Acceptance}{The SRE production readiness review verifies that a service ``meets accepted standards of production setup and operational readiness'' before SRE takes it on}
+\visualnode{review1}{([xshift=\mlopsVisualTwoStep]review0.north west)}{Scope}{It examines architecture and dependencies, instrumentation and monitoring, emergency response, capacity planning, change management and performance}
+\visualanchor{reviewrow1}{(review0)(review1)}
+\visualnode{review2}{([yshift=-\mlopsVisualRowGap]reviewrow1.south west)}{Early engagement}{The Early Engagement model moves SRE into design and build, using dark launches to learn before exposure}
+\visualnode{review3}{([xshift=\mlopsVisualTwoStep]review2.north west)}{ML adaptation}{\emphk{The ML adaptation adds}: data dependencies, evaluation evidence, drift, labels, documentation, supply chain, compliance and cost}
+\visualanchor{reviewrow2}{(review2)(review3)}
+\visualanchor{reviewall}{(review0)(review1)(review2)(review3)}
+\end{coursevisual}
+\endgroup
+\source{Google SRE, ``Evolving the SRE Engagement Model'' (Site Reliability Engineering).}
+\note{Anchor this in the SRE tradition rather than presenting it as an AI invention - the room's platform engineers already know the shape, and the last bullet is the only genuinely new part. The Early Engagement point matters for scheduling: a review held the week before launch produces a launch delay or a rubber stamp, and neither is the intended outcome.}
+\end{frame}
+
+\mlopsFrameContext{v7-day10-core-396}
+
+\begin{frame}[label=v7-day10-core-396]{Risk Based Production Readiness}
+\begin{mlfigurefit}[0.9]\input{figures/day10/prr-flow.tikz}\end{mlfigurefit}
+\source{Chapter 10, Figure ``The ML launch review.''}
+\note{The flow: intake assigns a risk tier, the tier selects checklist depth, evidence accumulates on the model version in the registry, a board of SRE, ML and security - plus privacy and legal for tier 1 - reviews it, launch is conditional with canary limits, and the system is re-reviewed at 30 days and on major changes such as a new data source, model family or region. RACI: the model owner is accountable; ML and platform are responsible; security, privacy and legal are consulted, with legal accountable for tier-1 sign-off.}
+\end{frame}
+
+\mlopsFrameContext{v7-day10-core-397}
+
+\begin{frame}[label=v7-day10-core-397]{Recording Structured Production Readiness Evidence}
+\begingroup
+\overviewstyle
+\overviewlead{A readiness decision binds exact release identities to operating evidence and accountable approval before automation allows production release.}
+\begin{trainingflowrow}[standard]
+\trainingflowcard{1 Identify release artifacts}{Identify the reviewed model, runtime image, configuration, and data contract.}
+\trainingflowcard{2 Attach operating evidence}{Attach service, quality, security, and recovery evidence.}
+\trainingflowcard{3 Record review decision}{Record the decision, owner, policy version, and unresolved conditions.}
+\trainingflowcard{4 Gate exact identities}{Let automation gate only on the reviewed record and exact artifact identities.}
+\end{trainingflowrow}
+\endgroup
+\end{frame}
+
+\mlopsFrameContext{v56-readiness-exception-governance}
+
+\begin{frame}[label=v56-readiness-exception-governance]{Production Readiness Exceptions}
+\begin{referencecanvas}
+\refineLead{A readiness review records the release decision and makes any permitted residual risk accountable, bounded and reviewable.}
+\path[fill=refSkyPale] (0,1.1) rectangle (14.6,1.72);
+\node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.860cm] at (0.170,1.28) {Decision};
+\node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=4.910cm] at (3.370,1.28) {Required evidence};
+\node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=5.810cm] at (8.620,1.28) {Enforcement};
+\path[fill=refPale] (0,1.720) rectangle (14.6,2.953);
+\node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.860cm] at (0.170,1.870) {Approve};
+\node[ref text,font=\refineBodyFont,text=refMuted,text width=4.910cm] at (3.370,1.870) {Required controls pass for the exact release and operating scope};
+\node[ref text,font=\refineBodyFont,text=refMuted,text width=5.810cm] at (8.620,1.870) {Authorize only the reviewed identities and exposure conditions.};
+\node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.860cm] at (0.170,3.103) {Conditional approval};
+\node[ref text,font=\refineBodyFont,text=refMuted,text width=4.910cm] at (3.370,3.103) {Policy permits an exception with owner, rationale and compensating controls};
+\node[ref text,font=\refineBodyFont,text=refMuted,text width=5.810cm] at (8.620,3.103) {Set expiry, action deadline, restricted scope and re-evaluation trigger.};
+\path[fill=refPale] (0,4.187) rectangle (14.6,5.420);
+\node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.860cm] at (0.170,4.337) {Block};
+\node[ref text,font=\refineBodyFont,text=refMuted,text width=4.910cm] at (3.370,4.337) {A mandatory control fails, evidence is absent or the exception lacks authority};
+\node[ref text,font=\refineBodyFont,text=refMuted,text width=5.810cm] at (8.620,4.337) {Hold exposure until the required evidence or authorized recovery path exists.};
+\refineBand{5.65}{An exception record cannot override a legal obligation or a policy-defined non-waivable control.}
+\end{referencecanvas}
+\note{Course operating-model recommendation extending the existing risk-based readiness and structured evidence slides. Exception authority, hard controls, expiry and compensating measures must come from the organization's applicable policy and obligations. No claim that a generic checklist certifies regulatory compliance.}
+\end{frame}
+
+\mlopsFrameContext{v7-capstone-restored-008}
+
+\begin{frame}[label=v7-capstone-restored-008]{Designing the Capstone Reference Architecture}
+\begin{mlfigurefit}[0.80]\input{figures/teaching-restored/capstone-reference.tikz}\end{mlfigurefit}
+\source{Course architecture synthesis; Argo CD reconciliation and Argo Rollouts progressive delivery documentation.}
+\note{Walk it in the order the data moves: streaming ingress across the top, the synchronous agent path below it, the offline pipeline and release path in the middle, the observability and governance rails at the bottom closing back into the pipeline. Every team builds this shape; substituting an equivalent tool is allowed when the substitution is documented and defended in the design review. Point out that the two rails are drawn under everything on purpose - they are the parts teams postpone and then cannot reconstruct.}
+\note{The model digest, source run, data identity and compatible service configuration form a resolved release contract. CI also packages and verifies pipeline/image changes before execution; the release-verification box shown here validates a model candidate before model CD. Argo CD reconciles Git intent; Argo Rollouts controls the configured progressive traffic exposure and analysis. Monitoring may trigger a governed CT run, not bypass model-release gates. Service names and models are illustrative capstone choices, not required products for every enterprise. Keep project setup, execution routes and assessment logistics in the separate guide. Sources: https://argo-cd.readthedocs.io/en/stable/operator-manual/architecture/ and https://argo-rollouts.readthedocs.io/en/stable/concepts/ .}
+\note{The application orchestrator owns prompt assembly, retrieval/access checks, tool control and guardrail decisions. It calls the vLLM engine for token generation and the retrieval service for permitted context. vLLM is not the RAG or agent workflow orchestrator. The adjacent evaluation/tracing component supplies guardrail checks and observability under application control. Keep the model engine, app policy and retrieval boundary separate when substituting tools. The Kafka, model pipeline, release and governance rails remain unchanged.}
+\end{frame}
+
+\mlopsFrameContext{v53-capstone-handoff}
+
+\begin{frame}[label=v53-capstone-handoff]{Enterprise MLOps Capstone Handoff}
+\begin{referencecanvas}
+\toolLead{The capstone combines the course into a production design whose release and operating claims are supported by reviewable evidence.}
+\toolNode{capdata}{0}{1.05}{4.25}{1.6}{refSkyPale}{Reproducible candidate}{Version data, features and training. Track experiments, evaluate critical slices and register the release artifact.}
+\toolNode{caprelease}{5.15}{1.05}{4.25}{1.6}{refPurplePale}{Controlled deployment}{Use tested infrastructure and CI/CD gates. Select a serving architecture and rehearse a compatible rollback.}
+\toolNode{capoperate}{10.3}{1.05}{4.25}{1.6}{refGreenPale}{Evidence-backed operation}{Demonstrate SLO capacity, quality/drift monitoring, incident response, cost and governance controls.}
+\draw[tool arrow](capdata.east)--(caprelease.west);
+\draw[tool arrow](caprelease.east)--(capoperate.west);
+\toolNote{0}{3.15}{7}{System to deliver}{An end-to-end ML service with explicit owners, security boundaries, versioned dependencies and a justified operating contract.}
+\toolNote{7.6}{3.15}{6.95}{Acceptance evidence}{Architecture and lineage, evaluation verdict, tested release/rollback, load results, observability and a production-readiness decision.}
+\toolTakeaway{Use the separate capstone instructions in capstone/section.tex and its linked project materials. The hands-on guide remains separate from this teaching sequence.}
+\end{referencecanvas}
+\note{Explain the enterprise system to be delivered and the acceptance evidence without hardware reservations, GPU/CPU execution routes or milestone logging instructions. Those logistics remain in the separately preserved hands-on materials. The editable project includes capstone/section.tex, capstone chapters and the two-per-day required-lab references. Use the same ownership and readiness contracts taught across the ten days.}
+\end{frame}
+

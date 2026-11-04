@@ -1,0 +1,38 @@
+% Required lab worksheet, part of the same C07.1 exercise.
+
+% Relocated from extensions/topics/day07/optional-labs.tex; original day07 frame 66.
+\mlopsFrameContext{v7-day07-restored-066}
+\begin{frame}[label=v7-day07-restored-066]{Lab C07.1 Distributed Serving Placement}
+\compactlists
+
+\begin{lab}[distributed serving placement]
+\textbf{Objective.} Defend a layout from arithmetic, then measure the trade it predicts.
+\begin{enumerate}
+  \item For Qwen3-32B, Llama-3.1-70B and DeepSeek-V3 on 4$\times$H100, 8$\times$A100-40 and 2 nodes of 8$\times$H200: compute weights per precision, KV per token, the TP ceiling and KV pool per GPU
+  \item Write the exact \cmd{vllm serve} line for each choice and name the fabric it needs
+  \item Two GPUs: serve TP2, then two DP replicas behind the gateway alias
+  \item Measure TTFT and per-user tok/s at concurrency 1, aggregate tok/s at concurrency 32
+\end{enumerate}
+\textbf{Expected result.} TP2 wins single-stream (about 88 vs 64 tok/s per user); DP2 wins aggregate (about 2{,}460 vs 1{,}790 tok/s) and doubles KV capacity.
+\end{lab}
+\note{Steps 1-2 need no hardware and are the part that transfers to the office. Reference answers: Qwen3-32B in FP8 as DP4; Llama-70B as INT8 W8A8 in TP4 x DP2 on A100s because they have no FP8 math; DeepSeek-V3 as DP16 attention plus EP16, never TP8. Checkpoint question: which layout dies as a unit when a node fails, and what does that imply for the Kubernetes object you deploy it with?}
+\end{frame}
+
+% Relocated from extensions/topics/day07/optional-labs.tex; original day07 frame 74.
+\mlopsFrameContext{v7-day07-restored-074}
+\begin{frame}[label=v7-day07-restored-074]{Lab C07.1 Prefix and Adapter Reuse}
+\compactlists
+
+\begin{lab}[prefix reuse and adapters]
+\textbf{Objective.} Quantify two levers, then take each away with one flag.
+\begin{enumerate}
+  \item 100 questions sharing one 1{,}200-token system prompt; benchmark with caching on
+  \item Restart with \inlinecode{--no-enable-prefix-caching}; rerun; repeat both with unique prompts
+  \item Serve three rank-8 adapters at \inlinecode{--max-loras 4}; drive a 60/30/10 mix
+  \item Restart with \inlinecode{--max-loras 1}; rerun the mix and explain the drop
+\end{enumerate}
+\textbf{Expected result.} TTFT p95 about 3.9$\times$ better with caching, none on unique prompts; the mix costs 7\,\%, but 2$\times$ at \inlinecode{--max-loras 1}.
+\end{lab}
+\note{Step 2's unique-prompt run is the honesty check from Day 7 KV Caching: with no shared prefix there is no benefit, which is why benchmark prompt design decides the result before the engine does. Checkpoint questions: why does the OFF run's TTFT scale with the shared-prefix length rather than the question length, and which two flags together bound the memory reserved for adapters?}
+\end{frame}
+

@@ -1,0 +1,159 @@
+\subsection{Model Performance Monitoring}
+
+\mlopsFrameContext{v35-topic-d09-t03}
+
+\begin{frame}[plain,label=v35-topic-d09-t03]
+\topiccover{Model Performance Monitoring}{}
+\note{Model performance monitoring}
+\end{frame}
+
+\mlopsFrameContext{v7-day09-core-339}
+
+\begin{frame}[label=v7-day09-core-339]{Monitoring Without Timely Labels}
+\begin{itemize}
+  \item Fraud chargebacks arrive 30-90 days after the transaction
+  \item Loan defaults are observed only for \emph{approved} loans - partial, and a biased subset
+  \item Search relevance may use human judgments and biased behavioral proxies such as clicks
+  \item The pipeline: every prediction gets a \inlinecode{prediction\_id}, logged with features, score, version, trace ID
+  \item Outcome events join by that ID into labeled cohorts keyed by prediction date
+\end{itemize}
+\begin{keypoint}
+\emphk{Label latency} and \emphk{label coverage} are metrics in their own right: an AUC on a cohort with 15\,\% coverage is a different quantity from the same AUC at 95\,\%.
+\end{keypoint}
+
+\note{Labels can be delayed, sparse, selectively observed or proxies. Fraud chargebacks and approved-loan outcomes illustrate delay and selection; human search judgments provide direct relevance labels while clicks need position/exposure-bias handling. Join outcomes to versioned predictions by ID, preserve the cohort prediction date, and report both label latency and coverage. Do not assume that a highly incomplete cohort estimates the same target as a mature cohort.}
+\end{frame}
+
+\mlopsFrameContext{v30-intro-nannyml}
+
+\begin{frame}[label=v30-intro-nannyml]{NannyML Production Performance Estimation}
+\begin{referencecanvas}
+\refineLead{Choose the estimator from the prediction task, then validate its assumptions against labeled reference data.}
+\path[fill=refSkyPale] (0,1.05) rectangle (14.6,1.67);
+\node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.760cm] at (0.170,1.20) {Method};
+\node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=5.410cm] at (3.270,1.20) {Required evidence};
+\node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=5.410cm] at (9.020,1.20) {Operational interpretation};
+\path[fill=refPale] (0,1.670) rectangle (14.6,2.520);
+\node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.760cm] at (0.170,1.790) {CBPE classification};
+\node[ref text,font=\refineBodyFont,text=refMuted,text width=5.410cm] at (3.270,1.790) {Representative labeled reference data and calibrated class probabilities.};
+\node[ref text,font=\refineBodyFont,text=refMuted,text width=5.410cm] at (9.020,1.790) {Estimate supported classification metrics for current unlabeled cohorts.};
+\node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.760cm] at (0.170,2.640) {DLE regression};
+\node[ref text,font=\refineBodyFont,text=refMuted,text width=5.410cm] at (3.270,2.640) {Train and validate a loss-estimation model using labeled reference examples.};
+\node[ref text,font=\refineBodyFont,text=refMuted,text width=5.410cm] at (9.020,2.640) {Estimate supported regression losses from current predictions/features.};
+\path[fill=refPale] (0,3.370) rectangle (14.6,4.220);
+\node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.760cm] at (0.170,3.490) {Assumption boundary};
+\node[ref text,font=\refineBodyFont,text=refMuted,text width=5.410cm] at (3.270,3.490) {Check reference suitability, calibration, drift and uncertainty.};
+\node[ref text,font=\refineBodyFont,text=refMuted,text width=5.410cm] at (9.020,3.490) {Concept drift can invalidate the estimate even when no alert fires.};
+\node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.760cm] at (0.170,4.340) {Outcome confirmation};
+\node[ref text,font=\refineBodyFont,text=refMuted,text width=5.410cm] at (3.270,4.340) {Join mature labels with cohort identity, coverage and delay.};
+\node[ref text,font=\refineBodyFont,text=refMuted,text width=5.410cm] at (9.020,4.340) {Compare estimated and realized metrics. Investigate and recalibrate when justified.};
+\refineBand{5.35}{Use provisional estimates to prioritize investigation. Release or incident decisions still need the evidence and harm policy appropriate to the service.}
+\refineSource{\href{https://nannyml.readthedocs.io/en/stable/how_it_works/performance_estimation.html}{NannyML performance estimation}}
+\end{referencecanvas}
+\note{CBPE means confidence-based performance estimation for supported classification tasks. DLE means direct loss estimation for supported regression tasks. The method choice, calibration/reference suitability and assumptions belong in the monitoring contract. Concept drift can break estimated performance even when the estimator reports a stable result. Delayed realized outcomes audit the estimate. This complements the following retained dual-path diagram and does not claim measured accuracy from unlabeled inputs.}
+\end{frame}
+
+\mlopsFrameContext{v7-day09-core-342}
+
+\begin{frame}[label=v7-day09-core-342]{Estimating Quality Before Labels Arrive}
+\begin{mlfigure}\begin{adjustbox}{max totalheight=0.68\textheight}%
+\input{figures/day09/delayed-labels.tikz}\end{adjustbox}\end{mlfigure}
+\source{Chapter 9 delayed-label pipeline; NannyML CBPE classification / DLE regression documentation. Estimates require validated assumptions.}
+\note{The top branch is the fast estimate. The lower prediction-to-label-join path produces slower realized outcomes. Both are needed: the estimator gives you a signal today, and the realized metric audits and recalibrates the estimator when labels land. Point at the coverage and latency metrics on the side - they are what tells you whether a cohort is ready to be read at all.}
+\note{CBPE applies to supported classification metrics with calibrated probabilities. DLE estimates supported regression losses. Neither guarantees detection of concept drift. Track label latency and coverage, and compare estimates with mature realized cohorts. Alert urgency follows impact and the declared response policy, rather than the diagram labels being a universal routing rule.}
+\end{frame}
+
+\mlopsFrameContext{v7-day09-core-343}
+
+\begin{frame}[label=v7-day09-core-343]{Using Quality Proxies Between Labels}
+\begin{itemize}
+  \item Recommenders: click-through, conversion, add-to-cart, watch time, acceptance rate
+  \item LLM features: thumbs, regenerate rate, edit distance, follow-up rate, abandonment
+  \item All of them are noisy and biased - they prioritize investigation, they are not ground truth
+  \item Build a \emphk{metric tree} per model: SLI, proxy, KPI, on one dashboard
+  \item Alert on KPI guardrail breaches, not on ML metrics alone
+\end{itemize}
+\begin{tradeoff}
+Booking.com's KDD 2019 retrospective on 150 production models found that offline gains did not translate into online business value across the comparisons examined - verify the specific figures against the paper before quoting them.
+\end{tradeoff}
+\note{The trade-off box is deliberately hedged: the headline is widely repeated and the exact numbers are not worth misquoting to a room of senior engineers. The transferable claim is safe - offline and online metrics correlate far more weakly than anyone plans for, so the decision instrument is the online test of Day 9 Production Evaluation, and the monitoring instrument is the metric tree.}
+\end{frame}
+
+\mlopsFrameContext{v30-intro-evidently}
+
+\begin{frame}[label=v30-intro-evidently]{Evidently Production Quality Monitoring}
+\begin{referencecanvas}
+\toolLead{Evidently compares production data with explicit expectations and references to produce repeatable quality evidence.}
+\path[fill=refSkyPale,rounded corners=2.5pt] (0.0,1.25) rectangle (7.0,3.12);
+\toolNote{0.25}{1.55}{6.5}{Reference or expectations}{Choose the baseline dataset and task-specific tests}
+\path[fill=refPurplePale,rounded corners=2.5pt] (7.6,1.25) rectangle (14.6,3.12);
+\toolNote{7.85}{1.55}{6.5}{Current production window}{Evaluate captured data, predictions and available outcomes}
+\toolNote{0}{3.8}{7.0}{Reports and metrics}{Configure data-quality checks, drift comparisons and supported model or application evaluation.}
+\toolNote{7.6}{3.8}{7.0}{Interpretation}{A distribution change is an investigation signal. Use labels and business context to determine whether task quality changed.}
+\toolTakeaway{Choose Evidently for reproducible dataset-based evaluation that feeds an owned production decision process.}
+\toolSource{\href{https://docs.evidentlyai.com/docs/library/overview}{Source: official Evidently Production Quality Monitoring documentation}}
+\end{referencecanvas}
+\note{Instructor emphasis: Choose Evidently for reproducible dataset-based evaluation that feeds an owned production decision process.}
+\note{What it is: Evidently is an open-source evaluation library and associated monitoring tooling for data quality, drift, and model or application quality. Why it is needed: It packages configurable metrics, statistical comparisons, and reports so quality checks can be repeated across release and production windows. Where it fits: It runs in evaluation or monitoring jobs over captured datasets, feeding quality reports and metrics into the operational decision process. When to choose it: Choose it when reference-based drift and quality reporting fit the task; interpret distribution changes alongside labels, business context, and investigation evidence.}
+\note{Selection criteria are instructional synthesis from documented capabilities, subject to representative workload validation. Official documentation verified 16 October 2026. \par Official sources: \url{https://docs.evidentlyai.com/docs/library/overview}}
+\end{frame}
+
+\mlopsFrameContext{v7-day09-core-344}
+
+\begin{frame}[label=v7-day09-core-344]{Detecting Quality Signals Without Labels}
+\begin{itemize}
+  \item Score histograms and class share per version: catches a retrain that moved the operating point
+  \item Without labels, inspect score shifts and disagreement. On mature labeled cohorts, compare mean prediction with realized base rate
+  \item Confidence and uncertainty (entropy, margin, ensemble variance, conformal set size)
+  \item Champion, challenger, and shadow disagreement on the same traffic
+  \item Slice every one of them: segment, geography, device, language, tenant
+\end{itemize}
+\begin{antipattern}[Aggregates hide the regression]
+A model can improve on every slice while the traffic mix shifts to its worst slice - or degrade badly on a small protected group while the aggregate improves. Slice in the warehouse or the drift job, never with Prometheus labels.
+\end{antipattern}
+
+\note{Current unlabeled score, entropy or disagreement shifts are diagnostic signals, not observed accuracy or proven calibration. A model may be confidently wrong under distribution shift; rising confidence does not reliably precede accuracy loss. Evaluate realized calibration/base rates only on defined labeled cohorts with coverage and delay reported. Slice by risk and traffic mix in a warehouse/drift job rather than creating unbounded Prometheus labels. Preserve the Simpson\textquotesingle s-paradox example: an aggregate may change because slice mix changed.}
+\end{frame}
+
+\mlopsFrameContext{v7-day09-core-345}
+
+\begin{frame}[fragile,label=v7-day09-core-345]{Confirming Quality Estimates with Labels}
+\begingroup
+\overviewstyle
+\overviewlead{Unlabeled quality estimates remain provisional until delayed labels allow the team to compare the estimate with realized task performance.}
+\small
+\begin{columns}[T,onlytextwidth]
+\column{0.317\textwidth}
+\begin{conceptcard}
+\conceptheading{Fit reference assumptions}Fit the estimator and its assumptions on representative reference data.
+\end{conceptcard}
+\column{0.317\textwidth}
+\begin{conceptcard}
+\conceptheading{Track provisional estimates}Treat unlabeled-production estimates and uncertainty as provisional evidence.
+\end{conceptcard}
+\column{0.317\textwidth}
+\begin{conceptcard}
+\conceptheading{Validate against labels}When labels arrive, compare the estimates with measured task performance.
+\end{conceptcard}
+\end{columns}
+\begin{conceptcheck}
+\textbf{Check:} Why should an estimated quality alert not be reported as a confirmed accuracy drop?
+\end{conceptcheck}
+\note{Two objects, one contract: the estimator and the calculator take the same columns so the comparison is apples to apples. Chunking is the design decision students underestimate - 5,000 predictions per chunk on a 1,000 rps service is minutes, on a small internal model it is weeks. Push both series to Prometheus and put the coverage gauge on the same panel.}
+\note{Instructor emphasis: Distinguish an estimated quality signal from realized performance. Fit the estimator and its assumptions on representative reference data. Treat unlabeled-production estimates and uncertainty as provisional evidence. When labels arrive, compare the estimates with measured task performance. Ask: Why should an estimated quality alert not be reported as a confirmed accuracy drop? }
+
+\endgroup
+\end{frame}
+
+\mlopsFrameContext{v7-day09-core-346}
+
+\begin{frame}[label=v7-day09-core-346]{Hardening Production Quality Monitoring}
+\begin{bestpractice}
+Assign every prediction an ID and log it; version the label-join logic; monitor label latency and coverage; estimate daily and confirm when labels land; slice on protected and business segments; tie a KPI guardrail to every model; keep a shadow comparison running.
+\end{bestpractice}
+\begin{antipattern}[Measuring on the biased subset]
+Computing accuracy only on labeled predictions - approved loans, transactions that were not declined - measures a selection-biased subset: the worst mistakes never get labels. Also: alerting on daily accuracy for a slice with 40 examples, and calling a KPI dip a model problem before checking traffic mix.
+\end{antipattern}
+\note{Add the rule that makes alerts survivable: write down ``what would we do'' for each alert before enabling it. An alert with no action is a notification, and notifications train people to ignore pages. Unity Ads in 2022 is the cautionary tale for input validation - bad data from one large customer degraded targeting models with material revenue impact; verify the reported figures before quoting them.}
+\end{frame}
+

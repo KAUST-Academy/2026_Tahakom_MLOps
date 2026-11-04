@@ -1,0 +1,26 @@
+% Day/topic navigation for the classroom deck.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{common/mlops-navigation}[2026/10/16 v36 Day and topic navigation]
+\RequirePackage{mlops-settings}
+\newcommand{\mlopsFooterDay}{0}
+\newcommand{\mlopsFooterDayTitle}{}
+\newcommand{\mlopsTopicTitle}{Course Roadmap}
+\newcommand{\mlopsFooterText}{MLOps - Course Roadmap}
+\newcommand{\mlopsFrameContext}[1]{%
+  \ifcsdef{mlops@context@#1}{\csuse{mlops@context@#1}}{%
+    \PackageError{mlops}{Missing day/topic context for #1}{Add the stable frame ID to course-navigation.tex.}}}
+\newcommand{\slidesectionlabel}{\daylabel}
+\newsavebox{\mlopsFooterBox}
+\newcommand{\mlopsFittedFooter}{%
+  \sbox{\mlopsFooterBox}{\usebeamerfont{footline}\mlopsFooterText}%
+  \ifdim\wd\mlopsFooterBox>\mlopsFooterTextWidth
+    \resizebox{\mlopsFooterTextWidth}{!}{\usebox{\mlopsFooterBox}}%
+  \else\usebox{\mlopsFooterBox}\fi}
+\setbeamertemplate{footline}{%
+  \leavevmode\hbox{\begin{beamercolorbox}[wd=\paperwidth,
+      ht=\mlopsFooterHeight,dp=\mlopsFooterDepth,
+      leftskip=\mlopsMargin,rightskip=\mlopsMargin]{footline}%
+    \usebeamerfont{footline}\usebeamercolor[fg]{footline}%
+    \mlopsFittedFooter\hfill\insertframenumber
+  \end{beamercolorbox}}}
+\endinput

@@ -1,0 +1,61 @@
+%% mlops-colors.sty - shared colour palette for the MLOps course (slides + book)
+%% Palette: navy/blue brand colours plus the Okabe-Ito colour-blind-safe set for charts.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{common/mlops-colors}[2026/08/15 v1.0 MLOps course colours]
+\RequirePackage{xcolor}
+
+% - Brand colours (sourced from mlops-brand.sty; edit THAT file to rebrand) -
+\RequirePackage{mlops-brand}
+\colorlet{mlNavy}{brandprimary}          % primary dark (titles, headers, section pages)
+\colorlet{mlNavy2}{brandprimarylight}    % lighter primary (gradients, secondary headers)
+\colorlet{mlBlue}{brandaccent}           % primary accent
+\colorlet{mlSky}{brandaccentlight}       % light accent
+\colorlet{mlTeal}{brandsuccess}          % success / best practice
+\colorlet{mlAmber}{brandwarning}         % caution / highlight
+\colorlet{mlRed}{branddanger}            % danger / anti-pattern
+\colorlet{mlPurple}{brandtertiary}       % tertiary accent (LLM/agents)
+\colorlet{mlGray}{brandneutral}          % secondary text
+\definecolor{mlGrayLight}{HTML}{E4E8EE}  % rules, light frames
+\definecolor{mlBg}{HTML}{F5F7FA}         % light background panels
+\definecolor{mlInk}{HTML}{1B1F24}        % body text
+\definecolor{mlCodeBg}{HTML}{E3EAF2}     % code background
+\definecolor{mlCodeFrame}{HTML}{D9DEE6}
+
+% - Okabe-Ito (colour-blind safe) for charts -
+\definecolor{oiOrange}{HTML}{E69F00}
+\definecolor{oiSky}{HTML}{56B4E9}
+\definecolor{oiGreen}{HTML}{009E73}
+\definecolor{oiYellow}{HTML}{F0E442}
+\definecolor{oiBlue}{HTML}{0072B2}
+\definecolor{oiVermilion}{HTML}{D55E00}
+\definecolor{oiPurple}{HTML}{CC79A7}
+\definecolor{oiBlack}{HTML}{000000}
+
+% - Semantic aliases -
+\colorlet{mlPrimary}{mlNavy}
+\colorlet{mlAccent}{mlBlue}
+\colorlet{mlSuccess}{mlTeal}
+\colorlet{mlWarning}{mlAmber}
+\colorlet{mlDanger}{mlRed}
+\colorlet{mlMuted}{mlGray}
+
+% pgfplots cycle list using Okabe-Ito (used by both slides and book)
+\AtBeginDocument{%
+  \@ifpackageloaded{pgfplots}{%
+    \pgfplotscreateplotcyclelist{okabeito}{%
+      {oiBlue,fill=oiBlue!80!white,mark=*},
+      {oiOrange,fill=oiOrange!80!white,mark=square*},
+      {oiGreen,fill=oiGreen!80!white,mark=triangle*},
+      {oiVermilion,fill=oiVermilion!80!white,mark=diamond*},
+      {oiPurple,fill=oiPurple!80!white,mark=pentagon*},
+      {oiSky,fill=oiSky!80!white,mark=o},
+      {oiYellow!80!black,fill=oiYellow!80!white,mark=x}}%
+    \pgfplotsset{cycle list name=okabeito}%
+  }{}%
+}
+\colorlet{mlHeaderBg}{mlSky!12!white}
+\colorlet{mlHeaderInk}{mlNavy}
+\colorlet{mlSeparatorTitle}{brandprimary}
+\colorlet{mlSeparatorLabel}{brandaccent}
+\colorlet{mlSeparatorSubtitle}{mlGray}
+\endinput

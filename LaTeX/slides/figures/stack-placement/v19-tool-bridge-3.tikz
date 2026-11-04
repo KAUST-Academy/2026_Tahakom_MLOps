@@ -1,0 +1,4 @@
+% Editable stack placement; all original concepts retained.
+\begin{stackplacementcanvas}
+\stackrow{0}{1.1}{GPU-enabled image + host driver|container runtime and toolkit|GPU-visible container}
+\end{stackplacementcanvas}

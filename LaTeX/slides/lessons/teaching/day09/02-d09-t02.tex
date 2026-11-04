@@ -1,0 +1,124 @@
+\subsection{Centralized Logging and Distributed Tracing}
+
+\mlopsFrameContext{v35-topic-d09-t02}
+
+\begin{frame}[plain,label=v35-topic-d09-t02]
+\topiccover{Centralized Logging and Distributed Tracing}{}
+\note{Centralized logging and distributed tracing}
+\end{frame}
+
+\mlopsFrameContext{v30-intro-loki}
+
+\begin{frame}[label=v30-intro-loki]{Loki Log Storage}
+\begin{referencecanvas}
+
+\obsBackdrop{LOGGING LAYER}{Retained service events explain the request path or release behind a metric symptom.}
+\evidenceIntro{Loki separates a selective label index from compressed log-message chunks.}
+\evidenceText{0}{1.80}{2.70}{Index labels}{Stable namespace, service and environment fields.}
+\evidenceText{3.15}{1.80}{2.70}{Message content}{Diagnostic events and detailed request identifiers.}
+\evidenceCell{0}{3.12}{2.60}{.78}{refPurplePale}{\textbf{Select streams}\par Match bounded labels}{select-streams}
+\evidenceCell{3.20}{3.12}{2.70}{.78}{refGreenPale}{\textbf{Inspect messages}\par Parse and filter in LogQL}{inspect-messages}
+\draw[ref arrow] (select-streams.east) -- (inspect-messages.west);
+\evidenceText{0}{4.18}{5.80}{Controlled retention}{Define retention, tenant access and payload redaction. Keep request IDs in log fields instead of high-cardinality index labels.}
+\obsPanel{LABEL INDEX AND COMPRESSED CONTENT}
+\obsNode{10.36}{1.93}{6.80}{0.72}{refPurplePale}{Application stdout and stderr}{Container events and structured diagnostic records}
+\obsNode{10.36}{2.94}{6.80}{0.72}{refSkyPale}{Grafana Alloy or Fluent Bit}{Attach consistent, low-cardinality Kubernetes labels}
+\obsNode{10.36}{3.94}{6.80}{0.72}{refGreenPale}{Grafana Loki}{LogQL queries and a selective metadata label index}
+\obsNode{10.36}{4.93}{6.80}{0.72}{refPale}{Object Storage}{Compressed log chunks and index data}
+\obsEdge{10.36}{1.93}{south}{10.36}{2.94}{north}
+\obsEdge{10.36}{2.94}{south}{10.36}{3.94}{north}
+\obsEdge{10.36}{3.94}{south}{10.36}{4.93}{north}
+\obsSource{Source: Grafana Loki overview; Promtail migration and end-of-life notice}
+
+\end{referencecanvas}\note{Selection criteria are instructional synthesis from documented capabilities, subject to representative workload validation. Official documentation verified 16 October 2026. \par Official sources: \url{https://grafana.com/docs/loki/latest/get-started/overview/}}
+\note{Metrics reveal a symptom, while retained service events explain which request path or release produced it.  What it is: Grafana Loki is a log aggregation and query system that indexes stream labels and stores compressed log content. Why it is needed: It centralizes service events for diagnosis while limiting index growth through selected metadata rather than indexing every word of each message. Where it fits: It occupies the log-backend layer downstream of log collection, with Grafana or query clients supporting investigation. When to choose it: Choose it when label-based log discovery and object-storage-oriented retention fit operations; control label cardinality, sensitive payloads, and tenant access.}
+\note{The supplied source slide showed Promtail as the log collector. Promtail reached end of life on March 2, 2026; Grafana Alloy or a supported Fluent Bit integration is used in the active architecture. Correlation needs consistent labels, not identical Prometheus and Loki label sets. Keep request IDs in log fields or structured metadata rather than high-cardinality index labels. Total operating cost depends on workload and architecture; lower cost is not guaranteed for every deployment.}
+\note{Official primary sources: \url{https://grafana.com/docs/loki/latest/get-started/overview/} \url{https://grafana.com/docs/loki/latest/send-data/promtail/}}
+\note{What it is: Grafana Loki aggregates and queries logs by indexing stream metadata labels while storing compressed message content in log chunks. Why it is needed: Full-text indexing can add substantial cost at high log volumes; selected metadata limits index growth without discarding diagnostic message content. Where it fits: Alloy or supported Fluent Bit collection sends container logs to Loki; Grafana and LogQL support investigation using consistent workload labels. When to choose it: Choose label-based discovery and object-storage-oriented retention for Kubernetes logs; control cardinality, sensitive payloads, and tenant access. }
+\end{frame}
+
+\mlopsFrameContext{v30-intro-tempo}
+
+\begin{frame}[label=v30-intro-tempo]{Tempo Distributed Trace Storage}
+\begin{referencecanvas}
+\toolLead{Tempo stores distributed traces that connect a prediction request across application and model-service boundaries.}
+\toolNode{n0}{0.0}{1.35}{4.467}{1.65}{refSkyPale}{Instrumented services}{Emit correlated spans and propagate trace context}
+\toolNode{n1}{5.067}{1.35}{4.467}{1.65}{refPurplePale}{Collector and Tempo}{Ingest and retain distributed trace data}
+\toolNode{n2}{10.133}{1.35}{4.467}{1.65}{refGreenPale}{Trace investigation}{Inspect the critical path in a compatible analysis interface}
+\draw[tool arrow] (n0.east) -- (n1.west);
+\draw[tool arrow] (n1.east) -- (n2.west);
+\toolNote{0}{3.8}{7.0}{Latency attribution}{Separate gateway, retrieval, queueing and model execution time when the instrumentation exposes those spans.}
+\toolNote{7.6}{3.8}{7.0}{Data contract}{Sampling determines which requests are retained. Set retention and safe span attributes before collecting sensitive workloads.}
+\toolTakeaway{Choose Tempo for a dedicated tracing backend, with validated propagation and correlation into other signals.}
+\toolSource{\href{https://grafana.com/docs/tempo/latest/}{Source: official Tempo Distributed Trace Storage documentation}}
+\end{referencecanvas}
+\note{Instructor emphasis: Choose Tempo for a dedicated tracing backend, with validated propagation and correlation into other signals.}
+\note{What it is: Grafana Tempo is an open-source distributed tracing backend for ingesting, storing, and querying request traces. Why it is needed: It retains correlated spans so teams can inspect cross-service execution paths and connect latency symptoms to particular operations. Where it fits: It sits after tracing instrumentation and collectors, storing traces that investigation interfaces correlate with metrics and logs. When to choose it: Choose it when high-volume distributed traces need a dedicated backend integrated with existing Grafana workflows; define sampling, retention, and safe span attributes.}
+\note{Selection criteria are instructional synthesis from documented capabilities, subject to representative workload validation. Official documentation verified 16 October 2026. \par Official sources: \url{https://grafana.com/docs/tempo/latest/}}
+\end{frame}
+
+\mlopsFrameContext{v7-day09-core-331}
+
+\begin{frame}[label=v7-day09-core-331]{Logging Structured Service Events}
+\begin{itemize}
+  \item Fixed JSON keys everywhere: \inlinecode{ts}, \inlinecode{level}, \inlinecode{service}, \inlinecode{model}, \inlinecode{model\_version}, \inlinecode{request\_id}
+  \item Plus \inlinecode{trace\_id}, \inlinecode{span\_id}, \inlinecode{tenant}, \inlinecode{latency\_ms}, \inlinecode{outcome} - the join keys and the outcome
+  \item Levels carry meaning: WARN means a degraded path was taken (fallback, retry, cache storm)
+  \item DEBUG is off in production; INFO records lifecycle events and \emph{sampled} requests
+  \item \emphk{Metrics count, logs explain}: computing error rates from log lines builds a slow, expensive metrics store
+\end{itemize}
+\begin{keypoint}
+The \inlinecode{trace\_id} field is not optional - it is the join key from a log line to the trace waterfall and back.
+\end{keypoint}
+\note{The discipline is that a regex should never have to reverse-engineer a formatted sentence. Log the event ``prediction served'' or ``fallback engaged'' with fields, and let the store aggregate. Cost levers are identical across Loki, Elastic, and the managed vendors: per-stream retention, sampling, dropping DEBUG, tiering to object storage. Loki 3.7 removed Promtail in favor of Alloy - a runbook update for most teams.}
+\end{frame}
+
+\mlopsFrameContext{v7-day09-core-332}
+
+\begin{frame}[label=v7-day09-core-332]{Capturing Payloads for Production Evaluation}
+\begin{itemize}
+  \item Captures what the model saw and said: features or prompt, prediction, score, version, trace ID
+  \item \emphk{Sampling}: 100\,\% of errors and canary traffic, 1-10\,\% of successes, rate as a runtime knob
+  \item \emphk{Redaction at the edge}: NER plus regexes; collector \inlinecode{redaction}/\inlinecode{transform} is the backstop, not the plan
+  \item \emphk{Sinks}: Parquet in object storage, partitioned by model and date, versioned schema
+\end{itemize}
+\begin{securitynote}
+Logging full prompts and completions by default is a PII, cost, and legal exposure - and their \emph{absence} slows diagnosis. Design the redacted log and the access-controlled replay path before the incident that needs them (Day 10 owns the policy side).
+\end{securitynote}
+\note{Anthropic's September 2025 postmortem notes that internal privacy controls limited engineers' access to user interactions and slowed diagnosis of a quality regression - both halves of the security note are real failure modes. The sampling rates are defaults to argue with: raise them during an investigation, which is why the rate is a runtime knob and not a redeploy.}
+\end{frame}
+
+\mlopsFrameContext{v7-day09-core-333}
+
+\begin{frame}[label=v7-day09-core-333]{Tracing a Prediction Request}
+\begingroup
+\overviewstyle
+\overviewlead{A prediction trace links service boundaries and safe model metadata under one request identity so operators can explain latency across dependencies.}
+\begin{traininggrid}{3}
+\trainingcard[\mlopsCardChainHeight]{Span coverage}{Link gateway, feature access, preprocessing, prediction, and response spans.}
+\trainingcard[\mlopsCardChainHeight]{Request correlation}{Carry the same request identity across service boundaries.}
+\trainingcard[\mlopsCardChainHeight]{Safe model metadata}{Record model version and status without exposing sensitive payloads.}
+\end{traininggrid}
+\vspace{\mlopsGapBlock}
+\trainingband{Delay diagnosis}{Use the trace to locate queueing and dependency delays.}
+\endgroup
+\end{frame}
+
+\mlopsFrameContext{v7-day09-core-337}
+
+\begin{frame}[label=v7-day09-core-337]{Tracing Typed Agent Operations}
+\begin{mlfigure}\begin{adjustbox}{max totalheight=0.68\textheight}%
+\input{figures/day09/genai-trace.tikz}\end{adjustbox}\end{mlfigure}
+\source{OpenTelemetry GenAI span conventions (Development status, August 2026).}
+\note{Point at the shape: an \inlinecode{invoke\_agent} root with \inlinecode{chat}, \inlinecode{execute\_tool}, and \inlinecode{retrieval} children. This is what makes agent cost and latency attributable - token usage per call, finish reasons, and an evaluation event hanging off the span it judges. Day 7 built these applications; today they become observable. Content capture is governed by an environment variable, not by code.}
+\end{frame}
+
+\mlopsFrameContext{v7-day09-core-335}
+
+\begin{frame}[label=v7-day09-core-335]{Routing Traces Through Collector Tiers}
+\begin{mlfigure}\input{figures/day09/collector-topology.tikz}\end{mlfigure}
+\source{OpenTelemetry Collector 0.158.0; Prometheus 3.x OTLP receiver; Prometheus Operator v0.93.0.}
+\note{Tier 1 runs per node, enriches with Kubernetes attributes, and load-balances by trace ID; tier 2 is stateful and is where tail sampling sees whole traces. Prometheus scrapes \inlinecode{/metrics} directly and also accepts OTLP natively with \inlinecode{--web.enable-otlp-receiver}. Mention the two OTLP settings that trip teams: the metric-name translation strategy and \inlinecode{promote\_resource\_attributes}.}
+\note{Illustrative sampling percentages are configuration examples, not a guarantee of every error trace. Full tracing is bounded to explicitly approved workloads. Routine tail selection and success sampling require tested completeness and capacity. Keep action audit and sensitive payload capture as separately governed streams.}
+\end{frame}
+

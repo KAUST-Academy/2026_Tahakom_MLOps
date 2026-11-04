@@ -1,0 +1,12 @@
+\begin{tikzpicture}[node distance=3mm and 8mm, font=\sffamily\scriptsize]
+  \node[tag] (t1) {CODE};
+  \node[comp, below=3mm of t1, text width=37mm] (a1) {features, training loop,\\serving handler};
+  \node[lbl, below=2mm of a1, text width=37mm] (l1) {trigger: commit / PR\\store: Git\\tests: unit, integration};
+  \node[tag teal, right=40mm of t1] (t2) {DATA};
+  \node[comp, below=3mm of t2, text width=37mm] (a2) {new partitions, schema\\changes, label drift};
+  \node[lbl, below=2mm of a2, text width=37mm] (l2) {trigger: arrival / drift\\store: DVC, lakehouse\\tests: schema, PSI, freshness};
+  \node[tag amber, right=40mm of t2] (t3) {MODEL + CONFIG};
+  \node[comp, below=3mm of t3, text width=37mm] (a3) {weights, thresholds,\\hyperparameters, prompts};
+  \node[lbl, below=2mm of a3, text width=37mm] (l3) {trigger: retrain / approval\\store: model registry\\tests: eval, slices, fairness};
+  \node[note, below=4mm of l2, text width=86mm] (n) {classic CI/CD covers the code axis only - and production degrades with no commit at all};
+\end{tikzpicture}

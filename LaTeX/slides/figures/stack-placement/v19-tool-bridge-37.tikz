@@ -1,0 +1,5 @@
+% Editable stack placement; all original concepts retained.
+\begin{stackplacementcanvas}
+\stackrow{0}{0.76}{Controlled build|artifact and attached evidence|registry|admission verification}
+\stacknote{1.04}{trust evidence complements model-quality gates}
+\end{stackplacementcanvas}

@@ -1,0 +1,206 @@
+% Reusable native Beamer components. All values come from mlops-settings.sty.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{common/mlops-layouts}[2026/10/16 v19 Classroom layout components]
+\RequirePackage{mlops-settings}
+\tcbuselibrary{raster}
+% Left-aligned prose columns; explicitly centered/right-aligned columns stay intact.
+\newcolumntype{P}[1]{>{\mlopsTableAlignment}p{#1}}
+\newcolumntype{Y}{>{\mlopsTableAlignment}X}
+\newif\ifmlopsOverview
+\newcommand{\trainingfont}{\mlopsfont{card}}
+\newcommand{\trainingfontprofile}[1]{\def\trainingfont{\mlopsfont{#1}}}
+\newcommand{\trainingheading}[1]{{%
+  \ifmlopsOverview\mlopsfont{overview-heading}\else\mlopsfont{card-heading}\fi
+  \color{refPurpleInk}\bfseries\mlopsStyledHeading{#1}}}
+\newcommand{\mlopsCardSide}{\ifmlopsOverview\mlopsOverviewSidePadding\else\mlopsCardSidePadding\fi}
+\newcommand{\mlopsCardTop}{\ifmlopsOverview\mlopsOverviewTopPadding\else\mlopsCardTopPadding\fi}
+\newcommand{\mlopsCardBottom}{\ifmlopsOverview\mlopsOverviewBottomPadding\else\mlopsCardBottomPadding\fi}
+\newcommand{\mlopsCardHeadGap}{\ifmlopsOverview\mlopsOverviewHeadingGap\else\mlopsCardHeadingGap\fi}
+\newcommand{\mlopsFlowNodeHeight}{\ifmlopsOverview\mlopsOverviewFlowHeight\else\mlopsFlowHeight\fi}
+\newcommand{\mlopsFlowRowPosition}{\ifmlopsOverview\mlopsOverviewFlowRow\else\mlopsFlowRow\fi}
+\tcbset{
+  training card/.style={enhanced,colback=mlBg,colframe=mlGrayLight,
+    boxrule=\mlopsCardBorder,arc=\mlopsCardRadius,valign=top,
+    left=\mlopsCardSide,right=\mlopsCardSide,top=\mlopsCardTop,bottom=\mlopsCardBottom,
+    before skip=0pt,after skip=0pt,fontupper=\trainingfont\raggedright},
+  concept card/.style={enhanced,colback=mlBg,colframe=mlGrayLight,
+    boxrule=\mlopsCardBorder,arc=\mlopsCardRadius,height=\mlopsConceptCardHeight,
+    left=\mlopsConceptSidePadding,right=\mlopsConceptSidePadding,
+    top=\mlopsConceptVerticalPadding,bottom=\mlopsConceptVerticalPadding,
+    fontupper=\mlopsfont{concept-body}\raggedright},
+  concept check/.style={enhanced,colback=mlSky!18,colframe=mlSky!30,
+    boxrule=\mlopsCardBorder,arc=\mlopsCardRadius,
+    left=\mlopsConceptSidePadding,right=\mlopsConceptSidePadding,
+    top=\mlopsCheckPadding,bottom=\mlopsCheckPadding,
+    before skip=\mlopsCheckGap,after skip=0pt,fontupper=\mlopsfont{caption}\raggedright}}
+\newcommand{\trainingcard}[3][\mlopsCardDefaultHeight]{%
+  \mlopsChooseCardPalette{#2}%
+  \begin{tcolorbox}[training card,height=#1,colback=\mlopsActiveCardFill]
+    \hyphenpenalty=500\exhyphenpenalty=50
+    \ifblank{#2}{}{\trainingheading{#2}\mlopsCardBreak}#3
+  \end{tcolorbox}}
+\NewDocumentEnvironment{traininggrid}{m}{%
+  \begin{tcbraster}[raster columns=#1,raster column skip=\mlopsGridGap,raster row skip=\mlopsGridGap]}{\end{tcbraster}}
+\NewDocumentEnvironment{outcomesstack}{}{%
+  \begin{tcbraster}[raster columns=1,raster row skip=\mlopsOutcomeRowGap]}{\end{tcbraster}}
+\newcommand{\outcomecard}[2]{%
+  \begin{tcolorbox}[training card,height=\mlopsOutcomeCardHeight,boxsep=0pt]
+    \noindent\begin{minipage}[t]{\mlopsOutcomeHeadingWidth}
+      \raggedright\hyphenpenalty=10000\leavevmode\trainingheading{#1}
+    \end{minipage}\hspace{\mlopsOutcomeColumnGap}%
+    \begin{minipage}[t]{\dimexpr\linewidth-\mlopsOutcomeHeadingWidth-\mlopsOutcomeColumnGap\relax}
+      \trainingfont\raggedright\hyphenpenalty=500 #2
+    \end{minipage}
+  \end{tcolorbox}}
+\NewDocumentEnvironment{conceptcard}{}{\begin{tcolorbox}[concept card]\hyphenpenalty=500}{\end{tcolorbox}}
+\NewDocumentEnvironment{conceptcheck}{}{\begin{tcolorbox}[concept check]}{\end{tcolorbox}}
+\newcommand{\conceptheading}[1]{{\mlopsfont{concept-heading}\raggedright
+  \hyphenpenalty=10000\color{refPurpleInk}\bfseries\mlopsStyledHeading{#1}}\mlopsCardBreak}
+\newcommand{\conceptlead}[1]{{\mlopsfont{small}\bfseries\color{mlNavy}#1\par}\vspace{\mlopsGapLead}}
+\newcommand{\trainingband}[2]{%
+  \begin{tcolorbox}[enhanced,colback=mlSky!6,colframe=mlSky!6,
+    boxrule=0pt,arc=1pt,
+    left=\mlopsBandSidePadding,right=\mlopsBandSidePadding,
+    top=\mlopsBandVerticalPadding,bottom=\mlopsBandVerticalPadding,
+    before skip=0pt,after skip=0pt,fontupper=\trainingfont\raggedright]
+    \trainingheading{#1}\quad #2
+  \end{tcolorbox}}
+\newcommand{\trainingflownode}[4]{%
+  \node[anchor=north west,draw=none,fill=mlBg,rounded corners=\mlopsCardRadius,
+    line width=\mlopsCardBorder,inner sep=\mlopsFlowPadding] (#1) at (#2) {%
+    \begin{minipage}[t][\mlopsFlowNodeHeight][t]{\mlopsFlowWidth}
+      \trainingfont\raggedright\hyphenpenalty=500\exhyphenpenalty=50
+      \trainingheading{#3}\mlopsCardBreak#4\vfill
+    \end{minipage}};}
+\newcommand{\trainingarrow}{\draw[-{Stealth[length=1.8mm,width=1.3mm]},mlBlue,line width=0.8pt]}
+% Four-card processes keep their complete text and read from left to right.
+\newcount\mlopsFlowIndex
+\newif\ifmlopsFlowDependency
+\newcommand{\trainingflowdependency}{\mlopsFlowDependencytrue}
+% Long configuration keys can wrap at underscores inside narrow flow cards.
+\newcommand{\mlopsFlowInlineCode}[1]{{%
+  \let\mlopsFlowUnderscore\_\renewcommand{\_}{\mlopsFlowUnderscore\allowbreak}%
+  \texttt{#1}}}
+\NewDocumentEnvironment{trainingflowrow}{O{standard}}{%
+  \par\begingroup\centering\mlopsFlowIndex=0\mlopsFlowDependencyfalse
+  \let\inlinecode\mlopsFlowInlineCode
+  \def\mlopsRowFlowHeight{\mlopsFourFlowHeight}%
+  \def\mlopsRowFlowBody{\mlopsfont{visual-body}}%
+  \def\mlopsRowFlowHeading{\mlopsfont{visual-heading}}%
+  \ifstrequal{#1}{dense}{%
+    \def\mlopsRowFlowHeight{\mlopsFourFlowDenseHeight}%
+    \def\mlopsRowFlowBody{\mlopsfont{visual-body-dense}}%
+    \def\mlopsRowFlowHeading{\mlopsfont{visual-heading-dense}}}{}%
+  \begin{adjustbox}{max width=\linewidth,center}%
+  \begin{tikzpicture}[x=1cm,y=1cm]
+}{\end{tikzpicture}\end{adjustbox}\par\endgroup}
+\newcommand{\trainingflowcard}[2]{%
+  \advance\mlopsFlowIndex by1
+  \edef\mlopsFlowName{flow\the\mlopsFlowIndex}%
+  \pgfmathsetlengthmacro{\mlopsFlowX}{(\the\mlopsFlowIndex-1)*\mlopsVisualFourStep}%
+  \node[anchor=north west,draw=none,fill=mlBg,
+    rounded corners=\mlopsCardRadius,inner sep=\mlopsVisualPadding]
+    (\mlopsFlowName) at (\mlopsFlowX,0) {%
+      \begin{minipage}[t][\mlopsRowFlowHeight][t]{\mlopsVisualFourWidth}%
+        \raggedright\hyphenpenalty=700\exhyphenpenalty=50
+        {\mlopsRowFlowHeading\bfseries\color{mlNavy}#1}\mlopsCardBreak%
+        {\mlopsRowFlowBody #2\par}\vfill
+      \end{minipage}};%
+  \ifnum\mlopsFlowIndex>1
+    \edef\mlopsPreviousFlowName{flow\number\numexpr\mlopsFlowIndex-1\relax}%
+    \ifmlopsFlowDependency
+      \draw[course dependency] (\mlopsPreviousFlowName.east) -- (\mlopsFlowName.west);
+    \else
+      \trainingarrow (\mlopsPreviousFlowName.east) -- (\mlopsFlowName.west);
+    \fi
+  \fi\mlopsFlowDependencyfalse}
+% Start the paragraph before color inserts a whatsit into a table p-cell.
+% This preserves the shared first baseline across label and explanation columns.
+\newcommand{\trainingrowlabel}[1]{{\leavevmode\color{mlBlue}\bfseries #1}}
+\newcommand{\mlopsLedgerWidth}{\mlopsTableLabelWidth}
+\newcommand{\mlopsLedgerGap}{\mlopsTableGap}
+\newcommand{\mlopsLedgerProfile}[1]{%
+  \def\mlopsLedgerWidth{\mlopsTableLabelWidth}\def\mlopsLedgerGap{\mlopsTableGap}%
+  \ifstrequal{#1}{roomy}{\mlopsfont{card}}{%
+  \ifstrequal{#1}{dense}{\mlopsfont{table-dense}\def\mlopsLedgerGap{\mlopsDenseTableGap}}{%
+  \ifstrequal{#1}{compact}{\mlopsfont{table-compact}\def\mlopsLedgerGap{\mlopsDenseTableGap}}{%
+  \ifstrequal{#1}{narrow}{\mlopsfont{table-compact}\def\mlopsLedgerWidth{\mlopsTableNarrowLabelWidth}\def\mlopsLedgerGap{\mlopsDenseTableGap}}{\mlopsfont{table}}}}}}
+\NewDocumentCommand{\trainingledger}{O{standard} m}{%
+  \begingroup\mlopsLedgerProfile{#1}
+  \setlength{\tabcolsep}{\mlopsTablePadding}\renewcommand{\arraystretch}{1.0}
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{\mlopsLedgerWidth}>{\raggedright\arraybackslash}X@{}}
+    \toprule #2\bottomrule
+  \end{tabularx}\endgroup}
+\newcommand{\trainingcompactcode}{\mlopsCompactCodetrue}
+\newcommand{\overviewlead}[1]{{\mlopsfont{lead}\color{mlInk}\raggedright #1\par}\vspace{\mlopsLeadAfter}}
+\newcommand{\overviewstyle}{\mlopsOverviewtrue\trainingfontprofile{overview-card}}
+\newcommand{\toolcontextstyle}{\overviewstyle\trainingfontprofile{dense-card}}
+\newcommand{\platformintrostyle}{\toolcontextstyle}
+\newcommand{\platformintrocard}[2]{\trainingcard[\mlopsPlatformIntroCardHeight]{#1}{#2}}
+\newcommand{\compactlists}{\setbeamertemplate{itemize/enumerate body begin}{\setlength{\itemsep}{\mlopsCompactItemGap}}}
+\newcommand{\labindextable}{\mlopsfont{detail}\renewcommand{\arraystretch}{\mlopsIndexStretch}}
+% Architecture placement band for the course's tool-context introductions.
+\newcommand{\bridgeplacement}[1]{%
+  \par\vspace{\mlopsBridgeGap}%
+  \begin{tcolorbox}[enhanced,colback=mlSky!6,colframe=mlSky!6,
+    boxrule=0pt,arc=\mlopsCardRadius,
+    left=\mlopsBandSidePadding,right=\mlopsBandSidePadding,
+    top=\mlopsBandVerticalPadding,bottom=\mlopsBandVerticalPadding,
+    before skip=0pt,after skip=0pt,fontupper=\mlopsfont{bridge-stack}\raggedright]
+    {\color{mlNavy}\bfseries Stack placement}\par\vspace{\mlopsGapTiny}#1
+  \end{tcolorbox}}
+% Compact one-line references avoid inherited table paragraph struts.
+\newcommand{\abbreviationtablefont}{\mlopsfont{abbreviation}\setlength{\parskip}{0pt}}
+\newcommand{\abbreviationentry}[2]{%
+  \noindent\hbox to\linewidth{\hbox to\mlopsAbbreviationLabelWidth{\bfseries\color{mlNavy}#1\hfil}#2\hfil}\par\vspace{\mlopsAbbreviationRowGap}}
+% A roadmap row links its day label directly to the corresponding day cover.
+\newcommand{\roadmapcard}[1]{%
+  \begin{tcolorbox}[training card,height=\mlopsRoadmapCardHeight,fontupper=\mlopsfont{roadmap-body}\raggedright]#1\end{tcolorbox}}
+\newcommand{\roadmapday}[2]{%
+  \noindent\begin{minipage}[t]{\mlopsRoadmapDayWidth}%
+    \vspace{0pt}\strut\bfseries\color{mlNavy}\hyperlink{v7-day#1-cover}{Day \number#1}%
+  \end{minipage}\hspace{\mlopsRoadmapDayGap}%
+  \begin{minipage}[t]{\dimexpr\linewidth-\mlopsRoadmapDayWidth-\mlopsRoadmapDayGap\relax}%
+    \vspace{0pt}\raggedright\strut #2\strut\end{minipage}\par\vspace{\mlopsRoadmapRowGap}}
+% Minimal closing canvas: only acknowledgement and centered original logos.
+\newcommand{\thankyoupage}{%
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=center,inner sep=0pt,text=mlNavy,
+      font=\sffamily\bfseries\mlopsfont{cover}] at
+      ([yshift=\mlopsClosingTitleY]current page.center) {Thank You};
+    \node[anchor=center,inner sep=0pt] at
+      ([yshift=\mlopsClosingLogosY]current page.center)
+      {\begingroup\renewcommand{\mlopsLogoGap}{\mlopsClosingLogoGap}%
+       \brandlogos{\mlopsClosingLogoHeight}\endgroup};
+  \end{tikzpicture}}
+
+% One separator canvas for the day/topic curriculum hierarchy.
+% Both wrappers keep navigation state outside the visual component.
+\newcommand{\mlopsSectionCover}[3]{%
+  \begin{tikzpicture}[remember picture,overlay]
+    \fill[white] (current page.south west) rectangle (current page.north east);
+    \node[anchor=east,inner sep=0pt] at
+      ([xshift=-\mlopsCoverRight,yshift=-\mlopsCoverHeader]current page.north east)
+      {\brandlogos{\mlopsCoverLogoHeight}};
+    \node[anchor=north west,inner sep=0pt,text=mlSeparatorLabel,
+      font=\sffamily\bfseries\mlopsfont{day-label}] at
+      ([xshift=\mlopsCoverLeft,yshift=-\mlopsSeparatorDayTop]current page.north west) {DAY \mlopsFooterDay};
+    \ifstrequal{#1}{Topic}{%
+      \node[anchor=north west,inner sep=0pt,text width=\mlopsCoverSubtitleWidth,
+        align=left,text=mlSeparatorSubtitle,font=\sffamily\mlopsfont{section-context}] at
+        ([xshift=\mlopsCoverLeft,yshift=-\mlopsSectionContextTop]current page.north west)
+        {\raggedright\mlopsFooterDayTitle\par};}{}%
+    \node[anchor=north west,inner sep=0pt,text width=\mlopsCoverTitleWidth,
+      align=left,text=mlSeparatorTitle] at
+      ([xshift=\mlopsCoverLeft,yshift=-\mlopsSectionTitleTop]current page.north west)
+      {\hyphenpenalty=10000\exhyphenpenalty=10000\mlopsFittedCover{#2}\par};
+    \ifblank{#3}{}{%
+      \node[anchor=north west,inner sep=0pt,text width=\mlopsCoverSubtitleWidth,
+        align=left,text=mlSeparatorSubtitle,font=\sffamily\mlopsfont{lead}] at
+        ([xshift=\mlopsCoverLeft,yshift=-\mlopsSectionSupportTop]current page.north west)
+        {\raggedright #3\par};}
+  \end{tikzpicture}}
+\newcommand{\daycover}[2]{\mlopsSectionCover{Day}{#1}{#2}}
+\newcommand{\topiccover}[2]{\mlopsSectionCover{Topic}{#1}{#2}}
+
+\endinput

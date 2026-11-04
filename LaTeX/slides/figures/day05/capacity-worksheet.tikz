@@ -1,0 +1,23 @@
+\begin{tikzpicture}[node distance=5mm and 7mm, font=\sffamily\scriptsize,
+  numcircle/.style={circle, fill=mlBlue, text=white, font=\sffamily\bfseries\tiny, inner sep=1.5pt, minimum size=4mm}]
+  \node[box=navy, minimum width=36mm] (req) {requirement\\2,000 req/s peak, p99 $\le$ 100 ms\\avg/peak ratio 0.4};
+  \node[comp, minimum width=36mm, right=of req] (meas) {measured (perf\_analyzer, one L4)\\1,300 inf/s at batch 16, 2 instances,\\p99 60 ms, queue delay 2 ms};
+  \node[box=amber, minimum width=36mm, right=of meas] (little) {Little's law uses mean $W$\\$\overline{L} = 2{,}000 \times \overline{W}$\\if mean $W=60$ ms: $\overline{L}=120$};
+  \node[box=teal, minimum width=36mm, below=of little] (inst) {instances at 70\,\% target\\$2{,}000 / (1{,}300 \times 0.7) = 2.2 \rightarrow 3$ GPUs};
+  \node[box=teal, minimum width=36mm, left=of inst] (ha) {one-GPU reserve across 2 AZs\\$\rightarrow$ 4 GPUs (2 per AZ)\\not an AZ-loss reserve};
+  \node[storage, minimum width=36mm, left=of ha] (cost) {cost per month\\$4 \times \$0.80/\mathrm{h} \times 730 \approx \$2{,}336$\\(g6.xlarge on-demand, verify)};
+  \node[box=purple, minimum width=76mm, below=of cost, xshift=20mm] (per1k) {800 req/s average $\rightarrow$ $\approx 2.1$ B inferences / month $\rightarrow$ $\approx$ \$0.0011 per 1,000 inferences (compute only)\\same 4-GPU footprint at 20 req/s $\rightarrow$ $\approx$ \$0.04 per 1,000: idle GPUs, not slow ones, drive unit cost};
+  \node[numcircle] at ([xshift=-2mm,yshift=2mm]req.north west) {1};
+  \node[numcircle] at ([xshift=-2mm,yshift=2mm]meas.north west) {2};
+  \node[numcircle] at ([xshift=-2mm,yshift=2mm]little.north west) {3};
+  \node[numcircle] at ([xshift=-2mm,yshift=2mm]inst.north west) {4};
+  \node[numcircle] at ([xshift=-2mm,yshift=2mm]ha.north west) {5};
+  \node[numcircle] at ([xshift=-2mm,yshift=2mm]cost.north west) {6};
+  \node[numcircle] at ([xshift=-2mm,yshift=2mm]per1k.north west) {7};
+  \draw[flow] (req) -- (meas);
+  \draw[flow] (meas) -- (little);
+  \draw[flow] (little) -- (inst);
+  \draw[flow] (inst) -- (ha);
+  \draw[flow] (ha) -- (cost);
+  \draw[flow] (cost) -- (per1k);
+\end{tikzpicture}

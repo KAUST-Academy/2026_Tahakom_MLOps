@@ -1,0 +1,122 @@
+\subsection{GPU and Infrastructure Monitoring}
+
+\mlopsFrameContext{v35-topic-d09-t06}
+
+\begin{frame}[plain,label=v35-topic-d09-t06]
+\topiccover{GPU and Infrastructure Monitoring}{}
+\note{GPU and infrastructure monitoring}
+\end{frame}
+
+\mlopsFrameContext{v7-day09-restored-064}
+
+\begin{frame}[label=v7-day09-restored-064]{Connecting Telemetry to Remediation}
+\begin{mlfigure}\begin{adjustbox}{max totalheight=0.66\textheight}%
+\input{figures/day09/gpu-stack.tikz}\end{adjustbox}\end{mlfigure}
+\source{NVIDIA DCGM and dcgm-exporter 4.6.0-4.8.3 (July 2026); Grafana dashboard 12239.}
+\note{Follow both paths. Left: NVML counters through the DCGM host engine into the exporter DaemonSet and Prometheus, correlated with serving metrics, feeding dashboards, showback, and alerts. Right: DCGM health status into a node-health agent and a remediation controller that cordons, drains, and diagnoses - with escalation based on urgent impact, safety uncertainty, recurrence or failed recovery Pin the exporter version: label names changed between 4.5 and 4.6.}
+\note{Correlate the first Xid and health evidence before classifying a fault. Page immediately when service impact or safety requires it. Approved automation can handle known bounded cases; escalate uncertainty, recurrence or failed verification. Cordon prevents new placement. Drain/reset/replacement require workload and disruption decisions. Diagnostic metric alerts and recovery status should deduplicate into one incident.}
+\end{frame}
+
+\mlopsFrameContext{v7-day09-restored-065}
+
+\begin{frame}[label=v7-day09-restored-065]{Interpreting GPU Utilization Signals}
+\begingroup
+\overviewstyle
+\overviewlead{GPU utilization signals describe different execution states and must be correlated before an operator infers a bottleneck or unused capacity.}
+\begin{coursevisual}[dense]{1}
+\visualnode{n1}{(0,0)}{NVML meaning / H100 example}{NVML defines it as the share of the sample window in which \emph{one or more kernels} ran\par A kernel using 3 of an H100's 132 SMs for the whole window reads 100\,\%}
+\visualnode{n2}{([yshift=-\mlopsVisualBarGap]n1.south west)}{SM activity / Use thresholds / Tensor and DRAM}{\inlinecode{PROF\_SM\_ACTIVE}: time at least one warp was active, averaged over all SMs\par SM-active is a device-activity signal. Calibrate thresholds to the workload and correlate with useful throughput and latency\par \inlinecode{PROF\_PIPE\_TENSOR\_ACTIVE} and \inlinecode{PROF\_DRAM\_ACTIVE} expose different limits. Their numerical scales are not interchangeable}
+\visualnode{n3}{([yshift=-\mlopsVisualBarGap]n2.south west)}{Model FLOPs}{Above the device: model FLOPs utilization, exported by vLLM behind a flag}
+\end{coursevisual}
+\endgroup
+\source{NVIDIA DCGM profiling metrics documentation; vLLM \inlinecode{--enable-mfu-metrics} (August 2026).}
+\note{Two caveats worth stating out loud: some profiling fields multiplex and cannot be collected together - very high sampling frequencies produce zeros - and the profiling module conflicts with Nsight, so you must \cmd{dcgmi profile --pause} before profiling a kernel. That is why Day 9 Logs and Traces sends you to a kernel profiler only after traces have blamed compute.}
+\end{frame}
+
+\mlopsFrameContext{v7-day09-restored-066}
+
+\begin{frame}[label=v7-day09-restored-066]{Distinguishing GPU Activity from Useful Work}
+\begin{mlfigure}\begin{adjustbox}{max totalheight=0.66\textheight}%
+\input{figures/day09/gpu-util.tikz}\end{adjustbox}\end{mlfigure}
+\source{DCGM profiling bands; illustrative field report of an H100 inference pod.}
+\note{The bottom bars are the pattern to recognize: utilization 100\,\%, SM activity 18\,\%, occupancy 11\,\%, tensor pipes 6\,\%. Run the triage question here: utilization pinned, tokens per second flat, TTFT rising - what is happening? The answer is in metrics, not adjectives: waiting requests and KV-cache usage say whether the device is saturated or starved, SM and tensor activity say whether the kernels do work, achieved batch size says whether the scheduler forms useful batches.}
+\end{frame}
+
+\mlopsFrameContext{v7-day09-restored-067}
+
+\begin{frame}[label=v7-day09-restored-067]{Diagnosing GPUs with DCGM Fields}
+\slidetablesmall
+\begin{tabularx}{\linewidth}{@{}lYY@{}}\toprule
+\headrow \colhead{Question} & \colhead{Fields} & \colhead{Reading}\\ \midrule
+Doing work? & \inlinecode{SM\_ACTIVE}, \inlinecode{SM\_OCCUPANCY}, \inlinecode{PIPE\_TENSOR\_ACTIVE}, MFU & interpret each field against its definition and bottleneck; verify SLO goodput\\
+\lightrow Saturated? & \inlinecode{FB\_USED/FREE}, KV-cache usage, waiting requests, queue time & reservation is not pressure\\
+Healthy? & Xid, double-bit ECC, row-remap failure, PCIe replay, NVLink errors & correlate errors and apply documented recovery/containment guidance\\
+\lightrow Throttled? & \inlinecode{GPU\_TEMP}, \inlinecode{SM\_CLOCK}, thermal and power violation counters & correlate clocks, limits and measured latency; no universal slowdown\\
+Costing what? & power, energy, pod and namespace labels, GPU requests & GPU-hours and effective utilization per team\\
+\bottomrule
+\end{tabularx}
+\source{DCGM default counters and profiling fields; chapter 9 field list.}
+\note{Two exporter facts that decide whether these rules work at all: the fields you alert on must be enabled in the exporter's CSV or YAML - ECC, violation, and NVLink error counters are commented out by default - and an idle vLLM pod showing 95\,\% framebuffer used is pre-allocated KV cache, not memory pressure. Scrape at 15 s and label by pod, namespace, and team.}
+\end{frame}
+
+\mlopsFrameContext{v7-day09-restored-068}
+
+\begin{frame}[label=v7-day09-restored-068]{Routing GPU Xid Failure Responses}
+\begin{referencecanvas}
+\toolLead{An Xid response combines first-failure evidence with impact-based containment and a verified return to service.}
+\toolNode{xidobserve}{0}{1.05}{4.35}{1.9}{refSkyPale}{Evidence capture}{Record first Xid, recovery action, UUID and time. Correlate app/rank, driver/firmware, ECC/remap, PCIe and fabric evidence. Preserve data before reset.}
+\toolNode{xidcontain}{5.1}{1.05}{4.35}{1.9}{refPurplePale}{Scoped containment}{Follow the platform-specific recovery action. Cordon blocks new placement. Drain/restart/reset depends on workload impact and disruption policy.}
+\toolNode{xidverify}{10.2}{1.05}{4.35}{1.9}{refGreenPale}{Verified recovery}{Run the supported diagnostic and workload checks. Confirm health and service SLIs before reuse. Escalate recurrence with the evidence bundle.}
+\draw[tool arrow] (xidobserve.east)--(xidcontain.west);
+\draw[tool arrow] (xidcontain.east)--(xidverify.west);
+\toolNote{0}{3.3}{7}{Applied incident example}{09:00 serving errors rise. First event is Xid 79 on GPU A. Preserve rank logs, UUID, PCIe/power events and driver context before reset. Use Day 1\textquotesingle s catalog to interpret the event.}
+\toolNote{7.6}{3.3}{6.95}{Containment and verified recovery}{Remove unsafe capacity from admission. Move traffic only to verified spare capacity. Follow platform recovery guidance, repeat workload checks and confirm caller SLIs before readmission.}
+\toolTakeaway{An Xid is an error observation. It does not by itself establish a root cause, replacement decision or universal drain policy.}
+\end{referencecanvas}
+\note{Triage sequence: capture the first Xid and recovery action, timestamp, GPU UUID, driver/firmware, application/rank logs, fabric and ECC/remap status. Separate the initiating fault from later cleanup events. Test whether the symptom follows a workload, GPU or topology under controlled conditions. Contain according to impact and the vendor\textquotesingle s platform-specific recovery guidance. Do not infer sole application ownership from Xid 13/31/43 or automatic hardware replacement from a code alone. Preserve evidence before destructive reset. Escalate repeated or uncontained errors to platform/vendor owners. Cordon prevents new scheduling; safe draining and reset require impact and disruption-budget decisions. Source: https://docs.nvidia.com/deploy/xid-errors/analyzing-xid-catalog.html}
+\note{This is an illustrative incident application of the Day 1 taxonomy, not a second error-code lesson. Xid 79 records device loss from the bus; correlated power, PCIe, driver and workload evidence determines cause and safe action. The scenario does not establish hardware replacement from one code. The original code-family reminders remain taught in the Day 1 catalog and retained predecessor source.}
+\end{frame}
+
+\mlopsFrameContext{v7-day09-restored-069}
+
+\begin{frame}[fragile,label=v7-day09-restored-069]{Classifying GPU Alerts by Action}
+\begingroup
+\overviewstyle
+\overviewlead{GPU alert routing depends on the required action, separating hardware repair from performance investigation and efficiency work.}
+\small
+\begin{columns}[T,onlytextwidth]
+\column{0.317\textwidth}
+\begin{conceptcard}
+\conceptheading{Route hardware faults}Hardware error signals go to the team able to quarantine and repair nodes.
+\end{conceptcard}
+\column{0.317\textwidth}
+\begin{conceptcard}
+\conceptheading{Investigate throttling}Sustained throttling calls for capacity, thermal, or power investigation.
+\end{conceptcard}
+\column{0.317\textwidth}
+\begin{conceptcard}
+\conceptheading{Assign efficiency work}Idle allocated capacity creates an efficiency task rather than an outage page.
+\end{conceptcard}
+\end{columns}
+\begin{conceptcheck}
+\textbf{Check:} Why should a cost alert not compete with a hardware failure in the same paging queue?
+\end{conceptcheck}
+\note{Note the PromQL detail: the Xid gauge carries the code as its \emph{value}, so you compare values - a regex on a value is not valid PromQL. Three severities, three destinations, one rule file. The fourth rule every fleet needs and most forget: page when \inlinecode{up\{job="dcgm-exporter"\}} is 0, because a blind fleet is worse than a broken GPU.}
+\note{Instructor emphasis: Route GPU signals by the action they require. Hardware error signals go to the team able to quarantine and repair nodes. Sustained throttling calls for capacity, thermal, or power investigation. Idle allocated capacity creates an efficiency task rather than an outage page. Ask: Why should a cost alert not compete with a hardware failure in the same paging queue? }
+
+\endgroup
+\end{frame}
+
+\mlopsFrameContext{v7-day09-restored-072}
+
+\begin{frame}[label=v7-day09-restored-072]{Avoiding Misleading GPU Monitoring Practices}
+\begin{bestpractice}
+Enable the profiling, ECC, and violation fields; scrape at 15 s; label by pod, namespace, and team; use approved scoped recovery playbooks; page on urgent impact, uncertain safety or failed recovery; report GPU-hours, effective utilization, and idle-allocated devices weekly; always read GPU metrics next to the serving queue.
+\end{bestpractice}
+\begin{antipattern}[Utilization theater]
+Dashboards showing only \inlinecode{GPU\_UTIL}; alerting on temperature alone; running Nsight while relying on DCGM profiling; reading 95\,\% framebuffer as pressure on a vLLM pod; no named owner for GPU node health; rules written against another exporter version's label names.
+\end{antipattern}
+\note{The closing line of the module: a saturated device and a starved device look identical on a utilization panel and opposite on the queue-depth panel. The ownership item is not bureaucratic - ``platform or ML team?'' resolved during an incident costs the first fifteen minutes, every time.}
+\note{Use the evidence and scoped-containment sequence on Routing GPU Xid Failure Responses. No Xid number alone mandates replacement or a universal drain. Routine efficiency work remains a ticket/cost workflow; urgent impact does not wait for automation to fail.}
+\end{frame}
+

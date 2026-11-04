@@ -1,0 +1,154 @@
+\subsection{Active Learning and Continuous Improvement}
+
+\mlopsFrameContext{v35-topic-d03-t06}
+
+\begin{frame}[plain,label=v35-topic-d03-t06]
+\topiccover{Active Learning and Continuous Improvement}{}
+\note{Active learning and continuous improvement}
+\end{frame}
+
+\mlopsFrameContext{v7-day03-core-111}
+
+\begin{frame}[label=v7-day03-core-111]{Turning Production Feedback into Training Data}
+\begin{mlfigure}
+\begin{tikzpicture}[node distance=4mm and 8mm, font=\sffamily\scriptsize]
+  \node[good, wide] (prod) {production\\traffic};
+  \node[external, right=of prod, wide] (fb) {traces, thumbs,\\corrections};
+  \node[comp, right=of fb, wide] (sel) {selection\\uncertainty + diversity};
+  \node[svc, right=of sel, wide] (lab) {labeling\\human + LLM audit};
+  \node[db, below=7mm of lab, minimum width=24mm] (ds) {versioned\\dataset};
+  \node[comp, left=of ds, wide] (train) {retrain};
+  \node[box=amber, left=of train, wide] (gate) {eval gates};
+  \node[svc, left=of gate, wide] (reg) {registry\\alias swap};
+  \draw[flow] (prod) -- (fb); \draw[flow] (fb) -- (sel);
+  \draw[flow] (sel) -- (lab); \draw[flow] (lab) -- (ds);
+  \draw[flow] (ds) -- (train); \draw[flow] (train) -- (gate);
+  \draw[flow] (gate) -- (reg);
+  \draw[flow teal] (reg.west) to[out=180,in=250] (prod.south);
+  \node[note, below=2mm of train.south, text width=40mm, anchor=north west] (n) {keep an untouched random holdout for unbiased eval};
+\end{tikzpicture}
+\end{mlfigure}
+\begin{itemize}
+  \item The loop connects Day 3 selection, labeling, training and registry topics with Day 2 versioned data and Day 4 release gates
+\end{itemize}
+\note{The flywheel is the composition of the whole day plus Day 2, which is why it sits here rather than first. Two arrows need defending: the selection box, because labeling everything is unaffordable, and the note, because a model choosing its own training data biases every downstream evaluation - the random holdout is the control group. In the LLM era, the feedback box is traces and review queues; the mechanics are identical.}
+\end{frame}
+
+\mlopsFrameContext{v7-day03-core-112}
+
+\begin{frame}[label=v7-day03-core-112]{Selecting Active Learning Queries}
+\begingroup
+\overviewstyle
+\overviewlead{Active learning balances uncertain predictions with sample diversity so each labeling round adds information rather than repeated examples.}
+\begin{traininggrid}{2}
+\trainingcard[\mlopsCardGridHeight]{Uncertainty}{Uncertainty identifies examples the current model finds difficult.}
+\trainingcard[\mlopsCardGridHeight]{Diversity}{Diversity reduces repeated selection of similar examples.}
+\end{traininggrid}
+\vspace{\mlopsGapBlock}
+\trainingledger[standard]{
+\rowcolor{mlBg}
+\trainingrowlabel{Query budget} & Rank uncertainty, choose a diverse subset, label and retrain, then measure improvement per label against the same deployment objective.\\[\mlopsLedgerGap]
+\trainingrowlabel{Independent holdout} & Retain a random holdout so the evaluation does not follow the sampling bias.\\[\mlopsLedgerGap]
+}
+\endgroup
+\end{frame}
+
+\mlopsFrameContext{v7-day03-core-113}
+
+\begin{frame}[label=v7-day03-core-113]{Active Learning Query Budget Example}
+\begin{referencecanvas}
+\refineLead{A fixed labeling budget should buy new information while an independent holdout measures the gain.}
+\path[fill=refSkyPale] (0,1.05) rectangle (14.6,1.67);
+\node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.960cm] at (0.170,1.20) {Candidate group};
+\node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=4.860cm] at (3.470,1.20) {Uncertainty-only choice};
+\node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=5.760cm] at (8.670,1.20) {Diverse query choice};
+\path[fill=refPale] (0,1.670) rectangle (14.6,2.520);
+\node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.960cm] at (0.170,1.790) {A1-A4 near-duplicates};
+\node[ref text,font=\refineBodyFont,text=refMuted,text width=4.860cm] at (3.470,1.790) {The top three near-duplicates consume all three labels.};
+\node[ref text,font=\refineBodyFont,text=refMuted,text width=5.760cm] at (8.670,1.790) {Choose one representative, such as A1.};
+\node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.960cm] at (0.170,2.640) {B and C distinct cases};
+\node[ref text,font=\refineBodyFont,text=refMuted,text width=4.860cm] at (3.470,2.640) {Slightly lower scores can exclude both.};
+\node[ref text,font=\refineBodyFont,text=refMuted,text width=5.760cm] at (8.670,2.640) {Reserve two labels for distinct feature regions.};
+\path[fill=refPale] (0,3.370) rectangle (14.6,4.220);
+\node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.960cm] at (0.170,3.490) {One round, three labels};
+\node[ref text,font=\refineBodyFont,text=refMuted,text width=4.860cm] at (3.470,3.490) {Repeated examples can give little new coverage.};
+\node[ref text,font=\refineBodyFont,text=refMuted,text width=5.760cm] at (8.670,3.490) {Label A1, B and C, then retrain under the same protocol.};
+\node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.960cm] at (0.170,4.340) {Evaluation};
+\node[ref text,font=\refineBodyFont,text=refMuted,text width=4.860cm] at (3.470,4.340) {A queried sample overstates the selected difficulty.};
+\node[ref text,font=\refineBodyFont,text=refMuted,text width=5.760cm] at (8.670,4.340) {Compare gain per label on a fixed, randomly sampled holdout.};
+\refineBand{5.35}{Illustrative scores and groups demonstrate the selection tradeoff. Audit label quality and slice coverage before the next round.}
+\end{referencecanvas}
+\note{Uncertainty ranking is model-dependent. Diversity can be measured in a validated feature or embedding space. This example does not assert one query method always wins: compare learning curves against random sampling with the same label budget and training protocol. Retain a holdout that is independent of query selection, and account for its deployment representativeness.}
+\end{frame}
+
+\mlopsFrameContext{v27-label-quality-provenance}
+
+\begin{frame}[label=v27-label-quality-provenance]{Label Quality and Provenance}
+\begingroup
+\overviewstyle
+\trainingfontprofile{dense-card}
+\overviewlead{Annotation controls turn selected examples into reliable, traceable training labels.}
+\begin{traininggrid}{2}
+\trainingcard[\mlopsCardComparisonHeight]{1 Labeling contract}{Version the rubric, classes, ambiguous-case examples, and acceptance criteria before assigning a labeling batch.}
+\trainingcard[\mlopsCardComparisonHeight]{2 Annotation quality}{Use task-appropriate annotator agreement, hidden gold checks, and sampled reviews to detect inconsistent judgments and annotator drift.}
+\trainingcard[\mlopsCardComparisonHeight]{3 Dispute resolution}{An accountable reviewer resolves disputes. Retain original judgments, the final label, and the decision reason.}
+\trainingcard[\mlopsCardComparisonHeight]{4 Item provenance}{Record item ID, labeler identity, rubric version, selection strategy, and the model/version that produced any pre-label.}
+\end{traininggrid}
+\vspace{\mlopsGapSmall}
+\trainingband{Publish reviewed data}{Admit approved labels into a versioned dataset. Tag human, synthetic, and model-assisted sources so training mixtures and audits remain controllable.}
+\endgroup
+\source{Retained Day 3 handbook: Labeling operations; Synthetic data and LLM feedback.}
+\note{This fills the gap between selecting examples and retraining. Agreement metrics must match the task: high agreement alone does not establish ground truth, so keep adjudication and independent gold checks. Record both the selection policy and any model pre-label to expose feedback bias. Approved labels enter the same versioned-data lineage taught on Day 2. }
+\end{frame}
+
+\mlopsFrameContext{v7-day03-core-114}
+
+\begin{frame}[label=v7-day03-core-114]{Measuring Active Learning Sampling Bias}
+\twocol[0.5]{%
+\begin{antipattern}
+\begin{itemize}
+  \item Evaluating on AL-selected items
+  \item Model picks what is labeled \emph{and} judged: blind spots
+  \item Auto-retraining with no eval gate
+\end{itemize}
+\end{antipattern}
+}{%
+\begin{bestpractice}
+\begin{itemize}
+  \item Untouched random holdout for eval
+  \item Use inverse-probability weights only with logged selection probabilities, positive support and variance controls
+  \item Log strategy, scores and actual selection probabilities per item
+  \item Route by uncertainty \emph{and} value
+\end{itemize}
+\end{bestpractice}
+}
+\begin{keypoint}
+\emphk{Selective labels}: a fraud or credit model only sees outcomes for cases it approved - production labels are censored by its own decisions.
+\end{keypoint}
+
+\note{Active-learning samples are selected rather than iid. Inverse-probability weighting needs known usable selection probabilities and nonzero probability for every target region. Deterministic exclusion leaves unidentified regions that weighting cannot recover; small propensities also create high variance. Preserve an independent representative holdout and consider approved randomized exploration. Fraud/credit selective labels are censored by prior decisions, so label coverage and the evaluation target must be explicit. Source: Beygelzimer et al., Importance Weighted Active Learning, ICML 2009.}
+\end{frame}
+
+\mlopsFrameContext{v34-synthetic-data-red-teaming}
+
+\begin{frame}[label=v34-synthetic-data-red-teaming]{Synthetic Data and Red-Teaming}
+\begingroup
+\toolcontextstyle
+\overviewlead{Costly domain annotation and rare safety failures need targeted examples plus independent evaluation before promotion.}
+\begin{traininggrid}{2}
+\trainingcard[3.75cm]{Generate and curate}{%
+\textbf{Teacher models} simulate domain tasks, edge cases and adversarial dialogues.\par\vspace{\mlopsGapSmall}
+\textbf{NeMo Data Designer} structures generation; \textbf{NeMo Curator} filters and deduplicates samples.\par\vspace{\mlopsGapSmall}
+Record model/prompt/seed provenance; review labels and keep independent holdouts.}
+\trainingcard[3.75cm]{Test and control}{%
+\textbf{Giskard}: LLM testing and red-team probes for hallucinations, bias and jailbreaks.\par\vspace{\mlopsGapSmall}
+\textbf{NeMo Guardrails}: runtime input/output/tool controls with evaluation and scanning integrations.\par\vspace{\mlopsGapSmall}
+Retest configured protections and review domain-specific failures.}
+\end{traininggrid}
+\vspace{\mlopsGapSmall}
+\trainingband{Promotion evidence}{Freeze the test suite and slice thresholds. Gate hallucinations, bias and jailbreaks; tests and runtime rails do not establish exhaustive safety.}
+\endgroup
+\source{\href{https://docs.nvidia.com/nemo/curator/curate-text/synthetic/nemo-data-designer}{NeMo generation/curation}; \href{https://docs.giskard.ai/}{Giskard}; \href{https://docs.nvidia.com/nemo/guardrails/evaluation/llm-vulnerability-scanning}{Guardrails evaluation}.}
+\note{This slide addresses annotation scarcity, rare domain edge cases and safety failures without allowing synthetic examples to replace the independent evaluation set. A teacher model is a generator, not a ground-truth oracle: retain provenance and use human or task-appropriate validation. 'Simulate' means generated domain tasks/conversations here, not a claim that every NeMo component simulates a physical environment. NeMo Data Designer is the generation component; NeMo Curator is the curation component. Giskard supplies testing/red-team probes. NeMo Guardrails is a programmable runtime control library; its evaluation and external vulnerability-scanning examples support testing those controls. Do not label Guardrails a standalone exhaustive red-team framework. The frozen-suite promotion gate and split layout are recommended operating design synthesized from these capabilities. NVIDIA's documented vulnerability-scanning example uses the external scanner Garak; do not imply a native Giskard-to-Guardrails integration.\par Official primary sources:\par NeMo Data Designer Integration: \url{https://docs.nvidia.com/nemo/curator/curate-text/synthetic/nemo-data-designer}\par Overview of NeMo Curator: \url{https://docs.nvidia.com/nemo/curator/about}\par Giskard: AI Agent Evaluation and Red Teaming: \url{https://docs.giskard.ai/}\par NeMo Guardrails Overview: \url{https://docs.nvidia.com/nemo/guardrails/about-nemo-guardrails-library/overview}\par LLM Vulnerability Scanning: \url{https://docs.nvidia.com/nemo/guardrails/evaluation/llm-vulnerability-scanning}}
+\end{frame}
+

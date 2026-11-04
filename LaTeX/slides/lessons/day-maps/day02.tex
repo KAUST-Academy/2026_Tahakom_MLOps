@@ -1,0 +1,23 @@
+\mlopsFrameContext{v54-day02-architecture}
+\begin{frame}[label=v54-day02-architecture]{Production Pipeline Architecture}
+\begin{referencecanvas}
+\dayMapLead{A production pipeline turns incoming data into validated, versioned features while orchestration and recovery preserve repeatable execution.}
+\dayMapKey
+
+\dayMapLayer{orchestrate}{0}{1.15}{14.6}{.85}{refPurplePale}{Orchestration}{Kubeflow Pipelines / Airflow manage dependencies, schedules and data-event triggers.}
+\dayMapBox{ingest}{0}{2.35}{4.3}{1.95}{refSkyPale}{Batch and stream ingestion}{Capture source files, changes or Kafka events with explicit freshness and delivery contracts.}
+\dayMapBox{feature}{5.15}{2.35}{4.3}{1.95}{refGreenPale}{Feature transformation}{Spark / Flink transform data; feature definitions preserve historical availability and online/offline parity.}
+\dayMapBox{valid}{10.3}{2.35}{4.3}{1.95}{refSkyPale}{Validation gates}{Schema, quality and freshness checks accept, quarantine or reject data before downstream use.}
+\dayMapBox{version}{0}{4.60}{7.0}{1.35}{refPale}{Dataset and artifact identity}{DVC / lakeFS; Iceberg or Delta snapshots. Pin retained raw inputs, feature states and produced artifacts.}
+\dayMapBox{reliable}{7.6}{4.60}{7.0}{1.35}{refPurplePale}{Reliable execution}{Idempotent steps, bounded retries, declared cache inputs and lineage support safe replay and reproducibility.}
+\draw[day map data] (ingest.east)--(feature.west);
+\draw[day map data] (feature.east)--(valid.west);
+\foreach \a in {ingest,feature,valid}{\draw[day map control] (orchestrate.south-|\a.north)--(\a.north);}
+\draw[day map data] (version.north west)++(.8,0)--([xshift=.8cm]ingest.south west);
+\draw[day map data] (valid.south)--(12.45,4.45)--(6.2,4.45)--([xshift=-.8cm]version.north east);
+\draw[day map control] (reliable.east)--(14.7,5.275)--(14.7,1.575)--(orchestrate.east);
+
+\dayMapHandoff{Batch files, change events and streaming sources}{Validated, reproducible data and feature artifacts for training and serving}
+\end{referencecanvas}
+\note{The central arrows show data processing, while orchestration supplies execution control. Pinning and retention apply to raw inputs as well as outputs, not only to the final dataset. Show how a failed validation leads to scoped quarantine or rejection rather than automatic whole-system failure. The lower execution controls apply across the pipeline. Spark/Flink and the versioning products illustrate selectable approaches, not a requirement to install every tool. Existing Day 2 content supplies detailed orchestration, availability-time joins, validation, versioning, scheduling and replay behavior.}
+\end{frame}

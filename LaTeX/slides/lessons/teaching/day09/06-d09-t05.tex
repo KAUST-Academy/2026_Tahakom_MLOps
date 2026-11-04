@@ -1,0 +1,91 @@
+\subsection{Data Quality and Drift Detection}
+
+\mlopsFrameContext{v35-topic-d09-t05}
+
+\begin{frame}[plain,label=v35-topic-d09-t05]
+\topiccover{Data Quality and Drift Detection}{}
+\note{Data quality monitoring and drift detection}
+\end{frame}
+
+\mlopsFrameContext{v7-day09-core-351}
+
+\begin{frame}[label=v7-day09-core-351]{Understanding Distribution Changes Behind Drift}
+\begin{mlfigure}\begin{adjustbox}{max totalheight=0.66\textheight}%
+\input{figures/day09/drift-taxonomy.tikz}\end{adjustbox}\end{mlfigure}
+\source{Chapter 9 drift taxonomy; Evidently and Alibi Detect documentation (August 2026).}
+
+\note{Covariate drift changes P(X); label shift changes P(Y) under stable P(X|Y); concept drift changes P(Y|X). A changed prediction histogram is a symptom and does not identify label shift by itself. BBSE requires its label-shift assumptions and a usable confusion estimate; validate conditioning/identifiability and uncertainty, or obtain outcome labels. Prediction, attribution and embedding drift and training-serving skew remain useful operational signals, not automatic proof of model-quality harm.}
+\end{frame}
+
+\mlopsFrameContext{v7-day09-core-352}
+
+\begin{frame}[label=v7-day09-core-352]{Matching Drift Statistics to Data}
+\slidetablesmall
+\begin{tabularx}{\linewidth}{@{}lYY@{}}\toprule
+\headrow \colhead{Statistic} & \colhead{Regime and default} & \colhead{Caveat}\\ \midrule
+PSI & binned numeric or categorical, any $N$; bands 0.10 / 0.25 & bin choice; smooth empty bins\\
+\lightrow KS & continuous, $\le$ 1{,}000 rows, $p < 0.05$ & rejects trivially at large $N$\\
+Wasserstein-1 & numeric, $>$ 1{,}000 rows, threshold 0.1 & normalize by reference std\\
+\lightrow JS distance & categorical or binned, $>$ 1{,}000 rows, 0.1 & keep the log base consistent\\
+MMD (RBF, permutation) & multivariate and embeddings, $p < 0.05$ & kernel bandwidth; compute cost\\
+\lightrow Domain classifier & tabular, text, embeddings; ROC-AUC $> 0.55$ & needs rows to train; explains \emph{where}\\
+\bottomrule
+\end{tabularx}
+\source{Evidently drift-detection defaults; Alibi Detect; ``Failing Loudly'' (NeurIPS 2019).}
+\note{``Failing Loudly'' benchmarked these on image data: black-box shift detection on softmax outputs plus univariate KS with a Bonferroni correction was the strongest cheap detector, and domain classifiers were best for \emph{characterizing} a shift because their feature importances say where it is. Chi-square for categorical counts and online detectors - ADWIN, Page-Hinkley, online MMD - fill the two gaps this table leaves.}
+\end{frame}
+
+\mlopsFrameContext{v7-day09-core-353}
+
+\begin{frame}[label=v7-day09-core-353]{Choosing Drift Windows and Thresholds}
+\begingroup
+\overviewstyle
+\overviewlead{A drift alert needs a defined comparison population, statistically appropriate windows, and a response policy before it can justify retraining.}
+\begin{trainingflowrow}[standard]
+\trainingflowcard{1 Choose populations}{Choose a reference population and a comparison window.}
+\trainingflowcard{2 Account for statistics}{Account for sample size, seasonality, and the number of simultaneous tests.}
+\trainingflowcard{3 Set versioned thresholds}{Use an explicit threshold and retain the method and data identities.}
+\trainingflowcard{4 Follow response playbook}{Route a detected change through a playbook before deciding to retrain.}
+\end{trainingflowrow}
+\endgroup
+\end{frame}
+
+\mlopsFrameContext{v7-day09-core-354}
+
+\begin{frame}[label=v7-day09-core-354]{Turning Drift Scores into Decisions}
+\begin{mlfigure}\begin{adjustbox}{max totalheight=0.66\textheight}%
+\input{figures/day09/drift-playbook.tikz}\end{adjustbox}\end{mlfigure}
+\source{Chapter 9 drift-response playbook.}
+\note{Follow the decision diamond: act when estimated or realized performance falls, or when drift hits an important feature \emph{and} a plausible mechanism exists. Otherwise observe and ticket upstream. Note the fast path - hard data-quality failures bypass the drift verdict entirely because they are fast, certain, and actionable. Retraining resets the reference only after validation, never before.}
+\end{frame}
+
+\mlopsFrameContext{v7-day09-core-355}
+
+\begin{frame}[label=v7-day09-core-355]{Alerting on Actionable Data Quality}
+\begin{itemize}
+  \item Schema and type, nulls and unseen categories, ranges, freshness, volume, uniqueness
+  \item Run them at ingestion, at feature materialization, and at serving as request validation
+  \item Route by severity and user impact: critical invalid inputs may block/page; optional features can default, quarantine or ticket
+  \item Checklist of upstream patterns: renamed column, unit change, duplicated backfill rows, timezone shift, partial partition, one customer's bad data
+\end{itemize}
+\begin{bestpractice}
+Versioned reference; seasonality-aligned windows with a minimum $N$; importance-weighted verdicts; per-bin decomposition in every report; named decision owners; severity-based ticket/page routing; scoped blocking, quarantine or approved degradation.
+\end{bestpractice}
+
+\note{A failed schema/null/freshness check is an observed data issue, but severity depends on the field, scope and use case. A critical safety input can require block/page; one tenant\textquotesingle s optional feature can be quarantined or served via an approved default. Drift is a statistical signal and usually prompts investigation, yet severe confirmed user harm can still justify paging. Attach threshold rationale, affected cohort, operational action, owner and recovery evidence to each policy. Great Expectations, Soda, dbt and Deequ implement checks; policy determines the response.}
+\end{frame}
+
+\mlopsFrameContext{v56-drift-diagnostic-scenario}
+
+\begin{frame}[label=v56-drift-diagnostic-scenario]{Drift Diagnosis Scenarios}
+\begin{referencecanvas}
+\refineLead{A distribution alert identifies a change to investigate. Labeled outcomes and pipeline evidence establish whether the service has degraded.}
+\refineBox{shift}{0}{1.25}{7.0}{2.3}{refSkyPale}{Input distribution changes}{A new tenant changes feature frequencies, but representative labeled quality remains within the agreed gates. Diagnose data drift and inspect slices before retraining.}
+\refineBox{quality}{7.55}{1.25}{7.05}{2.3}{refPurplePale}{Labeled quality deteriorates}{Feature histograms look stable, but a mature cohort shows worse errors. Investigate conditional behavior, label integrity, transformations and release changes.}
+\refineText{0}{4.1}{7.0}{Separate the hypotheses}{Data drift concerns P(X). Concept drift concerns a change in P(Y given X), which an unlabeled feature test alone cannot establish.}
+\refineText{7.55}{4.1}{7.05}{Choose an evidence-driven response}{Validate the measurement, localize affected cohorts, assess impact, and then repair, recalibrate or retrain as appropriate.}
+\refineBand{5.65}{A drift score is neither a retraining command nor a direct measure of model accuracy.}
+\end{referencecanvas}
+\note{Illustrative scenarios. Stable marginal feature histograms do not rule out joint-distribution changes or concept drift, and labeled degradation alone does not prove concept drift. Control label delay and provenance. These scenarios complement the retained drift-statistics and decision-policy slides.}
+\end{frame}
+

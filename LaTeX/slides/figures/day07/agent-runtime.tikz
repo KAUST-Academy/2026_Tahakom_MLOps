@@ -1,0 +1,44 @@
+\begin{tikzpicture}[node distance=5mm and 7mm, font=\sffamily\scriptsize]
+  % - request path: gateway -> agent worker (graph) -> tools behind an MCP gateway
+  \node[actor, align=center] (client) {\faUser\ client\\task request};
+  \node[svc, right=of client, align=center, minimum width=25mm] (gw) {AI gateway / job API\\\texttt{202 + task\_id}, webhook,\\tenant budget, model alias};
+  \node[box=blue, right=14mm of gw, align=center, minimum width=13mm] (plan) {plan};
+  \node[llm, right=of plan, align=center, minimum width=16mm] (llmcall) {LLM call\\(via gateway)};
+  \node[box=blue, right=of llmcall, align=center, minimum width=15mm] (tool) {tool call};
+  \node[box=amber, right=of tool, align=center, minimum width=18mm] (hitl) {\texttt{interrupt()}\\human approval};
+  \node[box=teal, right=of hitl, align=center, minimum width=13mm] (done) {respond};
+  \draw[flow] (plan) -- (llmcall);
+  \draw[flow] (llmcall) -- (tool);
+  \draw[flow] (tool) -- (hitl);
+  \draw[flow] (hitl) -- (done);
+  \draw[flow, dashed] (tool.north) -- ++(0,4mm) -| node[edge label, pos=0.3]{loop while step $\leq$ max} (llmcall.north);
+  \begin{scope}[on background layer]
+    \node[group filled, fit=(plan)(llmcall)(tool)(hitl)(done), inner sep=8pt,
+          label={[group label]north west:agent worker: stateless pod, restartable mid-task}] (worker) {};
+  \end{scope}
+  \draw[flow] (client) -- (gw);
+  \draw[flow] (gw) -- node[edge label, pos=0.5, align=center]{\texttt{thread\_id}} (worker.west |- gw);
+  % - externalized state below the worker
+  \node[db, below=12mm of llmcall, align=center] (ckpt) {checkpointer\\Postgres / Redis\\state after every step};
+  \node[db, below=12mm of done, align=center] (mem) {memory store\\Mem0 / Graphiti / Letta\\cross-session facts};
+  \draw[flow both, thin] (llmcall.south) -- node[edge label, pos=0.5, align=center]{save /\\resume} (ckpt.north);
+  \draw[flow both, thin] (done.south) -- node[edge label, pos=0.5, align=center]{recall /\\write facts} (mem.north);
+  \draw[flow red, dashed] (hitl.south) -- ++(0,-4mm) -| node[edge label, pos=0.25, align=center]{approval persisted} (ckpt.north east);
+  % - tools behind an MCP gateway (right column)
+  \node[svc, right=12mm of done, align=center, minimum width=25mm] (mcpgw) {MCP gateway\\OAuth 2.1, tool allowlist,\\argument checks, action audit};
+  \node[external, below=6mm of mcpgw, align=center, minimum width=25mm] (crm) {CRM read (MCP server)};
+  \node[external, below=4mm of crm, align=center, minimum width=25mm] (refund) {refund $\leq$ \$200\\(approval-gated)};
+  \node[external, below=4mm of refund, align=center, minimum width=25mm] (sbx) {code sandbox\\(container / microVM)};
+  \draw[flow] (tool.north east) -- ++(0,9mm) -| node[edge label, pos=0.25]{every tool call} (mcpgw.north);
+  \draw[flow] (mcpgw) -- (crm);
+  \draw[flow] (crm) -- (refund);
+  \draw[flow] (refund) -- (sbx);
+  % - AgentOps plane spanning the width
+  \node[layer, minimum width=200mm, align=center, anchor=north]
+        (obs) at ($(client.west |- sbx.south)!0.5!(sbx.east |- sbx.south) + (0,-8mm)$)
+        {AgentOps plane: policy-scoped full or sampled traces (\texttt{invoke\_agent} $\to$ LLM $\to$ \texttt{execute\_tool} spans) \(\cdot\) budgets per task (steps, tokens, wall clock, \$) with a kill switch \(\cdot\) task-level metrics\\(success, steps/task, \$/task, tool-error, loop/abort, human-takeover rate) \(\cdot\) eval loop: failed traces $\to$ dataset $\to$ CI gate $\to$ canary of prompt, graph and model version};
+  \draw[flow gray, thin] (ckpt.south) -- (obs.north -| ckpt.south);
+  \draw[flow gray, thin] (mem.south) -- (obs.north -| mem.south);
+  \draw[flow gray, thin] (sbx.south) -- (obs.north -| sbx.south);
+  \draw[flow gray, thin] (gw.south) -- (obs.north -| gw.south);
+\end{tikzpicture}

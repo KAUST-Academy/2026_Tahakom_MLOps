@@ -1,0 +1,17 @@
+\begin{tikzpicture}[node distance=6mm and 12mm, font=\sffamily\scriptsize]
+  \node[actor, align=center] (app) {\faUser\ app calls\\alias \texttt{chat-default}};
+  \node[svc, right=of app, align=center, minimum width=30mm] (router) {gateway / router\\pre-call checks: budget,\\context window, tenant authz};
+  \node[llm, right=46mm of router, align=center, minimum width=28mm] (primary) {primary group\\vLLM (self-hosted)\\+ SaaS deployment};
+  \node[external, below=of primary, align=center, minimum width=28mm] (fallback) {fallback deployment\\other provider};
+  \node[external, below=of fallback, align=center, minimum width=28mm] (longctx) {long-context model\\input $>$ window};
+  \node[note, above=4mm of primary, align=left] (retry) {retry: same deployment on transient\\5xx / timeout (\texttt{num\_retries: 2})};
+  \node[note, below=4mm of router, align=left] (cb) {circuit breaker: \texttt{allowed\_fails: 3},\\\texttt{cooldown\_time: 30} benches\\a failing deployment};
+  \node[box=gray, right=of fallback, align=center] (metric) {fallback rate\\= SLI};
+  \draw[flow] (app) -- (router);
+  \draw[flow] (router) -- node[edge label]{route by alias} (primary);
+  \draw[flow red] ([yshift=-2.5mm]router.east) -| ([xshift=10mm]router.east |- fallback.west) -- node[edge label, pos=0.42, align=center]{fallback: repeated failure,\\eligible 429; same controls} (fallback.west);
+  \draw[flow amber] ([xshift=-2mm]router.south east) |- node[edge label, pos=0.78, align=center]{context-window\\fallback} (longctx.west);
+  \draw[flow dashed, gray] (primary.north) -- (retry.south);
+  \draw[flow dashed, gray] (router.south) -- (cb.north);
+  \draw[flow gray, thin] (fallback) -- (metric);
+\end{tikzpicture}

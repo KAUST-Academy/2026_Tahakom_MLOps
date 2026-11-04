@@ -1,0 +1,164 @@
+\subsection{GPU Execution Optimization}
+
+\mlopsFrameContext{v35-topic-d06-t03}
+
+\begin{frame}[plain,label=v35-topic-d06-t03]
+\topiccover{GPU Execution Optimization}{}
+\note{GPU optimization techniques}
+\end{frame}
+
+\mlopsFrameContext{v7-day06-restored-032}
+
+\begin{frame}[label=v7-day06-restored-032]{Diagnosing GPU Roofline Bottlenecks}
+\begin{mlfigure}[0.60]\input{figures/day06/slide-roofline.tikz}\end{mlfigure}
+\source{Williams, Waterman, Patterson (2009); H100, H200 and B200 datasheets (Aug 2026).}
+\note{Attainable throughput is the minimum of peak FLOP/s and arithmetic intensity times bandwidth. Everything today is a move on this chart: batching and fusion move a kernel right, quantization moves it right and raises the ceiling, CUDA graphs remove the launch tax that keeps a kernel below both roofs. Nsight Compute draws exactly this chart per kernel from measured counters, so the diagnosis is never a guess.}
+\end{frame}
+
+\mlopsFrameContext{v7-day06-restored-033}
+
+\begin{frame}[label=v7-day06-restored-033]{Locating Workloads on the Roofline}
+\begingroup\overviewstyle
+\overviewlead{Arithmetic intensity compares useful operations with stated data movement. Roofline bounds exclude launch, scheduling and service overhead.}
+\trainingledger[dense]{
+\rowcolor{mlBg}
+\trainingrowlabel{Layer assumptions} & Dense $4096\times 4096$ FP16 linear; two FLOPs per multiply-add. Count weights, input and output once, with no extra traffic or fusion.\\[\mlopsLedgerGap]
+\trainingrowlabel{Batch 1} & $33{,}554{,}432$ FLOPs / $33{,}570{,}816$ bytes $\approx 1$ FLOP/byte. Streaming 32 MiB weights at 3.35 TB/s gives an ideal floor near $10\,\mu$s.\\[\mlopsLedgerGap]
+\rowcolor{mlBg}
+\trainingrowlabel{Batch 512} & $17{,}179{,}869{,}184$ FLOPs / $41{,}943{,}040$ bytes $=409.6$ FLOP/byte. At 989 TFLOP/s the ideal compute floor is about $17.4\,\mu$s.\\[\mlopsLedgerGap]
+\trainingrowlabel{Hardware comparison} & Illustrative ridge points: A100 153, H100 295, H200 206; B200 about 560 FP8 / 1,125 FP4 FLOP/byte. Match precision, sparsity and bandwidth assumptions.\\[\mlopsLedgerGap]
+\rowcolor{mlBg}
+\trainingrowlabel{Quantization} & Smaller weights reduce traffic; activation/output traffic remains. Recompute intensity and peak compute for the selected representation rather than assuming an exact doubling.\\[\mlopsLedgerGap]
+}
+\endgroup
+\source{Roofline model; NVIDIA datasheets. Idealized layer example, not an endpoint latency prediction.}
+\note{For batch512, weights=33,554,432 B, input=4,194,304 B and output=4,194,304 B. Total=41,943,040 B; the earlier AI512 ignored activation/output traffic. The weight-dominated batch1 example has intensity approximately1. Batching can amortize weight traffic below a ridge but is not free: activation traffic, kernels, queueing and constraints alter the result. Preserve ridge comparisons only with stated dense/sparse precision assumptions. End-to-end service latency includes costs absent from these ideal hardware floors.}
+\end{frame}
+
+\mlopsFrameContext{v7-day06-restored-034}
+
+\begin{frame}[label=v7-day06-restored-034]{Optimizing GPU Execution Techniques}
+\begin{itemize}
+  \item Fusion attacks both axes: fewer launches \emph{and} fewer HBM round trips
+  \item Canonical fusions: GEMM+bias+activation, LayerNorm/RMSNorm, attention, Q/DQ folded into the GEMM
+  \item CUDA graphs remove 5-10\,\(\mu\)s of launch overhead per kernel - decisive at small batch
+  \item \cmd{trtexec} captures graphs by default in 11.x; ORT has \inlinecode{enable\_cuda\_graph}; PyTorch has \inlinecode{mode="reduce-overhead"}
+  \item \emphk{TF32 defaults differ by runtime and operation.} PyTorch 2.14 defaults: TF32 off for FP32 matrix multiplication, permitted for cuDNN convolution. Set and record both precision controls; verify ORT/TensorRT settings separately.
+\end{itemize}
+\begin{keypoint}
+A graph-on/off comparison is a clue. Confirm host enqueue time, GPU execution, synchronization and the timeline before diagnosing an enqueue bottleneck.
+\end{keypoint}
+\source{TensorRT best practices; ONNX Runtime CUDA EP docs; \href{https://docs.pytorch.org/docs/2.14/notes/cuda.html}{PyTorch 2.14 CUDA semantics}.}
+\note{Constraints worth naming: CUDA graphs require no control-flow ops and, in ORT, single-threaded Run; capture also freezes shapes, so each shape needs its own graph. FlashAttention is the fusion everyone should know by name because it never materializes the S-by-S score matrix, turning a memory-bound kernel into a compute-bound one. Graph sensitivity alone does not establish a root cause; confirm enqueue, execution and synchronization timing in a profiler.}
+\note{For PyTorch 2.14, matrix multiplication and cuDNN convolution use independent precision controls. The legacy matmul allow_tf32 default is false from PyTorch 1.12 onward, while cuDNN's legacy convolution flag defaults true. The newer fp32_precision APIs offer explicit operation-level settings. Use the API family supported by the pinned version without mixing old and new controls. Record the resolved configuration and rerun numerical and performance validation. Permitting TF32 does not guarantee that every eligible operation selects a TF32 kernel.}
+\end{frame}
+
+\mlopsFrameContext{v7-day06-restored-036}
+
+\begin{frame}[label=v7-day06-restored-036]{Choosing GPU Concurrency and Sharing}
+\slidetablesmall
+\begin{tabularx}{\linewidth}{@{}YYYY@{}}\toprule
+\headrow \colhead{Mechanism} & \colhead{Execution behavior} & \colhead{Isolation and limits} & \colhead{Suitable workload}\\ \midrule
+CUDA streams & Work queues within a process/context & Overlap depends on kernels and dependencies & Pipelining copy/compute and independent work\\
+\lightrow Time-slicing & Driver schedules contexts in time & No reserved framebuffer or compute share & Best-effort notebooks and CI\\
+MPS & Concurrent cooperative client kernels & Separate Volta+ address spaces; configured limits; shared fatal-fault scope & Small trusted processes\\
+\lightrow MIG & Supported hardware resource partitions & Profile-specific memory/SM/fault boundaries & Tenants fitting a validated partition\\
+MIG + MPS & MPS clients inside a MIG instance & MIG boundary plus MPS sharing constraints & Small cooperative services per tenant\\
+\bottomrule
+\end{tabularx}
+\begin{keypoint}Use dedicated GPUs when memory, trust or measured SLO requirements exceed the sharing design.\end{keypoint}
+\note{Volta and newer MPS clients have separate GPU address spaces. MPS permits concurrent kernels and configured limits, but does not provide MIG-style dedicated resource partitions. Ordinary memory-allocation exhaustion affects an allocation/client and is distinct from a fatal GPU fault, whose scope can include affected co-tenants. Time-slicing does not reserve framebuffer capacity or compute QoS. MIG profiles, instance counts, supported engines, fault containment and reconfiguration vary by GPU. MPS client limits depend on architecture, release and configuration. Separate address-space protection, capacity exhaustion, compute interference and fatal-fault propagation. Sources: https://docs.nvidia.com/deploy/mps/latest/architecture.html ; https://docs.nvidia.com/deploy/mps/when-to-use-mps.html ; NVIDIA MIG user guide. Profile examples retained for discussion: H100 profiles range from1g.10gb to7g.80gb; B200 profile choices differ. Check the target GPU profile table rather than assuming a universal seven-instance limit or identical engines.}
+\end{frame}
+
+\mlopsFrameContext{v7-day06-restored-037}
+
+\begin{frame}[label=v7-day06-restored-037]{Interpreting GPU Utilization Metrics}
+\begin{mlfigure}\input{figures/day06/gpu-util-vs-sm-active.tikz}\end{mlfigure}
+\source{NVIDIA DCGM feature overview; FOSDEM ``Beyond nvidia-smi'' (Aug 2026).}
+\note{This is the most expensive misunderstanding in GPU operations, and it costs money directly: teams see 100 percent and buy more GPUs for a service that is issuing tiny kernels back to back. The definition is the whole story - GPU-Util is the fraction of the sample period during which any kernel executed, so one warp on one SM counts as fully busy. Ask what the audience's dashboards show today.}
+\end{frame}
+
+\mlopsFrameContext{v7-day06-restored-038}
+
+\begin{frame}[fragile,label=v7-day06-restored-038]{Measuring Work with DCGM Profiling}
+\begingroup
+\overviewstyle
+\overviewlead{GPU tuning decisions require allocation and activity measurements to be interpreted alongside useful service throughput and latency.}
+\small
+\begin{columns}[T,onlytextwidth]
+\column{0.317\textwidth}
+\begin{conceptcard}
+\conceptheading{Account for allocation}GPU allocation describes which workload owns capacity.
+\end{conceptcard}
+\column{0.317\textwidth}
+\begin{conceptcard}
+\conceptheading{Measure execution activity}SM and tensor-pipeline activity describe how that capacity is being exercised.
+\end{conceptcard}
+\column{0.317\textwidth}
+\begin{conceptcard}
+\conceptheading{Correlate service outcomes}Combine those signals with latency and throughput before deciding what to tune.
+\end{conceptcard}
+\end{columns}
+\begin{conceptcheck}
+\textbf{Check:} Why can a GPU report high utilization while delivering poor inference throughput?
+\end{conceptcheck}
+\source{NVIDIA DCGM 4.6.1 feature overview (Aug 2026).}
+\note{These four fields are the honest fleet signal, and DCGM 4.6.1 also exposes them as cumulative counters, which makes them usable for billing and chargeback. The wiring into Prometheus and Grafana is Day 9; what matters today is what to believe. The second command is the throttling check - clocks, throttle reasons, temperature and power explain most ``the same benchmark was faster yesterday'' reports.}
+\note{Instructor emphasis: Separate allocation, activity, and useful work. GPU allocation describes which workload owns capacity. SM and tensor-pipeline activity describe how that capacity is being exercised. Combine those signals with latency and throughput before deciding what to tune. Ask: Why can a GPU report high utilization while delivering poor inference throughput? }
+
+\endgroup
+\end{frame}
+
+\mlopsFrameContext{v19-tool-bridge-28}
+
+\begin{frame}[label=v19-tool-bridge-28]{Reducing Attention Memory Traffic}
+\begingroup
+\overviewstyle
+\overviewlead{Attention can remain limited by memory traffic even after a model graph has been optimized.}
+\begin{traininggrid}{3}
+\trainingcard[\mlopsBridgeCardHeight]{Reduce memory movement}{FlashAttention uses hardware-aware attention kernels to avoid materializing large intermediate attention matrices in GPU memory.}
+\trainingcard[\mlopsBridgeCardHeight]{Express attention variants}{PyTorch FlexAttention exposes programmable attention patterns that supported backends compile into efficient execution.}
+\trainingcard[\mlopsBridgeCardHeight]{Place the optimization}{These kernels sit inside the model runtime; their benefit depends on workload shape, hardware, and the selected backend.}
+\end{traininggrid}
+\stackplacementdiagram{v19-tool-bridge-28}
+\endgroup
+\note{Tool introduction. Explain the operational problem first, walk the cards in order, and locate each component in the stack before the following implementation slide.}
+\end{frame}
+
+\mlopsFrameContext{v7-day06-restored-039}
+
+\begin{frame}[label=v7-day06-restored-039]{Optimizing Attention Beyond Compilation}
+\begingroup
+\overviewstyle
+\overviewlead{Attention optimization must target the actual sequence lengths and hardware because memory access and execution scheduling can dominate compiled graph gains.}
+\trainingledger[dense]{
+\rowcolor{mlBg}
+\trainingrowlabel{FA2} & FlashAttention-2 (2.8.3) is the stable Ampere/Ada/Hopper kernel\\[\mlopsLedgerGap]
+\trainingrowlabel{FA3 speed} & FA3 (Hopper, beta): 1.5-2\(\times\) over FA2; 740\,TFLOPS FP16 - 75\,\% of peak - and \(\approx\)1.2\,PFLOPS FP8\\[\mlopsLedgerGap]
+\rowcolor{mlBg}
+\trainingrowlabel{FA3 accuracy} & FA3 block quantization cuts FP8 attention error 2.6\(\times\) against a baseline FP8 kernel\\[\mlopsLedgerGap]
+\trainingrowlabel{FA4 design} & FA4 (CuTeDSL, Hopper and Blackwell) uses TMEM, warp specialization and ping-pong scheduling\\[\mlopsLedgerGap]
+\rowcolor{mlBg}
+\trainingrowlabel{FA4 speed} & FA4 reaches 1.6-3.2\(\times\) over Triton FlexAttention forward on GB200\\[\mlopsLedgerGap]
+\trainingrowlabel{FlexAttention} & PyTorch 2.11 gave FlexAttention an FA4 backend at 1.2-3.2\(\times\) over Triton\\[\mlopsLedgerGap]
+}
+\endgroup
+\source{FlashAttention-3 paper; PyTorch FlexAttention FA4 blog; PyTorch 2.11 release blog (Aug 2026).}
+\note{The general lesson matters more than the version numbers: a good hand-written fused kernel is worth as much as the compiler, and both arrive through stack releases you did not write. That is the standing argument for re-benchmarking on every upgrade rather than assuming last quarter's numbers hold. Serving stacks reach these kernels through FlashInfer, TensorRT-LLM or cuDNN attention with paged KV - Day 7.}
+\end{frame}
+
+\mlopsFrameContext{v7-day06-core-229}
+
+\begin{frame}[label=v7-day06-core-229]{Reducing Serialization and Data Movement}
+\begingroup
+\overviewstyle
+\overviewlead{Reducing serialization and copies can improve inference latency without changing the public API when tensor types and payload semantics remain consistent.}
+\begin{traininggrid}{2}
+\trainingcard[\mlopsCardGridHeight]{Copy reduction}{Convert inputs once where possible and avoid repeated copies.}
+\trainingcard[\mlopsCardGridHeight]{Input dtypes}{Match input dtypes to the model contract.}
+\trainingcard[\mlopsCardGridHeight]{Payload encoding}{Measure encoding and decoding for the real payload sizes.}
+\trainingcard[\mlopsCardGridHeight]{Stable public API}{Keep the public API stable while changing internal representations.}
+\end{traininggrid}
+\endgroup
+\end{frame}
+

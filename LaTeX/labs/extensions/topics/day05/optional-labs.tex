@@ -1,0 +1,83 @@
+% Preserved optional content; not referenced by main.tex.
+
+% Original source frame 16: Lab 5.1: three patterns, one model, three bills
+\begin{frame}{Lab 5.1: three patterns, one model, three bills}
+\begin{lab}[Batch, online, and async for one model (50 min) --- \pillteal{CPU-OK}]
+\textbf{Objective.} Score one tabular fraud model three ways; measure what the \emph{pattern} costs.
+\begin{enumerate}
+  \item Generate 1M rows \(\times\) 32 features (200k on CPU); train a small XGBoost model
+  \item \emph{Batch:} \inlinecode{map\_batches}, \inlinecode{ActorPoolStrategy(2,2)}, \inlinecode{batch\_size=4096}; record rows/s
+  \item \emph{Online:} Ray Serve with \inlinecode{@serve.batch}; POST 20{,}000 rows one at a time; record p99
+  \item \emph{Async:} FastAPI \inlinecode{202} + Redis + RQ worker + HMAC webhook; poll to \inlinecode{completed}
+  \item Tabulate wall-clock, throughput, p99, and the hourly cost of compute held
+\end{enumerate}
+\textbf{Expected result.} \(\sim\)24{,}400 rows/s batch; \(\sim\)1.9\,h extrapolated row-by-row.
+\end{lab}
+\note{The emotional core is step 3: students watch a well-batched endpoint take two hours to do what Ray Data did in 41 seconds, and discover the time is in per-request overhead, not the model. Checkpoint questions to ask aloud: which run paid for capacity that did nothing, and for how long? What makes a duplicate submission safe, and what is still missing --- idempotency key, dead-letter queue, signature replay window?}
+\end{frame}
+
+
+% Original source frame 42: Lab 5.3: measure the ladder, then add a deadline
+\begin{frame}{Lab 5.3: measure the ladder, then add a deadline}
+\begin{lab}[Transport ladder and a Gateway API front door (45 min)]
+\textbf{Objective.} Measure every rung of the ladder on the Lab-5.2 model, then front it with a gateway that caps bodies and deadlines.
+\begin{enumerate}
+  \item Payload math: one FP32 \(3\times224\times224\) image is 602{,}112 bytes; predict batch 1/4/16
+  \item Send batch 1/4/16 as JSON floats and as binary tensors; record p50 and p99
+  \item \cmd{perf\_analyzer} with \inlinecode{-i http}, \inlinecode{-i grpc}, \inlinecode{--shared-memory system}; note send/recv
+  \item Apply \inlinecode{Gateway}, \inlinecode{HTTPRoute} with \inlinecode{timeouts.request: 100ms}, \inlinecode{GRPCRoute}, 1\,MiB cap
+  \item Confirm 413 at batch 4 and 504 on overload --- while Triton keeps computing
+\end{enumerate}
+\textbf{Expected result.} Batch 16 p99: JSON \(\approx\)158\,ms, binary \(\approx\)27\,ms, gRPC \(\approx\)25\,ms.
+\end{lab}
+\note{Step 5 is the point of the lab and the bridge to module 6: after the 504, the gateway has given up but the GPU has not, so somebody is paying for work nobody will read. Ask which two timeouts must nest to fix it --- the answer is the server-side queue timeout below the gateway route timeout. Also have students separate the JSON penalty into bytes on the wire versus parsing by comparing the p50 gap at batch 1 with the byte ratio.}
+\end{frame}
+
+% Original source frame 53: Lab 5.4: 20 models, a working set of 5, Zipf traffic
+\begin{frame}{Lab 5.4: 20 models, a working set of 5, Zipf traffic}
+\begin{lab}[LRU over Triton, then Ray multiplexing (50 min) --- \pillteal{CPU-OK}]
+\textbf{Objective.} Watch the cache-hit rate become the p99; size an LRU from a popularity curve.
+\begin{enumerate}
+  \item Train 20 tiny models, export to ONNX, two-line \file{config.pbtxt} each
+  \item Start Triton in \inlinecode{explicit} mode with nothing loaded; check \inlinecode{/v2/repository/index}
+  \item Run an LRU controller at \inlinecode{--capacity 5} over 3{,}000 Zipf-distributed requests
+  \item Sweep capacity 3/5/10/20; plot hit rate against p99; read load times from 8002
+  \item Repeat with \inlinecode{@serve.multiplexed} at 5 models on two replicas; compare
+\end{enumerate}
+\textbf{Expected result.} Misses leave the p99 near capacity 10: 94\,\% hits, p99 9\,ms.
+\end{lab}
+\note{The sweep produces the module's punchline: at capacity 3 and 5 the p99 is the miss latency (about 400 ms), and somewhere near capacity 10 the misses stop mattering. That is what ``size the LRU from the popularity curve, not the model count'' means numerically. Ask what the controller does not do that SageMaker MME does --- 429 while loading, a disk cache, per-instance routing --- and which of those they would build first.}
+\end{frame}
+
+% Original source frame 62: Lab 5.5: identity, per-model authz, limits, audit log
+\begin{frame}{Lab 5.5: identity, per-model authz, limits, audit log}
+\begin{lab}[Securing the endpoint end to end (50 min) --- \pillteal{CPU-OK}]
+\textbf{Objective.} Turn the Lab-5.3 gateway into the top layer of the zero-trust stack.
+\begin{enumerate}
+  \item Mint a lab IdP: RSA keys, \file{jwks.json}, RS256 tokens for \inlinecode{acme} and \inlinecode{globex}
+  \item One \inlinecode{HTTPRoute} per merchant model, all to the same Triton service
+  \item Attach a \inlinecode{SecurityPolicy}: JWT validation plus claim-based authorization
+  \item Add a \inlinecode{Local} 20/min limit on \inlinecode{x-tenant-id} and a 1\,MiB body cap
+  \item Read the access log: request id, status, tenant, latency --- and no body
+\end{enumerate}
+\textbf{Expected result.} 401 with no token, 200 on the owned model, 403 on the neighbor's, then 429s.
+\end{lab}
+\note{Step 3's 403 is the whole module in one HTTP status: a valid token, a real user, and a denied request because the claim does not own that model id --- OWASP API1 enforced at the gateway. Have students try to spoof \inlinecode{x-tenant-id} and watch the gateway overwrite it. Close by asking which of the five layers the lab did not touch (mesh mTLS beyond the optional variant, workload hardening, data governance) and what an auditor would still want: model version, decision, retention policy.}
+\end{frame}
+
+
+% Original source frame 85: Lab 5.7: KEDA on saturation, warm starts, cost per 1,000
+\begin{frame}{Lab 5.7: KEDA on saturation, warm starts, cost per 1,000}
+\begin{lab}[Scale-out, cold starts, and the cost arithmetic (55 min) --- \pillteal{CPU-OK}]
+\textbf{Objective.} Autoscale on a saturation metric, watch a cold scale-out wreck the tail, then fix it.
+\begin{enumerate}
+  \item Scrape 8002 with a \inlinecode{PodMonitor}; confirm \inlinecode{nv\_inference\_pending\_request\_count}
+  \item Patch the \inlinecode{InferenceService}: KEDA, external Prometheus metric, target 8
+  \item Ramp \cmd{k6} 5 to 200 VUs over 4 min; timestamp metric, HPA, pod, READY
+  \item Add \inlinecode{model\_warmup}, a 300\,s \inlinecode{startupProbe}, \inlinecode{minReplicas: 2}; re-run
+  \item Compute cost per 1{,}000 at 70\,\% with N+1, then for a 20 req/s model
+\end{enumerate}
+\textbf{Expected result.} Run 1 p99 \(\approx\)612\,ms during a 3m29s cold start; run 2 \(\approx\)44.9\,ms.
+\end{lab}
+\note{The four timestamps are the point of the lab: students discover the largest gap is almost always node provisioning or image pull, not the autoscaler's decision. Ask which knob attacks their largest gap --- warm minimum, image pre-pull, node pool minimum, or model cache. Close with the two cost numbers and ask them to explain the fortyfold difference in one sentence; that answer is the day's economic thesis.}
+\end{frame}

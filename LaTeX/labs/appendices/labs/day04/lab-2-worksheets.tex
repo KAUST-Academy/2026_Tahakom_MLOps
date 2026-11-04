@@ -1,0 +1,21 @@
+% Required lab worksheet, part of the same C04.2 exercise.
+
+% Relocated from extensions/topics/day04/optional-labs.tex; original day04 frame 32.
+\mlopsFrameContext{v7-day04-restored-032}
+\begin{frame}[label=v7-day04-restored-032]{Lab C04.2 GPU Infrastructure Configuration}
+\compactlists
+
+\begin{lab}[GPU infrastructure as code]
+\textbf{Objective.} Run the IaC loop end to end without a cloud bill.
+\begin{enumerate}
+  \item Write \file{modules/gpu-node-pool}; \cmd{validate}, \cmd{plan -out=plan.bin}, \cmd{trivy config .}
+  \item Post the plan as a PR comment; confirm apply is impossible from the PR job
+  \item On \cmd{kind}, install Kyverno; apply an \inlinecode{InferenceService} with \inlinecode{latest}, no card
+  \item Install Argo CD with \inlinecode{selfHeal}; \cmd{kubectl edit} replicas; watch it revert
+  \item \cmd{ct lint-and-install}; break \file{values.schema.json} and watch lint fail
+\end{enumerate}
+\textbf{Expected result.} A clean plan, two admission denials, a self-heal in about 118\,s, a passing chart install.
+\end{lab}
+\note{Checkpoint questions: why is the plan posted to the PR but apply reserved for main; what did the admission denial protect that CI alone could not; why did self-heal take about two minutes rather than seconds (the reconciliation interval). No-cloud option: plan against LocalStack for the EKS variant. Budget 60 minutes; the Kyverno step is the one students remember.}
+\end{frame}
+

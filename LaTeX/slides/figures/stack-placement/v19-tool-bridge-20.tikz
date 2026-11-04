@@ -1,0 +1,4 @@
+% Editable stack placement; all original concepts retained.
+\begin{stackplacementcanvas}
+\stackrow{0}{1.1}{Behavior requirement|test cases or generated inputs|automated assertions|CI evidence}
+\end{stackplacementcanvas}

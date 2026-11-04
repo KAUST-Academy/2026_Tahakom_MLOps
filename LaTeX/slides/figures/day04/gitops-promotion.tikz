@@ -1,0 +1,17 @@
+\begin{tikzpicture}[font=\sffamily\scriptsize]
+  \node[comp, small, text width=24mm] (ci) at (0mm,0mm) {CI: build image,\\scan, attest, sign};
+  \node[box=sky, small, text width=26mm] (pr1) at (32mm,0mm) {bot PR: bump digest\\+ model version\\in envs/staging};
+  \node[svc, font=\sffamily\scriptsize, text width=22mm] (argo1) at (64mm,0mm) {Argo CD sync\\(auto, self-heal)};
+  \node[box=purple, small, text width=26mm] (canary) at (96mm,0mm) {staging canary:\\Rollout + Analysis};
+  \node[box=teal, small, text width=26mm] (pr2) at (96mm,-26mm) {promotion PR to\\envs/prod;\\CODEOWNERS approve};
+  \node[svc, font=\sffamily\scriptsize, text width=22mm] (argo2) at (64mm,-26mm) {Argo CD\\ApplicationSet};
+  \node[knode] (eu) at (32mm,-17mm) {eu-west, wave 1};
+  \node[knode] (us) at (32mm,-26mm) {us-east, wave 2};
+  \node[knode] (ap) at (32mm,-35mm) {ap-south, wave 3};
+  \node[note, text width=50mm, anchor=north] at (80mm,-40mm)
+    {Kargo: Warehouse -> Freight -> Stages with verification; Source Hydrator: rendered manifests on a review branch; rollback = git revert of the promotion commit};
+  \draw[flow] (ci) -- (pr1); \draw[flow] (pr1) -- (argo1); \draw[flow] (argo1) -- (canary);
+  \draw[flow] (canary) -- node[edge label, align=center]{evidence:\\AnalysisRun} (pr2);
+  \draw[flow] (pr2) -- (argo2);
+  \draw[flow] (argo2.west) -- (eu.east); \draw[flow] (argo2.west) -- (us.east); \draw[flow] (argo2.west) -- (ap.east);
+\end{tikzpicture}

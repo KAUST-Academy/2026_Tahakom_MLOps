@@ -1,0 +1,130 @@
+% Preserved optional content; not referenced by main.tex.
+
+% Original source frame 14: Lab 1: from monolith to tiers
+\begin{frame}{Lab 1: from monolith to tiers}
+\begin{lab}[Gateway, router, two models, response cache (50 min) --- \pillteal{CPU-OK}]
+\textbf{Objective.} Refactor one FastAPI service into the tiered data plane; measure each tier.
+\begin{enumerate}
+  \item Deploy \file{monolith.yaml}; \cmd{k6} at 200 RPS for 2 min; record p50/p95
+  \item Split into Envoy gateway \(\rightarrow\) header router \(\rightarrow\) \inlinecode{intent-v1} and \inlinecode{intent-v2}
+  \item Add a Redis response cache (60\,s TTL); replay with 30\,\% repeats
+  \item Compare p95, price the extra hop, trace one request across the tiers
+  \item Discuss: which tier scales first at 10\(\times\) traffic, which at 10\(\times\) models?
+\end{enumerate}
+\textbf{Expected.} \(\sim\)3\,ms per added hop; the cache puts p95 below the monolith. \textbf{Checkpoint.} What breaks if the cache key ignores model version?
+\end{lab}
+\note{The measurable payload is that tiering costs milliseconds and buys independent scaling --- students should see both halves. The cache step is where p95 comes back below the monolith, which makes the trade honest. Common stumble: forgetting the model version in the cache key, which silently serves v1 answers for v2 traffic; that is the checkpoint question for a reason.}
+\end{frame}
+
+% Original source frame 26: Lab 2: event-driven inference with lag-based scaling
+\begin{frame}{Lab 2: event-driven inference with lag-based scaling}
+\begin{lab}[Kafka consumer, KEDA, DLQ, burst test (60 min) --- \pillteal{CPU-OK}]
+\textbf{Objective.} Run the micro-batching consumer on Redpanda, scale it on lag, prove the DLQ.
+\begin{enumerate}
+  \item Install Redpanda and KEDA; create \inlinecode{transactions} (12 partitions), \inlinecode{.dlq}, \inlinecode{fraud-scores}
+  \item Deploy the producer (100 msg/s) and the ONNX scorer of this module
+  \item Apply the \inlinecode{ScaledObject} (lag 500, max 12); watch \cmd{kubectl get hpa -w}
+  \item Inject a 10\(\times\) burst for 3 min; log lag versus replicas; time the scale-down
+  \item Produce one malformed message; confirm DLQ delivery and advancing offsets
+\end{enumerate}
+\textbf{Expected.} Lag peaks near 9,850; replicas 1\(\rightarrow\)8\(\rightarrow\)12, then stop. \textbf{Checkpoint.} Why does the scaler stop at 12 while lag is still high?
+\end{lab}
+\note{The plateau at 12 is the teaching moment: the scaler caps at the partition count for a classic group, so the fix is more partitions or a share group, not a bigger maxReplicaCount. Have students stop the burst and watch the 25\,\%-per-minute scale-down; the asymmetry is deliberate and returns in module 4. Stretch goal for Java teams: switch to a share group and watch RENEW on a slow batch.}
+\end{frame}
+
+% Original source frame 37: Lab 3: edge deployment, offline operation, rollback
+\begin{frame}{Lab 3: edge deployment, offline operation, rollback}
+\begin{lab}[K3s desired-state DaemonSet with a rollback slot (45 min) --- \pillteal{CPU-OK}]
+\textbf{Objective.} Operate the fleet pattern on one node: desired state, offline inference, rollback.
+\begin{enumerate}
+  \item Export a small vision model to ONNX; bench ORT 1.29 versus OpenVINO 2026.3 on CPU
+  \item Deploy a \inlinecode{DaemonSet} reading \inlinecode{modelVersion} from a ConfigMap; mount v13 and v14
+  \item Block egress with a \inlinecode{NetworkPolicy}: inference continues, beacons queue, then flush
+  \item Patch the ConfigMap to v14; verify the switch without a pod restart
+  \item Poison v14 (wrong input shape); watch the beacon fail and the agent fall back to v13
+\end{enumerate}
+\textbf{Expected.} Offline run with 14 queued beacons; automatic rollback to v13. \textbf{Checkpoint.} Why keep the previous artifact mounted instead of re-downloading it?
+\end{lab}
+\note{Step 3 is the emotional core: students block egress and watch inference keep working, which is the whole argument for the edge tier. Step 5 teaches that a health beacon is what makes a ring gate possible --- without a signal the control plane can read, promotion is a leap of faith. Stretch: sign the archive with cosign and make the agent refuse an unsigned artifact.}
+\end{frame}
+
+% Original source frame 52: Lab 4: autoscale on the right signal, then stop the flapping
+\begin{frame}{Lab 4: autoscale on the right signal, then stop the flapping}
+\begin{lab}[KEDA Prometheus trigger, fallback, cron pre-warm (60 min) --- \pillteal{CPU-OK}]
+\textbf{Objective.} Scale an embedding service on in-flight requests and tune the behavior block.
+\begin{enumerate}
+  \item Deploy \file{embed-svc.yaml} plus kube-prometheus-stack; confirm the metric
+  \item Apply a Prometheus-trigger \inlinecode{ScaledObject} (threshold 8, max 20, fallback 4)
+  \item Run a k6 step load (50\(\rightarrow\)400\(\rightarrow\)50 VUs); note oscillation with default behavior
+  \item Add the asymmetric \inlinecode{behavior} block; rerun; compare replica timelines and p95
+  \item Scale Prometheus to zero for 2 minutes; confirm KEDA holds 4 replicas
+  \item Add a cron trigger for a 09:00--10:00 floor of 6 and verify it
+\end{enumerate}
+\textbf{Expected.} Flapping 1\(\rightarrow\)9\(\rightarrow\)3\(\rightarrow\)11 becomes a monotone ramp; p95 340\,ms \(\rightarrow\) 210\,ms. \textbf{Checkpoint.} Which two settings removed the flapping, and what did each cost in reaction time?
+\end{lab}
+\note{The before-and-after replica timeline is the artifact students should keep. Step 5 is the one teams forget in production: when Prometheus is down, an autoscaler with no fallback scales to its minimum exactly when it should not. Stretch goal: set minReplicaCount to zero, measure first-request latency, then pre-pull the image with a DaemonSet warmer and measure again.}
+\end{frame}
+
+% Original source frame 64: Lab 5: capacity and cost model
+\begin{frame}{Lab 5: capacity and cost model}
+\begin{lab}[Two models, three utilizations, one ladder (45 min) --- \pillteal{notebook}]
+\textbf{Objective.} Build the arithmetic in a notebook and defend a commitment plan.
+\begin{enumerate}
+  \item Model A: CPU scorer, 4,000 RPS, \(S=6\)\,ms, \(c=16\), \(U=0.65\); Model B: 8B LLM, 20,000 tokens/s peak, 1,500 tokens/s per GPU
+  \item Add 20\,\% growth, 30\,\% burst and \(N{+}1\) per zone; report replicas and GPUs
+  \item Price Model B at \$6.88, \$6.16 and \$3.99 per GPU-hour at 30, 60 and 90\,\% utilization
+  \item Compare on demand, autoscaled, and a ladder; add one hour of stranded reserved capacity per day
+  \item Add a sensitivity row: what if the baseline forecast is 20\,\% too high?
+\end{enumerate}
+\textbf{Expected.} Model B: 21 GPUs \(\rightarrow\) 33 with headroom \(\rightarrow\) 36 with \(N{+}1\); ladder \(\approx\) \$0.47M versus \$1.30M. \textbf{Checkpoint.} Which single input moves cost per million tokens most?
+\end{lab}
+\note{Have students write the executive paragraph in step 5 --- unit cost target, commitment level, and the two assumptions that could break it. That paragraph is the deliverable a platform team is actually asked for. The sensitivity row is what separates a plan from a spreadsheet: the ladder survives a 20\,\% over-forecast and still beats pure autoscaling.}
+\end{frame}
+
+% Original source frame 75: Lab 6: high-availability drill
+\begin{frame}{Lab 6: high-availability drill}
+\begin{lab}[Drain, chaos, circuit breaking on three zones (40 min) --- \pillteal{CPU-OK}]
+\textbf{Objective.} Prove a drain loses no requests and a slow dependency is contained.
+\begin{enumerate}
+  \item Deploy the ranker (PDB, spread, probes; 6 replicas on z1--z3) plus a stub feature store; k6 at 100 RPS
+  \item \cmd{kubectl drain} the z2 node; confirm the PDB paces evictions
+  \item Apply this module's \inlinecode{VirtualService} and \inlinecode{DestinationRule}
+  \item With Chaos Mesh, add 300\,ms to the feature store; watch ejection and fallback rate
+  \item Remove the chaos; compute achieved availability from the k6 log
+\end{enumerate}
+\textbf{Expected.} Drain: 0/18,000 failures. Chaos: \inlinecode{fallback\_rate} 0.02 \(\rightarrow\) 0.31. \textbf{Checkpoint.} Why did the drain lose nothing but the chaos experiment did?
+\end{lab}
+\note{The contrast in the checkpoint question is the lesson: voluntary disruption is fully controllable through PDBs and graceful drain, while an involuntary latency fault needs circuit breaking, shedding and a fallback tier. Ask what a liveness probe on the feature store would have done during step 4 --- restarted every healthy replica. Module 7 continues on the same cluster with rollback and node remediation.}
+\end{frame}
+
+% Original source frame 85: Lab 7: automated rollback and node remediation
+\begin{frame}{Lab 7: automated rollback and node remediation}
+\begin{lab}[Analysis-driven abort and a bad-GPU node (35 min) --- \pillteal{CPU-OK}]
+\textbf{Objective.} Recover a bad release and a bad node with no human in the loop.
+\begin{enumerate}
+  \item Install Argo Rollouts and Prometheus on the module 6 cluster
+  \item Apply the \inlinecode{Rollout} and \inlinecode{AnalysisTemplate}; ship a canary returning 5\,\% errors
+  \item Watch the \inlinecode{AnalysisRun} fail twice, the rollout abort, traffic revert to stable
+  \item Deploy the NPD custom-plugin monitor; touch a file flag on z3 to emit \inlinecode{GPUUnhealthy}
+  \item An Argo Events sensor cordons and drains; confirm pods reschedule to z1 and z2
+\end{enumerate}
+\textbf{Expected.} Canary 5\,\% \(\rightarrow\) analysis FAILED (2/2) \(\rightarrow\) abort, weight 0; node cordoned, drained, pods Running elsewhere. \textbf{Checkpoint.} Why must the remediation controller be rate-limited?
+\end{lab}
+\note{Students should watch the rollout abort without touching anything --- that moment is the module's payload. In step 5, ask what would happen if the detector misfired on every node at once: without a rate limit the controller drains the entire fleet, which is why every remediation loop needs a budget just like a PDB.}
+\end{frame}
+
+% Original source frame 95: Lab 8: tail latency at fan-out
+\begin{frame}{Lab 8: tail latency at fan-out}
+\begin{lab}[Hedging, least-request, CFS throttling (55 min) --- \pillteal{CPU-OK}]
+\textbf{Objective.} Reproduce the tail arithmetic, then fix it with this module's levers.
+\begin{enumerate}
+  \item Deploy 20 shard replicas with a 1\,\% chance of a 300\,ms stall behind an Envoy fan-out gateway
+  \item Load-test at 50 RPS; compare the slow fraction with \(1 - 0.99^{20}\)
+  \item Enable \inlinecode{hedge\_policy} (per-try timeout 60\,ms); record p99 and the extra shard load
+  \item Switch \inlinecode{lb\_policy} from round robin to least-request, then ring hash on a shard key
+  \item Set a 200m CPU limit; watch throttling and p99; remove it and write a tuning report
+\end{enumerate}
+\textbf{Expected.} 18.7\,\% slow (theory 18.2\,\%); p99 312\,ms \(\rightarrow\) 71\,ms hedged \(\rightarrow\) 64\,ms least-request. \textbf{Checkpoint.} Why is hedging safe here and unsafe for an LLM generation?
+\end{lab}
+\note{Step 2 is where theory and measurement agree to within half a percent, which makes the arithmetic credible for the rest of their careers. Step 5 is the one students take back to work: have them check which pods in their own production namespace carry a CPU limit that small. The tuning report is the deliverable.}
+\end{frame}

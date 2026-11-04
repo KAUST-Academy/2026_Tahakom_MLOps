@@ -1,0 +1,37 @@
+% Reference palette and typography for the supplied infrastructure slides.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{common/mlops-reference-design}[2026/10/17 v39 Supplied reference design]
+\definecolor{refInk}{HTML}{0F172A}
+\definecolor{refMuted}{HTML}{475569}
+\definecolor{refSlate}{HTML}{64748B}
+\definecolor{refBorder}{HTML}{E2E8F0}
+\definecolor{refPaper}{HTML}{FAF8F5}
+\definecolor{refPale}{HTML}{E3EAF2}
+\definecolor{refPurple}{HTML}{7C3AED}
+\definecolor{refPurpleInk}{HTML}{6B21A8}
+\definecolor{refPurplePale}{HTML}{EADCF8}
+\definecolor{refBlue}{HTML}{2563EB}
+\definecolor{refSky}{HTML}{0369A1}
+\definecolor{refSkyPale}{HTML}{D6EAF8}
+\definecolor{refGreen}{HTML}{059669}
+\definecolor{refGreenInk}{HTML}{166534}
+\definecolor{refGreenPale}{HTML}{D8ECDF}
+\definecolor{refAmber}{HTML}{9A5C00}
+\definecolor{refRose}{HTML}{BE123C}
+\definecolor{refRosePale}{HTML}{F7DEE3}
+\definecolor{refHero}{HTML}{17193B}
+\definecolor{refIndigo}{HTML}{4F46E5}
+\newcommand{\refBody}{\sffamily\fontsize{7.2bp}{8.8bp}\selectfont}
+\newcommand{\refSmall}{\sffamily\fontsize{6.4bp}{7.8bp}\selectfont}
+\newcommand{\refHeading}{\sffamily\bfseries\fontsize{8.3bp}{9.6bp}\selectfont}
+\newcommand{\refLabel}{\sffamily\bfseries\fontsize{6.2bp}{7.5bp}\selectfont}
+\newcommand{\refLead}{\sffamily\fontsize{8.0bp}{9.8bp}\selectfont}
+% Coordinates span 14.6 x 6.1 cm below the original course header.
+\NewDocumentEnvironment{referencecanvas}{}{%
+  \begin{tikzpicture}[remember picture,overlay]
+  \begin{scope}[shift={([xshift=\mlopsMargin,yshift=-1.6cm]current page.north west)},x=1cm,y=-1cm]
+}{\end{scope}\end{tikzpicture}}
+\tikzset{ref arrow/.style={-{Stealth[length=1.5mm,width=1mm]},draw=refSlate,line width=0.65pt},
+  ref text/.style={anchor=north west,inner sep=0pt,align=left,text=refMuted,font=\refBody},
+  ref node/.style={rounded corners=2.2pt,draw=refBorder,line width=0.45pt,fill=white,inner sep=5pt,align=center,text=refInk,font=\refBody}}
+\endinput

@@ -1,0 +1,103 @@
+\subsection{Pipeline Reliability and Reproducibility}
+
+\mlopsFrameContext{v35-topic-d02-t07}
+
+\begin{frame}[plain,label=v35-topic-d02-t07]
+\topiccover{Pipeline Reliability and Reproducibility}{}
+\note{Pipeline reliability and reproducibility}
+\end{frame}
+
+\mlopsFrameContext{v7-day02-core-074}
+
+\begin{frame}[label=v7-day02-core-074]{Making Pipeline Operations Idempotent}
+\begingroup
+\overviewstyle
+\overviewlead{Idempotent execution makes repeated attempts converge on one published result even when intermediate work fails.}
+\begin{trainingflowrow}[standard]
+\trainingflowcard{1 Identify operation}{Choose a stable key from the logical interval, input version and transformation version.}
+\trainingflowcard{2 Write intermediate results}{Write each attempt into isolated staging under the logical operation key.}
+\trainingflowcard{3 Converge repeated attempts}{Attempts A and B may finish together. Validate their outputs before either can publish.}
+\trainingflowcard{4 Publish atomically}{Use a transaction or conditional manifest update to accept one result. Losing retries read the accepted outcome.}
+\end{trainingflowrow}
+\endgroup
+\note{Worked example: attempts A and B stage outputs for the same daily partition and code/input identities. Each attempts a conditional publication against the same expected manifest revision. One wins. The loser reads the accepted manifest instead of publishing a duplicate. If the sink cannot atomically coordinate effects and progress, choose a documented deduplication or reconciliation strategy. Staging isolation alone does not provide exactly-once publication.}
+\end{frame}
+
+\mlopsFrameContext{v7-day02-core-075}
+
+\begin{frame}[label=v7-day02-core-075]{Routing Pipeline Failures by Type}
+\slidetablesmall
+\begin{coursevisual}[dense]{1}
+\visualcaption{(0,0)}{Failure class $\rightarrow$ Right response / Mechanism}
+\visualbar{r1}{(0,-0.32)}{Transient infra (pod eviction, 503)}{$\rightarrow$ automatic retry, exponential backoff + jitter, bounded 3-5\par Airflow \inlinecode{retries}; KFP \inlinecode{set\_retry}; Argo \inlinecode{retryStrategy}}
+\visualbar{r2}{([yshift=-\mlopsVisualBarGap]r1.south west)}{Data error (same input, same failure)}{$\rightarrow$ \emph{never} blind-retry; quarantine + page owner\par Data Validation gates; rejects tables}
+\visualbar{r3}{([yshift=-\mlopsVisualBarGap]r2.south west)}{Poison event in a stream}{$\rightarrow$ route aside, keep the stream flowing\par Kafka Streams DLQ (KIP-1034); Flink side outputs}
+\end{coursevisual}
+\begin{itemize}
+  \item Make max-retry a paging event with the partition key in the alert
+  \item Airflow 3.3 adds pluggable retry policies; Flyte 2 markets infra-failure recovery as ``durable execution'' - vendor framing, real mechanism (checkpointed task graphs)
+\end{itemize}
+\source{Retry taxonomy per the Day 2 research brief; Kafka KIP-1034; Airflow 3.3 release notes.}
+\note{The taxonomy prevents the two classic mistakes: retrying deterministic data failures (ten retries of the same poisoned partition is ten times the cost for the same failure, plus masking) and not retrying genuinely transient infrastructure noise. The middle row is why Day 2 Data Validation's gates feed this module - a validation failure is a data error and must route to quarantine and a human, never to the retry loop. The Flyte 2 bullet models how to talk about vendor language: name the real mechanism, keep the label in quotes.}
+\end{frame}
+
+\mlopsFrameContext{v7-day02-core-076}
+
+\begin{frame}[label=v7-day02-core-076]{Building Cache Keys from Data Identity}
+\begingroup
+\overviewstyle
+\overviewlead{A cache is trustworthy only when its key identifies the exact inputs and changes whenever those inputs change.}
+\trainingband{Complete cache identity}{A cache key must cover every input that changes the result.}
+\vspace{\mlopsGapBlock}
+\begin{traininggrid}{3}
+\trainingcard[\mlopsCardFocusHeight]{Immutable key inputs}{Include immutable data identity, code, parameters, and relevant environment settings.}
+\trainingcard[\mlopsCardFocusHeight]{Mutable path risk}{Mutable filenames or paths are insufficient on their own.}
+\trainingcard[\mlopsCardFocusHeight]{Invalidation rule}{Invalidate the entry when its identity contract changes.}
+\end{traininggrid}
+\endgroup
+\end{frame}
+
+\mlopsFrameContext{v30-intro-openlineage}
+
+\begin{frame}[label=v30-intro-openlineage]{OpenLineage Pipeline Metadata}
+\begin{referencecanvas}
+\toolLead{OpenLineage connects processing runs to the datasets they read and produce using a shared metadata standard.}
+\toolNode{n0}{0.0}{1.15}{4.4}{1.2}{refSkyPale}{Input dataset}{Stable namespace and dataset identity}
+\toolNode{n1}{5.1}{1.15}{4.4}{1.2}{refPurplePale}{Job and run}{A job definition plus a unique execution identity}
+\toolNode{n2}{10.2}{1.15}{4.4}{1.2}{refGreenPale}{Output dataset}{Published data linked to its producing run}
+\draw[tool arrow] (n0.east) -- (n1.west);
+\draw[tool arrow] (n1.east) -- (n2.west);
+\toolNode{n3}{5.1}{2.8}{4.4}{0.85}{refPale}{Lineage backend}{Collect events and expose the dependency graph}
+\draw[tool control] (n1.south) -- (n3.north);
+\toolNote{0}{3.9}{7.0}{Recorded evidence}{Run events describe execution state. Extensible facets add schema, quality or other metadata.}
+\toolNote{7.6}{3.9}{7.0}{Operational use}{Trace a bad feature table upstream to the responsible run, then identify downstream consumers at risk.}
+\toolTakeaway{Choose interoperable lineage when multiple engines need one incident and governance view.}
+\toolSource{\href{https://openlineage.io/docs/}{Source: official OpenLineage Pipeline Metadata documentation}}
+\end{referencecanvas}
+\note{Instructor emphasis: OpenLineage specifies collection events and a metadata model. Storage, indexing and graph queries require a compatible backend. The graph is metadata, not a copy of the underlying dataset.}
+\note{What it is: OpenLineage is an open standard and integration ecosystem for describing data lineage through events about jobs, runs, datasets, and extensible facets. Why it is needed: Logs from separate pipeline engines rarely reconstruct downstream impact or the upstream run responsible for a defective dataset without consistent lineage identities. Where it fits: It sits in the metadata plane; instrumented engines emit events to a compatible backend that stores and exposes the lineage graph. When to choose it: Choose it when multiple processing engines need interoperable lineage for incident analysis and governance; select and operate a compatible collection and query backend.}
+\note{Explain the platform boundary before the subsequent architecture or configuration. Selection guidance is an instructional inference from the documented capabilities; validate workload and operating constraints before adoption.\par Official sources: \url{https://openlineage.io/docs/}}
+\end{frame}
+
+\mlopsFrameContext{v7-day02-core-077}
+
+\begin{frame}[label=v7-day02-core-077]{Tracing Pipeline Incidents with OpenLineage}
+\twocol[0.55]{%
+\begin{itemize}
+  \item Spec: JSON \inlinecode{RunEvent}s (START / COMPLETE / FAIL) carrying \inlinecode{Job}, \inlinecode{Run}, \inlinecode{Dataset} + facets: schema, column lineage, data-quality assertions
+  \item Integrations: official Airflow provider, Spark listener (column-level), Flink, dbt (\cmd{dbt-ol})
+  \item Emit once, consume anywhere: Marquez (LF AI reference backend + graph UI), DataHub, Atlan, Datadog, Astro
+  \item OpenLineage 1.52.0 (Jul 23, 2026); 180 contributors
+\end{itemize}
+}{%
+\begin{keypoint}
+\emphk{Blast radius}: what is downstream of the bad partition? \emphk{Root cause}: which upstream run produced my bad input? Lineage answers both in minutes - during the incident, not after.
+\end{keypoint}
+\begin{itemize}
+  \item Marquez release cadence is slow: evaluate managed backends for production
+\end{itemize}
+}
+\source{OpenLineage releases (1.52.0, Jul 23, 2026) and documentation; Marquez project.}
+\note{Position lineage as an incident tool first and a governance artifact second - that is what earns its keep. The two questions in the keypoint are the whole sales pitch: when a partition goes bad, the graph names every downstream consumer to notify and the exact upstream run to blame, replacing an afternoon of Slack archaeology. The facets matter for ML: column-level lineage from the Spark listener and data-quality assertion facets from Day 2 Data Validation's suites ride the same events. Day 6 wires this into observability; Day 10 into audit.}
+\end{frame}
+

@@ -1,0 +1,118 @@
+\subsection{LoRA Adapter Serving}
+
+\mlopsFrameContext{v35-topic-d07-t07}
+
+\begin{frame}[plain,label=v35-topic-d07-t07]
+\topiccover{LoRA Adapter Serving}{Parameter-efficient serving with LoRA adapters}
+\note{Parameter-efficient serving (LoRA adapters)}
+\end{frame}
+
+\mlopsFrameContext{v7-day07-restored-067}
+
+\begin{frame}[label=v7-day07-restored-067]{Increasing Serving Density with LoRA}
+\begin{itemize}
+  \item LoRA is a low-rank pair $(A,B)$ per targeted matrix: $r \times \sum(d_{\text{in}}+d_{\text{out}})$ per layer
+  \item Llama-3.1-8B at $r{=}16$ on all linear layers: about 42M parameters - \emphk{80\,MB against a 16\,GB base}
+  \item Two hundred adapters weigh 16\,GB: one extra base model, which is why adapters tier into host memory
+  \item \emphk{Merged} serving: one deployment per variant - best latency, no density
+  \item \emphk{Dynamic multi-LoRA}: frozen base, adapters applied per request inside the batch
+\end{itemize}
+\begin{keypoint}
+Multi-LoRA is Day 5's multi-model density problem solved at the tensor level: hundreds of tenants share one resident base.
+\end{keypoint}
+\note{Merged is still right for the one dominant variant - if 90 percent of traffic uses one adapter, bake it in and serve the rest dynamically. The 80 MB figure is what makes per-tenant customization economically different from per-tenant fine-tunes: storage, transfer and warm-up all become cheap enough to do per customer.}
+\end{frame}
+
+\mlopsFrameContext{v7-day07-restored-068}
+
+\begin{frame}[label=v7-day07-restored-068]{Batching Requests Across LoRA Adapters}
+\begin{mlfigurefit}[0.88]\input{figures/day07/multi-lora.tikz}\end{mlfigurefit}
+\source{Chapter 7, Figure ``multi-LoRA serving''.}
+\note{Walk the tiers: a GPU active set, a host-RAM LRU behind it, and object storage behind that. The gateway binds tenant to adapter name, and a LoRA-aware router prefers replicas where the adapter is already resident - the same cache-affinity idea as prefix routing in Day 7 KV Caching. The batch in the middle is the mechanism: rows grouped by adapter into SGMV segments, which the next frame explains.}
+\end{frame}
+
+\mlopsFrameContext{v7-day07-restored-069}
+
+\begin{frame}[label=v7-day07-restored-069]{Accelerating Heterogeneous LoRA Batches}
+\begin{itemize}
+  \item Naive per-request adapter matmuls destroy batching - one GEMM per request
+  \item \tool{Punica}'s \emphk{SGMV} kernel groups batch rows by adapter, one gathered GEMM per segment: about 12$\times$ prior multi-tenant systems, $\approx$ 2\,ms per token of overhead
+  \item \tool{S-LoRA} added \emphk{unified paging}: one pool for KV blocks and adapter weights
+\end{itemize}
+\begin{casestudy}[S-LoRA, MLSys 2024]
+About \textbf{2{,}000 concurrent adapters on one GPU} at roughly 5\,\% throughput loss versus five adapters - 4$\times$ over vLLM's then-naive path and 30$\times$ over Hugging Face PEFT.
+\end{casestudy}
+\source{Chen et al., Punica and Sheng et al., S-LoRA (MLSys 2024); both now inside vLLM, SGLang, TRT-LLM and LoRAX.}
+\note{The mechanism is worth thirty seconds because it explains the flag on the next frame: batching heterogeneous adapters at near-constant cost is only possible if the kernel can gather rows per adapter, and that is what --max-loras enables. S-LoRA's unified paging is the same PagedAttention idea generalized to a second variable-sized object. SGLang's chunked-SGMV kernels and overlap loading are the most recent write-ups to watch.}
+\end{frame}
+
+\mlopsFrameContext{v7-day07-restored-070}
+
+\begin{frame}[label=v7-day07-restored-070]{Tuning vLLM Multi LoRA Serving}
+\slidetablesmall
+\begin{center}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{4.4cm}Y@{}}\toprule
+\headrow \colhead{Flag or endpoint} & \colhead{Meaning and operational note}\\ \midrule
+\inlinecode{--enable-lora} & turns on adapter support; adapters stay 16-bit on quantized bases\\
+\lightrow \inlinecode{--max-loras} & distinct adapters per \emph{batch}; \emphk{default 1} - unset, mixed traffic serializes\\
+\inlinecode{--max-lora-rank} & fleet rank ceiling; memory is reserved for the maximum\\
+\lightrow \inlinecode{--max-cpu-loras} & size of the host-RAM LRU behind the GPU active set\\
+\inlinecode{--lora-modules name=path} & registered at startup; the name is the OpenAI \inlinecode{model} id\\
+\lightrow \inlinecode{POST /v1/load\_lora\_adapter} & hot-load without restart; admin plane - authenticate it\\
+\bottomrule
+\end{tabularx}
+\end{center}
+\source{vLLM LoRA documentation (0.27); runtime loading requires \envvar{VLLM\_ALLOW\_RUNTIME\_LORA\_UPDATING}.}
+\note{The default of 1 for --max-loras is the single most common multi-LoRA incident: adapters work, throughput looks fine in a single-tenant test, and mixed-tenant production serializes by adapter. The rank ceiling is the second: memory is reserved fleet-wide for the maximum, so one team shipping r=256 taxes every replica. Interview drill: ``a tenant reports multi-LoRA is slow and --max-loras was never set'' - the answer is serialization by adapter; raise the flag, check that the rank ceiling was not inflated by an outlier, and confirm the router is not pinning every tenant to one replica.}
+\end{frame}
+
+\mlopsFrameContext{v7-day07-restored-072}
+
+\begin{frame}[label=v7-day07-restored-072]{Routing and Governing LoRA Fleets}
+\begingroup
+\overviewstyle
+\overviewlead{A LoRA fleet routes authorized adapter identities under bounded cache and capacity policies while preserving release evidence.}
+\begin{coursevisual}[dense]{2}
+\visualnode{registry}{(0,0)}{Registry}{Registry: an adapter pins base model name and revision hash, rank, target modules, data lineage}
+\visualnode{invalidation}{(\mlopsVisualTwoStep,0)}{Invalidation}{Invalidate on base, tokenizer or template change; canary and evaluate per tenant}
+\visualanchor{governance}{(registry)(invalidation)}
+\visualbar{routing}{([yshift=-\mlopsVisualRowGap]governance.south west)}{Adapter routing}{Gateway API Inference Extension: the Endpoint Picker scores replicas by \emphk{which adapters are resident}}
+\visualnode{lorax}{([yshift=-\mlopsVisualRowGap]routing.south west)}{LoRAX}{\tool{LoRAX} (Predibase): JIT adapter loading, per-adapter queues, Punica-lineage kernels - verify project activity before new builds}
+\visualnode{trt}{([xshift=\mlopsVisualTwoStep,yshift=-\mlopsVisualRowGap]routing.south west)}{TensorRT LLM}{\tool{TensorRT-LLM} serves LoRA in the PyTorch backend with host and device adapter caches}
+\draw[course dependency] (governance.south) -- (routing.north);
+\coordinate (split) at ([yshift=-0.18cm]routing.south);
+\draw[course connector] (routing.south) -- (split);
+\draw[course connector] (split) -| (lorax.north);
+\draw[course connector] (split) -| (trt.north);
+\visualcaption{([yshift=-0.02cm]routing.south west)}{Implementation alternatives}
+\end{coursevisual}
+\endgroup
+\source{LoRAX documentation; Gateway API Inference Extension and llm-d scheduler plugins (2026).}
+\note{LoRA-aware routing is the same lesson as ModelMesh's cache-hit routing on Day 5, one layer down: avoid cold loads by sending requests where the weights already are. Use it beyond roughly 20 adapters per replica. The registry bullet is what keeps a fleet of 200 adapters auditable - without the base revision hash pinned, a base upgrade silently changes 200 products.}
+\end{frame}
+
+\mlopsFrameContext{v7-day07-restored-073}
+
+\begin{frame}[label=v7-day07-restored-073]{Avoiding Multi LoRA Serving Mistakes}
+\twocol[0.5]{%
+\begin{bestpractice}
+\begin{itemize}
+  \item Standardize ranks per pool ($r \leq 16$ shared; $r{=}64$ gets its own capacity)
+  \item Bind tenant to adapter name at the gateway
+  \item Pre-warm the top-$N$ adapters per replica
+  \item Re-validate adapters on base and engine upgrades
+\end{itemize}
+\end{bestpractice}
+}{%
+\begin{antipattern}
+\begin{itemize}
+  \item Merging 50 variants into 50 full copies ($50\times16$\,GB)
+  \item Adapters from anonymous public repositories
+  \item One giant \inlinecode{--max-lora-rank} because a team trained $r{=}256$
+  \item Ignoring cold-load latency in tenant SLOs
+\end{itemize}
+\end{antipattern}
+}
+\note{Adapters are executable artifacts from a supply-chain perspective - treat an unknown adapter like an unknown pickle file. The rank standardization point deserves a policy, not a preference: because memory is reserved for the ceiling, rank is a shared resource governed centrally, exactly like context length.}
+\end{frame}
+

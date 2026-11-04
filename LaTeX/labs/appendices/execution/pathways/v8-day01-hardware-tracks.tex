@@ -1,0 +1,16 @@
+\mlopsFrameContext{v8-day01-hardware-tracks}
+\begin{frame}[label=v8-day01-hardware-tracks]{Choosing GPU and CPU Exercises}
+\begingroup
+\overviewstyle
+\overviewlead{The execution route determines which skills participants can demonstrate directly and which GPU results they can only analyze as recorded evidence.}
+\trainingledger[standard]{
+\rowcolor{mlBg}
+\trainingrowlabel{GPU route} & \emphk{GPU route}: NVIDIA runtime and Kubernetes access; TensorRT and DeepStream on compatible hardware.\\[\mlopsLedgerGap]
+\trainingrowlabel{Distributed comparisons} & \emphk{Distributed comparisons}: reserve two GPUs for Day 3 training and Day 7 TP/DP measurements.\\[\mlopsLedgerGap]
+\rowcolor{mlBg}
+\trainingrowlabel{CPU route} & \emphk{CPU route}: run data, pipeline, tracking, API, HPO, and evaluation fixtures; use recorded GPU traces for analysis.\\[\mlopsLedgerGap]
+\trainingrowlabel{Evidence contract} & Record the route, hardware, versions, and adjusted SLOs at M1. A recorded trace is not a learner's GPU measurement.\\[\mlopsLedgerGap]
+}
+\endgroup
+\note{Instructors provision the runtime fixtures, datasets, services, and a GPU slot schedule before class. Check MIG/video capabilities and driver/runtime compatibility on the selected hardware. CPU DDP uses a small fixture and gloo; FSDP2, TensorRT, DeepStream, and multi-GPU serving comparisons use the GPU route or explicitly identified demonstrations. Mark evidence as measured, demonstrated, or analyzed from a recorded trace. The fallback changes assessment targets, not the number of required labs.}
+\end{frame}

@@ -1,0 +1,32 @@
+\begin{tikzpicture}[node distance=4mm and 6mm, font=\sffamily\scriptsize]
+  % sources
+  \node[external, small, minimum width=26mm] (cam1) {cam 1: RTSP};
+  \node[external, small, minimum width=26mm, below=2mm of cam1] (cam2) {cam 2 $\ldots$ N};
+  \node[box=teal, minimum width=26mm, right=of cam1, yshift=-4mm] (dec) {\texttt{nvurisrcbin}\\NVDEC $\rightarrow$ NVMM};
+  \node[comp, minimum width=26mm, right=of dec] (mux) {\texttt{nvstreammux}\\batch=N, timeout 33 ms};
+  \node[gpu, minimum width=26mm, right=of mux] (pgie) {\texttt{nvinfer} PGIE\\TensorRT engine};
+  \node[comp, minimum width=26mm, right=of pgie] (trk) {\texttt{nvtracker}\\NvDCF / MV3DT};
+  \node[comp, minimum width=26mm, right=of trk] (sgie) {SGIE (async)\\+ \texttt{nvdsanalytics}};
+  % branches
+  \node[svc, minimum width=26mm, below=8mm of sgie, xshift=16mm] (msg) {\texttt{nvmsgconv} $\rightarrow$\\\texttt{nvmsgbroker}};
+  \node[queue, minimum width=22mm, right=of msg] (kafka) {Kafka / MQTT};
+  \node[box=gray, minimum width=26mm, below=8mm of trk] (osd) {\texttt{nvdsosd} $\rightarrow$ tiler\\$\rightarrow$ NVENC / display};
+  % control plane and VLM
+  \node[box=purple, minimum width=26mm, below=8mm of dec] (rest) {control: Service Maker,\\REST add/remove/interval};
+  \node[llm, minimum width=26mm, below=8mm of pgie] (vlm) {\texttt{nvvllmvlm} (VLM)\\side branch, $\geq$40 GB};
+  \draw[flow] (cam1) -- (dec);
+  \draw[flow] (cam2) -- (dec);
+  \draw[flow] (dec) -- (mux);
+  \draw[flow] (mux) -- (pgie);
+  \draw[flow] (pgie) -- (trk);
+  \draw[flow] (trk) -- (sgie);
+  \draw[flow] (sgie.south) |- (msg.west);
+  \draw[flow] (msg) -- (kafka);
+  \draw[flow gray] (sgie.south) |- (osd.east);
+  \draw[flow dashed, mlPurple] (rest.north) -- (dec.south);
+  \draw[flow dashed, mlPurple] (rest.east) -- (vlm.west);
+  \draw[flow dashed, mlPurple] (pgie.south) -- (vlm.north);
+  \begin{scope}[on background layer]
+    \node[group filled, fit=(dec)(mux)(pgie)(trk)(sgie)(osd), label={[group label]north west:NVMM device memory: zero-copy}] {};
+  \end{scope}
+\end{tikzpicture}

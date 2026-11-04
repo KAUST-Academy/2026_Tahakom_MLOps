@@ -1,0 +1,177 @@
+% One component family, based on Workload Scheduler Selection and
+% Kubeflow and JobSet Integration. Content and topology stay in the day files.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{common/mlops-unified-components}[2026/10/17 v50 Unified tables cards and numbering]
+\RequirePackage{etoolbox}
+\RequirePackage{colortbl}
+\usetikzlibrary{shadows}
+
+% Shared palette and geometry. Semantic warning/success fills remain available.
+\colorlet{mlHeaderBg}{refSkyPale}
+\colorlet{mlHeaderInk}{refMuted}
+\colorlet{mlBg}{refPale}
+\newcommand{\mlopsComponentShadowX}{0.45pt}
+\newcommand{\mlopsComponentShadowY}{-0.65pt}
+\newcommand{\mlopsComponentShadowOpacity}{0.08}
+\newcommand{\mlopsTableStandardStretch}{1.25}
+\newcommand{\mlopsTableCompactStretch}{1.16}
+\newcommand{\mlopsTableStandardCap}{8.0bp}
+\newcommand{\mlopsTableCompactCap}{7.3bp}
+\newcommand{\mlopsTableStandardLeading}{9.7bp}
+\newcommand{\mlopsTableCompactLeading}{8.8bp}
+\newcommand{\mlopsNumberWidth}{0.42cm}
+\newcommand{\mlopsNumberHeight}{0.44cm}
+\newcommand{\mlopsCompactNumberWidth}{0.36cm}
+\newcommand{\mlopsCompactNumberHeight}{0.36cm}
+\newcommand{\mlopsNumberGap}{0.35em}
+
+\tikzset{
+  mlops unified node/.style={rounded corners=\mlopsCardRadius,text=refMuted,
+    general shadow={fill=black,opacity=\mlopsComponentShadowOpacity,
+      shadow xshift=\mlopsComponentShadowX,shadow yshift=\mlopsComponentShadowY}},
+  mlops number/.style={draw=none,rounded corners=3pt,text=white,
+    font=\refHeading,minimum width=\mlopsNumberWidth,
+    minimum height=\mlopsNumberHeight,inner sep=1pt},
+  mlops compact number/.style={mlops number,rounded corners=2.5pt,
+    font=\sffamily\bfseries\fontsize{7.2bp}{8bp}\selectfont,
+    minimum width=\mlopsCompactNumberWidth,minimum height=\mlopsCompactNumberHeight}}
+\tcbset{
+  mlops unified box/.style={arc=\mlopsCardRadius,boxrule=0pt,
+    shadow={\mlopsComponentShadowX}{\mlopsComponentShadowY}{0pt}{black!8}},
+  training card/.append style={mlops unified box,colback=refPale,colframe=refPale,coltext=refMuted},
+  concept card/.append style={mlops unified box,colback=refPale,colframe=refPale,coltext=refMuted},
+  concept check/.append style={mlops unified box,coltext=refMuted},
+  mlcallout/.append style={mlops unified box},
+  mlpanel/.append style={mlops unified box}}
+
+% A number retains its existing instructional meaning. No counter is added to
+% unnumbered categories, quantities, labels, axes, or data values.
+\newcommand{\mlopsSelectStepPalette}[1]{%
+  \ifcase\numexpr#1\relax
+    \def\mlopsActiveStepInk{refPurpleInk}\def\mlopsActiveCardFill{refPale}%
+  \or\def\mlopsActiveStepInk{refPurpleInk}\def\mlopsActiveCardFill{refPurplePale}%
+  \or\def\mlopsActiveStepInk{refSky}\def\mlopsActiveCardFill{refSkyPale}%
+  \or\def\mlopsActiveStepInk{refMuted}\def\mlopsActiveCardFill{refPale}%
+  \or\def\mlopsActiveStepInk{refGreenInk}\def\mlopsActiveCardFill{refGreenPale}%
+  \else\def\mlopsActiveStepInk{refPurpleInk}\def\mlopsActiveCardFill{refPurplePale}\fi}
+\newcommand{\mlopsNumberBadge}[1]{%
+  \begingroup\mlopsSelectStepPalette{#1}%
+  \tikz[baseline=-0.6ex]\node[mlops number,fill=\mlopsActiveStepInk]{#1};\endgroup}
+\newcommand{\mlopsCompactNumberBadge}[1]{%
+  \begingroup\mlopsSelectStepPalette{#1}%
+  \tcbox[on line,enhanced,boxrule=0pt,arc=2.5pt,boxsep=0pt,
+    colback=\mlopsActiveStepInk,coltext=white,left=2pt,right=2pt,top=1bp,bottom=1bp,
+    fontupper=\sffamily\bfseries\fontsize{7.2bp}{8bp}\selectfont]
+    {\makebox[\dimexpr\mlopsCompactNumberWidth-4pt\relax][c]{\strut#1}}\endgroup}
+\ExplSyntaxOn
+\seq_new:N \l_mlops_component_heading_seq
+\NewDocumentCommand{\mlopsChooseCardPalette}{m}{
+  \def\mlopsActiveCardFill{refPale}
+  \regex_extract_once:nnNT {\A([1-9])\s+(.+)\Z}{#1}\l_mlops_component_heading_seq
+    {\mlopsSelectStepPalette{\seq_item:Nn\l_mlops_component_heading_seq{2}}}}
+\NewDocumentCommand{\mlopsBarBodyGap}{m}{
+  \regex_match:nnTF {\A[1-9]\s+}{#1}{\mlopsCardBreak}{\quad}}
+\NewDocumentCommand{\mlopsStyledHeading}{m}{
+  \regex_extract_once:nnNTF {\A([1-9])\s+(.+)\Z}{#1}\l_mlops_component_heading_seq
+    {\group_begin:
+     \mlopsSelectStepPalette{\seq_item:Nn\l_mlops_component_heading_seq{2}}
+     \color{\mlopsActiveStepInk}
+     \mlopsCompactNumberBadge{\seq_item:Nn\l_mlops_component_heading_seq{2}}
+     \mlopsCardBreak
+     \seq_item:Nn\l_mlops_component_heading_seq{3}
+     \group_end:}
+    {#1}}
+\ExplSyntaxOff
+\patchcmd{\trainingband}{enhanced,}{enhanced,mlops unified box,}{}{}
+\patchcmd{\trainingband}{colback=mlSky!6,colframe=mlSky!6}{colback=refPale,colframe=refPale,coltext=refMuted}{}{}
+\patchcmd{\trainingband}{arc=1pt}{arc=\mlopsCardRadius}{}{}
+\patchcmd{\bridgeplacement}{enhanced,}{enhanced,mlops unified box,}{}{}
+\patchcmd{\bridgeplacement}{colback=mlSky!6,colframe=mlSky!6}{colback=refSkyPale,colframe=refSkyPale,coltext=refMuted}{}{}
+% Preserve the complete flow geometry and existing arrow attachments.
+\pretocmd{\trainingflownode}{\mlopsChooseCardPalette{#3}}{}{}
+\patchcmd{\trainingflownode}{\node[}{\node[mlops unified node,}{}{}
+\patchcmd{\trainingflownode}{fill=mlBg}{fill=\mlopsActiveCardFill}{}{}
+\pretocmd{\trainingflowcard}{\mlopsChooseCardPalette{#1}}{}{}
+\patchcmd{\trainingflowcard}{\node[}{\node[mlops unified node,}{}{}
+\patchcmd{\trainingflowcard}{fill=mlBg}{fill=\mlopsActiveCardFill}{}{}
+\patchcmd{\trainingflowcard}{\color{mlNavy}#1}{\color{refPurpleInk}\mlopsStyledHeading{#1}}{}{}
+\tikzset{course node/.append style={mlops unified node,fill=refPale}}
+\pretocmd{\visualnode}{\mlopsChooseCardPalette{#3}}{}{}
+\patchcmd{\visualnode}{course node,}{course node,fill=\mlopsActiveCardFill,}{}{}
+\patchcmd{\visualnode}{\color{mlNavy}#3}{\color{refPurpleInk}\mlopsStyledHeading{#3}}{}{}
+\pretocmd{\visualbar}{\mlopsChooseCardPalette{#3}}{}{}
+\patchcmd{\visualbar}{course node,}{course node,fill=\mlopsActiveCardFill,}{}{}
+\patchcmd{\visualbar}{\color{mlNavy}#3}{\color{refPurpleInk}\mlopsStyledHeading{#3}}{}{}
+\patchcmd{\toolNode}{\node[}{\node[mlops unified node,}{}{}
+\patchcmd{\toolNode}{text=refInk}{text=refMuted}{}{}
+\patchcmd{\toolNode}{\color{brandprimary}#7}{\color{refPurpleInk}\mlopsStyledHeading{#7}}{}{}
+% Existing broad and compact tool layouts share a heading hierarchy.
+% Pillar stacks use the shared badge and gap in their primary definition.
+% The reference layer uses the same badge primitive at its original location.
+\patchcmd{\trainingreflayer}
+  {rounded corners=3pt,fill=#4,text=white,font=\refHeading,minimum width=.42cm,minimum height=.44cm,inner sep=1pt}
+  {mlops number,fill=#4}{}{}
+\setbeamertemplate{enumerate item}{\mlopsCompactNumberBadge{\insertenumlabel}}
+
+% Headerless ledgers retain their content. Comparison tables keep their
+% alignment and column widths; pale headers replace rules as the visual anchor.
+\newif\ifmlopsComponentLedger
+\newcommand{\mlopsActiveFrame}{}
+\let\mlopsComponentFrameContext\mlopsFrameContext
+\renewcommand{\mlopsFrameContext}[1]{\def\mlopsActiveFrame{#1}\mlopsComponentFrameContext{#1}}
+\newcommand{\mlopsTableSetup}{%
+  \color{refMuted}\setlength{\tabcolsep}{\mlopsTablePadding}%
+  \setlength{\heavyrulewidth}{0pt}\setlength{\lightrulewidth}{0pt}\setlength{\cmidrulewidth}{0pt}%
+  \setlength{\aboverulesep}{0pt}\setlength{\belowrulesep}{0pt}%
+  \setlength{\abovetopsep}{0pt}\setlength{\belowbottomsep}{0pt}%
+  \ifcsdef{mlopsCompactTable@\mlopsActiveFrame}{%
+    \renewcommand{\arraystretch}{\mlopsTableCompactStretch}%
+    \ifdim\f@size pt>\mlopsTableCompactCap
+      \fontsize{\mlopsTableCompactCap}{\mlopsTableCompactLeading}\selectfont\fi
+  }{%
+    \renewcommand{\arraystretch}{\mlopsTableStandardStretch}%
+    \ifdim\f@size pt>\mlopsTableStandardCap
+      \fontsize{\mlopsTableStandardCap}{\mlopsTableStandardLeading}\selectfont\fi}%
+  \ifmlopsComponentLedger
+    \rowcolors{1}{refPale}{white}%
+  \else
+    \rowcolors{2}{refPale}{white}%
+    \def\@rowcolors{\if@rowcolors\noalign{\relax
+      \ifnum\rownum=1\relax
+        \gdef\CT@row@color{\CT@color{mlHeaderBg}}%
+      \else\ifodd\rownum\@oddrowcolor\else\@evenrowcolor\fi\fi}\fi}%
+  \fi}
+\AtBeginEnvironment{tabular}{\mlopsTableSetup}
+\AtBeginEnvironment{tabularx}{\mlopsTableSetup}
+\RenewDocumentCommand{\trainingledger}{O{standard} m}{%
+  \begingroup\mlopsComponentLedgertrue\mlopsLedgerProfile{#1}%
+  \setlength{\tabcolsep}{\mlopsTablePadding}%
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{\mlopsLedgerWidth}>{\raggedright\arraybackslash}X@{}}
+    \toprule #2\bottomrule
+  \end{tabularx}\endgroup}
+\renewcommand{\trainingrowlabel}[1]{{\leavevmode\color{refPurpleInk}\bfseries #1}}
+% Dense evidence and pyramid layouts reserve the same source/footer safe area.
+% Shared presets reduce padding and paragraph gaps without changing text sizes.
+\newcommand{\mlopsNumberedDensePadding}{1.5pt}
+\newcommand{\mlopsNumberedDenseRowGap}{0.12cm}
+\newcommand{\mlopsNumberedEvidencePadding}{0.75pt}
+\newcommand{\mlopsNumberedEvidenceWidth}{4.3cm}
+\BeforeBeginEnvironment{coursevisual}{%
+  \ifdefstring{\mlopsActiveFrame}{v7-day03-restored-018}{%
+    \def\mlopsVisualPadding{\mlopsNumberedEvidencePadding}%
+    \def\mlopsVisualHeadingGap{\mlopsCardStackGap}%
+    \def\mlopsVisualThreeWidth{\mlopsNumberedEvidenceWidth}}{}%
+  \ifdefstring{\mlopsActiveFrame}{v7-day04-core-135}{%
+    \def\mlopsVisualPadding{\mlopsNumberedDensePadding}%
+    \def\mlopsVisualHeadingGap{\mlopsCardStackGap}%
+    \def\mlopsVisualBarGap{\mlopsNumberedDenseRowGap}}{}% 
+}
+% The cumulative risk-intake diagram uses two rows of numbered nodes.
+\BeforeBeginEnvironment{coursevisual}{%
+  \ifdefstring{\mlopsActiveFrame}{v7-day10-restored-053}{%
+    \def\mlopsVisualCompactPadding{1.5pt}%
+    \def\mlopsVisualThreeWidth{4.45cm}%
+    \def\mlopsGapBlock{1.8mm}}{}%
+}
+\input{component-profiles.tex}
+\endinput

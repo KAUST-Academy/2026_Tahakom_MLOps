@@ -1,0 +1,40 @@
+\begin{tikzpicture}[x=1mm, y=1mm, font=\sffamily\scriptsize,
+  n/.style={font=\sffamily\scriptsize, text width=30mm, minimum height=10mm, inner sep=2pt}]
+  % - row 0: event path
+  \node[queue, n, minimum height=13mm] (kin) at (0,0)    {Kafka\\support.requests};
+  \node[comp, n] (cons) at (35,0)   {consumer\\micro-batch, DLQ};
+  \node[svc, n] (cls) at (70,0)     {intent service\\KServe + Triton\\dynamic batching};
+  \node[queue, n, minimum height=13mm] (kout) at (105,0) {Kafka\\support.predictions};
+  % - row 1: synchronous path
+  \node[user=support agents] (usr) at (0,-19) {\faUsers};
+  \node[svc, n] (gw) at (35,-19)   {gateway\\authn, rate limit,\\token budget};
+  \node[llm, n] (llm) at (105,-19) {agent-assist LLM\\vLLM + LoRA,\\RAG, guardrails};
+  % - row 2: collectors
+  \node[svc, n] (keda) at (35,-38)   {KEDA 2.20\\Kafka lag, QPS,\\vLLM queue depth};
+  \node[comp, n] (prom) at (70,-38)  {Prometheus 3\\Triton, vLLM, DCGM,\\gateway metrics};
+  \node[comp, n] (trace) at (105,-38) {tracing\\Langfuse / MLflow\\tokens, cost};
+  \node[comp, n] (evd) at (140,-38)  {Evidently job\\intent + embedding\\drift (PSI)};
+  % - row 3: consumers
+  \node[comp, n] (graf) at (35,-56)   {Grafana 13\\RED, GPU, model,\\SLO burn rate};
+  \node[box=amber, n] (am) at (70,-56) {Alertmanager\\burn rate, drift,\\judge score};
+  \node[box=purple, n] (judge) at (105,-56) {LLM eval\\judge on 50 Q/A,\\trend chart};
+  \node[box=teal, n] (ct) at (140,-56) {CT trigger\\pipeline run};
+  % - request flows
+  \draw[flow] (kin) -- (cons); \draw[flow] (cons) -- (cls); \draw[flow] (cls) -- (kout);
+  \draw[flow] (usr) -- (gw);
+  \draw[flow] (gw.north east) -- node[edge label, pos=0.4]{intent} (cls.south west);
+  \draw[flow] (gw) -- node[edge label, pos=0.3]{draft reply} (llm);
+  % - telemetry flows
+  \draw[flow gray, dashed] (cls.south) -- node[edge label, pos=0.78]{metrics} (prom.north);
+  \draw[flow gray, dashed] (llm.south) -- node[edge label]{traces} (trace.north);
+  \draw[flow gray, dashed] (kout.south) -- ++(0,-2.5) -| node[edge label, pos=0.75]{predictions} (evd.north);
+  \draw[flow gray, dashed] (kin.west) -- ++(-3.5,0) |- node[edge label, pos=0.7]{lag} (keda.west);
+  \draw[flow] (prom) -- (keda);
+  \draw[flow] (prom.south) -- (am.north);
+  \draw[flow] (prom.south) -- ++(0,-2.5) -| (graf.north);
+  \draw[flow] (trace) -- (judge);
+  \draw[flow] (judge) -- node[edge label]{score} (am);
+  \draw[flow] (evd.south) -- ++(0,-2.5) -| ([xshift=7mm]am.north);
+  \draw[flow amber] (am.south) -- ++(0,-3.5) -| node[edge label, pos=0.3]{drift or quality alert} (ct.south);
+  \draw[flow teal, dashed] (keda.north) -- ++(0,2.5) -| node[edge label, pos=0.6, anchor=east, xshift=-1mm]{scale replicas} ([xshift=-6mm]cls.south);
+\end{tikzpicture}

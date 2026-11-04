@@ -1,0 +1,29 @@
+\mlopsFrameContext{v25-recorded-trace-analysis}
+\begin{frame}[label=v25-recorded-trace-analysis]{Recorded Trace Analysis}
+\begingroup
+\overviewstyle
+\overviewlead{Choose the execution route before the exercise and keep direct measurements separate from demonstrations and recorded evidence.}
+\begin{traininggrid}{2}
+\trainingcard[\mlopsGuideCardHeight]{Full live GPU route}{Run the GPU-specific stage on the declared compatible device or reserved multi-GPU group, then capture the resulting measurements and environment.}
+\trainingcard[\mlopsGuideCardHeight]{CPU fallback route}{Run the data, pipeline, tracking, API, HPO, and evaluation fixtures on CPU. Use the small DDP/gloo fixture where assigned and analyze identified GPU traces for GPU-only stages.}
+\trainingcard[\mlopsGuideCardHeight]{Evidence labels}{Mark evidence as measured, demonstrated, or analyzed from a recorded trace. A recorded trace is not the learner's own GPU measurement; do not report GPU MFU from CPU execution.}
+\trainingcard[\mlopsGuideCardHeight]{Required lab count}{The CPU demonstration is an additional illustration, not a new required lab. Fallback changes the assessment targets, not the two-labs-per-day requirement or twenty-lab total.}
+\end{traininggrid}
+
+\endgroup
+\executionPathwayNotes
+\end{frame}
+\mlopsFrameContext{v25-tgi-runtime-verification}
+\begin{frame}[label=v25-tgi-runtime-verification]{TGI Runtime Verification}
+\begingroup
+\overviewstyle
+\overviewlead{Use the local runtime checks for inspection, then test the gateway and application contract separately.}
+\begin{traininggrid}{2}
+\trainingcard[\mlopsGuideCardHeight]{Readiness endpoint}{After startup, query \inlinecode{/health} on port 8080: 200 means healthy and 503 means unhealthy.}
+\trainingcard[\mlopsGuideCardHeight]{Metrics endpoint}{Query \inlinecode{/metrics} on the same published API port. The example does not assume a separately published 9000 port.}
+\trainingcard[\mlopsGuideCardHeight]{Exposure boundary}{The local bind is for inspection behind an access-controlled gateway. A health probe does not verify a golden chat response, authorization, or the service SLO.}
+\trainingcard[\mlopsGuideCardHeight]{Request-level checks}{Verify a golden prompt, gateway authorization, overload behavior, cancellation, metrics, and rollback before exposing the service.}
+\end{traininggrid}
+
+\endgroup
+\end{frame}

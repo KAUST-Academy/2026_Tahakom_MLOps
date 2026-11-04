@@ -1,0 +1,15 @@
+\mlopsFrameContext{v7-day06-handoff}
+\begin{frame}[label=v7-day06-handoff]{Handing Off Inference Performance Evidence}
+\begingroup
+\begin{coursevisual}[standard]{2}
+\visualnode{a1}{(0,0)}{Optimization decision}{Baseline and candidate identities, quantization settings, and the quality-gate decision.}
+\visualnode{a2}{(\mlopsVisualTwoStep,0)}{Capacity evidence}{The benchmark method, observations, chosen operating point, and capacity statement.}
+\visualanchor{inputs}{(a1)(a2)}
+\visualbar{a3}{([yshift=-\mlopsVisualRowGap]inputs.south west)}{Decision retention}{Retain the reviewed artifact identities and the decision record.}
+\visualbar{a4}{([yshift=-\mlopsVisualBarGap]a3.south west)}{Next stage inputs}{Use these artifacts as inputs to the next operating stage.}
+\draw[course flow] (a1.south) -- ++(0,-0.12cm) -| (a3.north);
+\draw[course flow] (a2.south) -- ++(0,-0.12cm) -| (a3.north);
+\visualedge{a3.south}{a4.north}{}
+\end{coursevisual}
+\endgroup
+\end{frame}

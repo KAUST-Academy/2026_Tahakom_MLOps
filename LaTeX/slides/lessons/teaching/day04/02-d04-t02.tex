@@ -1,0 +1,155 @@
+\subsection{Infrastructure as Code}
+
+\mlopsFrameContext{v35-topic-d04-t02}
+
+\begin{frame}[plain,label=v35-topic-d04-t02]
+\topiccover{Infrastructure as Code}{Terraform and Helm}
+\note{Infrastructure as Code (Terraform, Helm)}
+\end{frame}
+
+\mlopsFrameContext{v30-intro-terraform}
+
+\begin{frame}[label=v30-intro-terraform]{Terraform Infrastructure Provisioning}
+\begin{referencecanvas}
+\toolLead{Terraform converts reviewed infrastructure configuration into provider API changes tracked in shared state.}
+\toolNode{n0}{0.0}{1.35}{4.467}{1.65}{refSkyPale}{Declare resources}{Modules describe network, identity, storage and compute}
+\toolNode{n1}{5.067}{1.35}{4.467}{1.65}{refPurplePale}{Review the plan}{Inspect dependency-ordered creates, updates and deletions}
+\toolNode{n2}{10.133}{1.35}{4.467}{1.65}{refGreenPale}{Apply approved changes}{Providers call infrastructure APIs and update state}
+\draw[tool arrow] (n0.east) -- (n1.west);
+\draw[tool arrow] (n1.east) -- (n2.west);
+\toolNote{0}{3.8}{7.0}{Platform layer}{Provision the foundation beneath Kubernetes and ML services. Application rollout remains a separate delivery concern.}
+\toolNote{7.6}{3.8}{7.0}{Shared-state controls}{Protect state and credentials, coordinate concurrent changes and review destructive operations.}
+\toolTakeaway{Choose Terraform when provider coverage and reusable modules fit the platform operating model.}
+\toolSource{\href{https://developer.hashicorp.com/terraform/intro}{Source: official Terraform Infrastructure Provisioning documentation}}
+\end{referencecanvas}
+\note{Instructor emphasis: Choose Terraform when provider coverage and reusable modules fit the platform operating model.}
+\note{What it is: Terraform is an infrastructure as code tool that declares resources through providers and manages their lifecycle using configuration and tracked state. Why it is needed: Manual infrastructure changes create inconsistent environments and hidden dependencies; reviewed plans make proposed resource changes visible before application. Where it fits: It sits in platform provisioning, creating networks, identities, storage, and compute beneath Kubernetes and the ML delivery system. When to choose it: Choose it when supported providers and reusable modules match your infrastructure, and teams can govern shared state, credentials, and approved changes.}
+\note{Selection criteria are instructor guidance inferred from the documented capabilities. Validate product compatibility and workload evidence before adoption.\par Official sources: \url{https://developer.hashicorp.com/terraform/intro}}
+\end{frame}
+
+\mlopsFrameContext{v7-day04-restored-021}
+
+\begin{frame}[label=v7-day04-restored-021]{Infrastructure Plan Validation and Application}
+\begin{mlfigure}\input{figures/day04/iac-loop.tikz}\end{mlfigure}
+\begin{itemize}
+  \item Declarative desired state plus a state file: \cmd{plan} diffs, \cmd{apply} converges
+  \item Use a locked encrypted state backend; protect saved plans and redact sensitive plan output
+  \item Bind approval to the final commit and exact saved plan; re-plan/re-approve after changes. Drift exit code 2 means changes
+\end{itemize}
+\source{Terraform and OpenTofu docs; HCP Terraform health assessments (Standard/Premium tiers), 2026.}
+
+\note{An apply must use the reviewed saved plan for the final source revision and intended workspace. A new commit, changed merge result, changed variables/state or regenerated plan invalidates the earlier approval. Protect plan files and JSON because they can contain secrets even when UI output marks values sensitive. Publish only appropriately redacted summaries to PRs. Remote state needs encryption, locking and least privilege. Drift detection reports differences; remediation remains a reviewed change. Sources: Terraform plan and apply documentation.}
+\end{frame}
+
+\mlopsFrameContext{v19-tool-bridge-18}
+
+\begin{frame}[label=v19-tool-bridge-18]{Packaging Kubernetes Applications with Helm}
+\begingroup
+\overviewstyle
+\overviewlead{A serving application contains related Kubernetes resources that must be configured and delivered consistently across environments.}
+\begin{traininggrid}{3}
+\trainingcard[\mlopsBridgeCardHeight]{Package the application}{Helm packages templates and metadata into a chart.}
+\trainingcard[\mlopsBridgeCardHeight]{Supply environment values}{Reviewed values render the required manifests for development, staging, or production.}
+\trainingcard[\mlopsBridgeCardHeight]{Apply through delivery}{Helm can manage a release directly; a GitOps controller can instead render the chart and reconcile the resources.}
+\end{traininggrid}
+\stackplacementdiagram{v19-tool-bridge-18}
+\endgroup
+\note{Tool introduction. Explain the operational problem first, walk the cards in order, and locate each component in the stack before the following implementation slide.}
+\end{frame}
+
+\mlopsFrameContext{v7-day04-core-130}
+
+\begin{frame}[label=v7-day04-core-130]{Packaging Serving Infrastructure with Helm}
+\begin{referencecanvas}
+\refineLead{Helm packages Kubernetes resources so reviewed values and immutable release identities can be installed and tested consistently.}
+\refineBox{flow0}{0.0}{1.2}{4.45}{2.55}{refPurplePale}{\mlopsCompactNumberBadge{1}\mlopsCardBreak Package the service}{Chart.yaml, values.yaml and templates define the resources. Include required CRDs and test hooks where applicable.}
+\refineBox{flow1}{5.075}{1.2}{4.45}{2.55}{refSkyPale}{\mlopsCompactNumberBadge{2}\mlopsCardBreak Resolve environment values}{Apply reviewed environment settings. Validate values.schema.json and pin model/image identities with resource and routing policy.}
+\refineBox{flow2}{10.15}{1.2}{4.45}{2.55}{refGreenPale}{\mlopsCompactNumberBadge{3}\mlopsCardBreak Test the installed contract}{Lint/render, install in an isolated target environment, then submit a golden prediction and enforce response correctness.}
+\draw[refine arrow] (flow0.east) -- (flow1.west);
+\draw[refine arrow] (flow1.east) -- (flow2.west);
+\refineText{0}{4.18}{7.0}{Delivery integration}{GitOps controllers can render Helm charts and reconcile approved intent. Packaging and production traffic control are different responsibilities.}
+\refineText{7.55}{4.18}{7.05}{Failure example}{A chart can pass YAML linting while the runtime cannot load the model or produces an incompatible response.}
+\refineBand{5.65}{Promote the reviewed values and artifact tuple. Helm test hooks complement static checks with executable service evidence.}
+\end{referencecanvas}
+\note{Consolidates Helm packaging, pinned release values and installed-service smoke testing. Helm/Kustomize comparisons and version-specific Helm lifecycle information remain in the reference extension. See Helm chart, values-schema and chart-test documentation. Do not assume a successful install establishes model quality or full performance.}
+\end{frame}
+
+\mlopsFrameContext{v30-intro-argo-cd}
+
+\begin{frame}[label=v30-intro-argo-cd]{Argo CD Application Delivery}
+\begin{referencecanvas}
+\toolLead{Argo CD continuously compares an approved application definition with the resources running in Kubernetes.}
+\toolNode{n0}{0}{1.15}{3.95}{1.35}{refSkyPale}{Git revision}{Reviewed manifests, Helm values or Kustomize configuration}
+\toolNode{n1}{4.8}{1.15}{3.95}{1.35}{refPurplePale}{Render and compare}{Application controller detects desired versus live differences}
+\toolNode{n2}{4.8}{3.35}{3.95}{1.35}{refGreenPale}{Synchronize}{Manual or automatic policy applies the authorized change}
+\toolNode{n3}{0}{3.35}{3.95}{1.35}{refPale}{Observe health}{Sync and resource health expose delivery status}
+\draw[tool arrow] (n0.east) -- (n1.west);
+\draw[tool arrow] (n1.south) -- (n2.north);
+\draw[tool arrow] (n2.west) -- (n3.east);
+\draw[tool arrow] (n3.north) -- (n0.south);
+\toolNote{9.35}{1.18}{5.15}{Release record}{Pin the application configuration and artifact digest so the deployed candidate is traceable.}
+\toolNote{9.35}{3.22}{5.15}{Control ownership}{CI builds and tests artifacts. Argo CD reconciles application resources across configured clusters.}
+\toolTakeaway{Choose application-oriented GitOps when teams need visible drift and controlled reconciliation.}
+\toolSource{\href{https://argo-cd.readthedocs.io/en/stable/}{Source: official Argo CD Application Delivery documentation}}
+\end{referencecanvas}
+\note{Instructor emphasis: Automatic synchronization, pruning and self-healing are explicit policies, not universal defaults. Health does not establish model quality. Revert desired state through the approved workflow.}
+\note{What it is: Argo CD is a declarative GitOps continuous-delivery tool that manages Kubernetes applications from version-controlled desired state. Why it is needed: Imperative deployment steps do not continuously reveal or correct cluster drift, leaving the approved configuration disconnected from running application state. Where it fits: It sits in the delivery control plane between reviewed configuration and Kubernetes resources, reporting synchronization differences and applying authorized changes. When to choose it: Choose it when application-oriented GitOps, visible synchronization status, and controlled multi-cluster delivery fit your platform; define approval and reconciliation policies explicitly.}
+\note{Explain the platform boundary before the subsequent architecture or configuration. Selection guidance is an instructional inference from the documented capabilities; validate workload and operating constraints before adoption.\par Official sources: \url{https://argo-cd.readthedocs.io/en/stable/}}
+\end{frame}
+
+\mlopsFrameContext{v30-intro-flux}
+
+\begin{frame}[label=v30-intro-flux]{Flux GitOps Reconciliation}
+\begin{referencecanvas}
+\toolLead{Flux composes Kubernetes controllers into a pull-based delivery system for declared configuration.}
+\toolNode{n0}{0}{1.65}{3.6}{1.45}{refSkyPale}{Source controller}{Fetch Git, OCI or chart sources}
+\toolNode{n1}{4.55}{1.05}{4.3}{1.15}{refPurplePale}{Kustomize controller}{Build and reconcile declared manifests}
+\toolNode{n2}{4.55}{2.55}{4.3}{1.15}{refGreenPale}{Helm controller}{Reconcile HelmRelease resources}
+\toolNode{n3}{9.8}{1.65}{4.8}{1.45}{refPale}{Cluster resources}{Controllers converge workloads toward the declared state}
+\draw[tool arrow] (n0.east) -- (n1.west);
+\draw[tool arrow] (n0.east) -- (n2.west);
+\draw[tool arrow] (n1.east) -- (n3.west);
+\draw[tool arrow] (n2.east) -- (n3.west);
+\toolNote{0}{3.9}{7.0}{Controller composition}{Separate source acquisition from manifest application and chart release management. Define dependencies explicitly.}
+\toolNote{7.6}{3.9}{7.0}{Repository boundaries}{Scope credentials and reconciliation privileges to the teams and namespaces they govern.}
+\toolTakeaway{Choose Flux when Kubernetes-native controller composition fits Helm and Kustomize delivery.}
+\toolSource{\href{https://fluxcd.io/flux/}{Source: official Flux GitOps Reconciliation documentation}}
+\end{referencecanvas}
+\note{Instructor emphasis: The two middle branches are alternative or complementary reconciliation paths. CI remains responsible for building and testing artifacts. Progressive traffic analysis requires an additional delivery integration.}
+\note{What it is: Flux is a collection of Kubernetes GitOps controllers that reconcile declarative sources, configuration, and application releases through Kubernetes APIs. Why it is needed: Platforms need repeatable delivery and drift reconciliation without embedding privileged cluster mutation logic into every project-specific continuous-integration job. Where it fits: It operates inside the cluster delivery control plane; source controllers feed configuration and release controllers that reconcile declared resources. When to choose it: Choose it when Kubernetes-native controller composition and declarative Helm or Kustomize reconciliation match your operating model and repository ownership boundaries.}
+\note{Explain the platform boundary before the subsequent architecture or configuration. Selection guidance is an instructional inference from the documented capabilities; validate workload and operating constraints before adoption.\par Official sources: \url{https://fluxcd.io/flux/}}
+\end{frame}
+
+\mlopsFrameContext{v7-day04-core-133}
+
+\begin{frame}[label=v7-day04-core-133]{GitOps Synchronization Policy}
+\begin{referencecanvas}
+\refineLead{Git reconciliation, automated synchronization and self-healing use different triggers and explicit operating policies.}
+\refineBox{argo}{0}{1.0}{7.0}{1.62}{refSkyPale}{Argo CD reference}{v3.5.1: ApplicationSets, sync waves, Helm 4 and commit-signature verification. Source Hydrator beta exposes rendered manifests for review.}
+\refineBox{flux}{7.6}{1.0}{7.0}{1.62}{refPurplePale}{Flux reference}{v2.9.4: GitRepository / OCIRepository feed Kustomization and HelmRelease controllers. Review each controller's dependency and reconciliation policy.}
+\refineBox{poll}{0}{3.0}{4.3}{1.7}{refPale}{Detect revisions}{Default reconciliation polling is 120 s plus up to 60 s jitter. Webhooks can notify changes.}
+\refineBox{sync}{5.15}{3.0}{4.3}{1.7}{refSkyPale}{Apply approved state}{Auto-sync evaluates the commit SHA and application parameters. Configure retry policy explicitly.}
+\refineBox{heal}{10.3}{3.0}{4.3}{1.7}{refGreenPale}{Repair live drift}{Enabled selfHeal can sync the same revision again. Its default timeout is 5 s, separately configured.}
+\draw[refine arrow] (poll.east)--(sync.west);\draw[refine arrow] (sync.east)--(heal.west);
+\refineBand{5.2}{Keep secrets in an external authority or reviewed encrypted bootstrap. Use workload identity. A live hotfix needs Git reconciliation or an audited pause and resume.}
+\refineSource{Source: Argo CD automated sync semantics; Flux sources and reconciliation. Version references retained from the course baseline.}
+\end{referencecanvas}
+\note{An automated sync normally requires OutOfSync state and is deduplicated by commit SHA and application parameters. Enabled selfHeal permits another synchronization of the same revision. The default self-heal timeout is five seconds, distinct from revision polling. A failed sync needs the configured retry or a new reviewed revision. Argo CD application rollback is restricted with auto-sync enabled. GitOps recovery normally restores reviewed desired state and verifies health. Source: \url{https://argo-cd.readthedocs.io/en/stable/user-guide/auto_sync/}}
+\end{frame}
+
+\mlopsFrameContext{v19-tool-bridge-19}
+
+\begin{frame}[label=v19-tool-bridge-19]{Enforcing Policy at Kubernetes Admission}
+\begingroup
+\overviewstyle
+\overviewlead{CI evidence cannot protect the cluster if another path can submit an unsafe deployment directly.}
+\begin{traininggrid}{3}
+\trainingcard[\mlopsBridgeCardHeight]{Intercept resource changes}{Kubernetes admission evaluates create and update requests before accepted resources are persisted.}
+\trainingcard[\mlopsBridgeCardHeight]{Apply policy with Kyverno}{Kyverno expresses Kubernetes policy, including validation and artifact-verification controls supported by the selected policy type.}
+\trainingcard[\mlopsBridgeCardHeight]{Connect policy to evidence}{Check required release identities and reviewed evidence, then reject resources that violate the enforced policy.}
+\end{traininggrid}
+\stackplacementdiagram{v19-tool-bridge-19}
+\endgroup
+\note{Tool introduction. Explain the operational problem first, walk the cards in order, and locate each component in the stack before the following implementation slide.}
+\end{frame}
+

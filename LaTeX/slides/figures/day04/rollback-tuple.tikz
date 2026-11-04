@@ -1,0 +1,17 @@
+\begin{tikzpicture}[font=\sffamily\scriptsize]
+  \node[title, anchor=south] at (58mm,3mm) {deployed unit = (image digest, model version, config / prompt version, feature / schema version)\\- every element immutable and versioned};
+  \node[comp, text width=32mm, minimum height=10mm] (e1) at (0mm,-6mm) {image digest\\ghcr.io/...@sha256};
+  \node[box=purple, text width=32mm, minimum height=10mm] (e2) at (39mm,-6mm) {model version\\registry v42 + digest};
+  \node[box=sky, text width=32mm, minimum height=10mm] (e3) at (78mm,-6mm) {config / prompt version\\config hash, prompt v7};
+  \node[storage, text width=32mm, minimum height=10mm] (e4) at (117mm,-6mm) {feature / schema version\\feature\_view v17};
+  \node[box=teal, text width=32mm, minimum height=16mm] (l1) at (0mm,-25mm) {git revert; Rollouts abort / undo\\Illustrative lever time: seconds-minutes};
+  \node[box=teal, text width=32mm, minimum height=16mm] (l2) at (39mm,-25mm) {resolve alias to pinned version; canary 0\,\%\\Illustrative lever time: seconds};
+  \node[box=teal, text width=32mm, minimum height=16mm] (l3) at (78mm,-25mm) {restore config hash; resolve prior prompt version\\Illustrative lever time: sub-second};
+  \node[box=teal, text width=32mm, minimum height=16mm] (l4) at (117mm,-25mm) {rerun previous pipeline on the partition; keep N snapshots\\Illustrative lever time: minutes-hours};
+  \draw[flow] (e1) -- (l1); \draw[flow] (e2) -- (l2); \draw[flow] (e3) -- (l3); \draw[flow] (e4) -- (l4);
+  \begin{scope}[on background layer]
+    \node[group, fit=(e1)(e4)] {};
+  \end{scope}
+  \node[note, text width=84mm, anchor=north] at (58mm,-37mm)
+    {roll back the tuple, not one element: model v41 needs feature schema v17; a prompt rollback may need the previous index; every lever is tested on a game day};
+\end{tikzpicture}

@@ -1,0 +1,21 @@
+% Required lab worksheet, part of the same C10.1 exercise.
+
+% Relocated from extensions/topics/day10/optional-labs.tex; original day10 frame 18.
+\mlopsFrameContext{v7-day10-restored-018}
+\begin{frame}[label=v7-day10-restored-018]{Lab C10.1 Automated Canary Analysis}
+\compactlists
+
+\begin{lab}[automated canary analysis]
+\textbf{Objective.} Watch an analysis gate abort a bad model, then repeat on KServe.
+\begin{enumerate}
+  \item Deploy the \inlinecode{Rollout}, the two Services and the weighted \inlinecode{HTTPRoute}
+  \item Apply the \inlinecode{AnalysisTemplate} at \inlinecode{interval: 30s}; drive 50 rps with \cmd{k6}
+  \item Ship \inlinecode{v2} with a 200\,ms sleep on 20\,\% of requests; watch it abort at 5\,\%
+  \item Fix, \cmd{retry}, promote through the gate, then \cmd{undo} and time the return
+  \item KServe variant: \inlinecode{canaryTrafficPercent: 10}, curl tagged hosts, roll back with 0
+\end{enumerate}
+\textbf{Expected result.} \inlinecode{RolloutAborted} on \inlinecode{p95-latency-ms}; stable weight restored in about four seconds.
+\end{lab}
+\note{Checkpoint questions: why did the abort trigger on the second metric, and what would you set failureLimit to for a noisy metric? What did the HTTPRoute weights look like during the abort? Which additional metric would catch a model that is fast, error-free and wrong? The last one is the bridge to the quality-proxy discussion; do not answer it for them.}
+\end{frame}
+

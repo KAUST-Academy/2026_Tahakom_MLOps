@@ -1,0 +1,29 @@
+% Native editable overview diagrams and ownership layouts.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{common/mlops-foundations-reference}[2026/10/17 v42 Foundations overview layouts]
+\newcommand{\foundBody}{\hyphenpenalty=10000\exhyphenpenalty=10000\relax\sffamily\fontsize{7.2bp}{8.7bp}\selectfont}
+\newcommand{\foundSmall}{\hyphenpenalty=10000\exhyphenpenalty=10000\relax\sffamily\fontsize{6.2bp}{7.5bp}\selectfont}
+\newcommand{\foundHeading}{\hyphenpenalty=10000\exhyphenpenalty=10000\relax\sffamily\bfseries\fontsize{7.9bp}{9.1bp}\selectfont}
+\newcommand{\foundLabel}{\hyphenpenalty=10000\exhyphenpenalty=10000\relax\sffamily\bfseries\fontsize{6.1bp}{7.2bp}\selectfont}
+\newcommand{\foundLead}{\hyphenpenalty=10000\exhyphenpenalty=10000\relax\sffamily\fontsize{7.6bp}{9.2bp}\selectfont}
+\newcommand{\foundNumber}{\sffamily\bfseries\fontsize{12bp}{13bp}\selectfont}
+\newcommand{\foundBackdrop}[1]{%
+  \tikzset{ref text/.append style={font=\foundBody}}
+  \fill[white] (-0.08,-0.10) rectangle (14.68,6.10);
+  \node[ref text,font=\foundLead,text width=14.45cm] at (0,0.02) {#1};}
+\newcommand{\foundPanel}[5]{%
+  \fill[#5,rounded corners=3pt] (#1,#2) rectangle (#1+#3,#2+#4);}
+\newcommand{\foundSection}[3]{\node[ref text,font=\foundLabel,text=refIndigo,text width=#2cm] at (#1,1.01) {#3};}
+\newcommand{\foundHandoff}[8]{%
+  \node[anchor=north west,minimum width=#4cm,minimum height=#5cm,inner sep=0pt,fill=#6,rounded corners=3pt] (#1) at (#2,#3) {};
+  \node[ref text,font=\foundSmall,text width=#4cm-0.36cm] at (#2+0.18,#3+0.12) {{\foundHeading\color{refPurpleInk}#7}\mlopsCardBreak #8};}
+\newcommand{\foundPillar}[8]{%
+  \mlopsSelectStepPalette{#6}%
+  \node[anchor=north west,minimum width=#4cm,minimum height=4.15cm,inner sep=0pt,fill=\mlopsActiveCardFill,rounded corners=3pt] (#1) at (#2,#3) {};
+  \node[ref text,font=\foundBody,text width=#4cm-0.44cm] at (#2+0.22,#3+0.24) {\mlopsCompactNumberBadge{#6}\mlopsCardBreak
+    {\foundHeading\color{\mlopsActiveStepInk}#7}\mlopsCardBreak
+    {\foundBody #8}};}
+\newcommand{\foundStage}[7]{%
+  \node[anchor=north west,minimum width=#4cm,minimum height=0.82cm,inner sep=4pt,text width=#4cm-0.28cm,align=center,fill=#5,rounded corners=3pt,font=\foundSmall,text=refInk] (#1) at (#2,#3) {{\bfseries#6}\ifblank{#7}{}{\mlopsCardBreak #7}};}
+\newcommand{\foundArrow}[4]{\draw[ref arrow,draw=refIndigo] (#1.#2) -- (#3.#4);}
+\endinput

@@ -1,0 +1,18 @@
+\begin{tikzpicture}[node distance=6mm and 10mm, font=\sffamily\scriptsize]
+  \node[box=navy, minimum width=40mm] (joint) {joint $P(X,Y) = P(Y\mid X)\,P(X) = P(X\mid Y)\,P(Y)$};
+  \node[box=blue, small, minimum width=36mm, below left=8mm and 4mm of joint] (cov) {covariate / data drift\\$P(X)$ changes, $P(Y\mid X)$ stable\\new market, campaign mix\\detectable without labels};
+  \node[box=amber, small, minimum width=36mm, below=8mm of joint] (prior) {prior / label shift\\$P(Y)$ changes, $P(X\mid Y)$ stable\\fraud base rate doubles\\needs labels or validated BBSE assumptions};
+  \node[bad, small, minimum width=36mm, below right=8mm and 4mm of joint] (con) {concept drift\\$P(Y\mid X)$ changes\\sudden, gradual, incremental,\\recurring; needs labels or estimators};
+  \node[box=gray, small, minimum width=30mm, below=11mm of cov] (pred) {prediction drift $P(\hat{y})$\\score histogram, class share};
+  \node[box=gray, small, minimum width=30mm, right=6mm of pred] (attr) {feature-attribution drift\\SHAP importance shifts};
+  \node[box=gray, small, minimum width=30mm, right=6mm of attr] (emb) {embedding drift\\text, image, prompts};
+  \node[box=gray, small, minimum width=30mm, right=6mm of emb] (skew) {training-serving skew\\same $X$, different code};
+  \draw[flow] (joint) -- (cov);
+  \draw[flow] (joint) -- (prior);
+  \draw[flow] (joint) -- (con);
+  \begin{scope}[on background layer]
+    \node[group, fit=(pred)(attr)(emb)(skew), inner sep=4pt,
+      label={[group label]north west:also monitored: symptoms and mechanisms rather than distribution classes}] (g) {};
+  \end{scope}
+  \node[lbl dark, below=3mm of g, align=center] {drift is a \emph{diagnostic}; the alertable quantity is performance (realized, estimated) or a KPI guardrail};
+\end{tikzpicture}

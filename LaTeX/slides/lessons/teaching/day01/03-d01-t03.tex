@@ -1,0 +1,266 @@
+\subsection{GPU Scheduling and Resource Management}
+
+\mlopsFrameContext{v35-topic-d01-t03}
+
+\begin{frame}[plain,label=v35-topic-d01-t03]
+\topiccover{GPU Scheduling and Resource Management}{}
+\note{GPU scheduling and resource management}
+\end{frame}
+
+\mlopsFrameContext{v7-day01-restored-007}
+
+\begin{frame}[label=v7-day01-restored-007]{Discovering and Allocating GPU Devices}
+\begin{mlfigure}
+\begin{tikzpicture}[node distance=3.5mm and 10mm, font=\sffamily\scriptsize]
+  \node[tag] (t1) {DEVICE PLUGIN (today's default)};
+  \node[pod, wide, below=3mm of t1] (dp1) {plugin registers\\\texttt{nvidia.com/gpu: 8}};
+  \node[comp, wide, below=of dp1] (s1) {scheduler sees an integer\\per node};
+  \node[box, wide, below=of s1] (k1) {kubelet \texttt{Allocate()}\\env or CDI injection};
+  \node[tag teal, right=34mm of t1] (t2) {DRA (resource.k8s.io/v1, GA)};
+  \node[pod, wide, below=3mm of t2] (dr1) {driver publishes ResourceSlices\\product, memory, MIG profile, clique};
+  \node[comp, wide, below=of dr1] (s2) {ResourceClaim with CEL selectors;\\scheduler allocates a device};
+  \node[box=teal, wide, below=of s2] (k2) {kubelet plugin\\\texttt{NodePrepareResources} via CDI};
+  \draw[flow] (dp1) -- (s1); \draw[flow] (s1) -- (k1);
+  \draw[flow teal] (dr1) -- (s2); \draw[flow teal] (s2) -- (k2);
+\end{tikzpicture}
+\end{mlfigure}
+\begin{keypoint}
+Device plugins still run the overwhelming majority of production clusters; DRA is the strategic model the scheduler can reason about.
+\end{keypoint}
+\note{Interview question embedded here: what does the kube-scheduler know about a GPU? With device plugins, just a count - no model, no memory, no topology. DRA turns devices into first-class API objects with attributes and lets claims select on them. Both end at CDI on the node. Set expectations: migration is gradual, and Day 1 GPU Scheduling shows working claim YAML.}
+\end{frame}
+
+\mlopsFrameContext{v7-day01-core-013}
+
+\begin{frame}[label=v7-day01-core-013]{Matching Placement to Capacity}
+\begingroup
+\overviewstyle
+\overviewlead{Reliable placement matches workload requirements to reserved capacity and failure domains, then verifies how that capacity is used.}
+\begin{traininggrid}{2}
+\trainingcard[\mlopsCardGridHeight]{Placement rules}{Node selectors and affinity express placement requirements.}
+\trainingcard[\mlopsCardGridHeight]{Reserved pools}{Taints and tolerations keep reserved pools available to intended workloads.}
+\trainingcard[\mlopsCardGridHeight]{Failure domains}{Spread serving replicas across failure domains where the platform supports it.}
+\trainingcard[\mlopsCardGridHeight]{Capacity evidence}{Keep a record of capacity that is allocated, busy, and idle.}
+\end{traininggrid}
+\endgroup
+\end{frame}
+
+\mlopsFrameContext{v7-day01-restored-009}
+
+\begin{frame}[label=v7-day01-restored-009]{Managing Workload Admission with Kueue}
+\begin{referencecanvas}
+\refineLead{Kueue accounts for shared GPU quota before admitted work can be placed and become ready.}
+\refineBox{ja}{0}{1.0}{3.45}{0.65}{refPale}{Job A}{}
+\refineBox{jb}{4.65}{1.0}{3.45}{0.65}{refPale}{Job B}{}
+\refineBox{lqa}{0}{2.03}{3.45}{0.83}{refSkyPale}{LocalQueue}{Namespace team-a}
+\refineBox{lqb}{4.65}{2.03}{3.45}{0.83}{refSkyPale}{LocalQueue}{Namespace team-b}
+\path[fill=refPurplePale,rounded corners=3pt] (-.12,3.12) rectangle (8.22,4.76);
+\node[ref text,font=\refineSmallFont,text=refPurpleInk] at (.20,3.20) {Cohort research: shared borrowing and reclaim policy};
+\refineBox{cqa}{0}{3.56}{3.45}{0.85}{refPale}{ClusterQueue team-a}{Nominal quota: 64 GPUs}
+\refineBox{cqb}{4.65}{3.56}{3.45}{0.85}{refPale}{ClusterQueue team-b}{Nominal quota: 64 GPUs}
+\refineBox{flavor}{1.75}{5.0}{4.6}{0.85}{refGreenPale}{ResourceFlavor h100}{Node labels and tolerations}
+\draw[refine arrow] (ja.south) -- (lqa.north);
+\draw[refine arrow] (jb.south) -- (lqb.north);
+\draw[refine arrow] (lqa.south) -- (1.725,3.16) -- (-.28,3.16) |- (cqa.west);
+\draw[refine arrow] (lqb.south) -- (6.375,3.16) -- (8.40,3.16) |- (cqb.east);
+\draw[refine control,<->] (cqa.east) -- node[above,font=\refineSmallFont,text=refMuted] {borrow} (cqb.west);
+\draw[refine control] (cqa.south) -- (cqa.south |- flavor.west) -- (flavor.west);
+\draw[refine control] (cqb.south) -- (cqb.south |- flavor.east) -- (flavor.east);
+\refineBox{stage0}{9.0}{0.9}{5.6}{1.48}{refPurplePale}{Reserve quota}{LocalQueue selects a ClusterQueue; flavor and cohort policy determine eligible quota.}
+\refineBox{stage1}{9.0}{2.63}{5.6}{1.48}{refSkyPale}{Place admitted work}{Topology feasibility and the Kubernetes Pod scheduler still determine runnable placement.}
+\refineBox{stage2}{9.0}{4.36}{5.6}{1.48}{refGreenPale}{Verify readiness}{Configured readiness timeouts can evict and requeue stalled work. Reservation alone is insufficient.}
+\end{referencecanvas}
+\note{Restores the queue/cohort relationship diagram and retains the separate quota, placement and readiness stages. Illustrative nominal quotas are accounting examples, not laboratory setup instructions. Dashed links to ResourceFlavor describe the quota flavor, not a data path. Kueue admission does not replace the Pod scheduler.}
+\note{Consolidates the earlier Kueue admission bridge and LocalQueue/ClusterQueue diagram. The 64-GPU values are illustrative configured quotas, not Kueue defaults. Validate the selected Kueue version, topology support, gang integration and readiness policy.}
+\end{frame}
+
+\mlopsFrameContext{v7-day01-restored-011}
+
+\begin{frame}[label=v7-day01-restored-011]{Admitting and Placing Training Gangs}
+\twocol[0.55]{%
+\begin{itemize}
+  \item A 4-node job that gets 3 nodes holds 24 GPUs and makes no progress
+  \item Two half-placed jobs can deadlock each other permanently
+  \item Gang = all-or-nothing placement of a job's Pods
+  \item The default scheduler alone cannot do this for multi-node jobs
+  \item Implementations: Kueue admission + \inlinecode{waitForPodsReady}; Volcano \inlinecode{minAvailable}; YuniKorn placeholders; KAI PodGroups; coscheduling plugin
+\end{itemize}
+}{%
+\begin{mlfigurefit}[0.9]
+\begin{tikzpicture}[node distance=3mm and 3mm, font=\sffamily\scriptsize]
+  \node[pod] (p1) {worker-0\\\textcolor{mlTeal!70!black}{running}};
+  \node[pod, right=of p1] (p2) {worker-1\\\textcolor{mlTeal!70!black}{running}};
+  \node[pod, below=of p1] (p3) {worker-2\\\textcolor{mlTeal!70!black}{running}};
+  \node[bad, right=of p3] (p4) {worker-3\\pending};
+  \node[note, below=5mm of p3.south west, anchor=north west, text width=44mm] (n) {24 GPUs allocated, 0 useful work; NCCL rendezvous never completes};
+  \draw[flow red] (p4) -- (n);
+\end{tikzpicture}
+\end{mlfigurefit}
+}
+\note{Tell the war story: ``why is my 8-node job stuck with 7 nodes running?'' - because nothing guaranteed co-placement, and the job holds its GPUs while waiting for the eighth forever. Distributed training frameworks block on rendezvous, so partial placement is pure waste. Any of the listed mechanisms fixes it; the sin is running none, or running two at once.}
+\end{frame}
+
+\mlopsFrameContext{v41-scheduler-overview}
+
+\begin{frame}[label=v41-scheduler-overview]{GPU Workload Scheduler Architecture}
+\begin{referencecanvas}
+\schedBackdrop{KUBERNETES GPU ORCHESTRATION}{Scheduler extensions coordinate distributed AI jobs, shared queues and hardware placement.}
+\schedPanel{0}{1.12}{14.60}{1.76}{refPurplePale}
+\node[ref text,font=\schedHeading,text=refPurpleInk] at (0.30,1.40) {Scheduling between workloads and GPU infrastructure};
+\node[ref text,font=\schedLead,text width=13.90cm] at (0.30,1.95) {Volcano, Apache YuniKorn and KAI apply different scheduling policies to the same operational question: which AI workloads receive available cluster resources?};
+\schedCard{0}{3.28}{4.66}{2.36}{refPale}{Volcano Batching}{Admit the required group of training workers together so a partial allocation does not strand expensive GPUs.}
+\schedCard{4.97}{3.28}{4.66}{2.36}{refPale}{YuniKorn Queues}{Share cluster capacity through hierarchical queues that represent teams and their applications.}
+\schedCard{9.94}{3.28}{4.66}{2.36}{refPale}{KAI GPU Topology}{Combine PodGroup admission and resource fairness with configured topology-aware GPU placement.}
+\schedSource{Architecture focus: distributed AI admission, queue hierarchies and GPU topology optimization}
+\end{referencecanvas}
+\note{Source: supplied Kubernetes GPU Workload Schedulers presentation, slide 1. The reference title Next-Gen Workload Schedulers introduces architecture breakdowns of Volcano, Apache YuniKorn and KAI Scheduler for distributed AI, queue hierarchies and GPU topology optimization. This bridge locates all three in the Kubernetes scheduling layer. Their capabilities overlap. Selection depends on configured policies, release support and the workload profile.}
+\end{frame}
+
+\mlopsFrameContext{v30-intro-volcano}
+
+\begin{frame}[label=v30-intro-volcano]{Volcano Batch Workload Scheduling}
+\begin{referencecanvas}
+\schedBackdrop{BATCH ORCHESTRATION}{Gang admission reduces idle partial allocations in distributed AI training.}
+\schedPanel{0}{1.00}{8.20}{4.80}{refPale}
+\node[ref text,font=\schedLabel] at (0.25,1.25) {DEFAULT AND GANG SCHEDULING BEHAVIOR};
+\schedPanel{0.25}{1.82}{7.70}{1.18}{white}
+\node[ref text,font=\schedHeading,text=refRose] at (0.42,1.99) {Independent Pod Placement};
+\node[ref text,font=\schedLabel,text=refRose] at (5.38,2.02) {PARTIAL GPU ALLOCATION};
+\schedPod{vol-default-1}{1.65}{2.61}{refRosePale}{Pod 1 Bound (Allocated)}
+\schedPod{vol-default-2}{4.10}{2.61}{refRosePale}{Pod 2 Bound (Allocated)}
+\schedPod{vol-default-3}{6.55}{2.61}{refPale}{Pod 3 Blocked (Waiting)}
+\draw[ref arrow,draw=refIndigo] (4.10,3.20) -- (4.10,3.57);
+\schedPanel{0.25}{3.72}{7.70}{1.32}{refPurplePale}
+\node[ref text,font=\schedHeading,text=refPurpleInk] at (0.42,3.90) {Volcano Gang Admission};
+\node[ref text,font=\schedLabel,text=refGreenInk] at (4.82,3.94) {REQUIRED WORKERS ADMITTED};
+\schedPod{vol-gang-1}{1.65}{4.48}{white}{Pod 1 Ready}
+\schedPod{vol-gang-2}{4.10}{4.48}{white}{Pod 2 Ready}
+\schedPod{vol-gang-3}{6.55}{4.48}{white}{Pod 3 Ready}
+\node[ref text,font=\schedSmall,text=refPurpleInk,text width=7.30cm] at (0.45,4.83) {Illustrative minimum: 3 workers. Admission uses the configured gang threshold.};
+\node[ref text,font=\schedSmall,text width=7.55cm] at (0.32,5.27) {Kubernetes scheduling layer with dedicated workload and queue controllers. Admission coordinates placement, while the framework synchronizes runtime execution.};
+\schedCard{8.50}{1.00}{6.10}{1.43}{refPale}{Batch-Aware Admission}{Evaluates the required gang before allocation to reduce stranded GPUs and partial-allocation stalls.}
+\schedCard{8.50}{2.68}{6.10}{1.43}{refPale}{Custom Queue Policies}{Configurable priority queues, preemption and fair-share policies manage competing batch AI jobs.}
+\schedCard{8.50}{4.36}{6.10}{1.44}{refPale}{Primary Target}{Choose coordinated multi-node PyTorch or TensorFlow training when workers need a minimum resource set to make progress.}
+\schedSource{Source: Volcano gang scheduling and queue documentation}
+\end{referencecanvas}
+\note{Explain the platform boundary before the subsequent architecture or configuration. Selection guidance is an instructional inference from the documented capabilities; validate workload and operating constraints before adoption.\par Official sources: \url{https://volcano.sh/docs/home/introduction/}}
+\note{Volcano is a Kubernetes batch-computing system with a scheduler, workload APIs and policies for resource-intensive distributed jobs. It coordinates group admission, placement, resource sharing and priorities while application frameworks execute and synchronize training processes. Choose it when gang placement and batch policies justify a dedicated scheduler with assigned workload ownership.}
+\note{Source: supplied Kubernetes GPU Workload Schedulers presentation, slide 2. The default partial-allocation example contrasts two bound Pods and one blocked Pod with a fully admitted three-worker example. Gang scheduling uses a configured minimum threshold such as minAvailable or minMember. It does not require every possible Pod to start simultaneously and cannot guarantee 100\% GPU efficiency. A runtime startup barrier remains an application concern.}
+\note{Primary references: \url{https://volcano.sh/docs/scheduler/plugins/gang/} and \url{https://volcano.sh/docs/queue/}.}
+\end{frame}
+
+\mlopsFrameContext{v30-intro-yunikorn}
+
+\begin{frame}[label=v30-intro-yunikorn]{YuniKorn Queue Based Scheduling}
+\begin{referencecanvas}
+\schedBackdrop{CAPACITY MANAGEMENT}{Hierarchical queues organize multi-tenant capacity guarantees and elastic application allocation.}
+\schedPanel{0}{1.00}{8.00}{4.80}{refPale}
+\node[ref text,font=\schedLabel] at (0.25,1.25) {DYNAMIC QUEUE HIERARCHY AND CAPACITY QUOTAS};
+\node[ref text,font=\schedSmall,text width=7.40cm] at (0.25,1.65) {Illustrative configured resource shares, expressed as percentages of cluster capacity.};
+\schedNode{yuni-root}{4.00}{2.40}{7.40}{0.68}{refPurplePale}{Cluster Root Queue}{100\% total capacity}
+\schedNode{yuni-ai}{2.06}{4.05}{3.52}{1.40}{refSkyPale}{AI Research}{Guaranteed 60\%\par LLM Training Queue 40\%\par Vision Experiments Queue 20\%}
+\schedNode{yuni-data}{5.94}{4.05}{3.52}{1.40}{refGreenPale}{Data Analytics}{Guaranteed 40\%\par Spark Ingestion 25\%\par ETL Pipelines 15\%}
+\draw[ref arrow] (yuni-root.south) -- (4.00,3.05) -| (yuni-ai.north);
+\draw[ref arrow] (4.00,3.05) -| (yuni-data.north);
+\schedPanel{0.25}{4.98}{7.50}{0.55}{refSkyPale}
+\node[ref text,font=\schedSmall,text width=7.10cm] at (0.45,5.12) {Queues can borrow unused capacity within configured queue and ancestor limits.};
+\fill[refSkyPale] (8.30,1.00) rectangle (14.60,1.63);
+\node[ref text,font=\schedHeading,text width=2.00cm] at (8.45,1.13) {Architecture\\Dimension};
+\node[ref text,font=\schedHeading] at (10.65,1.20) {YuniKorn Strategy};
+\fill[refPale] (8.30,2.38) rectangle (14.60,3.28);
+\fill[refPale] (8.30,4.02) rectangle (14.60,4.68);
+\node[ref text,font=\schedHeading,text width=1.94cm] at (8.45,1.82) {Core Objective};
+\node[ref text,font=\schedSmall,text width=3.72cm] at (10.65,1.82) {Multi-tenant capacity sharing through configured guarantees and maximums.};
+\node[ref text,font=\schedHeading,text width=1.94cm] at (8.45,2.59) {Kubernetes\\Integration};
+\node[ref text,font=\schedSmall,text width=3.72cm] at (10.65,2.55) {Standalone scheduler with a Kubernetes shim and admission controller.};
+\node[ref text,font=\schedHeading,text width=1.94cm] at (8.45,3.48) {Application Awareness};
+\node[ref text,font=\schedSmall,text width=3.72cm] at (10.65,3.48) {Groups related task Pods into unified application contexts.};
+\node[ref text,font=\schedHeading,text width=1.94cm] at (8.45,4.19) {Best Fit};
+\node[ref text,font=\schedSmall,text width=3.72cm] at (10.65,4.19) {Data platforms with mixed big-data and ML workloads.};
+\schedPanel{8.30}{4.90}{6.30}{0.90}{refPale}
+\node[ref text,font=\schedHeading,text=refSky] at (8.50,5.04) {When to Choose YuniKorn};
+\node[ref text,font=\schedSmall,text width=5.90cm] at (8.50,5.40) {Choose hierarchical resource governance across competing teams and departments.};
+\schedSource{Sources: Apache YuniKorn architecture, deployment and queue configuration documentation}
+\end{referencecanvas}
+\note{Explain the platform boundary before the subsequent architecture or configuration. Selection guidance is an instructional inference from the documented capabilities; validate workload and operating constraints before adoption.\par Official sources: \url{https://yunikorn.apache.org/docs/user_guide/queue_config/}}
+\note{Apache YuniKorn is a resource scheduler with hierarchical queues, application-aware allocation and Kubernetes integration. It connects submitted applications and Pods to queue policies, assigning available resources across related tasks. Choose it when hierarchical capacity sharing and application-oriented batch scheduling match the data platform operating model and supported integrations.}
+\note{Source: supplied Kubernetes GPU Workload Schedulers presentation, slide 3. Current documentation describes standalone Kubernetes scheduling with a shim and admission controller. The queue percentages are illustrative configured resource shares, not universal defaults or monetary budgets. Borrowing capacity depends on configured guarantees, maximums and scheduling policies. Queue hierarchy can represent organizational departments without becoming a financial accounting system.}
+\note{Primary references: \url{https://yunikorn.apache.org/docs/user_guide/deployment_modes/} and \url{https://yunikorn.apache.org/docs/user_guide/queue_config/}.}
+\end{frame}
+
+\mlopsFrameContext{v30-intro-kai}
+
+\begin{frame}[label=v30-intro-kai]{KAI GPU Workload Scheduling}
+\begin{referencecanvas}
+\schedBackdrop{HARDWARE OPTIMIZATION}{GPU-aware policies coordinate PodGroups, resource fairness and configured topology placement.}
+\schedPanel{0}{1.00}{8.00}{4.80}{refPale}
+\node[ref text,font=\schedLabel] at (0.25,1.25) {TOPOLOGY-AWARE NODE PLACEMENT};
+\schedPanel{0.25}{1.92}{7.50}{2.24}{white}
+\node[ref text,font=\schedHeading,text width=7.00cm] at (0.45,2.12) {Illustrative 8-GPU Cluster Capacity};
+\schedNode{kai-domain-a}{2.17}{3.22}{3.44}{1.18}{refGreenPale}{Topology Domain A}{GPU 0 - GPU 1 - GPU 2 - GPU 3\par Co-located PodGroup A}
+\schedNode{kai-domain-b}{5.83}{3.22}{3.44}{1.18}{refPurplePale}{Topology Domain B}{GPU 4 - GPU 5 - GPU 6 - GPU 7\par Capacity for another group}
+\node[ref text,font=\schedSmall,text width=7.00cm] at (0.45,3.86) {Illustrative node-placement domains. Physical topology varies by system.};
+\schedNode{kai-podgroup}{2.17}{4.65}{3.44}{0.90}{refSkyPale}{PodGroup Binding}{Required related tasks}
+\schedNode{kai-fairshare}{5.83}{4.65}{3.44}{0.90}{refSkyPale}{Fair-Share Allocation}{Quotas, priorities and weights}
+\schedPanel{0.25}{5.30}{7.50}{0.38}{refGreenPale}
+\node[ref text,font=\schedSmall,text width=7.10cm] at (0.43,5.40) {Prefer fast local links when configured topology and placement policy support them.};
+\schedCard{8.30}{1.00}{6.30}{1.43}{refPale}{Topology Mapping}{Places PodGroups within configured hardware domains using required or preferred topology constraints.}
+\schedCard{8.30}{2.68}{6.30}{1.43}{refPale}{Co-Scheduling with PodGroups}{Coordinates admission of required AI tasks and applies queue resource entitlements. The framework controls runtime synchronization.}
+\schedCard{8.30}{4.36}{6.30}{1.44}{refPale}{Optimal Use Case}{Choose dense AI clusters when GPU placement and interconnect bandwidth constrain training throughput.}
+\schedSource{Source: KAI Scheduler topology-aware scheduling, PodGroups and fairness documentation}
+\end{referencecanvas}
+\note{Explain the platform boundary before the subsequent architecture or configuration. Selection guidance is an instructional inference from the documented capabilities; validate workload and operating constraints before adoption.\par Official sources: \url{https://github.com/kai-scheduler/KAI-Scheduler}}
+\note{KAI Scheduler is a Kubernetes-native scheduler for AI workloads with GPU-aware allocation, PodGroup scheduling and hierarchical resource-sharing policies. It operates in the scheduling layer before workload Pods bind to suitable nodes. Choose it when GPU-focused placement and hierarchical fairness fit the workload mix. Validate sharing, topology and device support for the deployed release.}
+\note{Source: supplied Kubernetes GPU Workload Schedulers presentation, slide 4. The source illustrates an 8x H100 node split into two four-GPU groups. The adapted topology domains are schematic, not a claim that every H100 or NVSwitch system has two isolated NVLink sockets. Topology-aware scheduling uses configured topology information and supported DRA integration. PodGroup admission does not guarantee simultaneous process startup. Capacity fragmentation means unusable placement capacity, not CUDA allocator memory fragmentation. Fair share follows configured team entitlements rather than guaranteeing equal shares for every team.}
+\note{The two placement domains represent configured groups of nodes, with four GPUs of illustrated capacity in each. They do not claim that KAI selects individual GPU subdomains inside one NVLink node.}
+\note{Primary references: \url{https://github.com/kai-scheduler/KAI-Scheduler/blob/main/docs/topology/README.md}; \url{https://github.com/kai-scheduler/KAI-Scheduler/blob/main/docs/batch/README.md}; \url{https://github.com/kai-scheduler/KAI-Scheduler/blob/main/docs/fairness/README.md}; \url{https://docs.nvidia.com/nvcf/compute-plane/topology-aware-scheduling}. Required topology constraints wait when no valid domain fits. Preferred constraints may fall back to another placement. NVIDIA GPU DRA can publish NVLink clique labels on supported configurations.}
+\end{frame}
+
+\mlopsFrameContext{v41-scheduler-selection}
+
+\begin{frame}[label=v41-scheduler-selection]{Workload Scheduler Selection}
+\begin{referencecanvas}
+\schedBackdrop{ARCHITECTURAL SELECTION}{Match the dominant workload bottleneck to the scheduler capability that addresses it.}
+\fill[refSkyPale] (0,1.13) rectangle (14.60,1.85);
+\node[ref text,font=\schedHeading,text width=2.55cm] at (0.20,1.36) {Scheduler};
+\node[ref text,font=\schedHeading,text width=3.18cm] at (2.95,1.32) {Primary Core Primitive};
+\node[ref text,font=\schedHeading,text width=4.12cm] at (6.35,1.32) {Key Architectural Benefit};
+\node[ref text,font=\schedHeading,text width=3.59cm] at (10.80,1.32) {Ideal Workload Profile};
+\fill[refPale] (0,2.70) rectangle (14.60,3.55);
+\node[ref text,font=\schedHeading,text=refPurpleInk,text width=2.55cm] at (0.20,2.08) {Volcano};
+\node[ref text,text width=3.18cm] at (2.95,2.08) {Batch gang admission};
+\node[ref text,text width=4.12cm] at (6.35,2.08) {Reduces partial allocations and idle worker waiting};
+\node[ref text,text width=3.59cm] at (10.80,2.08) {Distributed batch ML training};
+\node[ref text,font=\schedHeading,text=refSky,text width=2.55cm] at (0.20,2.93) {Apache YuniKorn};
+\node[ref text,text width=3.18cm] at (2.95,2.93) {Hierarchical queue trees};
+\node[ref text,text width=4.12cm] at (6.35,2.93) {Applies configured multi-tenant resource shares and limits};
+\node[ref text,text width=3.59cm] at (10.80,2.93) {Shared big-data and analytics platforms};
+\node[ref text,font=\schedHeading,text=refGreenInk,text width=2.55cm] at (0.20,3.78) {KAI Scheduler};
+\node[ref text,text width=3.18cm] at (2.95,3.78) {GPU topology and PodGroups};
+\node[ref text,text width=4.12cm] at (6.35,3.78) {Improves configured placement and reduces stranded GPU capacity};
+\node[ref text,text width=3.59cm] at (10.80,3.78) {Dense GPU clusters with topology-sensitive AI workloads};
+\schedPanel{0}{4.69}{14.60}{1.11}{refPale}
+\node[ref text,font=\schedHeading] at (0.20,4.84) {Decision Recommendation Summary};
+\node[ref text,font=\schedSmall,text width=4.35cm] at (0.20,5.20) {\textcolor{refPurpleInk}{\textbf{Batch priority}}\par Incomplete worker allocations: consider Volcano.};
+\node[ref text,font=\schedSmall,text width=4.35cm] at (5.15,5.20) {\textcolor{refSky}{\textbf{Governance priority}}\par Shared team quotas: consider YuniKorn.};
+\node[ref text,font=\schedSmall,text width=4.29cm] at (10.10,5.20) {\textcolor{refGreenInk}{\textbf{Hardware priority}}\par GPU placement and topology: consider KAI.};
+\schedSource{Capabilities overlap. Validate workload integration, configured policies and operating requirements.}
+\end{referencecanvas}
+\note{Source: supplied Kubernetes GPU Workload Schedulers presentation, slide 5. The source matrix associates Volcano with batch gang admission, Apache YuniKorn with hierarchical queue trees, and KAI with GPU topology and PodGroups. Its H100/A100 examples are illustrative hardware contexts, not exclusive support limits. These schedulers have overlapping functionality. A dominant bottleneck is a starting point for evaluation, not a universal product recommendation. No scheduler guarantees GPU utilization or prevents CUDA memory fragmentation.}
+\end{frame}
+
+\mlopsFrameContext{v7-day01-restored-026}
+
+\begin{frame}[label=v7-day01-restored-026]{Choosing GPU Sharing Models}
+\begin{referencecanvas}
+\toolLead{GPU sharing separates capacity efficiency from the address-space, compute and fault boundaries a workload requires.}
+\toolNode{mig}{0}{1.05}{4.35}{2.45}{refPurplePale}{MIG hardware partitions}{Supported profiles reserve SM, cache and memory resources. Isolation and instance count depend on the GPU/profile. Reconfiguration requires planned draining.}
+\toolNode{mps}{5.1}{1.05}{4.35}{2.45}{refSkyPale}{MPS concurrent clients}{Volta+ clients retain separate GPU address spaces. Kernels overlap with configurable resource limits. Client limits and fatal-fault scope depend on version and configuration.}
+\toolNode{timeslice}{10.2}{1.05}{4.35}{2.45}{refGreenPale}{Time-sliced contexts}{The driver schedules contexts in time. Overcommit reserves neither framebuffer capacity nor compute QoS. An ordinary allocation OOM differs from a fatal device fault.}
+\toolNote{0}{3.65}{7.0}{Workload choice}{MIG can fit isolated tenant resources. MPS fits trusted small processes. Time-slicing fits best-effort notebooks and CI. Validate interference and recovery.}
+\toolNote{7.6}{3.65}{6.95}{Distributed training}{Prefer dedicated GPU sets when training needs predictable memory, collectives or SLOs. Validate the topology before sharing.}
+\toolTakeaway{Evaluate address-space protection, memory capacity, compute interference and fatal-fault containment separately.}
+\end{referencecanvas}
+\note{Volta and newer MPS clients have separate GPU address spaces. MPS permits concurrent kernels and configured limits, but does not provide MIG-style dedicated resource partitions. Ordinary memory-allocation exhaustion affects an allocation/client and is distinct from a fatal GPU fault, whose scope can include affected co-tenants. Time-slicing does not reserve framebuffer capacity or compute QoS. MIG profiles, instance counts, supported engines, fault containment and reconfiguration vary by GPU. MPS client limits depend on architecture, release and configuration. Separate address-space protection, capacity exhaustion, compute interference and fatal-fault propagation. Sources: https://docs.nvidia.com/deploy/mps/latest/architecture.html ; https://docs.nvidia.com/deploy/mps/when-to-use-mps.html ; NVIDIA MIG user guide.}
+\end{frame}
+

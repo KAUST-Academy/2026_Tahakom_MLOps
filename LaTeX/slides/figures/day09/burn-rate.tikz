@@ -1,0 +1,26 @@
+\begin{tikzpicture}
+\begin{axis}[
+    width=13.5cm, height=6.4cm,
+    xmin=0, xmax=8, ymin=0, ymax=60,
+    xlabel={hours since start of the example incident window},
+    ylabel={burn rate = error ratio / (1 $-$ SLO)},
+    xlabel style={font=\sffamily\scriptsize}, ylabel style={font=\sffamily\scriptsize},
+    xticklabel style={font=\sffamily\scriptsize}, yticklabel style={font=\sffamily\scriptsize},
+    ytick={0,6,14.4,50}, yticklabels={0,6,14.4,50},
+    axis lines*=left, tick align=outside, clip=false,
+    legend style={at={(0.5,-0.24)}, anchor=north, legend columns=3, font=\sffamily\scriptsize, draw=none, fill=none,
+                  /tikz/every even column/.append style={column sep=6pt}},
+    legend cell align=left,
+]
+\addplot[mlBlue, line width=1.1pt] coordinates {(0,0) (2,0) (3,50) (4.5,50) (5.5,0) (8,0)};
+\addplot[mlPurple, line width=1.1pt, dashed] coordinates {(0,0) (2,0) (2.083,50) (4.5,50) (4.583,0) (8,0)};
+\addplot[mlRed, densely dashed, line width=0.8pt] coordinates {(0,14.4) (8,14.4)};
+\addplot[mlAmber!85!black, densely dashed, line width=0.8pt] coordinates {(0,6) (8,6)};
+\addplot[mlGray, densely dashed, line width=0.8pt] coordinates {(0,1) (8,1)};
+\legend{1 h window (long), 5 min window (short), 14.4x: page (1 h + 5 min; 2\% budget), 6x: page (6 h + 30 min; 5\%), 1x: ticket (3 d + 6 h; 10\%)}
+\draw[mlRed, line width=0.8pt] (axis cs:2.29,0) -- (axis cs:2.29,57);
+\node[anchor=west, font=\sffamily\scriptsize, text=mlRed, align=left] at (axis cs:2.35,56) {both windows above 14.4x: page fires at t + 17 min\\(5\% errors on a 99.9\% SLO = burn rate 50)};
+\node[anchor=north east, text width=3.9cm, font=\sffamily\scriptsize, text=mlInk, align=left] at (axis cs:7.9,48) {mitigated at 4.5 h: the short window\\resets within minutes, the long window\\drains over one hour};
+\node[anchor=south east, text width=3.9cm, align=left, font=\sffamily\scriptsize, text=mlGray] at (axis cs:7.9,17) {14.4x exhausts a 30 d budget in 2.08 d};
+\end{axis}
+\end{tikzpicture}

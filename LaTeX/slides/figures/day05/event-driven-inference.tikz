@@ -1,0 +1,29 @@
+\begin{tikzpicture}[node distance=4mm and 14mm, font=\sffamily\scriptsize]
+  % (a) RPC from the stream processor
+  \node[queue, minimum width=20mm] (a1) {topic: transactions};
+  \node[comp, minimum width=24mm, right=of a1] (a2) {Flink / Kafka Streams\\job (ML\_PREDICT)};
+  \node[svc, minimum width=22mm, right=of a2] (a3) {model server\\Triton / KServe};
+  \node[queue, minimum width=20mm, right=of a3] (a4) {topic: scores};
+  \draw[flow] (a1) -- (a2);
+  \draw[flow both] (a2) -- node[edge label, above=3pt]{RPC + timeout} (a3);
+  \draw[flow] (a2.south) -- ++(0,-3mm) -| node[edge label, pos=0.25]{scored events} ([xshift=-2mm]a4.south);
+  % (b) embedded model
+  \node[queue, minimum width=20mm, below=16mm of a1] (b1) {topic: telemetry};
+  \node[box=purple, minimum width=46mm, right=of b1] (b2) {stream task with embedded model\\(ONNX Runtime inside the operator)};
+  \node[queue, minimum width=20mm, right=of b2] (b4) {topic: alerts};
+  \draw[flow] (b1) -- (b2);
+  \draw[flow] (b2) -- (b4);
+  % (c) eventing / Kafka-native
+  \node[queue, minimum width=20mm, below=16mm of b1] (c1) {topic: events};
+  \node[comp, minimum width=24mm, right=of c1] (c2) {KafkaSource\\(Knative Eventing)};
+  \node[svc, minimum width=24mm, right=of c2] (c3) {InferenceService\\sink /v2/models/m/infer};
+  \node[db, right=of c3] (c4) {sink: topic,\\object store};
+  \draw[flow] (c1) -- (c2);
+  \draw[flow] (c2) -- node[edge label]{CloudEvents} (c3);
+  \draw[flow] (c3) -- (c4);
+  \begin{scope}[on background layer]
+    \node[group filled, fit=(a1)(a4), inner sep=5pt, label={[group label]north west:(a) RPC to a model server: simple; couples latency and availability}] {};
+    \node[group filled, fit=(b1)(b4), inner sep=5pt, label={[group label]north west:(b) embedded model: lowest latency; model management is yours}] {};
+    \node[group filled, fit=(c1)(c4), inner sep=5pt, label={[group label]north west:(c) Kafka-native / eventing: server-side model lifecycle, at-least-once delivery}] {};
+  \end{scope}
+\end{tikzpicture}

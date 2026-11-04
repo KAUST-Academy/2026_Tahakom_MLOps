@@ -1,0 +1,21 @@
+% Required lab worksheet, part of the same C04.1 exercise.
+
+% Relocated from extensions/topics/day04/optional-labs.tex; original day04 frame 20.
+\mlopsFrameContext{v7-day04-restored-020}
+\begin{frame}[label=v7-day04-restored-020]{Lab C04.1 Model CI Gates}
+\compactlists
+
+\begin{lab}[gated model CI]
+\textbf{Objective.} Reproduce the reference workflow on a fork and make the gate fail on purpose.
+\begin{enumerate}
+  \item Add \file{model-ci.yml} with \inlinecode{on.paths}; push a docs-only commit - no run starts
+  \item Push under \file{src/}: CPU job passes in under three minutes with a warm uv cache
+  \item Use the GPU runner or CPU-compatible fixture; publish the metrics report
+  \item Create the \inlinecode{model-registry} environment with yourself as reviewer; approve; check the alias
+  \item Raise \inlinecode{--min-auc} above the model's AUC: the gate fails, register never starts
+\end{enumerate}
+\textbf{Expected result.} A PR carrying a metrics table, a registered \inlinecode{challenger} version, and a demonstrated gate failure.
+\end{lab}
+\note{Local fallback: run jobs with \cmd{act} against Docker if runner minutes are unavailable. Checkpoint questions: why does the register job carry \inlinecode{environment:} while the training job does not; which two facts must \file{eval.json} record for the champion comparison to be valid across PRs; what changes if the PR comes from a fork. Budget 50 minutes and expect the environment-approval step to be the fun one.}
+\end{frame}
+

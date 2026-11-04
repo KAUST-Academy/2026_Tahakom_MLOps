@@ -1,0 +1,17 @@
+% Preserved optional content; not referenced by main.tex.
+
+% Original source frame 35: The domain changes; milestones and rubric do not
+\begin{frame}{The domain changes; milestones and rubric do not}
+\slidetablesmall
+\begin{tabularx}{\linewidth}{@{}lXXX@{}}\toprule
+\headrow \colhead{Slot} & \colhead{ICOP (default)} & \colhead{Alt-A: inspection} & \colhead{Alt-B: fraud}\\ \midrule
+Data & banking77, Bitext, policy corpus & imagenette as benign defect classes & ULB fraud: 284,807 rows, 0.172\,\% positive\\
+\lightrow Models & DistilBERT plus Qwen3-0.6B with LoRA & ResNet-50 plus embedding anomaly score & XGBoost plus an LLM case investigator\\
+Serving & Triton and vLLM with RAG and multi-LoRA & TensorRT plan, DeepStream at the edge & Triton FIL at single-digit milliseconds\\
+\lightrow Drift signal & intent distribution and text embeddings & image embeddings, brightness, exposure & rolling-count features, score distribution\\
+Risk framing & conduct risk: a misleading draft reply & safety and scrap: a stopped line & consumer harm and unexplained decisions\\
+\bottomrule
+\end{tabularx}
+\source{Chapter alternates table; only five content slots differ, and facilitators must have run the chosen scenario end to end.}
+\note{Pick the scenario that matches the audience's production reality, not the most impressive one: a team from an industrial company disengages from a chatbot within the hour. Two constraints bound the choice --- facilitators need golden branches for every thread and milestone in that scenario, and a cohort should not mix scenarios unless two facilitators each own one. Licence traps are real in Alt-A: MVTec AD is CC BY-NC-SA and must not be used in a commercial delivery.}
+\end{frame}

@@ -1,0 +1,233 @@
+\subsection{GPU Cluster Lifecycle Management}
+
+\mlopsFrameContext{v35-topic-d01-t06}
+
+\begin{frame}[plain,label=v35-topic-d01-t06]
+\topiccover{GPU Cluster Lifecycle Management}{}
+\note{GPU cluster operations and lifecycle management}
+\end{frame}
+
+\mlopsFrameContext{v30-intro-dcgm}
+
+\begin{frame}[label=v30-intro-dcgm]{DCGM GPU Health Management}
+\begin{referencecanvas}
+
+\obsBackdrop{GPU INFRASTRUCTURE}{Device-specific evidence connects GPU health, thermal behavior, and workload recovery decisions.}
+\evidenceIntro{DCGM supplies device diagnostics and activity measurements for supported NVIDIA data-center GPUs.}
+\evidenceCell{0}{2.13}{1.83}{.78}{refPurplePale}{\textbf{Errors}\par Memory and ECC}{gpu-errors}
+\evidenceCell{2.03}{2.13}{1.83}{.78}{refSkyPale}{\textbf{Thermals}\par Heat and throttling}{gpu-thermals}
+\evidenceCell{4.06}{2.13}{1.83}{.78}{refGreenPale}{\textbf{Activity}\par Device utilization}{gpu-activity}
+\evidenceText{0}{3.20}{5.80}{Interpret the symptom}{Correlate these signals with affected workloads before treating degraded throughput as a model regression.}
+\evidenceBand{4.57}{1.10}{Validate driver support and diagnostic safety. Assign quarantine, repair and workload recovery to a separate, tested policy.}
+\obsPanel{GPU TELEMETRY PIPELINE}
+\obsNode{10.36}{1.93}{6.80}{0.72}{refPurplePale}{NVIDIA GPU Hardware}{Device activity, memory errors, ECC and thermal signals}
+\obsNode{10.36}{2.94}{6.80}{0.72}{refSkyPale}{DCGM Engine}{Device health, diagnostics and management}
+\obsNode{10.36}{3.94}{6.80}{0.72}{refGreenPale}{dcgm-exporter}{Expose selected measurements at /metrics}
+\obsNode{10.36}{4.93}{6.80}{0.72}{refPale}{Prometheus and Alertmanager}{Evaluate alert rules; a separate controller owns remediation}
+\obsEdge{10.36}{1.93}{south}{10.36}{2.94}{north}
+\obsEdge{10.36}{2.94}{south}{10.36}{3.94}{north}
+\obsEdge{10.36}{3.94}{south}{10.36}{4.93}{north}
+\obsSource{Source: NVIDIA DCGM and dcgm-exporter documentation}
+
+\end{referencecanvas}\note{Explain the platform boundary before the subsequent architecture or configuration. Selection guidance is an instructional inference from the documented capabilities; validate workload and operating constraints before adoption.\par Official sources: \url{https://docs.nvidia.com/datacenter/dcgm/latest/user-guide/getting-started.html}}
+\note{Recovery decisions require trustworthy GPU health and activity signals before automation decides how to respond.  What it is: NVIDIA Data Center GPU Manager provides GPU management, diagnostics, health monitoring, and activity measurements; dcgm-exporter exposes selected measurements as metrics. Why it is needed: Generic node health cannot reveal GPU memory errors, thermal behavior, or device activity needed to investigate degraded training and serving workloads. Where it fits: DCGM runs alongside the node GPU stack; its exporter feeds monitoring systems, while separate policies decide quarantine, repair, and workload recovery. When to choose it: Choose it when operating supported NVIDIA data-center GPUs and needing device-specific health or performance evidence; define safe diagnostic and remediation policies separately.}
+\note{The exporter may embed nv-hostengine or connect to an existing host engine. Metric availability depends on GPU and driver support. Health signals are evidence, not a guarantee of automated failover; configure and test remediation separately. Avoid disruptive diagnostics on live workloads unless explicitly safe.}
+\note{Official primary sources: \url{https://docs.nvidia.com/datacenter/dcgm/latest/user-guide/getting-started.html} \url{https://docs.nvidia.com/datacenter/cloud-native/gpu-telemetry/latest/dcgm-exporter.html}}
+\note{What it is: NVIDIA DCGM manages GPU diagnostics, health, and activity measurements; dcgm-exporter exposes selected device metrics. Why it is needed: Generic node checks miss GPU memory errors, ECC faults, thermal throttling, and degraded device activity during training or serving. Where it fits: DCGM runs beside the GPU driver stack; its exporter feeds Prometheus, while separate policies own quarantine, repair, and workload recovery. When to choose it: Choose supported NVIDIA data-center fleets needing device-specific health and performance evidence; validate driver support and safe diagnostic policies. }
+\end{frame}
+
+\mlopsFrameContext{v30-intro-node-problem-detector}
+
+\begin{frame}[label=v30-intro-node-problem-detector]{Node Problem Detector}
+\begin{referencecanvas}
+
+\obsBackdrop{NODE HEALTH}{Translate local operating-system symptoms into Kubernetes-visible evidence before policy chooses a response.}
+\evidenceIntro{Node Problem Detector turns configured host faults into Kubernetes conditions and events.}
+\evidenceCell{0}{1.90}{5.90}{.98}{refSkyPale}{\textbf{Node Ready}\par Basic readiness can pass while kernel or filesystem faults persist.}{ready-signal}
+\evidenceCell{0}{3.10}{5.90}{.98}{refPurplePale}{\textbf{Additional problem evidence}\par Tested rules expose configured operating-system and hardware symptoms.}{problem-signal}
+\evidenceText{0}{4.35}{5.80}{Reporting does not isolate a node}{A separate policy must cordon, drain or repair it. Test detectors and assign explicit remediation ownership.}
+\obsPanel{DETECTION AND REMEDIATION LOOP}
+\obsNode{10.36}{1.93}{6.80}{0.72}{refPurplePale}{Kernel Logs and System Faults}{Kernel symptoms, drivers and file-system errors}
+\obsNode{10.36}{2.94}{6.80}{0.72}{refSkyPale}{Node Problem Detector}{Publish configured conditions and events to Kubernetes}
+\obsNode{10.36}{3.94}{6.80}{0.72}{refGreenPale}{Kubernetes Conditions and Events}{KernelDeadlock is an example configured condition}
+\obsNode{10.36}{4.93}{6.80}{0.72}{refPale}{Configured Remediation Controller}{Policy decides isolation, drain, repair or reboot}
+\obsEdge{10.36}{1.93}{south}{10.36}{2.94}{north}
+\obsEdge{10.36}{2.94}{south}{10.36}{3.94}{north}
+\obsEdge{10.36}{3.94}{south}{10.36}{4.93}{north}
+\obsSource{Source: Kubernetes Node Problem Detector documentation}
+
+\end{referencecanvas}\note{Explain the platform boundary before the subsequent architecture or configuration. Selection guidance is an instructional inference from the documented capabilities; validate workload and operating constraints before adoption.\par Official sources: \url{https://github.com/kubernetes/node-problem-detector}}
+\note{Kubernetes needs visible node conditions when operating-system or hardware symptoms threaten reliable workload execution.  What it is: Node Problem Detector is a node-level monitoring agent that reports configured system problems to Kubernetes through node conditions and events. Why it is needed: Kernel logs and local failures are difficult for cluster policies to use until detected symptoms become explicit, machine-readable operating signals. Where it fits: It sits between node-local problem sources and Kubernetes status; custom detectors publish evidence that separate controllers or operators can act on. When to choose it: Choose it when node problems require Kubernetes-visible reporting beyond ordinary readiness; provide tested detectors and assign remediation ownership outside the detector.}
+\note{NPD reports symptoms; it does not itself drain or reboot nodes. Draino is an optional third-party remediation example. A Descheduler-based solution requires an appropriate configured taint/condition policy and compatible eviction strategy, not automatic reaction to any custom condition. Detection alone does not prevent future scheduling.}
+\note{Official primary sources: \url{https://github.com/kubernetes/node-problem-detector} \url{https://kubernetes.io/docs/tasks/debug/debug-cluster/monitor-node-health/}}
+\note{What it is: A node-level monitoring agent reports configured kernel, system, and hardware problems through Kubernetes node conditions and events. Why it is needed: A node can remain Ready while kernel logs, file-system errors, or local faults threaten workload reliability and cause timeouts. Where it fits: Custom detectors bridge host logs and Kubernetes status; separate controllers use configured conditions, taints, and eviction policies to remediate. When to choose it: Choose Kubernetes-visible reporting beyond ordinary readiness, particularly for shared clusters; test detectors and assign explicit remediation ownership. }
+\end{frame}
+
+\mlopsFrameContext{v7-day01-core-032}
+
+\begin{frame}[label=v7-day01-core-032]{GPU Maintenance Decision Framework}
+\begin{referencecanvas}
+\refineLead{Planned maintenance and unexpected degradation enter through different controls, then converge on verified return to service.}
+\refineBox{planned}{0}{1.1}{6.7}{1.15}{refPurplePale}{Planned maintenance}{Cordon first. Confirm spare capacity, workload recovery and disruption rules before draining.}
+\refineBox{degraded}{0}{2.85}{6.7}{1.15}{refSkyPale}{Unexpected degradation}{Capture first-failure evidence. Quarantine unsafe capacity and select a scoped drain, reset or escalation.}
+\refineBox{verified}{7.8}{1.85}{6.8}{1.7}{refGreenPale}{Verified return}{Repair or upgrade. Repeat supported diagnostics and a representative workload. Authorize production admission only after checks pass.}
+\draw[refine arrow] (planned.east) -- (7.25,1.795) |- (verified.west);
+\draw[refine arrow] (degraded.east) -- (7.25,3.545) |- (verified.west);
+\refineText{0}{4.55}{7.0}{Example decision}{A long run with no recent durable checkpoint needs an approved pause or accepted loss before a planned drain.}
+\refineText{7.55}{4.55}{7.05}{Keep the control state}{Record owner, node/GPU identity, failure evidence and validation. Flapping nodes stay quarantined.}
+\refineBand{5.80}{Admission, containment and recovery need separate evidence. A reboot alone does not prove the node is fit for production.}
+\end{referencecanvas}
+\note{The next lifecycle diagram supplies the state transitions. These are alternative maintenance entry conditions, not sequential incident stages. Planned draining needs an approved disruption and recoverability decision. Unexpected failure needs evidence-based containment. Both require revalidation before readmission.}
+\end{frame}
+
+\mlopsFrameContext{v7-day01-restored-060}
+
+\begin{frame}[label=v7-day01-restored-060]{Operating the Node Lifecycle}
+\begin{referencecanvas}
+\refineLead{Control node admission through validation, evidence-based containment and verified recovery.}
+\refineBox{provision}{0}{.95}{4.3}{1.7}{refSkyPale}{Provisioning}{Allocate the reviewed node configuration. Keep new capacity outside production admission.}
+\refineBox{burn}{5.15}{.95}{4.3}{1.7}{refPurplePale}{Burn-in}{Run supported dcgmi diagnostics, nccl-tests and HBM stress. Validate the workload before admission.}
+\refineBox{service}{10.3}{.95}{4.3}{1.7}{refGreenPale}{In service}{Admit approved workloads after the diagnostic and communication checks pass.}
+\refineBox{repair}{0}{3.1}{4.3}{1.7}{refPale}{Repair or RMA}{Reboot, repair or replace as indicated. Revalidate before capacity returns to service.}
+\refineBox{drain}{5.15}{3.1}{4.3}{1.7}{refSkyPale}{Drained}{Cordon before a safe, approved drain. Record the maintenance owner and evidence. Keep flapping nodes quarantined.}
+\refineBox{degraded}{10.3}{3.1}{4.3}{1.7}{refRosePale}{Degraded}{Correlate Xid, health and bandwidth evidence. Choose scoped containment and escalation.}
+\draw[refine arrow] (provision.east)--(burn.west);\draw[refine arrow] (burn.east)--(service.west);
+\draw[refine arrow] (service.south)--(degraded.north);\draw[refine arrow] (degraded.west)--(drain.east);\draw[refine arrow] (drain.west)--(repair.east);
+\draw[refine control] (repair.north)--(2.15,2.9)--(7.3,2.9)--(burn.south);
+\refineText{0}{5.25}{14.6}{Evidence and admission}{Use DCGM health watches, NVRM Xid logs, thermal/NIC events and BMC/Redfish. A supported burn-in example includes dcgmi diag -r 3. Preserve evidence and block re-admission until checks pass.}
+\end{referencecanvas}
+\note{Each transition needs a detector, owner, guard and verification step. Prevent re-admission by cordoning before draining. Xid examples 48/74/79 remain in the error-catalog teaching. A code alone does not prove a hardware cause or dictate reset/replacement. Supported diagnostic levels are platform-specific. Urgent impact or uncertain safety can require immediate escalation, while known bounded cases follow approved automation. The return path re-enters burn-in and validation. Source: NVIDIA DCGM and Xid documentation.}
+\end{frame}
+
+\mlopsFrameContext{v7-day01-restored-061}
+
+\begin{frame}[label=v7-day01-restored-061]{Responding to GPU Xid Failures}
+\begingroup\overviewstyle
+\overviewlead{An Xid identifies a GPU error event. Correlated evidence determines its cause and the safe recovery action.}
+\trainingledger[dense]{
+\rowcolor{mlBg}
+\trainingrowlabel{13 / 31 / 43 / 45} & Engine/page/processing errors; 45 can be cleanup Correlate first failure, rank/app logs and driver events. App defects, driver or device faults can contribute.\\[\mlopsLedgerGap]
+\trainingrowlabel{48 / 94 / 95} & Uncorrectable or contained/uncontained memory errors Use platform-specific recovery guidance. Contain impacted workloads; distinguish restart from reset scope.\\[\mlopsLedgerGap]
+\rowcolor{mlBg}
+\trainingrowlabel{63 / 64 / 92} & Remap event/failure; corrected-error-rate signal Check remap state, recurrence and diagnostics before choosing maintenance or escalation.\\[\mlopsLedgerGap]
+\trainingrowlabel{74 / 79} & NVLink error; device lost from PCIe Inspect fabric, PCIe, power, driver and peer evidence. Quarantine unsafe capacity and follow recovery guidance.\\[\mlopsLedgerGap]
+\rowcolor{mlBg}
+\trainingrowlabel{119 / 120} & GSP RPC timeout/error Capture driver/firmware context and diagnostics. Escalate recurrent failures with the evidence bundle.\\[\mlopsLedgerGap]
+}
+\endgroup
+\source{NVIDIA Xid catalog and GPU node triage guide.}
+\note{Triage sequence: capture the first Xid and recovery action, timestamp, GPU UUID, driver/firmware, application/rank logs, fabric and ECC/remap status. Separate the initiating fault from later cleanup events. Test whether the symptom follows a workload, GPU or topology under controlled conditions. Contain according to impact and the vendor\textquotesingle s platform-specific recovery guidance. Do not infer sole application ownership from Xid 13/31/43 or automatic hardware replacement from a code alone. Preserve evidence before destructive reset. Escalate repeated or uncontained errors to platform/vendor owners. Cordon prevents new scheduling; safe draining and reset require impact and disruption-budget decisions. Source: https://docs.nvidia.com/deploy/xid-errors/analyzing-xid-catalog.html}
+\end{frame}
+
+\mlopsFrameContext{v7-day01-restored-064}
+
+\begin{frame}[fragile,label=v7-day01-restored-064]{Planning GPU Driver Upgrades}
+\begingroup
+\overviewstyle
+\overviewlead{A driver upgrade limits disruption by draining selected capacity, validating a canary, and expanding only after workload checks pass.}
+\small
+\begin{columns}[T,onlytextwidth]
+\column{0.317\textwidth}
+\begin{conceptcard}
+\conceptheading{Drain selected capacity}Cordon and drain the selected pool without disrupting every training job.
+\end{conceptcard}
+\column{0.317\textwidth}
+\begin{conceptcard}
+\conceptheading{Validate the canary}Upgrade a canary pool and run health and workload checks.
+\end{conceptcard}
+\column{0.317\textwidth}
+\begin{conceptcard}
+\conceptheading{Expand verified rollout}Return validated nodes to service before expanding the rollout.
+\end{conceptcard}
+\end{columns}
+\begin{conceptcheck}
+\textbf{Check:} What evidence is needed before uncordoning an upgraded GPU node?
+\end{conceptcheck}
+\source{NVIDIA GPU Operator driver upgrade documentation.}
+\note{The upgrade controller automates the choreography, but the blast-radius decisions stay yours: how many nodes in parallel, which pool goes first, and whether the queue stops feeding jobs to flavors under maintenance. Firmware (VBIOS, NVSwitch, NIC) follows the same canary logic in maintenance windows, outside Kubernetes - the Xid 79 storm after a firmware/BIOS change is the canonical argument for canary racks. Note drain flags: emptyDir data on scratch volumes dies with the node; inspect ECC and row-remap state with nvidia-smi -q -d ECC,ROW\_REMAPPER before returning a node.}
+\note{Instructor emphasis: Treat driver upgrades as a controlled lifecycle. Cordon and drain the selected pool without disrupting every training job. Upgrade a canary pool and run health and workload checks. Return validated nodes to service before expanding the rollout. Ask: What evidence is needed before uncordoning an upgraded GPU node? }
+
+\endgroup
+\end{frame}
+
+\mlopsFrameContext{v19-tool-bridge-7}
+
+\begin{frame}[label=v19-tool-bridge-7]{Provisioning Nodes for GPU Demand}
+\begingroup
+\overviewstyle
+\overviewlead{Admitted GPU work still waits when no compatible node has available capacity.}
+\begin{traininggrid}{3}
+\trainingcard[\mlopsBridgeCardHeight]{Detect unmet capacity}{Pending Pods expose resource and placement requirements that existing nodes cannot satisfy.}
+\trainingcard[\mlopsBridgeCardHeight]{Provision with Karpenter}{Karpenter provisions compatible Kubernetes nodes under NodePool constraints and capacity limits.}
+\trainingcard[\mlopsBridgeCardHeight]{Reclaim carefully}{Disruption and consolidation policies must respect active work, checkpoint recovery, and GPU startup time.}
+\end{traininggrid}
+\stackplacementdiagram{v19-tool-bridge-7}
+\endgroup
+\note{Tool introduction. Explain the operational problem first, walk the cards in order, and locate each component in the stack before the following implementation slide.}
+\end{frame}
+
+\mlopsFrameContext{v7-day01-restored-066}
+
+\begin{frame}[label=v7-day01-restored-066]{Planning the GPU Capacity Portfolio}
+\twocol[0.47]{%
+\slidetablesmall
+\begin{tabular}{@{}lll@{}}\toprule
+\headrow \colhead{Capacity Block} & \colhead{\$/hr} & \colhead{\$/GPU-hr}\\ \midrule
+p4d (8x A100) & 11.80 & 1.48\\
+\lightrow p5 (8x H100) & 41.53 & 5.19\\
+p5en (8x H200) & 54.92 & 6.87\\
+\lightrow p6-b200 (8x B200) & 98.84 & 12.36\\
+p6-b300 (8x B300) & 112.32 & 14.04\\
+\bottomrule
+\end{tabular}
+\vspace{\mlopsGapSmall}
+\begin{itemize}
+  \item On-demand cuts (Jun 2025): P5 \(-\)44\%, P5en \(-\)25\%, P4d \(-\)33\%
+\end{itemize}
+}{%
+\begin{itemize}
+  \item Portfolio: reserved base + Capacity Blocks (1-182 days, prepaid) for planned runs + spot for the rest
+  \item Spot discounts vary. AWS gives a best-effort two-minute warning. GCP has configurable notice plus a best-effort shutdown period of up to 30 seconds.
+  \item GCP Dynamic Workload Scheduler: flex-start and calendar modes
+\end{itemize}
+\begin{costnote}
+512 H100s at \$5.19/GPU-hr, 95\% idle: \(\approx\) \$22M wasted per year.
+\end{costnote}
+}
+\source{AWS Capacity Blocks pricing, US East, Aug 2026 (dynamic - verify at use); AWS pricing blog (Jun 5, 2025).}
+\note{Prices are a snapshot of a dynamic page - the point is relative magnitudes and the portfolio structure, not the third decimal. Capacity Blocks solve the ``H100s for exactly six weeks starting March'' problem. Spot discipline: do not rely on a termination warning to create the only durable checkpoint. Persist periodically and accept a bounded lost-work interval; checkpoint/resume or safe restart must survive abrupt loss. The costnote sets up the utilization module finale.}
+\note{AWS interruption notifications are best effort. GCP Spot preemption notice duration can be configured for eligible resources, with a default of zero, before the best-effort shutdown period of up to 30 seconds. A warning does not guarantee enough time to flush a large checkpoint. Sources: \url{https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/spot-instance-termination-notices.html} and \url{https://docs.cloud.google.com/compute/docs/instances/spot}. The historical price snapshot remains explicitly dated and must be refreshed before a purchase.}
+\end{frame}
+
+\mlopsFrameContext{v7-day01-core-034}
+
+\begin{frame}[label=v7-day01-core-034]{Defining Infrastructure Service Objectives}
+\begingroup
+\overviewstyle
+\overviewlead{Infrastructure objectives become actionable when availability, waiting, restore behavior, and artifact access have named owners and responses.}
+\trainingledger[standard]{
+\rowcolor{mlBg}
+\trainingrowlabel{Service objectives} & Define objectives for availability, queue wait, and artifact access.\\[\mlopsLedgerGap]
+\trainingrowlabel{Restore success} & Measure restore success as well as backup completion.\\[\mlopsLedgerGap]
+\rowcolor{mlBg}
+\trainingrowlabel{Owner and response} & Name an owner and a response for each objective.\\[\mlopsLedgerGap]
+\trainingrowlabel{Failure evidence} & Record evidence that the objective can be met under a planned failure.\\[\mlopsLedgerGap]
+}
+\endgroup
+\end{frame}
+
+\mlopsFrameContext{v7-day01-core-035}
+
+\begin{frame}[label=v7-day01-core-035]{Rehearsing Infrastructure Recovery and Restore}
+\begingroup
+\overviewstyle
+\overviewlead{Recovery readiness requires evidence that replicas, interrupted jobs, and stored artifacts can return to the agreed operating contract.}
+\begin{traininggrid}{2}
+\trainingcard[\mlopsCardGridHeight]{Replica failure}{Stop a replica and confirm that the service stays available.}
+\trainingcard[\mlopsCardGridHeight]{Job interruption}{Interrupt a Job and verify a safe retry or checkpoint resume.}
+\trainingcard[\mlopsCardGridHeight]{Artifact restore}{Restore a versioned artifact and confirm its digest.}
+\trainingcard[\mlopsCardGridHeight]{Contract comparison}{Compare observed recovery with the agreed service contract.}
+\end{traininggrid}
+\endgroup
+\end{frame}
+

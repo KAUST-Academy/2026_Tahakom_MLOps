@@ -1,0 +1,49 @@
+% Day introduction: separator followed by 3 teaching slides.
+\mlopsFrameContext{v7-day07-cover}
+
+\begin{frame}[plain,label=v7-day07-cover]\daycover{Large Language Model Operations}{}\end{frame}
+
+\input{lessons/day-maps/day07.tex}
+
+\mlopsFrameContext{v56-intro-llm-request-contract}
+
+\begin{frame}[label=v56-intro-llm-request-contract]{LLM Request Operating Contract}
+\begin{referencecanvas}
+\refineLead{LLM operations connects application behavior to variable token work, stateful memory and an explicit response-quality contract.}
+\path[fill=refSkyPale] (0,1.1) rectangle (14.6,1.72);
+\node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.860cm] at (0.170,1.28) {Request boundary};
+\node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=4.910cm] at (3.370,1.28) {Operating requirement};
+\node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=5.810cm] at (8.620,1.28) {Evidence across the day};
+\path[fill=refPale] (0,1.720) rectangle (14.6,2.953);
+\node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.860cm] at (0.170,1.870) {Application input};
+\node[ref text,font=\refineBodyFont,text=refMuted,text width=4.910cm] at (3.370,1.870) {Authorized tenant, model/prompt version, context and permitted tools};
+\node[ref text,font=\refineBodyFont,text=refMuted,text width=5.810cm] at (8.620,1.870) {Retrieval/guardrail decisions and resolved configuration identity.};
+\node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.860cm] at (0.170,3.103) {Generation};
+\node[ref text,font=\refineBodyFont,text=refMuted,text width=4.910cm] at (3.370,3.103) {Bound input/output tokens, deadlines and concurrency};
+\node[ref text,font=\refineBodyFont,text=refMuted,text width=5.810cm] at (8.620,3.103) {First-token latency, inter-token latency, useful throughput and memory.};
+\path[fill=refPale] (0,4.187) rectangle (14.6,5.420);
+\node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.860cm] at (0.170,4.337) {Accepted outcome};
+\node[ref text,font=\refineBodyFont,text=refMuted,text width=4.910cm] at (3.370,4.337) {Required quality, safe fallback and accountable tool effects};
+\node[ref text,font=\refineBodyFont,text=refMuted,text width=5.810cm] at (8.620,4.337) {Evaluation, response/operation identity and cost per successful task.};
+\refineBand{5.65}{A fast token stream can still violate the application contract through poor quality, unsafe actions or an exhausted end-to-end deadline.}
+\end{referencecanvas}
+\note{Day 7 framing drawn from the retained gateway, KV-cache, goodput, AgentOps and quality-gate material. Distinguish aggregate throughput from per-user inter-token latency. Instrument relevant signals with bounded data collection and privacy controls.}
+\end{frame}
+
+\mlopsFrameContext{v56-intro-llm-scenario}
+
+\begin{frame}[label=v56-intro-llm-scenario]{Enterprise Assistant Operating Scenario}
+\begin{referencecanvas}
+\refineLead{A policy assistant combines retrieval and generation, then applies stronger controls before any tool can change enterprise state.}
+\refineBox{request}{0}{1.3}{3.8}{1.45}{refPurplePale}{Authorized request}{Bind tenant, user intent and prompt/configuration version.}
+\refineBox{retrieve}{4.55}{1.3}{4.0}{1.45}{refSkyPale}{Retrieve and generate}{Read permitted documents, budget context, and run the selected model.}
+\refineBox{response}{9.3}{1.3}{5.3}{1.45}{refGreenPale}{Answer or controlled action}{Return supported content. Authorize and approve consequential writes.}
+\draw[refine arrow] (request.east) -- (retrieve.west);
+\draw[refine arrow] (retrieve.east) -- (response.west);
+\refineText{0}{4.1}{7.0}{Protect the request path}{Partition retrieval and caches by the appropriate trust boundary. Bound retries, fallback behavior and token demand.}
+\refineText{7.55}{4.1}{7.05}{Operate the stateful path}{Persist workflow checkpoints and approved tool outcomes. Correlate traces while retaining required action audit records.}
+\refineBand{5.65}{The same scenario connects gateways, serving engines, cache capacity, distributed inference, LoRA and AgentOps.}
+\end{referencecanvas}
+\note{Illustrative enterprise assistant, not a claimed deployed customer system. Read-only retrieval and consequential tool effects have different authorization and durability requirements. Sampled traces cannot replace mandatory consequential-action audit records.}
+\end{frame}
+

@@ -1,0 +1,28 @@
+\begin{tikzpicture}[node distance=5mm and 9mm, font=\sffamily\scriptsize]
+  \node[actor] (q) {query};
+  \node[comp, right=of q, align=center] (emb) {embedding model\\10-30 ms};
+  \node[db, right=of emb, align=center] (ann) {ANN + hybrid\\search 10-50 ms};
+  \node[comp, right=of ann, align=center] (rr) {cross-encoder\\reranker top-50\\30-150 ms};
+  \node[box=amber, right=of rr, align=center] (asm) {context assembly\\top-$k$ under\\token budget};
+  \node[llm, right=of asm, align=center] (llm) {LLM prefill\\(prefill begins\\after retrieval)};
+  \draw[flow] (q) -- (emb);
+  \draw[flow] (emb) -- (ann);
+  \draw[flow] (ann) -- node[edge label]{top-50} (rr);
+  \draw[flow] (rr) -- node[edge label]{top-$k$} (asm);
+  \draw[flow] (asm) -- (llm);
+  % versioned artifacts
+  \node[tag teal, above=4mm of emb] (v1) {compatible query / document encoder};
+  \node[tag teal, above=4mm of ann] (v2) {index vN (blue/green swap)};
+  \node[tag teal, above=4mm of asm] (v3) {prompt version (label)};
+  \draw[link dashed] (v1) -- (emb);
+  \draw[link dashed] (v2) -- (ann);
+  \draw[link dashed] (v3) -- (asm);
+  % latency waterfall
+  \coordinate (tl) at ([yshift=-9mm]q.south);
+  \coordinate (tlw) at (tl -| q.west);
+  \coordinate (tlm) at (tl -| asm.east);
+  \coordinate (tle) at (tl -| llm.east);
+  \draw[timeline] (tlw) -- (tlm) node[edge label, midway]{retrieval budget: 50-230 ms before the first model token};
+  \draw[timeline, draw=mlPurple] (tlm) -- (tle) node[edge label, midway]{prefill};
+  \node[note, below=3mm of tlw, anchor=north west, align=left] {ops: per-tenant collections + ACLs (LLM08) \(\cdot\) recall@$k$ and context precision as SLIs \(\cdot\) cache hot-query embeddings};
+\end{tikzpicture}

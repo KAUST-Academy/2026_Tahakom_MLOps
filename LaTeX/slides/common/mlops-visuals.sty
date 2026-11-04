@@ -1,0 +1,54 @@
+% Semantic diagrams used in place of process and architecture tables.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{common/mlops-visuals}[2026/10/16 v22 Semantic training visuals]
+\RequirePackage{mlops-settings}
+\newcommand{\mlopsVisualBody}{\mlopsfont{visual-body}}
+\newcommand{\mlopsVisualHeading}{\mlopsfont{visual-heading}}
+\newcommand{\mlopsVisualWidth}{\mlopsVisualWideWidth}
+\newcommand{\visualprofile}[1]{%
+  \ifstrequal{#1}{compact}{%
+    \def\mlopsVisualBody{\mlopsfont{visual-body-dense}}%
+    \def\mlopsVisualHeading{\mlopsfont{visual-heading-dense}}%
+    \def\mlopsVisualPadding{\mlopsVisualCompactPadding}%
+    \def\mlopsVisualHeadingGap{\mlopsVisualCompactHeadingGap}%
+    \def\mlopsVisualRowGap{\mlopsVisualCompactRowGap}}{}%
+  \ifstrequal{#1}{dense}{%
+    \def\mlopsVisualBody{\mlopsfont{visual-body-dense}}%
+    \def\mlopsVisualHeading{\mlopsfont{visual-heading-dense}}}{}%
+  \ifstrequal{#1}{small}{%
+    \def\mlopsVisualBody{\mlopsfont{visual-body-small}}%
+    \def\mlopsVisualHeading{\mlopsfont{visual-heading-dense}}}{}%
+}
+\tikzset{
+  course node/.style={anchor=north west,draw=none,fill=mlBg,
+    rounded corners=\mlopsCardRadius,inner sep=\mlopsVisualPadding,
+    align=left,font=\sffamily\mlopsVisualBody,text=mlInk},
+  course flow/.style={-{Stealth[length=1.8mm,width=1.2mm]},draw=mlBlue,line width=0.7pt},
+  course dependency/.style={course flow,dashed},
+  course connector/.style={draw=mlBlue,line width=0.7pt},
+  course label/.style={font=\sffamily\mlopsfont{visual-label},text=mlGray,fill=white,inner sep=1pt,align=center},
+}
+\NewDocumentEnvironment{coursevisual}{O{standard} m}{%
+  \par\begingroup\visualprofile{#1}%
+  \ifcase#2\relax\or\def\mlopsVisualWidth{\mlopsVisualWideWidth}%
+    \or\def\mlopsVisualWidth{\mlopsVisualTwoWidth}%
+    \or\def\mlopsVisualWidth{\mlopsVisualThreeWidth}%
+    \or\def\mlopsVisualWidth{\mlopsVisualFourWidth}\fi%
+  \centering\begin{adjustbox}{max width=\linewidth,center}%
+  \begin{tikzpicture}[x=1cm,y=1cm,>={Stealth[length=1.8mm,width=1.2mm]}]
+}{\end{tikzpicture}\end{adjustbox}\par\endgroup}
+\newcommand{\visualnode}[4]{%
+  \node[course node,text width=\mlopsVisualWidth] (#1) at #2 {%
+    \spaceskip=0pt\xspaceskip=0pt\raggedright\hyphenpenalty=700%
+    {\mlopsVisualHeading\bfseries\color{mlNavy}#3}\mlopsCardBreak%
+    {\mlopsVisualBody #4\par}};}
+\newcommand{\visualbar}[4]{%
+  \node[course node,text width=\mlopsVisualWideWidth] (#1) at #2 {%
+    \spaceskip=0pt\xspaceskip=0pt\raggedright\hyphenpenalty=700%
+    {\mlopsVisualHeading\bfseries\color{mlNavy}#3}\mlopsBarBodyGap{#3}{\mlopsVisualBody #4}\par};}
+\newcommand{\visualanchor}[2]{\node[fit=#2,inner sep=0pt,draw=none,fill=none] (#1) {};}
+\newcommand{\visualedge}[3]{%
+  \ifblank{#3}{\draw[course flow] (#1) -- (#2);}{%
+    \draw[course flow] (#1) -- node[course label,midway]{#3} (#2);}}
+\newcommand{\visualcaption}[2]{\node[course label,anchor=north west] at #1 {#2};}
+\endinput

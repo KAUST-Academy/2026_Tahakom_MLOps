@@ -1,0 +1,89 @@
+\subsection{Production Model Deployment Strategies}
+
+\mlopsFrameContext{v35-topic-d10-t01}
+
+\begin{frame}[plain,label=v35-topic-d10-t01]
+\topiccover{Production Model Deployment Strategies}{Rolling, blue-green and canary deployments}
+\note{Production deployment strategies (rolling, blue-green, canary)}
+\end{frame}
+
+\mlopsFrameContext{v7-day10-core-364}
+
+\begin{frame}[label=v7-day10-core-364]{Separating Model Deployment from Release}
+\begin{mlfigure}\input{figures/day10/deployment-strategies.tikz}\end{mlfigure}
+\begin{itemize}
+  \item Every strategy answers two questions: how much of the user base a bad version reaches, and what containment costs
+  \item A basic rolling update changes replacement and exposure together. Readiness and surge/unavailable limits bound rollout progress; explicit traffic and model-quality gates add separate control.
+\end{itemize}
+\source{Chapter 10, \S1; Argo Rollouts and Flagger documentation (Aug 2026).}
+\note{Open with the distinction and hold the room to it all day: deployment means bits are on nodes and processes run; release means users' requests reach those processes. Everything else in this module is a way of buying distance between the two. Ask which strategy the audience uses today - the honest answer is usually a basic rolling update. It can bound replacement progress and stop on failed readiness, but lacks an explicit model-quality gate or fixed L7 traffic-share guarantee unless additional controls provide them. Five minutes.}
+\note{A blue-green reverse switch needs the old deployment to remain ready, compatible and adequately provisioned. Sticky sessions, connections, DNS/gateway propagation and committed side effects can delay or limit recovery. A/B experiments target business effects and require separate safety guardrails. The comparison diagram shows typical strategy mechanisms, not universal exposure bounds.}
+\end{frame}
+
+\mlopsFrameContext{v7-day10-core-367}
+
+\begin{frame}[label=v7-day10-core-367]{Controlling Rollout Analysis Execution}
+\begin{itemize}
+  \item \inlinecode{interval} + \inlinecode{count} set cadence; no \inlinecode{count} means it runs until it fails - right for background analysis, fatal inline
+  \item \inlinecode{failureLimit} defaults to 0; one noisy sample then aborts the rollout
+  \item Quality proxies available in minutes: uncertain-band share, agreement with stable on mirrored traffic, prediction-distribution distance
+  \item For LLM applications: guardrail block rate, refusal rate, cost per request
+  \item Delayed labels (chargebacks, conversions) are \emph{not} canary gates - they belong to Day 9 monitoring
+\end{itemize}
+\begin{keypoint}
+A canary gate must be measurable inside the pause window. If the metric needs 45 days of labels, it is a monitoring signal, not a gate.
+\end{keypoint}
+\note{Spend time on the last bullet; it resolves the most common design argument in the room. Teams try to gate on the business metric, discover the label lag, and then gate on nothing. The answer is a leading proxy plus a post-deployment monitoring window, with the delayed metric reviewed before the next candidate is promoted.}
+\end{frame}
+
+\mlopsFrameContext{v7-day10-core-368}
+
+\begin{frame}[label=v7-day10-core-368]{Operating Progressive Delivery Feedback Loops}
+\begin{mlfigure}\input{figures/day10/canary-loop.tikz}\end{mlfigure}
+\source{Chapter 10, Figure ``The progressive-delivery control loop.''}
+\note{Trace the loop once with a finger: Git holds the Rollout and the HTTPRoute; the controller sets weights; traffic produces metrics in Prometheus and the evaluation store; an AnalysisRun judges each step and promotes or aborts; notifications and the audit trail record every transition. The model-quality lane on the side is what makes this an ML diagram rather than a DevOps one. The audit-trail arrow is Day 10 Model Governance's input - flag it now.}
+\end{frame}
+
+\mlopsFrameContext{v7-day10-core-370}
+
+\begin{frame}[label=v7-day10-core-370]{Sizing Canary Steps by Traffic}
+\begingroup
+\def\mlopsVisualPadding{2pt}
+\begin{coursevisual}[small]{3}
+\visualbar{constraints}{(0,0)}{1 Constraints}{Fraud scorer at 400 rps, p95 SLO 120\,ms, error SLO 0.5\,\%, policy cap 5\,\% unvalidated}
+\begin{scope}
+\def\mlopsVisualWidth{\mlopsVisualThreeWidth}
+\visualnode{stage1}{([yshift=-\mlopsVisualRowGap]constraints.south west)}{2 5 percent}{Step 1: \(0.05 \times 400 \times 600 \approx 12{,}000\) canary requests in 10 minutes - enough for a 99\,\% success rate to about \(\pm 0.2\) points;99\% fails the 99.5\% success gate}
+\visualnode{stage2}{([xshift=1*\mlopsVisualThreeStep,yshift=-\mlopsVisualRowGap]constraints.south west)}{3 25 percent}{After a passed 5\,\% gate:25\,\% for 30 minutes gives 180,000 requests - enough to compare the uncertain-band share (6\,\% baseline, 8\,\% threshold) at high power}
+\visualnode{stage3}{([xshift=2*\mlopsVisualThreeStep,yshift=-\mlopsVisualRowGap]constraints.south west)}{4 50 percent}{After a passed 25\,\% gate:50\,\% with a manual pause for the fraud-operations lead, who reads the shadow-agreement report}
+\end{scope}
+\visualanchor{stagerow}{(stage1)(stage2)(stage3)}
+\visualbar{baseline}{([yshift=-\mlopsVisualRowGap]stagerow.south west)}{5 Baseline}{Use a comparable contemporaneous control with representative assignment. Pass all gates before expansion; hold inconclusive results and abort harm. Control sample sizes may differ}
+\visualedge{stage1.east}{stage2.west}{}
+\visualedge{stage2.east}{stage3.west}{}
+\end{coursevisual}
+\endgroup
+\source{Chapter 10, worked example ``Designing the canary analysis for a fraud model.''}
+
+\note{Use the fraud example from model evaluation and promotion. A0.5percent error SLO means99.5percent success; estimating99percent precisely does not make it pass. Keep unvalidated exposure at or below5percent, then expand only after a predefined gate passes. A contemporaneous fleet control can be valid with comparable assignment, cache, traffic and version conditions; it need not have identical sample size. Define pass, hold and abort rules before observing data. Fraud outcome labels can arrive later, so immediate canary signals do not substitute for mature quality validation.}
+\end{frame}
+
+\mlopsFrameContext{v7-day10-core-371}
+
+\begin{frame}[label=v7-day10-core-371]{Preparing Verified Rollback Artifacts}
+\begingroup
+\overviewstyle
+\overviewlead{Rollback readiness binds a rehearsed control to compatible prior artifacts and measures the resulting recovery with service and ML evidence.}
+\trainingledger[standard]{
+\rowcolor{mlBg}
+\trainingrowlabel{Rollback control} & One command, rehearsed: \cmd{abort}, \cmd{undo}, \inlinecode{canaryTrafficPercent: 0}, an alias re-point (Day 3), or a flag flip - never a new build; Day 4 covered the CI/CD mechanics\\[\mlopsLedgerGap]
+\trainingrowlabel{Compatibility} & Keep the \(N-1\) artifact hot; make model and feature-schema rollback atomic; data written by the new version must be readable by the old\\[\mlopsLedgerGap]
+\rowcolor{mlBg}
+\trainingrowlabel{DORA metrics} & Measure with DORA: lead time, deployment frequency, change failure rate, failed-deployment recovery time, rework rate\\[\mlopsLedgerGap]
+\trainingrowlabel{ML metrics} & ML-specific: time to rollback, canary abort rate, model-version skew across regions, evaluation-gate pass rate\\[\mlopsLedgerGap]
+}
+\endgroup
+\source{DORA metrics (2026); Chapter 10, \S1.5.}
+\note{The readiness review in Day 10 Production Readiness verifies that this artifact exists and has been exercised - a rollback drill with a measured RTO, not a paragraph in a runbook. The war story from the PRR example is worth telling here: a rollback runbook referenced a Helm release renamed two months earlier; the drill found it, the review would not have.}
+\end{frame}
+

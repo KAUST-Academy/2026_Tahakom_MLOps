@@ -1,0 +1,94 @@
+\subsection{Pipeline Automation and Scheduling}
+
+\mlopsFrameContext{v35-topic-d02-t06}
+
+\begin{frame}[plain,label=v35-topic-d02-t06]
+\topiccover{Pipeline Automation and Scheduling}{}
+\note{Pipeline automation and scheduling}
+\end{frame}
+
+\mlopsFrameContext{v7-day02-core-050}
+
+\begin{frame}[label=v7-day02-core-050]{Scheduling Workflows from Data Events}
+\begingroup
+\overviewstyle
+\overviewlead{Event-driven scheduling converts a data update into a declared dependency while preserving the identity of the data that triggered execution.}
+\begin{trainingflowrow}[standard]
+\trainingflowcard{1 Observe asset update}{An upstream asset update can trigger downstream work.}
+\trainingflowcard{2 Declare dependency}{Represent the data dependency explicitly rather than guessing its arrival time.}
+\trainingflowcard{3 Link data identity}{Keep scheduling events linked to the relevant data identity.}
+\trainingflowcard{4 Test event failures}{Test late, repeated, and missing events.}
+\end{trainingflowrow}
+\endgroup
+\end{frame}
+
+\mlopsFrameContext{v7-day01-core-014}
+
+\begin{frame}[label=v7-day01-core-014]{Running Jobs on Schedules}
+\begingroup
+\overviewstyle
+\overviewlead{Scheduled execution combines a bounded Job with a recurring trigger and explicit controls for failure and overlap.}
+\begin{traininggrid}{2}
+\trainingcard[\mlopsCardGridHeight]{Job}{A Job records completion for a bounded unit of work.}
+\trainingcard[\mlopsCardGridHeight]{CronJob}{A CronJob starts Jobs on a schedule.}
+\end{traininggrid}
+\vspace{\mlopsGapBlock}
+\trainingledger[standard]{
+\rowcolor{mlBg}
+\trainingrowlabel{Execution controls} & Set timeouts, retry limits, and cleanup policies explicitly.\\[\mlopsLedgerGap]
+\trainingrowlabel{Overlapping runs} & Check how overlapping runs behave before scheduling state-changing work.\\[\mlopsLedgerGap]
+}
+\endgroup
+\end{frame}
+
+\mlopsFrameContext{v8-day02-restored-065}
+
+\begin{frame}[label=v8-day02-restored-065]{Deferring Airflow Tasks Efficiently}
+\begin{itemize}
+  \item \inlinecode{schedule=} accepts time schedules or assets; retain the logical date, data interval, and input version.
+  \item Set \inlinecode{catchup=False} explicitly; approve historical backfills with a bounded range.
+  \item Partition-aware asset scheduling scopes downstream work to the changed slice.
+  \item \inlinecode{FanOutMapper} and \inlinecode{RollupMapper} map partition events; \inlinecode{wait\_policy} controls readiness.
+  \item Deferrable operators release worker slots while a triggerer waits; pools and priority weights bound concurrency.
+\end{itemize}
+\begin{keypoint}
+Test late, repeated, and missing events. A completed run records the partition, DAG version, retries, and validation verdict.
+\end{keypoint}
+\source{Apache Airflow asset definitions and deferrable-operator documentation (3.3.x).}
+\note{Relocated original Day 2 frame 65. Airflow 3.2 introduced partitioned assets; 3.3 adds fan-out/roll-up mappers and runtime-assigned partitions. WaitForAll and MinimumCount(n) govern multi-file readiness. Deferred tasks need a running triggerer, and pool configuration determines whether deferred tasks consume pool slots. Compare a poke-mode sensor holding a worker with a deferred wait. }
+\end{frame}
+
+\mlopsFrameContext{v7-day02-core-051}
+
+\begin{frame}[label=v7-day02-core-051]{Choosing the Authoritative Orchestrator}
+\begingroup
+\overviewstyle
+\overviewlead{One authoritative orchestrator must own execution state and retry decisions even when several tools participate in the pipeline.}
+\trainingledger[standard]{
+\rowcolor{mlBg}
+\trainingrowlabel{Scheduling authority} & Choose one authority for scheduling and run state.\\[\mlopsLedgerGap]
+\trainingrowlabel{Integration boundaries} & Integrate other systems through controlled operators or task boundaries.\\[\mlopsLedgerGap]
+\rowcolor{mlBg}
+\trainingrowlabel{Recovery ownership} & Define which component owns retries and cancellation.\\[\mlopsLedgerGap]
+\trainingrowlabel{Workflow identity} & Retain one traceable run identity across the workflow.\\[\mlopsLedgerGap]
+}
+\endgroup
+\end{frame}
+
+\mlopsFrameContext{v56-pipeline-backfill-contract}
+
+\begin{frame}[label=v56-pipeline-backfill-contract]{Backfill Publication Workflow}
+\begin{referencecanvas}
+\refineLead{A backfill reprocesses an explicit historical interval while protecting the accepted dataset and current production workload.}
+\refineBox{flow0}{0.0}{1.2}{4.45}{2.55}{refPurplePale}{\mlopsCompactNumberBadge{1}\mlopsCardBreak Bound the replay}{Choose logical intervals, pin input and transformation versions, and cap parallel work.}
+\refineBox{flow1}{5.075}{1.2}{4.45}{2.55}{refSkyPale}{\mlopsCompactNumberBadge{2}\mlopsCardBreak Write isolated outputs}{Use interval-aware idempotency and staging. Validate completeness and feature-time semantics.}
+\refineBox{flow2}{10.15}{1.2}{4.45}{2.55}{refGreenPale}{\mlopsCompactNumberBadge{3}\mlopsCardBreak Publish accepted result}{Promote an immutable manifest after checks pass. Retain evidence linking superseded and replacement outputs.}
+\draw[refine arrow] (flow0.east) -- (flow1.west);
+\draw[refine arrow] (flow1.east) -- (flow2.west);
+\refineText{0}{4.18}{7.0}{Catchup and backfill}{Catchup creates missing scheduled intervals. A backfill is a deliberate historical reprocessing request.}
+\refineText{7.55}{4.18}{7.05}{Failure behavior}{Resume only incomplete work. Repeated scheduler delivery must not create duplicate business effects.}
+\refineBand{5.65}{A scheduled trigger is not an exactly-once execution guarantee. The sink and publication contract must tolerate retries.}
+\end{referencecanvas}
+\note{Sources: https://airflow.apache.org/docs/apache-airflow/stable/core-concepts/dag-run.html and https://kubernetes.io/docs/concepts/workloads/controllers/cron-jobs/ . Airflow terminology and controls vary by version. A CronJob can create duplicate or missing Jobs in some circumstances, so workloads should be idempotent. Backfills must not overwrite an accepted version before validation.}
+\end{frame}
+

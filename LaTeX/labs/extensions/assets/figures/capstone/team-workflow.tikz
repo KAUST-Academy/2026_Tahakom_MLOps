@@ -1,0 +1,26 @@
+\begin{tikzpicture}[x=1mm, y=1mm, font=\sffamily\scriptsize,
+  r/.style={font=\sffamily\scriptsize, text width=30mm, minimum height=9mm, inner sep=2pt},
+  m/.style={font=\sffamily\scriptsize, text width=29mm, minimum height=9mm, inner sep=2pt}]
+  % ---- roles (left column)
+  \node[actor, r] (ra) at (0,0)   {\faUserTie\ A: platform and\\delivery lead};
+  \node[actor, r] (rb) at (0,-13) {\faDatabase\ B: data and\\training lead};
+  \node[actor, r] (rc) at (0,-26) {\faServer\ C: serving and\\performance lead};
+  \node[actor, r] (rd) at (0,-39) {\faShieldAlt\ D: reliability and\\governance lead};
+  % ---- shared flow (center and right)
+  \node[comp, m] (br) at (52,-19.5)     {feature branch\\per work package};
+  \node[svc, m] (pr) at (90,-19.5)      {pull request:\\CI gates must pass};
+  \node[box=navy, m] (main) at (128,-19.5) {main (protected)\\integration owner};
+  \node[comp, m] (argo) at (128,-34)    {Argo CD sync\\team namespace};
+  \node[storage, m] (env) at (128,-48)  {staging, then prod\\(canary)};
+  \node[note, text width=38mm] (board) at (128,-3)   {status board: milestone,\\evidence link, owner,\\blocker};
+  \node[note, text width=38mm] (golden) at (128,-64) {golden branches m1..m6:\\catch-up when a box\\overruns by 20+ minutes};
+  % ---- flows
+  \foreach \x in {ra,rb,rc,rd}{\draw[flow thin] (\x.east) -- ++(5,0) |- (br.west);}
+  \draw[flow] (br) -- (pr);
+  \draw[flow] (pr) -- (main);
+  \draw[flow] (main) -- (argo);
+  \draw[flow] (argo) -- (env);
+  \draw[flow gray, dashed] (main) -- node[edge label]{checkpoint} (board);
+  \draw[flow gray, dashed] (golden) -- (env);
+  \draw[flow red, dashed] (pr.south) -- ++(0,-4) -| node[edge label, pos=0.25]{gate fails: fix, do not bypass} (br.south);
+\end{tikzpicture}

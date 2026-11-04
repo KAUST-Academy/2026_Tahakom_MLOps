@@ -1,0 +1,4 @@
+% Editable stack placement; all original concepts retained.
+\begin{stackplacementcanvas}
+\stackrow{0}{1.1}{Git revision|Argo CD reconciliation|Rollout controller|traffic exposure and analysis|promote or abort}
+\end{stackplacementcanvas}

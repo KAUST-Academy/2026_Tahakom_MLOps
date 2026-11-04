@@ -1,0 +1,24 @@
+\begin{tikzpicture}[node distance=5mm and 6mm, font=\sffamily\scriptsize]
+  \node[box=blue, small, minimum width=26mm, minimum height=12mm] (det) {detect\\alert, user report,\\eval regression, KPI dip};
+  \node[box=blue, small, minimum width=26mm, minimum height=12mm, right=of det] (tri) {triage\\severity, blast radius,\\IC + scribe + SMEs};
+  \node[bad, small, minimum width=26mm, minimum height=12mm, right=of tri] (mit) {mitigate (minutes)\\stop the bleeding\\before diagnosis};
+  \node[box=teal, small, minimum width=26mm, minimum height=12mm, right=of mit] (res) {resolve (hours-days)\\root cause fix,\\verify burn $<$ 1};
+  \node[box=purple, small, minimum width=26mm, minimum height=12mm, right=of res] (learn) {learn\\blameless postmortem\\$\le$ 5 business days};
+  \draw[flow] (det) -- (tri);
+  \draw[flow] (tri) -- (mit);
+  \draw[flow] (mit) -- (res);
+  \draw[flow] (res) -- (learn);
+  \draw[flow dashed] (learn.north) -- ++(0,3mm) -| node[edge label, pos=0.25]{action items, regression tests, game days} (det.north);
+  % ML mitigation decision tree
+  \node[box=amber, small, minimum width=30mm, below=12mm of det, xshift=8mm] (q1) {serving path down?\\rollback last deploy or retrain,\\scale, shed load, fallback scorer};
+  \node[box=amber, small, minimum width=30mm, right=of q1] (q2) {quality bad, service up?\\freeze retrain / promotion, route\\to N$-$1 model or fallback provider};
+  \node[box=amber, small, minimum width=30mm, right=of q2] (q3) {data stale or corrupt?\\last-known-good snapshot,\\disable dependent features};
+  \node[box=amber, small, minimum width=30mm, right=of q3] (q4) {GPU fault or capacity?\\cordon / drain, cut concurrency,\\spill to CPU or smaller model};
+  \node[box=amber, small, minimum width=30mm, below=4mm of q2, xshift=16mm] (q5) {cost spike or provider 429s?\\tenant caps, circuit breaker,\\failover, queue non-urgent work};
+  \begin{scope}[on background layer]
+    \node[group filled, fit=(q1)(q2)(q3)(q4)(q5), inner sep=5pt,
+      label={[group label]north west:mitigation-first playbook: pre-approved switches, rehearsed in game days}] (pb) {};
+  \end{scope}
+  \draw[flow red] (mit.south) -- (pb.north -| mit.south);
+  \node[lbl dark, below=2mm of pb, align=center] {clock: MTTD (start $\rightarrow$ detect) $\cdot$ MTTA (acknowledge) $\cdot$ MTTM (mitigate) $\cdot$ MTTR (resolve); ML MTTD is dominated by \emph{silent} failures};
+\end{tikzpicture}

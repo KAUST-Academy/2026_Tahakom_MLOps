@@ -1,0 +1,95 @@
+\subsection{Production AI Evaluation}
+
+\mlopsFrameContext{v35-topic-d09-t04}
+
+\begin{frame}[plain,label=v35-topic-d09-t04]
+\topiccover{Production AI Evaluation}{}
+\note{AI Evaluation in Production}
+\end{frame}
+
+\mlopsFrameContext{v7-day09-core-347}
+
+\begin{frame}[label=v7-day09-core-347]{Choosing Online Evaluation Designs}
+\begin{coursevisual}[dense]{3}
+\visualcaption{(0,0)}{Design / Measures / Use when}
+\visualnode{shadow}{(0,-0.35)}{Shadow}{\textbf{Measures:} output agreement, latency, cost; no user impact\par\textbf{Use when:} first exposure of any new model or provider}
+\visualnode{canary}{(\mlopsVisualThreeStep,-0.35)}{Canary}{\textbf{Measures:} SLIs, guardrails, judge scores on 1-10\,\% of traffic\par\textbf{Use when:} every promotion, including retrains}
+\visualnode{ab}{(2*\mlopsVisualThreeStep,-0.35)}{A/B test}{\textbf{Measures:} business metrics with confidence, days to weeks\par\textbf{Use when:} the decision that actually ships a change}
+\visualanchor{release}{(shadow)(canary)(ab)}
+\visualedge{shadow.east}{canary.west}{}
+\visualedge{canary.east}{ab.west}{}
+\visualbar{interleaving}{([yshift=-\mlopsVisualRowGap]release.south west)}{Interleaving}{\textbf{Measures:} pairwise ranker preference, near-zero user impact\par\textbf{Use when:} stage-1 filter for search and recommenders}
+\visualbar{bandit}{([yshift=-\mlopsVisualBarGap]interleaving.south west)}{Bandit}{\textbf{Measures:} cumulative reward; biased effect estimates\par\textbf{Use when:} many variants, stationary rewards, cheap outcomes}
+\end{coursevisual}
+\source{Netflix on interleaving (more than 100$\times$ fewer subscribers than the most sensitive A/B metric) and sequential testing.}
+\note{Netflix uses interleaving as a first-stage filter and confirms with A/B - the sensitivity gain is why. Champion/challenger is the batch-scoring analogue of shadow: score both, compare, ship nothing until the comparison holds. The ordering on this slide is a workflow, not a menu: shadow, then canary, then A/B for the decision.}
+\end{frame}
+
+\mlopsFrameContext{v56-evaluation-sampling-contract}
+
+\begin{frame}[label=v56-evaluation-sampling-contract]{Production Evaluation Sampling}
+\begin{referencecanvas}
+\refineLead{Production evaluation needs an explicit sampling and comparison design before collected scores can support a population-level claim.}
+\path[fill=refSkyPale] (0,1.1) rectangle (14.6,1.72);
+\node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.860cm] at (0.170,1.28) {Design choice};
+\node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=4.910cm] at (3.370,1.28) {Record before collection};
+\node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=5.810cm] at (8.620,1.28) {Avoid this misinterpretation};
+\path[fill=refPale] (0,1.720) rectangle (14.6,2.953);
+\node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.860cm] at (0.170,1.870) {Eligible population};
+\node[ref text,font=\refineBodyFont,text=refMuted,text width=4.910cm] at (3.370,1.870) {Traffic window, tenant/cohort scope and request/user/session unit};
+\node[ref text,font=\refineBodyFont,text=refMuted,text width=5.810cm] at (8.620,1.870) {A convenient review queue is not automatically representative traffic.};
+\node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.860cm] at (0.170,3.103) {Sampling mechanism};
+\node[ref text,font=\refineBodyFont,text=refMuted,text width=4.910cm] at (3.370,3.103) {Random/stratified selection, inclusion probability and exclusions};
+\node[ref text,font=\refineBodyFont,text=refMuted,text width=5.810cm] at (8.620,3.103) {Oversampled errors or new tenants distort unweighted aggregate rates.};
+\path[fill=refPale] (0,4.187) rectangle (14.6,5.420);
+\node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.860cm] at (0.170,4.337) {Candidate comparison};
+\node[ref text,font=\refineBodyFont,text=refMuted,text width=4.910cm] at (3.370,4.337) {Exposure assignment, release identity and uncertainty plan};
+\node[ref text,font=\refineBodyFont,text=refMuted,text width=5.810cm] at (8.620,4.337) {Different traffic mixes or repeated unplanned peeking can create misleading comparisons.};
+\refineBand{5.65}{Keep a representative measurement stream and a separate failure-discovery stream. Match the statistical analysis to the sampling design.}
+\end{referencecanvas}
+\note{Extends the course evaluation design, sampling-bias and judge-calibration slides. The choice of request versus user/session is application-specific. Weighting requires known valid inclusion probabilities; it is not a generic cure for unobserved missingness or selection bias. This is a design framework, not a prescribed statistical test.}
+\end{frame}
+
+\mlopsFrameContext{v7-day09-core-348}
+
+\begin{frame}[label=v7-day09-core-348]{Evaluating LLM Systems in Production}
+\begin{mlfigure}\begin{adjustbox}{max totalheight=0.68\textheight}%
+\input{figures/day09/eval-loop.tikz}\end{adjustbox}\end{mlfigure}
+\source{Chapter 9 evaluation loop; MLflow Review Queues, Langfuse and LangSmith annotation queues (August 2026).}
+\note{There is no label arriving later for a generative system, so evaluation is a designed loop rather than a join. Trace the cycle: stratified sampling of 2-5\,\% of traffic plus 100\,\% of errors, judges score it, low-confidence and high-impact cases go to humans, human labels calibrate the judge and feed a versioned golden set, the golden set gates CI and canary promotion. User feedback prioritizes review; it never replaces it.}
+\end{frame}
+
+\mlopsFrameContext{v7-day09-core-349}
+
+\begin{frame}[label=v7-day09-core-349]{Production Judge Calibration Monitoring}
+\begin{referencecanvas}
+\refineLead{A production judge-score change needs a controlled comparison before the team attributes it to model quality.}
+\refineBox{identity}{0}{1.08}{4.3}{2.05}{refSkyPale}{Pin the measurement}{Record judge model/version, rubric prompt hash, application release, cohort, sampling policy and label provenance with each score.}
+\refineBox{agreement}{5.15}{1.08}{4.3}{2.05}{refPurplePale}{Monitor agreement}{Use representative random or stratified human-reviewed samples. Track agreement, uncertainty and performance on important slices over time.}
+\refineBox{change}{10.3}{1.08}{4.3}{2.05}{refGreenPale}{Recalibrate changes}{Replay a fixed labeled anchor set when the judge or rubric changes. Review disagreements and version the accepted measurement contract.}
+\draw[refine arrow] (identity.east)--(agreement.west);\draw[refine arrow] (agreement.east)--(change.west);
+\refineText{0}{3.6}{7.0}{Investigate the score drop}{Compare judge version, traffic mix and sample selection first. A shifted measurement process can lower scores without a model regression.}
+\refineText{7.6}{3.6}{7.0}{Keep two review queues}{A representative queue estimates agreement. A separate low-confidence/high-impact queue finds failures. Do not report targeted review rates as population accuracy.}
+\refineBand{5.32}{Day 3 teaches position, verbosity and family bias controls. Re-test those controls after measurement changes and retain the previous judge for comparable release decisions.}
+\refineSource{Source: Zheng et al., MT-Bench and Chatbot Arena; course production evaluation and sampling contracts.}
+\end{referencecanvas}
+\note{The roughly 80\% MT-Bench agreement and the original human-human comparison remain evidence from a particular study, not a production acceptance threshold. Day 3 retains position-swapping, length-controlled rubrics, different-family judging and Cohen\textquotesingle s kappa. Monitor them under the new deployment distribution. Keep representative agreement estimation separate from targeted high-risk investigations; recalibrate on changes and according to the documented review cadence.}
+\end{frame}
+
+\mlopsFrameContext{v56-evaluation-delayed-outcomes}
+
+\begin{frame}[label=v56-evaluation-delayed-outcomes]{Evaluation With Delayed Outcomes}
+\begin{referencecanvas}
+\refineLead{Delayed labels require a stable prediction-to-outcome join and mature cohorts so the quality metric reflects comparable observation windows.}
+\refineBox{flow0}{0.0}{1.2}{4.45}{2.55}{refPurplePale}{\mlopsCompactNumberBadge{1}\mlopsCardBreak Record the prediction}{Retain request/entity identity, time, release, score and permitted evaluation metadata.}
+\refineBox{flow1}{5.075}{1.2}{4.45}{2.55}{refSkyPale}{\mlopsCompactNumberBadge{2}\mlopsCardBreak Wait and reconcile}{Join authorized labels by identity. Track label delay, missingness, coverage and provenance.}
+\refineBox{flow2}{10.15}{1.2}{4.45}{2.55}{refGreenPale}{\mlopsCompactNumberBadge{3}\mlopsCardBreak Evaluate mature cohorts}{Compare outcomes at the same maturity window and report uncertainty and critical slices.}
+\draw[refine arrow] (flow0.east) -- (flow1.west);
+\draw[refine arrow] (flow1.east) -- (flow2.west);
+\refineText{0}{4.18}{7.0}{Early evidence}{Service SLIs and validated quality proxies remain useful while labels mature. They do not directly prove task accuracy.}
+\refineText{7.55}{4.18}{7.05}{Release decision}{Investigate a changed label pipeline or traffic mix before attributing a metric change to the model.}
+\refineBand{5.65}{Report the evaluation time window and label coverage alongside quality. Recent incomplete cohorts can bias the comparison.}
+\end{referencecanvas}
+\note{Synthesized from the existing NannyML assumptions, delayed-label monitoring, label provenance and evaluation material. A missing label may be informative rather than random. Retain only data permitted by the privacy and governance contract.}
+\end{frame}
+

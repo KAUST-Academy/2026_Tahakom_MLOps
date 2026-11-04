@@ -1,0 +1,126 @@
+\subsection{Dataset and Artifact Versioning}
+
+\mlopsFrameContext{v35-topic-d02-t05}
+
+\begin{frame}[plain,label=v35-topic-d02-t05]
+\topiccover{Dataset and Artifact Versioning}{}
+\note{Dataset and artifact versioning}
+\end{frame}
+
+\mlopsFrameContext{v7-day02-core-069}
+
+\begin{frame}[label=v7-day02-core-069]{Identifying Dataset Versions with Hashes}
+\twocol[0.54]{%
+\begin{itemize}
+  \item Reproducing a model needs the exact \emph{bytes} of data, code, environment, and config
+  \item Date-partitioned paths mutate: backfills overwrite, copies fork silently
+  \item Nothing links data state to the git commit and run that consumed it
+  \item Versioning tools give an immutable identifier for a dataset state + cheap storage via dedup and copy-on-write
+\end{itemize}
+}{%
+\begin{keypoint}
+\emphk{Stable identity requires retained content.} DVC uses content digests; lakeFS uses commits; Iceberg/Delta identify table snapshots/versions. A digest detects byte changes, while access controls, write protection and retention keep the referenced data available.
+\end{keypoint}
+\begin{antipattern}
+\inlinecode{s3://bucket/}\\
+\inlinecode{data\_final\_v2\_new/}
+\end{antipattern}
+}
+
+\note{Tool identifiers operate at different granularities: DVC digests files/directories, lakeFS commits repository states, and table formats reference snapshots or transaction versions. These are not all hash(bytes). Pin the identifier with code/run lineage; retain every referenced object and metadata dependency; prevent unauthorized overwrites/deletes; verify digests on retrieval where applicable. A correct hash cannot recover deleted bytes. Date-based paths and mutable pointers are insufficient on their own.}
+\end{frame}
+
+\mlopsFrameContext{v7-day02-core-070}
+
+\begin{frame}[label=v7-day02-core-070]{Recording the Pipeline Run Manifest}
+\begingroup
+\overviewstyle
+\overviewlead{The run manifest links exact inputs and executable versions to output identities so an operator can reconstruct a pipeline decision.}
+\begin{traininggrid}{3}
+\trainingcard[\mlopsCardChainHeight]{Input identity}{Data identity describes the exact input snapshot or content.}
+\trainingcard[\mlopsCardChainHeight]{Executable identity}{Code and environment identities describe the executable transformation.}
+\trainingcard[\mlopsCardChainHeight]{Output identities}{Artifact identities describe the outputs produced by the run.}
+\end{traininggrid}
+\vspace{\mlopsGapBlock}
+\trainingband{Reproduction manifest}{Join these identities in a manifest that supports reproduction and audit.}
+\endgroup
+\end{frame}
+
+\mlopsFrameContext{v30-intro-dvc}
+
+\begin{frame}[label=v30-intro-dvc]{DVC Dataset Version Control}
+\begin{referencecanvas}
+\toolLead{DVC links a Git revision to retrievable data and model artifacts stored outside the repository.}
+\toolNode{n0}{0}{1.18}{8.6}{0.98}{refSkyPale}{Git metadata}{Track artifact identities and pipeline dependencies}
+\toolNode{n1}{0}{2.41}{8.6}{0.98}{refPurplePale}{DVC resolution}{Resolve the selected revision to cached or remote content}
+\toolNode{n2}{0}{3.6399999999999997}{8.6}{0.98}{refGreenPale}{Artifact storage}{Keep large datasets and model files outside Git}
+\draw[tool control] (n0.south) -- (n1.north);
+\draw[tool control] (n1.south) -- (n2.north);
+\toolNote{9.25}{1.2}{5.25}{Reproducible run}{Check out code and DVC metadata together, retrieve the referenced artifacts, then execute the declared stages.}
+\toolNote{9.25}{3.12}{5.25}{Retention contract}{A metadata hash identifies content but cannot restore an artifact that storage policies have deleted.}
+\node[ref text,font=\toolSmallFont,text=brandaccent] at (0,4.80) {Dashed arrows show control or integration relationships};
+\toolTakeaway{Choose DVC for repository-centered projects with governed remote storage and collaboration rules.}
+\toolSource{\href{https://dvc.org/doc/start}{Source: official DVC Dataset Version Control documentation}}
+\end{referencecanvas}
+\note{Instructor emphasis: Choose DVC for repository-centered projects with governed remote storage and collaboration rules.}
+\note{What it is: Data Version Control is a tool that links Git-tracked metadata and pipeline dependencies to data and model artifacts stored outside Git. Why it is needed: Code history cannot reproduce an experiment when large datasets or model files change without a recorded, retrievable identity tied to that history. Where it fits: It sits in project-level data and pipeline versioning, connecting repository metadata to external artifact storage and the dependencies consumed by training runs. When to choose it: Choose it when repository-centered workflows need lightweight data or artifact versioning and reproducible stages; verify remote storage, access controls, and collaboration conventions.}
+\note{Explain the platform boundary before the subsequent architecture or configuration. Selection guidance is an instructional inference from the documented capabilities; validate workload and operating constraints before adoption.\par Official sources: \url{https://dvc.org/doc/start}}
+\end{frame}
+
+\mlopsFrameContext{v30-intro-lakefs}
+
+\begin{frame}[label=v30-intro-lakefs]{lakeFS Dataset Version Control}
+\begin{referencecanvas}
+\toolLead{lakeFS isolates data-lake changes until a validated version is ready for shared consumption.}
+\toolNode{n0}{0}{1.15}{3.95}{1.35}{refSkyPale}{Branch}{Create an isolated logical view of object data}
+\toolNode{n1}{4.8}{1.15}{3.95}{1.35}{refPurplePale}{Transform}{Write candidate datasets without changing the shared view}
+\toolNode{n2}{4.8}{3.35}{3.95}{1.35}{refGreenPale}{Validate and commit}{Record a reproducible data state}
+\toolNode{n3}{0}{3.35}{3.95}{1.35}{refPale}{Merge}{Publish the approved change to the shared branch}
+\draw[tool arrow] (n0.east) -- (n1.west);
+\draw[tool arrow] (n1.south) -- (n2.north);
+\draw[tool arrow] (n2.west) -- (n3.east);
+\draw[tool arrow] (n3.north) -- (n0.south);
+\toolNote{9.35}{1.18}{5.15}{Training reference}{Pin an immutable commit identity when a training run must recover the exact input view.}
+\toolNote{9.35}{3.22}{5.15}{Integration boundary}{lakeFS versions data-lake state above object storage. Validate engine integration and edition-specific behavior.}
+\toolTakeaway{Choose branch-based data publication when several pipelines share a changing data lake.}
+\toolSource{\href{https://docs.lakefs.io/}{Source: official lakeFS Dataset Version Control documentation}}
+\end{referencecanvas}
+\note{Instructor emphasis: Choose branch-based data publication when several pipelines share a changing data lake.}
+\note{What it is: lakeFS provides Git-like data version control over a data lake, including branches, commits, merges, and reproducible views of stored data. Why it is needed: In-place changes to shared object paths can expose incomplete datasets and prevent training runs from recovering the exact data state they originally consumed. Where it fits: It sits in the data-versioning control layer over object storage; processing engines read or publish datasets using explicit branch or commit identities. When to choose it: Choose it when shared data-lake workflows need isolated branches and controlled publication across datasets; evaluate integration behavior, licensing, and edition-specific capabilities.}
+\note{Explain the platform boundary before the subsequent architecture or configuration. Selection guidance is an instructional inference from the documented capabilities; validate workload and operating constraints before adoption.\par Official sources: \url{https://docs.lakefs.io/}}
+\end{frame}
+
+\mlopsFrameContext{v7-day02-core-072}
+
+\begin{frame}[label=v7-day02-core-072]{lakeFS Publication and Training Identity}
+\begin{referencecanvas}
+\refineLead{A failed validation must leave the shared dataset and existing training references unchanged.}
+\refineBox{main}{0}{1.08}{4.3}{1.7}{refSkyPale}{Accepted state C0}{The shared branch points to C0. An accepted tag resolves to C0 and a training manifest records its commit ID.}
+\refineBox{candidate}{5.15}{1.08}{4.3}{1.7}{refPurplePale}{Candidate branch C1}{Ingest and transform on an isolated logical branch. Commit the candidate and evaluate the versioned validation suite.}
+\refineBox{fail}{10.3}{1.08}{4.3}{1.7}{refRosePale}{Rejected candidate}{A quality rule fails. Keep evidence on C1 and preserve the shared C0 state for other consumers.}
+\draw[refine arrow] (main.east)--(candidate.west);\draw[refine arrow] (candidate.east)--(fail.west);
+\refineBox{pass}{0}{3.45}{7.0}{1.45}{refGreenPale}{Controlled publication C2}{Correct the data, validate C2 and merge through the required policy. Tag the accepted state and record the resolved commit in new training runs.}
+\refineBox{identity}{7.6}{3.45}{7.0}{1.45}{refPale}{Branch versus training reference}{The branch can advance. Pin the immutable commit for reproduction and protect accepted tags and retained objects under policy.}
+\refineBand{5.32}{Logical branching avoids an up-front copy of the full dataset. lakeFS can version mixed object trees; validate engine integration, retention and edition-specific controls.}
+\refineSource{Source: lakeFS branching, commits, merges and reproducible reads.}
+\end{referencecanvas}
+\note{lakeFS versions what table formats cannot: mixed unstructured plus tabular trees, whole-repository states, multi-collection consistency. The zero-copy property makes per-experiment and per-ingest branches affordable, and the pre-merge hook is the enforcement point - the Day 2 Data Validation suite decides whether the merge to main happens at all. The Enterprise direction (datasets, ABAC, audit streamed to Iceberg) shows data versioning converging with governance; Day 10 picks that thread up.}
+\note{Instructor emphasis: Validate data before publishing the new state. Create an isolated branch for a new ingestion or feature run. Commit and validate its artifacts before merging into the shared branch. Tag the accepted state so training can resolve the same data later. Ask: Why is a branch useful even when copying the underlying dataset would be expensive? }
+\note{Use C0/C1/C2 as illustrative commit labels. A tag is a readable accepted-state reference, while the resolved commit ID is the immutable training identity. Validate pre-merge hooks against Day 2 Data Validation. lakeFS covers mixed tabular/unstructured repository states; enterprise datasets, ABAC and audit integrations vary by edition. The companion code is retained unchanged.}
+\end{frame}
+
+\mlopsFrameContext{v7-day02-core-073}
+
+\begin{frame}[label=v7-day02-core-073]{Governing Dataset Versioning Practices}
+\begingroup
+\overviewstyle
+\overviewlead{Dataset governance makes accepted data states reproducible and reviewable instead of relying on mutable storage paths.}
+\begin{trainingflowrow}[standard]
+\trainingflowcard{1 Retain immutable data}{Retain immutable snapshots or content digests.}
+\trainingflowcard{2 Link training lineage}{Link the snapshot to the training run and the produced model.}
+\trainingflowcard{3 Define retention}{State the retention policy and preserve what is required for reproduction.}
+\trainingflowcard{4 Verify reconstruction}{Check that the recorded input can still be reconstructed.}
+\end{trainingflowrow}
+\endgroup
+\end{frame}
+

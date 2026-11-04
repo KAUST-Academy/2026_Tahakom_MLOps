@@ -1,0 +1,21 @@
+% Required lab worksheet, part of the same C09.2 exercise.
+
+% Relocated from extensions/topics/day09/optional-labs.tex; original day09 frame 95.
+\mlopsFrameContext{v7-day09-restored-095}
+\begin{frame}[label=v7-day09-restored-095]{Lab C09.2 Incident Response Rehearsal}
+\compactlists
+
+\begin{lab}[incident response exercise]
+\textbf{Objective.} Run the incident lifecycle under time pressure while the instructor injects faults.
+\begin{enumerate}
+  \item Teams of three (IC, scribe, SME) draw one scenario card each
+  \item Be paged through Alertmanager - or notice that no alert fires, and say so
+  \item Mitigate within 15 minutes using only pre-approved switches; diagnosis waits
+  \item Write a one-page postmortem: impact, timeline, root cause, three action items
+  \item Debrief: MTTD and MTTM per team; which alerts helped, which were noise, which were missing
+\end{enumerate}
+\textbf{Expected result.} Retrain regression: MTTD 6 min, MTTM 11 min. Cost spike: MTTD 22 min - no alert existed.
+\end{lab}
+\note{Checkpoint questions: which scenario had the worst MTTD and what alert would have fixed it? Which mitigation would have failed if N$-$1 had not been kept warm? What is the difference between the root cause and the contributing factors in your scenario? The cost-spike result is the teaching moment: five teams usually finish with fifteen action items, two alerts deleted as noise, and one cost alert added.}
+\end{frame}
+

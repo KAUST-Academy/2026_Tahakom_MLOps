@@ -1,0 +1,30 @@
+\mlopsFrameContext{v7-day01-restored-022}
+\begin{frame}[fragile,label=v7-day01-restored-022]{Installing the Versioned GPU Operator}
+\begingroup
+\overviewstyle
+\overviewlead{A GPU Operator rollout must establish driver ownership and a compatible component matrix before production users receive capacity.}
+\small
+\begin{columns}[T,onlytextwidth]
+\column{0.317\textwidth}
+\begin{conceptcard}
+\conceptheading{Assign driver ownership}Decide whether the operator or the machine image owns the GPU driver.
+\end{conceptcard}
+\column{0.317\textwidth}
+\begin{conceptcard}
+\conceptheading{Pin the operator release}Install a pinned operator release with the selected runtime settings.
+\end{conceptcard}
+\column{0.317\textwidth}
+\begin{conceptcard}
+\conceptheading{Validate workload execution}Verify the component matrix and a GPU workload before admitting users.
+\end{conceptcard}
+\end{columns}
+\begin{conceptcheck}
+\textbf{Check:} Why must driver ownership be explicit before installation?
+\end{conceptcheck}
+\companioncode{code/day01/p047-install-the-operator-as-a/}
+\source{NVIDIA GPU Operator 26.3.x release notes; NVAIE 8.1 ships driver 595.x.}
+\note{The privileged PSA label on the operator namespace is required and returns as a war story in module 7 - restricted-everywhere breaks the operator. The component matrix is what ``supported'' means: NVIDIA validates these versions together (driver branches 535/550/570/580; 595 in NVAIE 8.1), and NVIDIA AI Enterprise 8.1 packages the same matrix commercially. Treat matrix upgrades as one change, not six.}
+\note{Companion teaching update: Install the operator as a managed platform component. Decide whether the operator or the machine image owns the GPU driver. Install a pinned operator release with the selected runtime settings. Verify the component matrix and a GPU workload before admitting users. Ask: Why must driver ownership be explicit before installation? Full displayed reference listings are in code/day01/p047-install-the-operator-as-a. The CPU demonstration is an additional illustration, not a new required lab.}
+
+\endgroup
+\end{frame}

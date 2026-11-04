@@ -1,0 +1,69 @@
+% Preserved optional content; not referenced by main.tex.
+
+
+% Original source frame 4: The capstone is graded on the whole system, not on its best component.
+\begin{frame}[plain]\bigstatement[A brilliant vLLM deployment with no rollback path and no model card scores lower than a modest platform where every artifact is traceable and every gate fails closed.]{The capstone is graded on the whole system, not on its best component.}
+\note{Deliver this before anyone opens an editor. Half the rubric sits in the four platform areas, so optimizing the model or the runtime while the platform stays manual is the single most expensive strategic error a team can make. Ask each team to name, right now, the component they are most tempted to over-invest in; write it on the status board and revisit it at the M4 checkpoint.}
+\end{frame}
+
+
+% Original source frame 14: Branches, gates and a status board keep 12 hours on track
+\begin{frame}{Branches, gates and a status board keep 12 hours on track}
+\begin{mlfigurefit}[0.82]\input{extensions/assets/figures/capstone/team-workflow.tikz}\end{mlfigurefit}
+\source{Chapter figure: feature branch per work package, protected main, Argo CD sync, golden branches.}
+\note{Three mechanisms carry the load. Pull requests with CI gates, so integration failures surface in minutes rather than at 17:00. The status board: the line for a milestone --- milestone, evidence link, owner, blocker --- is written before the next box opens. And golden branches: after 20 minutes on one problem, ask the team, then a facilitator, then take the branch. Taking a branch does not reduce the score directly, but it removes that area's band 5 because band 5 requires additions the team did not build.}
+\end{frame}
+
+
+% Original source frame 39: Demo-day tells: the same claim, twice
+\begin{frame}{Demo-day tells: the same claim, twice}
+\slidetablesmall
+\begin{tabularx}{\linewidth}{@{}lXX@{}}\toprule
+\headrow \colhead{Claim} & \colhead{Evidence} & \colhead{Not evidence}\\ \midrule
+``It is reproducible.'' & a clean-checkout run with timestamps, or a facilitator who ran it & ``it worked on our machines this morning''\\
+\lightrow ``The gate blocks bad data.'' & the failed pipeline run and the quarantined batch, opened live & a screenshot of a validation report\\
+``We can roll back.'' & the rollout history with the abort at 10\,\% and the revert commit & a slide describing the procedure\\
+\lightrow ``We meet the SLO.'' & p50/p95/p99 at a stated concurrency plus the load-test CSV & ``latency is about 50 milliseconds''\\
+``It is observable.'' & a live board with the canary annotation and one alert that fired & a dashboard screenshot in the deck\\
+\lightrow ``We know the cost.'' & cost per 1,000 with the arithmetic and the measured utilization & the instance list price\\
+\bottomrule
+\end{tabularx}
+\source{Chapter demo-day table; graders learn these tells quickly, and so do teams that watch three demos first.}
+\note{Hand this table to participants at the start of the capstone. It is not a grading trick --- it is a specification of what to record while building, and every right-hand cell is a thing that was true at some point and then lost. The cheapest fix is a \file{results/} directory and a habit of pasting run URLs onto the status board as they appear.}
+\end{frame}
+
+
+% Original source frame 42: Facilitation: intervene on the clock, not on the keyboard
+\begin{frame}{Facilitation: intervene on the clock, not on the keyboard}
+\slidetablesmall
+\begin{tabularx}{\linewidth}{@{}llX@{}}\toprule
+\headrow \colhead{Box} & \colhead{Intervene at} & \colhead{Intervention}\\ \midrule
+M1 & 09:40 & hand the platform golden branch; renegotiate CPU targets now, not later\\
+\lightrow M2 & 11:15 & hand the pipeline branch; require the bad-batch demonstration before lunch\\
+M3 & 14:00 & drop the CT trigger to a schedule and keep the promotion gate\\
+\lightrow M4 & 16:15 & switch the LLM path to CPU; protect the last hour for measurement\\
+M5 & 10:00 & hand the alert-rule and drift branch; the injected-drift run stays theirs\\
+\lightrow M6 & 11:30 & stop canary work and write the governance record; a missing card caps the area\\
+\bottomrule
+\end{tabularx}
+\begin{itemize}
+  \item The 20-minute rule, then the status-board rule: write the line before opening the next box
+\end{itemize}
+\source{Chapter facilitator notes; one lead facilitator plus one assistant per two teams.}
+\note{Preparation is one day of work and it is the difference between a smooth capstone and a rescue: a full dry run on a clean cluster from \cmd{make up} to the canary abort, golden branches for every thread and milestone verified against the frozen version matrix, a mirror with every image and weight pre-pulled, and grading materials calibrated on the dry-run repository. Two graders score every team independently, by area rather than by team, and write the justification before choosing the band.}
+\end{frame}
+
+% Original source frame 44: Closing: what this is worth on Monday
+\begin{frame}{Closing: what this is worth on Monday}
+\begin{itemize}
+  \item The reference architecture survives a change of cloud, runtime and orchestrator --- the shape is the lesson
+  \item Run the traceability walk against one model already in production; time it, and write down where it breaks
+  \item Pick your organization's two weakest rubric areas and put a name and a date on each
+  \item Bring the caps home: no bypassed gates, no credentials in images, no served version without a card
+  \item Thirty-day follow-up: send the evidence links for the two items you closed
+\end{itemize}
+\begin{keypoint}
+The capstone is the smallest complete version of the system you are accountable for. Everything after this is scale, cost and organizational distance --- not new mechanisms.
+\end{keypoint}
+\note{End on the transfer, not on the grade. The most useful signal for the sponsor is the cohort's area medians, which say where the organization's platform actually stands; share them. For teams below the pass mark, no re-run --- a written gap list tied to rubric rows and a two-week window to close two or three items on their own cluster, with evidence links, which is both cheaper and closer to how the work happens after the course.}
+\end{frame}

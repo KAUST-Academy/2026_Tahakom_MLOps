@@ -1,0 +1,127 @@
+%% mlops-tikz.sty - shared TikZ styles for architecture diagrams (classroom slides)
+%% All diagrams in figures/ use ONLY these styles so that diagrams use consistent styles.
+%%
+%% Node styles:   box, box=blue|teal|amber|red|purple|gray|navy|white  (e.g. [box=teal])
+%%                comp (component), svc (service, rounded), db (cylinder), queue, gpu, node (k8s node),
+%%                cloud, user, actor, external, note, tag, layer (wide band), group (dashed container)
+%% Arrows:        flow, flow dashed, flow both, flow thin, flow bold, flow red, flow teal, flow gray
+%% Helpers:       \mllegend{...}, \mllabel{...}
+%% Sizing:        Every figure should be wrapped:  \begin{mlfigure}[<caption>] \begin{tikzpicture} ... \end{tikzpicture} \end{mlfigure}
+%%                which scales to the available width in the classroom deck.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{common/mlops-tikz}[2026/08/15 v1.0 MLOps course TikZ styles]
+\RequirePackage{mlops-colors}
+\RequirePackage{mlops-settings}
+\RequirePackage{tikz}
+\RequirePackage{adjustbox}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,shapes.symbols,shapes.misc,calc,fit,backgrounds,decorations.pathreplacing,shapes.multipart}
+\RequirePackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\RequirePackage{mlops-icons}
+
+% - colours for box=<name>
+\tikzset{
+  % generic node (base style is `mlbox`; use box=<colour> in diagrams)
+  mlbox/.style={draw=mlNavy!55, fill=white, rounded corners=2.5pt, line width=0.7pt, align=center,
+              minimum height=8mm, minimum width=18mm, inner sep=\mlopsDiagramPadding, font=\sffamily\small, text=mlInk},
+  box white/.style={mlbox},
+  box blue/.style={mlbox, fill=mlBlue!12, draw=mlBlue!70!black},
+  box teal/.style={mlbox, fill=mlTeal!14, draw=mlTeal!70!black},
+  box amber/.style={mlbox, fill=mlAmber!22, draw=mlAmber!85!black},
+  box red/.style={mlbox, fill=mlRed!12, draw=mlRed!70!black},
+  box purple/.style={mlbox, fill=mlPurple!12, draw=mlPurple!70!black},
+  box gray/.style={mlbox, fill=mlGrayLight, draw=mlGray},
+  box navy/.style={mlbox, fill=mlHeaderBg, draw=none, text=mlHeaderInk, font=\sffamily\small\bfseries},
+  box sky/.style={mlbox, fill=mlSky!15, draw=mlSky!80!black},
+  % [box] or [box=teal]
+  box/.code={\pgfkeysalso{box #1}},
+  box/.default=white,
+  % semantic aliases
+  comp/.style={box=blue},                          % software component
+  svc/.style={box=teal, rounded corners=4mm},      % (micro)service
+  external/.style={box=gray, dashed},              % external system
+  storage/.style={box=amber},                      % storage-ish
+  bad/.style={box=red},
+  good/.style={box=teal},
+  llm/.style={box=purple},
+  db/.style={cylinder, shape border rotate=90, aspect=0.22, draw=mlNavy!60, fill=mlAmber!18,
+             minimum height=10mm, minimum width=14mm, align=center, font=\sffamily\small, inner sep=3pt},
+  queue/.style={mlbox, fill=mlAmber!25, draw=mlAmber!85!black, minimum width=22mm,
+                path picture={\foreach \i in {1,...,4}{\draw[mlAmber!85!black,line width=0.5pt]
+                  ([xshift=\i*3.2mm-8mm]path picture bounding box.south) -- ++(0,2mm);}}},
+  gpu/.style={mlbox, fill=mlTeal!30, draw=mlTeal!70!black, font=\sffamily\scriptsize\bfseries, minimum height=6mm, minimum width=12mm, inner sep=2pt},
+  cpu/.style={mlbox, fill=mlSky!22, draw=mlSky!80!black, font=\sffamily\scriptsize\bfseries, minimum height=6mm, minimum width=12mm, inner sep=2pt},
+  pod/.style={mlbox, fill=mlBlue!8, draw=mlBlue!60!black, rounded corners=1.5pt, font=\sffamily\scriptsize, minimum height=6mm, minimum width=14mm, inner sep=2pt},
+  knode/.style={draw=mlGray, fill=mlBg, rounded corners=3pt, inner sep=6pt, font=\sffamily\scriptsize\bfseries\color{mlGray}, align=left},
+  cloud/.style={cloud, cloud puffs=13, cloud ignores aspect, draw=mlGray, fill=mlBg, minimum width=22mm, minimum height=12mm, align=center, font=\sffamily\small},
+  user/.style={font=\Large, text=mlNavy, align=center, inner sep=1pt, label={[font=\sffamily\scriptsize,text=mlGray]below:#1}},
+  actor/.style={box=white, font=\sffamily\small},
+  note/.style={draw=mlAmber!80!black, fill=mlAmber!10, font=\sffamily\scriptsize, align=left, inner sep=3pt, chamfered rectangle, chamfered rectangle corners=north east},
+  tag/.style={draw=none, fill=mlHeaderBg, text=mlHeaderInk, font=\sffamily\bfseries\tiny, rounded corners=1pt, inner sep=2pt},
+  tag teal/.style={tag, fill=mlTeal!14, text=mlTeal!65!black},
+  tag amber/.style={tag, fill=mlAmber!14, text=mlAmber!65!black},
+  tag red/.style={tag, fill=mlRed!14, text=mlRed!65!black},
+  layer/.style={draw=mlNavy!40, fill=mlBg, rounded corners=3pt, minimum height=9mm, align=center, font=\sffamily\small, inner sep=\mlopsDiagramPadding},
+  layer/.default=,
+  group/.style={draw=mlGray!70, dashed, rounded corners=4pt, inner sep=6pt, fill=none},
+  group filled/.style={group, fill=mlBg!70, dashed},
+  group label/.style={font=\sffamily\scriptsize\bfseries\color{mlGray}, anchor=south west, inner sep=2pt},
+  title/.style={font=\sffamily\bfseries\small\color{mlNavy}, align=center},
+  lbl/.style={font=\sffamily\scriptsize\color{mlGray}, align=center},
+  lbl dark/.style={font=\sffamily\scriptsize\color{mlInk}, align=center},
+  small/.style={font=\sffamily\scriptsize, minimum height=6mm, minimum width=12mm, inner sep=2pt},
+  wide/.style={minimum width=32mm},
+  tall/.style={minimum height=12mm},
+  % arrows
+  flow/.style={-{Stealth[length=2.4mm,width=1.8mm]}, line width=0.8pt, draw=mlNavy!80, shorten >=1pt, shorten <=1pt},
+  flow dashed/.style={flow, dashed},
+  flow dotted/.style={flow, densely dotted},
+  flow both/.style={{Stealth[length=2.4mm,width=1.8mm]}-{Stealth[length=2.4mm,width=1.8mm]}, line width=0.8pt, draw=mlNavy!80},
+  flow thin/.style={flow, line width=0.5pt},
+  flow bold/.style={flow, line width=1.4pt},
+  flow red/.style={flow, draw=mlRed},
+  flow teal/.style={flow, draw=mlTeal!80!black},
+  flow amber/.style={flow, draw=mlAmber!85!black},
+  flow gray/.style={flow, draw=mlGray},
+  flow blue/.style={flow, draw=mlBlue},
+  flow purple/.style={flow, draw=mlPurple},
+  link/.style={line width=0.7pt, draw=mlNavy!60},           % undirected
+  link dashed/.style={link, dashed},
+  edge label/.style={font=\sffamily\scriptsize\color{mlGray}, fill=white, inner sep=1.5pt, midway, sloped=false},
+  elabel/.style={edge label},
+  % misc
+  every picture/.append style={>={Stealth[length=2.4mm,width=1.8mm]}},
+  every matrix/.append style={column sep=6mm, row sep=5mm},
+  ml/.style={font=\sffamily\small},
+  highlight/.style={draw=mlRed, line width=1.2pt, rounded corners=3pt, inner sep=3pt},
+  ghost/.style={opacity=0.35},
+  step/.style={circle, fill=mlBlue, text=white, font=\sffamily\bfseries\tiny, inner sep=1.5pt, minimum size=4mm},
+  step red/.style={step, fill=mlRed},
+  step teal/.style={step, fill=mlTeal!80!black},
+  timeline/.style={line width=1.2pt, draw=mlNavy!60},
+}
+% Legend swatch: \mllegendswatch{color}
+\newcommand{\mllegendswatch}[1]{\tikz[baseline=-0.5ex]\fill[#1] (0,0) rectangle (2.2ex,1.4ex);}
+% inline label
+\newcommand{\mllabel}[1]{{\sffamily\scriptsize\color{mlGray}#1}}
+% Full-width figure wrapper that scales the picture to the available width (max) without upscaling small ones.
+% \begin{mlfigure}[width fraction] ... \end{mlfigure}
+\NewDocumentEnvironment{mlfigure}{O{1.0}}
+  {\par\begingroup\centering\vspace{\mlopsFigureGapBefore}\begin{adjustbox}{max width=#1\linewidth, max totalheight=\mlopsFigureMaxHeight, center}}
+  {\end{adjustbox}\par\endgroup\vspace{\mlopsFigureGapAfter}}
+% Same but forces scaling to exact fraction of width (for small diagrams that should be enlarged)
+\NewDocumentEnvironment{mlfigurefit}{O{1.0}}
+  {\par\begingroup\centering\vspace{\mlopsFigureGapBefore}\begin{adjustbox}{width=#1\linewidth, max totalheight=\mlopsFigureMaxHeight, center}}
+  {\end{adjustbox}\par\endgroup\vspace{\mlopsFigureGapAfter}}
+% \tikzicon{\faServer} - icon node text helper
+\newcommand{\tikzicon}[1]{{\color{mlNavy}#1}}
+% Simple horizontal pipeline: \mlpipeline{Ingest,Validate,Train,Evaluate,Register,Deploy}
+\newcommand{\mlpipeline}[2][box=blue]{%
+  \begin{tikzpicture}[node distance=5mm]
+    \foreach \s [count=\i] in {#2}{%
+      \ifnum\i=1 \node[#1] (p\i) {\s};\else
+        \pgfmathtruncatemacro{\j}{\i-1}%
+        \node[#1, right=of p\j] (p\i) {\s};
+        \draw[flow] (p\j) -- (p\i);\fi}
+  \end{tikzpicture}}
+\endinput

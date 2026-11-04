@@ -1,0 +1,20 @@
+\begin{tikzpicture}[node distance=6mm and 9mm, font=\sffamily\scriptsize]
+  \node[db] (git) {Git\\Rollout +\\HTTPRoute};
+  \node[comp, wide, right=of git] (ctl) {Argo Rollouts\\controller};
+  \node[svc, wide, right=of ctl] (gw) {Gateway API\\HTTPRoute\\weights 95 / 5};
+  \node[pod, wide, right=of gw, yshift=6mm] (stable) {stable pods v13};
+  \node[pod, wide, below=4mm of stable] (canary) {canary pods v14};
+  \node[storage, wide, right=of stable, yshift=-5mm] (prom) {Prometheus +\\eval store};
+  \node[box=purple, wide, below=11mm of gw] (ar) {AnalysisRun\\success-rate, p95,\\uncertain-band share};
+  \node[box=gray, wide, below=of ar] (notify) {notifications +\\audit trail};
+  \node[note, right=of ar, align=left] {quality proxies are their own\\metrics next to latency and errors};
+  \draw[flow] (git) -- node[edge label]{sync} (ctl);
+  \draw[flow] (ctl) -- node[edge label]{setWeight} (gw);
+  \draw[flow] (gw) -- (stable);
+  \draw[flow] (gw) -- (canary);
+  \draw[flow teal] (stable) -- node[edge label]{metrics} (prom);
+  \draw[flow teal] (canary) -- (prom);
+  \draw[flow teal] (prom.south) |- node[edge label, pos=0.75]{query per interval} ([yshift=-3mm]ar.east |- ar.east) -- (ar.east);
+  \draw[flow] (ar.west) -| node[edge label, pos=0.75, align=center]{pass: promote\\fail: abort} (ctl.south);
+  \draw[flow gray] (ar) -- (notify);
+\end{tikzpicture}

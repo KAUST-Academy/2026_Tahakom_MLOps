@@ -1,0 +1,41 @@
+% Portable font families and the single classroom typography hierarchy.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{common/mlops-fonts}[2026/10/16 v18 Portable classroom typography]
+\RequirePackage{mlops-settings}
+% Scalable Computer Modern math supports the fractional point sizes below.
+\RequirePackage{fix-cm}
+\RequirePackage{fontspec}
+\setsansfont{\mlopsSansRegular}[Path=fonts/,BoldFont=\mlopsSansBold,
+  ItalicFont=\mlopsSansItalic,BoldItalicFont=\mlopsSansBoldItalic,
+  Scale=\mlopsSansScale,Ligatures=TeX]
+\setmonofont{\mlopsMonoRegular}[Path=fonts/,BoldFont=\mlopsMonoBold,
+  ItalicFont=\mlopsMonoItalic,BoldItalicFont=\mlopsMonoBoldItalic,
+  Scale=MatchLowercase]
+\renewcommand{\familydefault}{\sfdefault}
+\renewcommand{\normalsize}{\mlopsfont{body}}
+\renewcommand{\small}{\mlopsfont{small}}
+\renewcommand{\footnotesize}{\mlopsfont{detail}}
+\renewcommand{\scriptsize}{\mlopsfont{caption}}
+\renewcommand{\tiny}{\mlopsfont{tiny}}
+\renewcommand{\large}{\mlopsfont{large}}
+\renewcommand{\Large}{\mlopsfont{Large}}
+\renewcommand{\LARGE}{\mlopsfont{LARGE}}
+\renewcommand{\huge}{\mlopsfont{huge}}
+\renewcommand{\Huge}{\mlopsfont{Huge}}
+\normalsize
+\setbeamerfont{normal text}{size=\normalsize}
+\setbeamerfont{title}{size=\mlopsfont{cover},series=\bfseries}
+\setbeamerfont{subtitle}{size=\normalsize,series=\mdseries}
+\setbeamerfont{author}{size=\mlopsfont{author}}
+\setbeamerfont{institute}{size=\mlopsfont{role}}
+\setbeamerfont{date}{size=\small}
+\setbeamerfont{frametitle}{size=\mlopsfont{title},series=\bfseries}
+\setbeamerfont{framesubtitle}{size=\small,series=\mdseries}
+\setbeamerfont{block title}{size=\small,series=\bfseries}
+\setbeamerfont{footline}{size=\mlopsfont{footer}}
+\setbeamerfont{caption}{size=\scriptsize}
+\setbeamerfont{section in toc}{size=\normalsize,series=\bfseries}
+\setbeamerfont{subsection in toc}{size=\small}
+\setbeamerfont{footnote}{size=\tiny}
+\setbeamerfont{description item}{series=\bfseries}
+\endinput

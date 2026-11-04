@@ -1,0 +1,148 @@
+\subsection{Edge Cloud and Hybrid Deployment}
+
+\mlopsFrameContext{v35-topic-d08-t03}
+
+\begin{frame}[plain,label=v35-topic-d08-t03]
+\topiccover{Edge Cloud and Hybrid Deployment}{}
+\note{Edge, cloud, and hybrid AI deployment}
+\end{frame}
+
+\mlopsFrameContext{v7-day08-core-293}
+
+\begin{frame}[label=v7-day08-core-293]{Dividing Edge and Cloud Responsibilities}
+\begingroup
+\overviewstyle
+\overviewlead{Edge and cloud divide local continuity from centralized fleet management while distributing verified artifacts and reconciling operating state.}
+\begin{traininggrid}{2}
+\trainingcard[\mlopsCardGridHeight]{Local continuity}{Keep local work available when a connection is interrupted.}
+\trainingcard[\mlopsCardGridHeight]{Central telemetry}{Send versioned results and approved telemetry to central services.}
+\trainingcard[\mlopsCardGridHeight]{Artifact distribution}{Distribute reviewed model artifacts and configuration to the edge.}
+\trainingcard[\mlopsCardGridHeight]{Fleet reconciliation}{Reconcile desired versions and record the version running on each device.}
+\end{traininggrid}
+\endgroup
+\end{frame}
+
+\mlopsFrameContext{v7-day08-core-294}
+
+\begin{frame}[label=v7-day08-core-294]{Packaging Artifacts for Target Runtimes}
+\begingroup
+\overviewstyle
+\overviewlead{A deployable edge artifact must match the target runtime, pass evaluation in that form, and retain a compatible rollback version.}
+\begin{trainingflowrow}[standard]
+\trainingflowcard{1 Build for the target}{Build and test the artifact for the intended runtime and architecture.}
+\trainingflowcard{2 Record compatibility}{Record runtime compatibility in the release manifest.}
+\trainingflowcard{3 Evaluate delivered artifact}{Evaluate the same artifact that will be delivered to the device or service.}
+\trainingflowcard{4 Retain rollback version}{Retain a compatible previous version for rollback.}
+\end{trainingflowrow}
+\endgroup
+\end{frame}
+
+\mlopsFrameContext{v30-intro-greengrass}
+
+\begin{frame}[label=v30-intro-greengrass]{Greengrass Edge Application Runtime}
+\begin{referencecanvas}
+\toolLead{AWS IoT Greengrass V2 separates managed fleet deployment from local application execution.}
+\toolNode{n0}{0}{1.18}{8.6}{0.98}{refSkyPale}{Cloud deployment control}{Approve component versions and target device groups}
+\toolNode{n1}{0}{2.41}{8.6}{0.98}{refPurplePale}{Greengrass core runtime}{Resolve and manage supported software components on the device}
+\toolNode{n2}{0}{3.6399999999999997}{8.6}{0.98}{refGreenPale}{Local inference application}{Process nearby data and react without a cloud round trip}
+\draw[tool control] (n0.south) -- (n1.north);
+\draw[tool control] (n1.south) -- (n2.north);
+\toolNote{9.25}{1.2}{5.25}{Fleet operations}{Deliver application components, manage dependencies and observe device status through supported AWS integrations.}
+\toolNote{9.25}{3.12}{5.25}{Offline contract}{Verify local inputs, model availability and buffering behavior when disconnected. Cloud delivery still needs connectivity.}
+\node[ref text,font=\toolSmallFont,text=brandaccent] at (0,4.80) {Dashed arrows show control or integration relationships};
+\toolTakeaway{Choose Greengrass V2 for compatible AWS-integrated fleets that need managed delivery and local execution.}
+\toolSource{\href{https://docs.aws.amazon.com/greengrass/v2/developerguide/what-is-iot-greengrass.html}{Source: official Greengrass Edge Application Runtime documentation}}
+\end{referencecanvas}
+\note{Instructor emphasis: Choose Greengrass V2 for compatible AWS-integrated fleets that need managed delivery and local execution.}
+\note{What it is: AWS IoT Greengrass combines an edge runtime with cloud services for deploying and managing software components on connected devices. Why it is needed: It supports local processing and managed component delivery so fleet operations do not depend on every prediction reaching a cloud endpoint. Where it fits: It runs on edge devices beneath application components, with AWS services coordinating deployments, device communication, and operating state. When to choose it: Choose Greengrass V2 for AWS-integrated fleets requiring local component execution and managed deployment; verify device compatibility and offline operating requirements.}
+\note{Selection criteria are instructional synthesis from documented capabilities, subject to representative workload validation. Official documentation verified 16 October 2026. \par Official sources: \url{https://docs.aws.amazon.com/greengrass/v2/developerguide/what-is-iot-greengrass.html}}
+\end{frame}
+
+\mlopsFrameContext{v7-day08-core-295}
+
+\begin{frame}[fragile,label=v7-day08-core-295]{Reconciling Desired State Across Fleets}
+\begingroup
+\overviewstyle
+\overviewlead{Fleet reconciliation connects a versioned deployment ring to verified local artifacts and health-based decisions about regional escalation.}
+\small
+\begin{columns}[T,onlytextwidth]
+\column{0.317\textwidth}
+\begin{conceptcard}
+\conceptheading{Declare the desired ring}A deployment ring identifies the approved model and configuration version.
+\end{conceptcard}
+\column{0.317\textwidth}
+\begin{conceptcard}
+\conceptheading{Verify edge artifacts}The edge runtime retrieves and verifies the required artifacts.
+\end{conceptcard}
+\column{0.317\textwidth}
+\begin{conceptcard}
+\conceptheading{Evaluate health and escalation}Health and escalation rules decide when local inference needs regional support.
+\end{conceptcard}
+\end{columns}
+\begin{conceptcheck}
+\textbf{Check:} How can operators distinguish a device that is current from one that merely received a deployment command?
+\end{conceptcheck}
+\source{AWS IoT Greengrass v2 component recipe reference (2026).}
+\note{The recipe is a desired-state document: the agent reconciles toward it, and a ring is nothing more than a different value of modelVersion for a subset of devices. On Kubernetes-based edges the equivalent is a DaemonSet reading the version from a ConfigMap, keeping the previous artifact mounted as the rollback slot. Note escalateBelow: the cascade threshold is configuration, not code.}
+\note{Instructor emphasis: Reconcile an edge fleet toward a versioned desired state. A deployment ring identifies the approved model and configuration version. The edge runtime retrieves and verifies the required artifacts. Health and escalation rules decide when local inference needs regional support. Ask: How can operators distinguish a device that is current from one that merely received a deployment command? }
+
+\endgroup
+\end{frame}
+
+\mlopsFrameContext{v7-day08-core-296}
+
+\begin{frame}[label=v7-day08-core-296]{Serving Offline with Confidence Cascades}
+\begin{itemize}
+  \item An edge tier that fails when the link fails is not an edge tier
+  \item Offline means local decisioning, store-and-forward telemetry, a local registry mirror
+  \item Time-bounded licenses and keys must survive a week without connectivity
+  \item \emphk{Confidence cascade}: small on-device model handles the common case, escalates uncertain inputs
+  \item Compare cascades with split inference against connectivity, accuracy, privacy and fail-safe requirements
+\end{itemize}
+\begin{keypoint}
+When disconnected, an uncertain case must follow an approved policy: abstain, defer, request human intervention or take a safe local action. A local prediction alone does not make the outcome safe.
+\end{keypoint}
+
+\note{A confidence cascade handles supported cases locally and escalates uncertain ones when connectivity and policy permit. Offline operation also needs telemetry buffering, compatible local artifacts and time-bounded credentials. For safety-relevant decisions, confidence can be miscalibrated: define abstention and fail-safe behavior explicitly. Split inference has a network dependency, but either architecture can be appropriate under a stated contract. Avoid claiming that every cascade always returns a valid safe answer or universally outperforms split execution.}
+\end{frame}
+
+\mlopsFrameContext{v7-day08-core-297}
+
+\begin{frame}[label=v7-day08-core-297]{Protecting Models on Untrusted Hardware}
+\begin{securitynote}
+Design for extraction rather than against it. Secure and measured boot with a TPM 2.0 and PCR-anchored attestation \emph{before} a device may fetch weights; disk and model encryption with keys sealed to the TPM; signed models and containers verified by the agent; least-privilege runtimes and tamper detection.
+\end{securitynote}
+\begin{itemize}
+  \item These controls stop casual theft, not a determined, funded attacker
+  \item For the most valuable models the control is architectural: keep them in the cloud tier of the cascade
+  \item Watermark outputs and license by device identity; governance is Day 10
+\end{itemize}
+\source{Chapter 8 edge security note; TPM 2.0 remote-attestation practice.}
+\note{Be honest here: physical access wins eventually. The engineering decision is therefore about value tiers - a defect detector can live on a store box, a proprietary ranking model probably cannot. Attestation before weight delivery is the one control that scales: a device proves its measured boot state to the control plane, and only then does the artifact service hand over the model.}
+\end{frame}
+
+\mlopsFrameContext{v7-day08-core-298}
+
+\begin{frame}[label=v7-day08-core-298]{Placing Sovereign and Hybrid Workloads}
+\begingroup
+\overviewstyle
+\overviewlead{Hybrid placement must satisfy data residency and operating requirements across both storage and execution boundaries.}
+\begin{coursevisual}[dense]{3}
+\visualbar{placement}{(0,0)}{Placement}{Pair on-premises or sovereign capacity for the regulated core with cloud burst}
+\visualbar{federation}{([yshift=-\mlopsVisualBarGap]placement.south west)}{Federation}{At Uber's scale, a federation layer across GCP, OCI, AWS and Azure keeps clouds interchangeable}
+\visualbar{control}{([yshift=-\mlopsVisualBarGap]federation.south west)}{Control plane}{Above the providers: Kubernetes, a Karpenter-style provisioner per cloud, Kueue MultiKueue}
+\visualnode{aws}{([yshift=-\mlopsVisualRowGap]control.south west)}{AWS}{\tool{AWS}: second-generation Outposts racks; the AWS European Sovereign Cloud}
+\visualnode{google}{([xshift=\mlopsVisualThreeStep,yshift=-\mlopsVisualRowGap]control.south west)}{Google}{\tool{Google}: Distributed Cloud in connected and air-gapped forms}
+\visualnode{azure}{([xshift=2*\mlopsVisualThreeStep,yshift=-\mlopsVisualRowGap]control.south west)}{Azure}{\tool{Azure}: Azure Local with an Arc control plane, connected or disconnected}
+\draw[course connector] (federation.south) -- (control.north);
+\coordinate (split) at ([yshift=-0.18cm]control.south);
+\draw[course connector] (control.south) -- (split);
+\draw[course dependency] (split) -| (aws.north);
+\draw[course dependency] (split) -- (google.north);
+\draw[course dependency] (split) -| (azure.north);
+\end{coursevisual}
+\endgroup
+\source{AWS Outposts and European Sovereign Cloud, Google Distributed Cloud, Azure Local documentation (2026); Uber via The New Stack.}
+\note{The recurring enterprise question is "can we burst to cloud without moving the regulated data?" - and the answer is a placement policy, not a product. Keep the sovereign core where the data lives, burst training and batch scoring where capacity is cheap, and make the abstraction Kubernetes plus a per-cloud provisioner so the workload description does not change. MultiKueue is the batch half of that story.}
+\end{frame}
+

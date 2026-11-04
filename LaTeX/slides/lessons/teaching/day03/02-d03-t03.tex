@@ -1,0 +1,144 @@
+\subsection{Experiment Tracking and Lineage}
+
+\mlopsFrameContext{v35-topic-d03-t03}
+
+\begin{frame}[plain,label=v35-topic-d03-t03]
+\topiccover{Experiment Tracking and Lineage}{MLflow experiments and lineage}
+\note{Experiment tracking and lineage (MLflow)}
+\end{frame}
+
+\mlopsFrameContext{v19-tool-bridge-15}
+
+\begin{frame}[label=v19-tool-bridge-15]{Connecting Experiments to Governed Releases}
+\begingroup
+\overviewstyle
+\overviewlead{A model is operationally useful only when its results can be connected to the exact data, code, configuration, and artifact that produced it.}
+\begin{traininggrid}{3}
+\trainingcard[\mlopsBridgeCardHeight]{Track experiments}{MLflow records runs, parameters, metrics, artifacts, and relevant lineage.}
+\trainingcard[\mlopsBridgeCardHeight]{Manage model versions}{The model registry organizes versioned model artifacts and metadata used by release workflows.}
+\trainingcard[\mlopsBridgeCardHeight]{Separate release controls}{Evaluation and approval policies authorize promotion; the deployment platform runs the approved artifact.}
+\end{traininggrid}
+\stackplacementdiagram{v19-tool-bridge-15}
+\endgroup
+\note{Tool introduction. Explain the operational problem first, walk the cards in order, and locate each component in the stack before the following implementation slide.}
+\end{frame}
+
+\mlopsFrameContext{v7-day03-core-090}
+
+\begin{frame}[label=v7-day03-core-090]{Tracking Models with MLflow}
+\begin{mlfigure}
+\begin{tikzpicture}[node distance=4mm and 9mm, font=\sffamily\scriptsize]
+  \node[comp, wide] (exp) {experiment\\\texttt{nlp/intent-classifier}};
+  \node[comp, right=of exp, wide] (run) {run\\params, metrics, tags,\\source, env};
+  \node[box=purple, right=of run, wide] (lm) {LoggedModel\\\texttt{model\_id}, per-epoch\\checkpoints};
+  \node[svc, right=of lm, wide] (rv) {registered version\\alias \texttt{@champion}};
+  \node[db, below=6mm of run, minimum width=24mm] (ds) {dataset\\name + digest};
+  \node[box=amber, below=6mm of lm, wide] (ev) {evaluation runs\\metrics per dataset};
+  \draw[flow] (exp) -- (run);
+  \draw[flow] (run) -- node[edge label]{produces} (lm);
+  \draw[flow] (lm) -- node[edge label]{register} (rv);
+  \draw[flow thin] (ds) -- node[edge label]{log\_input} (run);
+  \draw[flow thin] (ev) -- node[edge label]{model\_id} (lm);
+\end{tikzpicture}
+\end{mlfigure}
+\begin{itemize}
+  \item MLflow 3 (GA Jun 2025): \inlinecode{LoggedModel} is first-class - many models per run, one model evaluated by many runs; traces (OpenTelemetry-compatible) for GenAI apps
+  \item Metrics carry \inlinecode{model\_id} + dataset, so ``best checkpoint by val\_f1 on digest X'' is a query
+\end{itemize}
+\source{MLflow 3 release notes (mlflow.org).}
+\note{The entity model answers ``why LoggedModel'': in the run-centric world, a training run that saves ten checkpoints had ten anonymous artifacts; now each is a model entity with its own metrics, evaluations, and lineage to the run that made it. That redesign came from GenAI and deep-learning checkpoints, and it is what the registry consumes in Day 3 Model Registry. Everything else today hangs off this graph.}
+\end{frame}
+
+\mlopsFrameContext{v7-day03-restored-033}
+
+\begin{frame}[label=v7-day03-restored-033]{Logging Reproducible Training Evidence}
+\begin{checklist}
+  \item Hyperparameters and the full resolved config (as artifact); seeds
+  \item Metrics per step (loss, throughput, MFU); eval metrics per dataset digest
+  \item Code: git SHA + dirty flag; env: lock file, container digest, CUDA, \inlinecode{torch.\_\_version\_\_}
+  \item Data version or digest via \inlinecode{mlflow.log\_input} (DVC/lakeFS/Delta)
+  \item System metrics: \inlinecode{mlflow.enable\_system\_metrics\_logging()}
+  \item Checkpoints as LoggedModels with \inlinecode{step}; signature; parent-run links for HPO
+\end{checklist}
+\note{The test is the interview question: could a colleague reproduce this run in six months with only the tracking entry? Walk one failure story - a model regression traced to a silent dataloader change that a dirty-flag would have exposed. Naming conventions belong here too: experiment per project/task, run names like 20260815-lora-r16-shortsha, tags for team, owner, ticket, data\_version. Boring, and the difference between a searchable system of record and a junk drawer.}
+\end{frame}
+
+\mlopsFrameContext{v7-day03-core-091}
+
+\begin{frame}[label=v7-day03-core-091]{Tracing Dataset to Deployment Lineage}
+\begin{mlfigure}
+\begin{tikzpicture}[node distance=4mm and 7mm, font=\sffamily\scriptsize]
+  \node[db, minimum width=20mm] (ds) {dataset\\v12, digest};
+  \node[comp, right=of ds, wide] (run) {run\\code SHA, env,\\params};
+  \node[box=purple, right=of run, wide] (lm) {LoggedModel\\\texttt{model\_id}};
+  \node[box=amber, right=of lm, wide] (ev) {eval runs\\metrics + dataset};
+  \node[svc, below=6mm of ev, wide] (rv) {registered version\\tags, signature};
+  \node[good, left=of rv, wide] (dep) {deployment\\pinned version + digest};
+  \node[external, left=of dep, wide] (tr) {traces +\\feedback};
+  \draw[flow] (ds) -- (run); \draw[flow] (run) -- (lm);
+  \draw[flow] (lm) -- (ev); \draw[flow] (ev) -- (rv);
+  \draw[flow] (rv) -- (dep); \draw[flow] (dep) -- (tr);
+  \draw[flow dashed] (tr.west) -| node[edge label, pos=0.25]{new data} (ds.south);
+\end{tikzpicture}
+\end{mlfigure}
+\begin{itemize}
+  \item MLflow 3 stores these edges explicitly: metrics keyed by \inlinecode{model\_id}, \inlinecode{search\_logged\_models(datasets=[...])}
+  \item Day 3 Active Learning closes the feedback edge; Day 9 monitoring supplies production evidence
+\end{itemize}
+\note{This is the day's map - point at it again at wrap-up. Every module owns one region: Day 2 produced the leftmost node, Day 3 Experiment Tracking the run and LoggedModel, Day 3 Model Evaluation the eval runs, Day 3 Model Registry the registered version and alias, Day 3 Model Promotion the promotion into deployment, Day 3 Active Learning the feedback edge closing the cycle. Auditors and incident reviews traverse this graph in both directions; if any edge is missing, the traversal dead-ends - that is the practical meaning of ``lineage.''}
+\end{frame}
+
+\mlopsFrameContext{v7-day03-core-093}
+
+\begin{frame}[label=v7-day03-core-093]{Operating Production Experiment Tracking}
+\begin{mlfigure}
+\begin{tikzpicture}[node distance=4mm and 10mm, font=\sffamily\scriptsize]
+  \node[actor] (cli) {\faUser\ SDK / UI clients};
+  \node[svc, right=of cli, wide] (ing) {ingress + TLS\\SSO in front};
+  \node[comp, right=of ing, wide] (srv) {MLflow pods\\(HPA)};
+  \node[db, right=of srv, minimum width=22mm] (pg) {PostgreSQL\\backend store};
+  \node[storage, below=6mm of pg, wide] (s3) {object store\\artifacts (presigned)};
+  \node[storage, below=6mm of s3, wide] (arch) {trace archive};
+  \draw[flow] (cli) -- (ing); \draw[flow] (ing) -- (srv);
+  \draw[flow] (srv) -- (pg);
+  \draw[flow dashed] (cli.south) to[out=300,in=180] node[edge label, pos=0.6]{direct upload} (s3.west);
+  \draw[flow thin] (srv) |- (arch);
+  \begin{scope}[on background layer]
+    \node[group, fit=(srv)(pg)(s3)(arch), label={[group label]north east:workspaces + RBAC (3.13)}] {};
+  \end{scope}
+\end{tikzpicture}
+\end{mlfigure}
+\begin{itemize}
+  \item Artifacts: presigned-URL transfers (3.15) or proxied \inlinecode{--serve-artifacts}
+  \item Batch metrics: volume drives DB size; SQLite is single-user
+\end{itemize}
+\source{MLflow self-hosting documentation; MLflow 3.13-3.15 release notes.}
+\note{Use log\_batch and per-N-step logging on long runs. One server per organization with workspaces and RBAC beats one server per team - shared lineage, one SSO integration, one retention policy. The presigned-URL path matters at checkpoint sizes: artifact bytes go client-to-object-store directly, so the tracking pods stay small. Trace archival exists because SQL stores do not survive production trace volumes; large payloads belong in object storage everywhere. The war story: a 200 Hz metric logger filled the DB and timed out the server - hence the batching rule.}
+\end{frame}
+
+\mlopsFrameContext{v7-day03-core-094}
+
+\begin{frame}[label=v7-day03-core-094]{Maintaining Immutable Experiment Identities}
+\twocol[0.5]{%
+\begin{bestpractice}
+\begin{itemize}
+  \item One org server; workspaces + RBAC; SSO in front
+  \item Log immutable IDs: dataset digest, image digest, git SHA
+  \item Batch metrics; log per-\(N\) steps on long runs
+  \item Retain lineage for the approved audit horizon; archive and delete by evidence category
+\end{itemize}
+\end{bestpractice}
+}{%
+\begin{antipattern}
+\begin{itemize}
+  \item 200 Hz per-step logging - DB fills, server times out
+  \item 100 GB checkpoints under the tracking DB path
+  \item Run names like \inlinecode{final\_v2\_really}
+  \item Per-team trackers with no lineage into the registry
+  \item Approvals living in the tracker - they belong in registry tags + CI
+\end{itemize}
+\end{antipattern}
+}
+\note{The last anti-pattern sets up Day 3 Model Registry and 7: the tracker records what happened; the registry records what is allowed to run. Blurring them puts governance decisions in a system with no approval semantics. The blob rule is economic - artifact stores are cents per GB, tracking databases are not, and the presigned-URL path exists precisely so checkpoints never transit the server.}
+\end{frame}
+

@@ -1,0 +1,25 @@
+\begin{tikzpicture}[node distance=5mm and 7mm, font=\sffamily\scriptsize]
+  % build time
+  \node[box=amber, wide] (mo) {Model Optimizer\\autocast / Q/DQ insertion};
+  \node[storage, wide, right=of mo] (onnx) {ONNX: typed dtypes\\+ explicit Q/DQ};
+  \node[comp, wide, right=of onnx] (parser) {\texttt{OnnxParser}\\strongly typed network};
+  \node[comp, wide, right=of parser] (cfg) {\texttt{IBuilderConfig}: profiles\\min/opt/max, timing cache,\\opt level 0-5, compat flags};
+  \node[storage, wide, below=of cfg] (plan) {\texttt{.plan} engine\\+ timing cache};
+  \node[note, left=8mm of plan, align=left] (keys) {valid by default for:\\TRT version $\times$ compute\\capability $\times$ OS/arch\\$\rightarrow$ registry keys};
+  % runtime
+  \node[comp, wide, below=of plan] (rt) {\texttt{IRuntime}\\\texttt{deserialize\_cuda\_engine}};
+  \node[box=teal, wide, left=of rt] (ctx) {\texttt{IExecutionContext}\\one per stream/thread};
+  \node[gpu, wide, left=of ctx] (exec) {\texttt{execute\_async\_v3}\\app captures/replays graphs};
+  \draw[flow] (mo) -- (onnx);
+  \draw[flow] (onnx) -- (parser);
+  \draw[flow] (parser) -- (cfg);
+  \draw[flow] (cfg) -- node[edge label]{\texttt{build\_serialized\_network}} (plan);
+  \draw[flow] (plan) -- (rt);
+  \draw[flow] (rt) -- (ctx);
+  \draw[flow] (ctx) -- (exec);
+  \draw[flow dashed] (plan) -- (keys);
+  \begin{scope}[on background layer]
+    \node[group, fit=(mo)(onnx)(parser)(cfg)(plan)(keys), label={[group label]north west:build (CI, per GPU SKU)}] {};
+    \node[group, fit=(rt)(ctx)(exec), label={[group label]south west:run time}] {};
+  \end{scope}
+\end{tikzpicture}

@@ -1,0 +1,17 @@
+% Cumulative intake checks; branches do not erase independent obligations.
+\begin{coursevisual}[compact]{3}
+\visualnode{q1}{(0,0)}{1 Prohibited practices}{Art.\ 5 requires the statutory conditions and exceptions. If prohibited, \emphk{stop}. Maximum fine: up to \texteuro35M / 7\,\%. Otherwise continue screening.}
+\visualnode{q2}{([xshift=\mlopsVisualThreeStep]q1.north west)}{2 High-risk classification}{Annex I: product/safety component plus required third-party assessment. Annex III: specified use; exception requires no significant harm and an eligible Art.\ 6(3) task, documented. Profiling remains high-risk. Qualifying high-risk uses need the provider/deployer program (internal tier 1).}
+\visualnode{q3}{([xshift=\mlopsVisualThreeStep]q2.north west)}{3 Transparency triggers}{Art.\ 50: check the actor and activity. Providers: direct interaction or synthetic outputs. Deployers: emotion/biometrics, deepfakes or public-interest text. Apply each duty's exceptions, at any risk tier.}
+\visualanchor{row1}{(q1)(q2)(q3)}
+\def\mlopsVisualWidth{\mlopsVisualTwoWidth}
+\visualnode{q4}{([yshift=-\mlopsGapBlock]row1.south west)}{4 General-purpose model track}{Check the separate GPAI track (Arts.\ 53-55). Systemic risk is presumed above \(10^{25}\) training FLOPs. This check can coexist with system-risk and transparency duties.}
+\visualnode{q5}{([xshift=\mlopsVisualTwoStep]q4.north west)}{5 Inventory and sector duties}{Other systems still need an owner, card, and monitoring. Applicable duties accumulate. Sector rules add separate controls: SR 26-2, HIPAA/FDA, NYC LL 144, and Colorado SB 26-189 (ADMT notices).}
+\visualanchor{row2}{(q4)(q5)}
+\visualbar{dates}{([yshift=-\mlopsVisualRowGap]row2.south west)}{High-risk application dates}{Annex III: 2 December 2027. Annex I product-related systems: 2 August 2028. Continue all applicable intake checks.}
+\visualedge{q1.east}{q2.west}{}
+\visualedge{q2.east}{q3.west}{}
+\coordinate (rowturn) at ([yshift=-0.12cm]row1.south);
+\draw[course flow] (q3.south) -- (q3.south |- rowturn) -| (q4.north);
+\visualedge{q4.east}{q5.west}{}
+\end{coursevisual}

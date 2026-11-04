@@ -1,0 +1,20 @@
+% Required lab worksheet, part of the same C01.1 exercise.
+
+% Relocated from extensions/topics/day01/optional-labs.tex; original day01 frame 25.
+\mlopsFrameContext{v7-day01-restored-025}
+\begin{frame}[label=v7-day01-restored-025]{Lab C01.1 GPU Container Verification}
+\compactlists
+
+\begin{lab}[GPU container verification]
+\textbf{Objective.} Reason about the driver/CUDA matrix and configure device injection end to end.
+\begin{enumerate}
+  \item Build the multi-stage image; compare \inlinecode{devel} vs \inlinecode{runtime} sizes with \cmd{docker images} and \cmd{dive}
+  \item Generate a CDI spec; run with \inlinecode{--device nvidia.com/gpu=0}; inspect \file{/etc/cdi/nvidia.yaml}
+  \item Run a CUDA 13.x image on a driver older than 580 and interpret the failure
+  \item On the cluster: apply a time-slicing ConfigMap and watch \inlinecode{allocatable} go 8 \(\rightarrow\) 32
+\end{enumerate}
+\textbf{Expected result.} You can explain what CDI injected, why the mismatch failed, and what the fix options are.
+\end{lab}
+\note{Requires one GPU VM or a shared node with Docker 25+ and toolkit 1.18+. Step 3 is deliberately a controlled failure: the error message from the war-story frame appears live. Step 4 bridges into Day 1 GPU Scheduling - the same ConfigMap returns there with its semantics explained. Time check: building the image dominates; pre-pull base images before class.}
+\end{frame}
+

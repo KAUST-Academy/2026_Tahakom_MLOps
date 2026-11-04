@@ -1,0 +1,216 @@
+\subsection{Model Serving Platforms}
+
+\mlopsFrameContext{v35-topic-d05-t02}
+
+\begin{frame}[plain,label=v35-topic-d05-t02]
+\topiccover{Model Serving Platforms}{Triton Inference Server, KServe and Ray Serve}
+\note{Model serving platforms (Triton Inference Server, KServe, Ray Serve)}
+\end{frame}
+
+\mlopsFrameContext{v19-tool-bridge-23}
+
+\begin{frame}[label=v19-tool-bridge-23]{Separating Serving Platform Responsibilities}
+\begingroup
+\overviewstyle
+\overviewlead{Production serving needs model execution, application composition, and deployment management, which belong to different layers.}
+\begin{traininggrid}{3}
+\trainingcard[\mlopsBridgeCardHeight]{Triton serves models}{NVIDIA Triton Inference Server exposes inference APIs, loads model backends, and schedules model execution.}
+\trainingcard[\mlopsBridgeCardHeight]{KServe manages services}{KServe provides Kubernetes resources and controllers for inference-service deployment and lifecycle management.}
+\trainingcard[\mlopsBridgeCardHeight]{Ray Serve composes applications}{Ray Serve builds scalable Python inference applications with independently configured deployments and replicas.}
+\end{traininggrid}
+\stackplacementdiagram{v19-tool-bridge-23}
+\endgroup
+\note{Tool introduction. Explain the operational problem first, walk the cards in order, and locate each component in the stack before the following implementation slide.}
+\end{frame}
+
+\mlopsFrameContext{v30-intro-triton}
+
+\begin{frame}[label=v30-intro-triton]{Triton Model Inference Serving}
+\begin{referencecanvas}
+\toolLead{Triton Inference Server centralizes model loading, scheduling and execution behind standard inference APIs.}
+\toolNode{n0}{0}{1.18}{8.6}{0.98}{refSkyPale}{HTTP or gRPC interface}{Clients submit inference requests through a shared serving API}
+\toolNode{n1}{0}{2.41}{8.6}{0.98}{refPurplePale}{Triton scheduling and model management}{Select a model, queue requests and apply supported batching}
+\toolNode{n2}{0}{3.6399999999999997}{8.6}{0.98}{refGreenPale}{Execution backends}{Run supported model formats on CPU or GPU hardware}
+\draw[tool arrow] (n0.south) -- (n1.north);
+\draw[tool arrow] (n1.south) -- (n2.north);
+\toolNote{9.25}{1.2}{5.25}{Artifact contract}{A model repository supplies versioned artifacts and runtime configuration. Validate tensor names, shapes and backend support.}
+\toolNote{9.25}{3.12}{5.25}{Execution choices}{Dynamic batching can improve throughput. Ensembles compose supported inference stages inside the server.}
+\toolTakeaway{Choose Triton for supported multi-framework models that need explicit scheduling and model management.}
+\toolSource{\href{https://docs.nvidia.com/deeplearning/triton-inference-server/user-guide/docs/index.html}{Source: official Triton Model Inference Serving documentation}}
+\end{referencecanvas}
+\note{Instructor emphasis: Choose Triton for supported multi-framework models that need explicit scheduling and model management.}
+\note{What it is: NVIDIA Triton Inference Server serves models through standardized inference interfaces, with pluggable backends, model repositories, and execution schedulers. Why it is needed: Custom servers duplicate loading, batching, and concurrency logic; Triton centralizes these mechanisms while exposing inference metrics and model management. Where it fits: It sits in the serving data plane between the inference API and model runtimes on CPU or GPU hardware. When to choose it: Choose it for supported model formats when multi-framework serving, explicit scheduling, dynamic batching, or model ensembles justify a dedicated inference server.}
+\note{Selection criteria are instructor guidance inferred from the documented capabilities. Validate product compatibility and workload evidence before adoption.\par Official sources: \url{https://docs.nvidia.com/deeplearning/triton-inference-server/user-guide/docs/index.html}}
+\end{frame}
+
+\mlopsFrameContext{v7-day05-restored-018}
+
+\begin{frame}[label=v7-day05-restored-018]{Managing Models and Schedulers with Triton}
+\begin{mlfigure}[0.78]\input{figures/day05/triton-architecture.tikz}\end{mlfigure}
+\source{Triton 26.07 backend matrix. TensorFlow backend last shipped in standard containers in 25.02; later source-built paths need separate validation.}
+\note{Trace one request across the diagram: it arrives on 8000, 8001, the OpenAI frontend, or the in-process C API; it lands in a per-model scheduler - default, dynamic, sequence, or ensemble - and only then reaches a backend and an execution instance. The per-model scheduler exposes batching, priorities and sequence affinity through configuration. Any performance gain must be measured on the actual workload. Port 8002 exports the queue, compute, and batch-size metrics that Day 5 Inference Batching and Day 9 depend on.}
+\note{TensorFlow is retained as a legacy/source-built backend concept rather than an included backend in the 26.07 standard container. NVIDIA stopped including it after 25.02. A validated ONNX conversion or another supported execution stack can be preferable to maintaining a custom build, subject to operator coverage and numerical quality. Sources: \url{https://docs.nvidia.com/deeplearning/triton-inference-server/release-notes/rel-25-03.html} and \url{https://docs.nvidia.com/deeplearning/triton-inference-server/release-notes/rel-26-07.html}.}
+\end{frame}
+
+\mlopsFrameContext{v7-day05-core-172}
+
+\begin{frame}[label=v7-day05-core-172]{Defining Model Repository Contracts}
+\begingroup
+\overviewstyle
+\overviewlead{A model repository contract makes artifact layout, version selection, and loading behavior predictable for serving and release automation.}
+\begin{coursevisual}[standard]{2}
+\visualbar{a1}{(0,0)}{Stable model identity}{Store each version under a stable model identity.}
+\visualnode{a2}{([yshift=-\mlopsVisualRowGap]a1.south west)}{Artifact contract}{Declare the artifact format, input schema, and output meaning.}
+\visualnode{a3}{([xshift=\mlopsVisualTwoStep,yshift=-\mlopsVisualRowGap]a1.south west)}{Linked configuration}{Keep runtime configuration and model identity linked.}
+\visualanchor{contracts}{(a2)(a3)}
+\visualbar{a4}{([yshift=-\mlopsVisualRowGap]contracts.south west)}{Publication gate}{Publish only a version whose evaluation and serving checks passed.}
+\end{coursevisual}
+\endgroup
+\end{frame}
+
+\mlopsFrameContext{v7-day05-restored-021}
+
+\begin{frame}[label=v7-day05-restored-021]{Safe Triton Model Loading}
+\begin{referencecanvas}
+\refineLead{A model becomes eligible for traffic only after its complete artifact, loading outcome and prediction contract pass separate checks.}
+\refineBox{load0}{0.00}{1.1}{3.2}{2.30}{refPurplePale}{\mlopsCompactNumberBadge{1}\mlopsCardBreak Publish complete}{Resolve signed digests. Complete and verify the model version before publication.}
+\refineBox{load1}{3.80}{1.1}{3.2}{2.30}{refSkyPale}{\mlopsCompactNumberBadge{2}\mlopsCardBreak Load approved}{Use the selected control mode and an authorized controller to load the approved version.}
+\draw[refine arrow] (load0.east) -- (load1.west);
+\refineBox{load2}{7.60}{1.1}{3.2}{2.30}{refGreenPale}{\mlopsCompactNumberBadge{3}\mlopsCardBreak Verify the model}{Check model readiness. Run representative warmup and a golden inference request.}
+\draw[refine arrow] (load1.east) -- (load2.west);
+\refineBox{load3}{11.40}{1.1}{3.2}{2.30}{refPale}{\mlopsCompactNumberBadge{4}\mlopsCardBreak Admit traffic}{Route to verified ready capacity. Drain work before unloading or replacing models.}
+\draw[refine arrow] (load2.east) -- (load3.west);
+\refineText{0}{3.95}{7.05}{Control-mode choice}{NONE loads at startup and ignores repository changes. EXPLICIT uses load/unload requests. POLL can observe incomplete changes and is not recommended for production.}
+\refineText{7.55}{3.95}{7.05}{Failure and recovery}{A failed load or quality check keeps the candidate off traffic. Preserve a verified serving version and a compatible rollback tuple.}
+\refineBand{5.4}{Process health, model readiness and accepted predictions answer different questions. Include loading and warmup in the service startup budget.}
+\refineSource{\href{https://docs.nvidia.com/deeplearning/triton-inference-server/user-guide/docs/user_guide/model_management.html}{NVIDIA Triton model management}}
+\end{referencecanvas}
+\note{Triton supports NONE, EXPLICIT and POLL model-control modes. NONE is the default and loads the repository at startup. EXPLICIT exposes controlled model loading through the model-control protocol. A deployment controller can complete and verify publication before asking a running service to load the candidate. NVIDIA warns that repository polling can observe partial changes and does not recommend POLL for production. A successful container start does not prove that the selected model is loaded or correct. Model readiness, configured warmup, a golden request, workload compatibility and release policy remain distinct evidence. Preserve approved identities and coordinate unloading with request draining. Official source: \url{https://docs.nvidia.com/deeplearning/triton-inference-server/user-guide/docs/user_guide/model_management.html}.}
+\end{frame}
+
+\mlopsFrameContext{v30-intro-kserve}
+
+\begin{frame}[label=v30-intro-kserve]{KServe Kubernetes Model Services}
+\begin{referencecanvas}
+\toolLead{KServe standardizes the Kubernetes service contract while the selected runtime executes model requests.}
+\toolNode{n0}{0}{1.18}{8.6}{0.98}{refSkyPale}{InferenceService and runtime configuration}{Declare model location, serving requirements and lifecycle policy}
+\toolNode{n1}{0}{2.41}{8.6}{0.98}{refPurplePale}{KServe controllers}{Reconcile the configured deployment mode and platform resources}
+\toolNode{n2}{0}{3.6399999999999997}{8.6}{0.98}{refGreenPale}{Predictor runtime Pods}{Load approved artifacts and execute inference traffic}
+\draw[tool control] (n0.south) -- (n1.north);
+\draw[tool control] (n1.south) -- (n2.north);
+\toolNote{9.25}{1.2}{5.25}{Platform contract}{Teams declare model services through shared APIs instead of rebuilding deployment plumbing for every model.}
+\toolNote{9.25}{3.12}{5.25}{Mode matters}{Routing and scaling capabilities depend on deployment mode, selected runtime and installed integrations.}
+\node[ref text,font=\toolSmallFont,text=brandaccent] at (0,4.80) {Dashed arrows show control or integration relationships};
+\toolTakeaway{Choose KServe for governed declarative model services on Kubernetes, with a validated serving mode.}
+\toolSource{\href{https://kserve.github.io/website/docs/intro}{Source: official KServe Kubernetes Model Services documentation}}
+\end{referencecanvas}
+\note{Instructor emphasis: Control-plane reconciliation arrows do not represent the request data path. Client traffic reaches the configured endpoint and predictor through platform networking. KServe does not replace the inference engine.}
+\note{What it is: KServe is a Kubernetes-native model serving platform using custom resources and controllers to manage inference services and supported runtimes. Why it is needed: Per-model deployment plumbing becomes inconsistent; a shared service API standardizes configuration, scaling integrations, routing, and lifecycle ownership. Where it fits: It sits in the serving platform control plane above Kubernetes workloads; predictors and selected runtimes execute requests in the data plane. When to choose it: Choose it when Kubernetes is the deployment foundation and teams need declarative model services with governed runtimes and mode-specific scaling capabilities.}
+\note{Selection criteria are instructor guidance inferred from the documented capabilities. Validate product compatibility and workload evidence before adoption.\par Official sources: \url{https://kserve.github.io/website/docs/intro}}
+\end{frame}
+
+\mlopsFrameContext{v7-day05-core-174}
+
+\begin{frame}[label=v7-day05-core-174]{Understanding the KServe Control Plane}
+\begingroup
+\overviewstyle
+\overviewlead{KServe separates declarative predictor management from model artifacts while coordinating routing, scaling, and release identity.}
+\begin{traininggrid}{2}
+\trainingcard[\mlopsCardGridHeight]{Predictor resource}{Describe the predictor and its runtime through a reviewed service resource.}
+\trainingcard[\mlopsCardGridHeight]{Artifact separation}{Separate service configuration from the model artifact.}
+\trainingcard[\mlopsCardGridHeight]{Routing and scaling}{Use the selected deployment mode to manage routing and scaling.}
+\trainingcard[\mlopsCardGridHeight]{Release identity}{Record the exact runtime and model version served by each release.}
+\end{traininggrid}
+\endgroup
+\end{frame}
+
+\mlopsFrameContext{v7-day05-restored-024}
+
+\begin{frame}[label=v7-day05-restored-024]{Selecting KServe Runtimes and Modes}
+\begingroup
+\overviewstyle
+\overviewlead{KServe deployment choices combine a format-compatible runtime with an operating mode whose routing and scaling behavior matches the service contract.}
+\trainingfontprofile{dense-card}
+\begin{traininggrid}{2}
+\trainingcard[\mlopsCardRuntimeHeight]{\textbf{Serving runtimes} map format \(\rightarrow\) container}{sklearn, xgboost, lightgbm, pmml, MLServer (incl.\ MLflow), TF Serving, Triton, Paddle\par\vspace{\mlopsGapSmall}Hugging Face with a vLLM backend for generative tasks; OpenVINO (0.17), AutoGluon (0.20)\par\vspace{\mlopsGapSmall}No TorchServe - removed with the archive}
+\trainingcard[\mlopsCardRuntimeHeight]{\textbf{Deployment modes}}{\emphk{Standard}: plain Deployments + HPA or KEDA - ``full resource control, GPU workloads, production''\par\vspace{\mlopsGapSmall}\emphk{Knative}: revisions + KPA, scale-to-zero, burst handling\par\vspace{\mlopsGapSmall}Cluster default in the \inlinecode{inferenceservice-config} ConfigMap; per-service override via a \inlinecode{deploymentMode} annotation}
+\end{traininggrid}
+\endgroup
+\source{KServe supported runtimes and administration guide, v0.20.}
+\note{The mode choice decides more than it looks: Knative buys scale-to-zero and costs you a queue-proxy hop plus revision semantics, while Standard gives direct control over resources and node placement, which matters for GPUs. Most enterprise GPU serving runs Standard. Mention the renaming once more so students reading 2024 blog posts can translate RawDeployment and Serverless into today's names.}
+\end{frame}
+
+\mlopsFrameContext{v29-nvidia-nim-inference-services}
+
+\begin{frame}[label=v29-nvidia-nim-inference-services]{NVIDIA NIM Inference Services}
+\begin{referencecanvas}
+\refineLead{NVIDIA NIM packages a supported model behind a documented inference API; choose it when its model, hardware and runtime profile fit the service contract.}
+\refineBox{nim0}{0.0}{1.18}{3.2}{1.48}{refSkyPale}{Client or gateway}{Send requests through the documented API.}
+\refineBox{nim1}{3.8}{1.18}{3.2}{1.48}{refPurplePale}{NIM API service}{Package model-serving behavior and operational interfaces.}
+\draw[refine arrow] (nim0.east) -- (nim1.west);
+\refineBox{nim2}{7.6}{1.18}{3.2}{1.48}{refGreenPale}{Supported engine}{Execute the backend selected by the model profile.}
+\draw[refine arrow] (nim1.east) -- (nim2.west);
+\refineBox{nim3}{11.4}{1.18}{3.2}{1.48}{refPale}{NVIDIA GPU}{Provide compatible compute and memory capacity.}
+\draw[refine arrow] (nim2.east) -- (nim3.west);
+\refineText{0}{3.6}{4.45}{Select a supported profile}{Validate the model, GPU memory, precision, parallelism and API behavior. Pin the image and profile identity; benchmark the actual request mix.}
+\refineBox{operator}{5.075}{3.6}{4.45}{1.5}{refPurplePale}{NIM Operator}{Reconcile supported Kubernetes deployments, model caching and service lifecycle resources.}
+\draw[refine control] (operator.north) -- (7.3,3.13) -| (nim1.south);
+\refineText{10.15}{3.6}{4.45}{Retain service ownership}{The platform still owns authorization, rollout gates, capacity and SLOs. APIs, engines and multi-node controllers vary by service and release.}
+\refineSource{\href{https://docs.nvidia.com/nim/large-language-models/latest/deployment/model-profiles-and-selection.html}{NVIDIA NIM model profiles, support matrix and NIM Operator documentation}}
+\end{referencecanvas}
+\note{NIM is a packaged inference-service layer, not a single inference engine or a replacement for every serving control plane. Profile support is specific to the image, model and release. The operator is a separate Kubernetes lifecycle controller. Do not imply all NIM services use Triton, share an identical API or universally produce LeaderWorkerSet resources. The retained source notes include official profile and operator references.}
+\note{NIM is the packaged inference-service layer, not a single engine, generic GPU operator, or complete MLOps platform. Supported APIs, models, engines, and profiles vary by NIM. Avoid implying that every NIM uses Triton, that all APIs are OpenAI-compatible, or that NIM Operator universally emits LWS; distributed implementations depend on the selected release and service. Existing detailed Triton/KServe/Ray teaching follows unchanged.\par Official sources: \url{https://docs.api.nvidia.com/nim/docs/introduction}\par \url{https://docs.nvidia.com/nim/large-language-models/latest/support-matrix.html}\par \url{https://docs.nvidia.com/nim/large-language-models/latest/deployment/model-profiles-and-selection.html}\par \url{https://docs.nvidia.com/nim/large-language-models/latest/deployment/kubernetes-deployment/nim-operator-deployment.html}}
+\end{frame}
+
+\mlopsFrameContext{v30-intro-ray-serve}
+
+\begin{frame}[label=v30-intro-ray-serve]{Ray Serve Python Applications}
+\begin{referencecanvas}
+\toolLead{Ray Serve composes a Python inference application from deployments that can scale independently.}
+\toolNode{n0}{0.0}{1.35}{3.2}{1.65}{refSkyPale}{Ingress deployment}{Validate the request and coordinate the application}
+\toolNode{n1}{3.8}{1.35}{3.2}{1.65}{refPurplePale}{Preprocessing deployment}{Transform inputs on suitable CPU replicas}
+\toolNode{n2}{7.6}{1.35}{3.2}{1.65}{refGreenPale}{Model deployment}{Execute the model with declared GPU resources}
+\toolNode{n3}{11.399999999999999}{1.35}{3.2}{1.65}{refPale}{Application response}{Compose results and return the serving contract}
+\draw[tool arrow] (n0.east) -- (n1.west);
+\draw[tool arrow] (n1.east) -- (n2.west);
+\draw[tool arrow] (n2.east) -- (n3.west);
+\toolNote{0}{3.8}{7.0}{Application composition}{Deployment handles connect stages inside a Ray cluster. Components can have separate replica and resource policies.}
+\toolNote{7.6}{3.8}{7.0}{Operating trade-off}{Python composition is flexible, but the team must operate Ray and measure serialization, queueing and inter-stage overhead.}
+\toolTakeaway{Choose Ray Serve when independently scaled Python stages are central to the application.}
+\toolSource{\href{https://docs.ray.io/en/latest/serve/key-concepts.html}{Source: official Ray Serve Python Applications documentation}}
+\end{referencecanvas}
+\note{Instructor emphasis: The diagram shows component relationships. A real application can be sequential, branched or conditional. Ray Serve executes on a Ray cluster and does not itself replace an external API gateway.}
+\note{What it is: Ray Serve is a scalable Python model serving library that builds applications from deployments with configurable replicas and resource requirements. Why it is needed: A single service process couples preprocessing, model execution, and business logic; separate deployments allow components to scale independently. Where it fits: It sits in the application serving layer on a Ray cluster, connecting ingress requests to composed deployments and model execution. When to choose it: Choose it when Python-defined composition, heterogeneous compute, or independently scaled inference stages are central requirements and Ray operations are acceptable.}
+\note{Selection criteria are instructor guidance inferred from the documented capabilities. Validate product compatibility and workload evidence before adoption.\par Official sources: \url{https://docs.ray.io/en/latest/serve/key-concepts.html}}
+\end{frame}
+
+\mlopsFrameContext{v7-day05-restored-027}
+
+\begin{frame}[label=v7-day05-restored-027]{Replicating Python Services with Ray Serve}
+\begin{mlfigure}\input{figures/day05/ray-serve-app.tikz}\end{mlfigure}
+\source{Ray Serve composition and autoscaling documentation, Ray 2.57.}
+\note{The unit here is a deployment - a Python class whose replicas are Ray actors - and the composition primitive is a DeploymentHandle, which makes a call to another deployment look like an await. That is why Ray Serve wins when the pipeline has real business logic between models. Each deployment autoscales independently on ongoing requests per replica, so a CPU pre-processing tier and a GPU tier scale on their own signals inside one application.}
+\end{frame}
+
+\mlopsFrameContext{v7-day05-restored-028-b}
+
+\begin{frame}[fragile,label=v7-day05-restored-028-b]{Batching and Composing Ray Services}
+\begingroup
+\overviewstyle
+\overviewlead{Ray Serve combines batched execution and service composition with explicit GPU resource requests and controlled application upgrades.}
+
+\begingroup
+\begin{traininggrid}{2}
+\trainingcard[\mlopsCardGridHeight]{GPU scheduling hint}{\inlinecode{num\_gpus=0.5} is a logical resource allocation; Ray assigns visible GPUs, while VRAM/SM shares remain unenforced}
+\trainingcard[\mlopsCardGridHeight]{Batched execution}{\inlinecode{@serve.batch} turns single-item calls into batched execution}
+\trainingcard[\mlopsCardGridHeight]{Service composition}{\inlinecode{.bind()} composes; \inlinecode{.remote()} returns an awaitable response}
+\trainingcard[\mlopsCardGridHeight]{Managed upgrades}{\inlinecode{RayService} (KubeRay) can coordinate application upgrades; ready capacity, health checks, draining and long-lived streams determine interruption}
+\end{traininggrid}
+\endgroup
+
+
+
+\endgroup
+\note{Ray admission accounts fractional logical GPU resources and sets visible device assignments. These controls are real, but do not physically partition VRAM or SM time; one process may consume memory needed by a co-tenant. Use supported MIG/device assignments or dedicated capacity when required. Batch size and wait timeout still trade throughput against latency. RayService upgrades require spare ready capacity, health checks and graceful traffic/connection draining; verify long-lived streams before claiming zero interruption. Sources: Ray resources and Serve resource-allocation documentation.}
+\end{frame}
+

@@ -1,0 +1,4 @@
+% Editable stack placement; all original concepts retained.
+\begin{stackplacementcanvas}
+\stackrow{0}{1.1}{Training run|MLflow tracking|evaluation and registry version|approval|deployment}
+\end{stackplacementcanvas}

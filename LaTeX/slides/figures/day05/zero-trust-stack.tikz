@@ -1,0 +1,19 @@
+\begin{tikzpicture}[node distance=3mm and 6mm, font=\sffamily\scriptsize]
+  \node[user=external client] (c) {\faUser};
+  \node[layer, minimum width=80mm, below=6mm of c] (l1) {edge: WAF + API gateway (Gateway API; Envoy Gateway / Agent Router)\\OIDC/JWT, API keys, request + token limits, schema, 413 cap, access log with request id};
+  \node[layer, minimum width=80mm, below=of l1] (l2) {mesh: mTLS STRICT, SPIFFE identities, default-deny NetworkPolicy\\gateway-set x-tenant-id propagated; client-supplied tenant headers stripped};
+  \node[layer, minimum width=80mm, below=of l2] (l3) {per-model authorization: AuthorizationPolicy / ext-authz (OPA)\\principal + claims to /v2/models/<name>/infer; tenant claim bound to model owner};
+  \node[layer, minimum width=80mm, below=of l3] (l4) {workload: Triton / KServe / Ray, pinned images, safetensors/ONNX artifacts\\no direct 8000/8001/dashboard exposure; IRSA / Managed Identity for the model store};
+  \node[layer, minimum width=80mm, below=of l4] (l5) {data + audit: capture with InferenceId, redaction, retention, region pinning\\model inventory (registry) is the source of truth for what may be served};
+  \node[tag red, right=3mm of l1.east, anchor=west, align=left] (t1) {API2 API4\\LLM10};
+  \node[tag red, right=3mm of l2.east, anchor=west, align=left] (t2) {API8};
+  \node[tag red, right=3mm of l3.east, anchor=west, align=left] (t3) {API1 API3\\API5};
+  \node[tag red, right=3mm of l4.east, anchor=west, align=left] (t4) {LLM03\\API7};
+  \node[tag red, right=3mm of l5.east, anchor=west, align=left] (t5) {API9\\LLM02};
+  \draw[flow] (c) -- (l1);
+  \draw[flow] (l1) -- (l2);
+  \draw[flow] (l2) -- (l3);
+  \draw[flow] (l3) -- (l4);
+  \draw[flow] (l4) -- (l5);
+  \node[lbl, right=2mm of t3, anchor=west, align=left] {OWASP API Top 10 (2023) and\\LLM Top 10 (2025) items that\\each layer primarily addresses};
+\end{tikzpicture}

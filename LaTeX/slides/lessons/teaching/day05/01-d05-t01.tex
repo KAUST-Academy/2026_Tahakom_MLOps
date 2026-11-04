@@ -1,0 +1,118 @@
+\subsection{Production Inference Patterns}
+
+\mlopsFrameContext{v35-topic-d05-t01}
+
+\begin{frame}[plain,label=v35-topic-d05-t01]
+\topiccover{Production Inference Patterns}{Batch, online/real-time, streaming and asynchronous processing}
+\note{Inference patterns: batch, online/real-time, streaming, and asynchronous processing}
+\end{frame}
+
+\mlopsFrameContext{v7-day05-core-164}
+
+\begin{frame}[label=v7-day05-core-164]{Matching Serving Patterns to Callers}
+\begingroup
+\overviewstyle
+\overviewlead{The caller's timing and delivery requirements determine whether predictions belong in a batch, online, streaming, or asynchronous execution path.}
+\begin{traininggrid}{2}
+\trainingcard[\mlopsCardGridHeight]{Batch}{Batch scoring processes a bounded dataset and publishes results.}
+\trainingcard[\mlopsCardGridHeight]{Online}{Online serving responds within a request deadline.}
+\trainingcard[\mlopsCardGridHeight]{Streaming}{Streaming serving processes an ongoing event flow.}
+\trainingcard[\mlopsCardGridHeight]{Asynchronous}{Asynchronous serving separates submission from result completion.}
+\end{traininggrid}
+\endgroup
+\end{frame}
+
+\mlopsFrameContext{v7-day05-core-170}
+
+\begin{frame}[label=v7-day05-core-170]{Defining SLOs Before Serving Patterns}
+\begin{bestpractice}
+Batch: idempotent, partitioned, versioned outputs. Streaming: bounded per-event latency, late-event handling, exactly-once sinks where money moves. Async: durable job id first, no caller blocked on a socket beyond \(\sim\)30\,s, signed webhooks, TTL, dead-letter queue.
+\end{bestpractice}
+\begin{itemize}
+  \item Know when \emph{not} to serve online: all entities need scores anyway; features unavailable at request time; regulators want a reproducible scoring run; inputs arrive as files; no on-call staffing for a tier-1 service
+  \item Uber's online prediction service: \(>\)5{,}000 production models, peak 10 million real-time predictions per second
+\end{itemize}
+\source{Uber engineering, ``From predictive to generative AI'' (2024); chapter day05, \S1.6.}
+\note{Close the module with the negative list, because senior engineers already know how to build an endpoint - what they need is permission to not build one. The Uber number sets the ceiling of the online pattern so nobody thinks their 300 QPS service is at scale. Interview calibration: a fraud model at 50 ms p99 whose best features are five-minute windows is online prediction with streaming features, not batch and not a slower SLO.}
+\end{frame}
+
+\mlopsFrameContext{v7-day05-core-165}
+
+\begin{frame}[label=v7-day05-core-165]{Comparing Serving Pattern Cost Profiles}
+\slidetablesmall
+\begin{tabularx}{\linewidth}{@{}lYYY@{}}\toprule
+\headrow \colhead{Pattern} & \colhead{Trigger / latency} & \colhead{Freshness} & \colhead{Cost profile}\\ \midrule
+Batch & schedule or data arrival; minutes-hours & stale until next run & cheapest per prediction; pays for unused scores\\
+\lightrow Online & synchronous; 5-500 ms p99 & request-time features & pays for idle capacity and tail headroom\\
+Streaming & event on a topic; sub-second to seconds & continuous & throughput-optimized; backpressure, not timeouts\\
+\lightrow Async & returns a job id; seconds-hours & on completion & scale-to-zero friendly; large payloads\\
+\bottomrule
+\end{tabularx}
+\begin{itemize}
+  \item Infrastructure follows the contract: Spark/Ray Data, Triton/KServe/Ray Serve, Kafka+Flink, queue+workers
+\end{itemize}
+\source{Chapter day05, Table 5.1; Vertex AI, SageMaker, Azure ML endpoint documentation (2026).}
+\note{Read the freshness column as the real differentiator: batch is stale by construction, online is fresh by construction, and everything else is a variation on when the input arrives. The cost column is where architects lose arguments - online pays for idle capacity 24 hours a day so that it can answer in 30 milliseconds at 3 a.m. Note that all four exist as managed products on every cloud, so the decision is architectural, not a build-versus-buy question.}
+\end{frame}
+
+\mlopsFrameContext{v7-day05-core-166}
+
+\begin{frame}[label=v7-day05-core-166]{Controlling Tail Latency Across Dependencies}
+\begingroup
+\overviewstyle
+\overviewlead{A request that depends on several downstream calls can miss its deadline even when each dependency usually responds quickly.}
+\trainingband{Slowest branch}{A caller that waits for every branch is exposed to the slowest branch.}
+\vspace{\mlopsGapBlock}
+\begin{traininggrid}{3}
+\trainingcard[\mlopsCardFocusHeight]{Fan out probability}{With independent slow-event probability p across n calls, the chance of at least one slow branch is 1 - (1 - p) to the power n.}
+\trainingcard[\mlopsCardFocusHeight]{Worked probability}{For 100 independent calls with p = 0.01, that chance is approximately 63 percent.}
+\trainingcard[\mlopsCardFocusHeight]{Deadline protection}{Reduce unnecessary fan-out and bound downstream deadlines.}
+\end{traininggrid}
+\endgroup
+\end{frame}
+
+\mlopsFrameContext{v30-intro-knative-eventing}
+
+\begin{frame}[label=v30-intro-knative-eventing]{Knative Eventing Inference Routing}
+\begin{referencecanvas}
+\toolLead{Knative Eventing routes CloudEvents to inference adapters without coupling every producer to every consumer.}
+\toolNode{n0}{0}{1.65}{3.8}{1.45}{refSkyPale}{Event source}{Send a CloudEvent over HTTP}
+\toolNode{n1}{4.65}{1.65}{4.5}{1.45}{refPurplePale}{Broker}{Accept events through the configured broker implementation}
+\toolNode{n2}{10}{1.05}{4.6}{1.18}{refGreenPale}{Inference trigger}{Filter relevant event attributes and deliver to a sink}
+\toolNode{n3}{10}{2.55}{4.6}{1.18}{refPale}{Other trigger}{Route a different event class to another consumer}
+\draw[tool arrow] (n0.east) -- (n1.west);
+\draw[tool arrow] (n1.east) -- (n2.west);
+\draw[tool arrow] (n1.east) -- (n3.west);
+\toolNote{0}{3.9}{7.0}{Model boundary}{The sink or adapter invokes the model runtime and translates its request and response contract.}
+\toolNote{7.6}{3.9}{7.0}{Delivery discipline}{Validate broker guarantees, retry limits and dead-letter handling. Make downstream side effects idempotent.}
+\toolTakeaway{Choose Eventing for reusable Kubernetes event integration, with an explicit delivery contract.}
+\toolSource{\href{https://knative.dev/docs/eventing/}{Source: official Knative Eventing Inference Routing documentation}}
+\end{referencecanvas}
+\note{Instructor emphasis: Choose Eventing for reusable Kubernetes event integration, with an explicit delivery contract.}
+\note{What it is: Knative Eventing provides Kubernetes APIs and components that route CloudEvents from event sources through configured brokers and triggers to application sinks. Why it is needed: Event-driven inference needs reusable routing and delivery integration without hardwiring every producer directly to each model service or rebuilding adapters per application. Where it fits: It sits between event producers and HTTP event consumers, connecting sources and delivery infrastructure to model-service adapters rather than executing the model itself. When to choose it: Choose it when Kubernetes applications need CloudEvents-based source integration and routing; validate broker delivery guarantees, adapter behavior, retries, and idempotent downstream effects.}
+\note{Knative Eventing and Knative Serving are independently deployable projects with different roles. Eventing can target ordinary Kubernetes Services as well as Knative services. Delivery guarantees depend on the selected broker and sink contract.\par Official sources: \url{https://knative.dev/docs/eventing/}}
+\end{frame}
+
+\mlopsFrameContext{v7-day05-core-168}
+
+\begin{frame}[label=v7-day05-core-168]{Placing Models in Streaming Pipelines}
+\begin{mlfigure}\input{figures/day05/event-driven-inference.tikz}\end{mlfigure}
+\source{Waehner, Kafka and machine learning architectures; KServe Kafka sample (2026).}
+\note{Walk the three options and name the trade in one sentence each. (a) RPC is the easiest to build and couples your pipeline's availability and latency to the model server. (b) Embedded gives the best latency and no coupling, but model management, versioning, and rollout become your problem inside the stream job. (c) Kafka-native or Knative Eventing keeps the serving platform's lifecycle and gets at-least-once semantics from the broker. Most enterprises start at (a) and regret it only at high event rates.}
+\end{frame}
+
+\mlopsFrameContext{v7-day05-core-171}
+
+\begin{frame}[label=v7-day05-core-171]{Separating Serving Process Responsibilities}
+\begingroup
+\overviewstyle
+\overviewlead{A serving process must load a valid model, schedule bounded work, expose operating evidence, and replace versions safely.}
+\begin{traininggrid}{2}
+\trainingcard[\mlopsCardGridHeight]{Load and validate}{Load a reviewed model version and validate its input contract.}
+\trainingcard[\mlopsCardGridHeight]{Schedule requests}{Schedule requests within explicit resource and deadline limits.}
+\trainingcard[\mlopsCardGridHeight]{Expose telemetry}{Expose readiness, prediction metrics, and model identity.}
+\trainingcard[\mlopsCardGridHeight]{Replace models safely}{Manage model loading and replacement without changing the caller contract.}
+\end{traininggrid}
+\endgroup
+\end{frame}
+

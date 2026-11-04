@@ -1,0 +1,20 @@
+\begin{tikzpicture}[node distance=6mm and 12mm, font=\sffamily\scriptsize]
+  \node[user=client] (c) {\faUser};
+  \node[svc, minimum width=26mm, right=10mm of c] (proxy) {HTTP / gRPC proxy\\(HAProxy ingress in 2.57)};
+  \node[comp, minimum width=26mm, right=of proxy] (ing) {Ingress deployment\\holds DeploymentHandles};
+  \node[gpu, minimum width=34mm, minimum height=10mm, right=of ing, yshift=10mm] (emb) {Embedder replicas\\num\_gpus 0.5, @serve.batch\\autoscale 1-8 on ongoing requests};
+  \node[cpu, minimum width=34mm, minimum height=10mm, right=of ing, yshift=-10mm] (rank) {Ranker replicas\\num\_cpus 2, num\_replicas 2};
+  \node[box=gray, minimum width=26mm, below=9mm of ing] (ctrl) {Serve controller\\autoscaler, deploy config};
+  \node[knode, below=9mm of proxy, minimum width=26mm] (kr) {KubeRay RayService\\zero-downtime upgrades};
+  \draw[flow] (c) -- (proxy);
+  \draw[flow] (proxy) -- (ing);
+  \draw[flow] (ing) -- node[edge label, above, sloped]{embed.remote()} (emb);
+  \draw[flow] (ing) -- node[edge label, below, sloped]{ranker.remote()} (rank);
+  \draw[flow dashed] (ctrl) -- (ing);
+  \draw[flow dashed] (ctrl.east) -| node[edge label, pos=0.25]{scale replicas} (rank.south);
+  \draw[flow gray] (kr) -- (ctrl);
+  \begin{scope}[on background layer]
+    \node[group filled, fit=(proxy)(ing)(emb)(rank)(ctrl), inner sep=8pt,
+      label={[group label]north west:Ray cluster (head + workers); replicas are actors}] {};
+  \end{scope}
+\end{tikzpicture}

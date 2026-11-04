@@ -1,0 +1,21 @@
+lab_id,day,title,briefing_source_file,appendix_source_file
+C01.1,1,Lab C01.1 GPU Container Isolation,appendices/execution/briefings/v7-day01-lab-1.tex,appendices/labs/day01/lab-1-instructions.tex
+C01.2,1,Lab C01.2 GPU Platform Evidence,appendices/execution/briefings/v7-day01-lab-2.tex,appendices/labs/day01/lab-2-instructions.tex
+C02.1,2,Lab C02.1 Reproducible Pipeline Execution,appendices/execution/briefings/v7-day02-lab-1.tex,appendices/labs/day02/lab-1-instructions.tex
+C02.2,2,Lab C02.2 Invalid Data Quarantine,appendices/execution/briefings/v7-day02-lab-2.tex,appendices/labs/day02/lab-2-instructions.tex
+C03.1,3,Lab C03.1 Training Experiment Recovery,appendices/execution/briefings/v7-day03-lab-1.tex,appendices/labs/day03/lab-1-instructions.tex
+C03.2,3,Lab C03.2 Candidate Quality Gates,appendices/execution/briefings/v7-day03-lab-2.tex,appendices/labs/day03/lab-2-instructions.tex
+C04.1,4,Lab C04.1 Gated Registry Release,appendices/execution/briefings/v7-day04-lab-1.tex,appendices/labs/day04/lab-1-instructions.tex
+C04.2,4,Lab C04.2 GPU Infrastructure Delivery,appendices/execution/briefings/v7-day04-lab-2.tex,appendices/labs/day04/lab-2-instructions.tex
+C05.1,5,Lab C05.1 Serving Platform Portability,appendices/execution/briefings/v7-day05-lab-1.tex,appendices/labs/day05/lab-1-instructions.tex
+C05.2,5,Lab C05.2 Secure Serving Batches,appendices/execution/briefings/v7-day05-lab-2.tex,appendices/labs/day05/lab-2-instructions.tex
+C06.1,6,Lab C06.1 GPU Optimization Gates,appendices/execution/briefings/v7-day06-lab-1.tex,appendices/labs/day06/lab-1-instructions.tex
+C06.2,6,Lab C06.2 Multicamera Inference Capacity,appendices/execution/briefings/v7-day06-lab-2.tex,appendices/labs/day06/lab-2-instructions.tex
+C07.1,7,Lab C07.1 Distributed LLM Serving,appendices/execution/briefings/v7-day07-lab-1.tex,appendices/labs/day07/lab-1-instructions.tex
+C07.2,7,Lab C07.2 Observable Agent Recovery,appendices/execution/briefings/v7-day07-lab-2.tex,appendices/labs/day07/lab-2-instructions.tex
+C08.1,8,Lab C08.1 Tiered Architecture Caching,appendices/execution/briefings/v7-day08-lab-1.tex,appendices/labs/day08/lab-1-instructions.tex
+C08.2,8,Lab C08.2 Autoscaling Failure Recovery,appendices/execution/briefings/v7-day08-lab-2.tex,appendices/labs/day08/lab-2-instructions.tex
+C09.1,9,Lab C09.1 Telemetry Drift Evaluation,appendices/execution/briefings/v7-day09-lab-1.tex,appendices/labs/day09/lab-1-instructions.tex
+C09.2,9,Lab C09.2 SLO Incident Response,appendices/execution/briefings/v7-day09-lab-2.tex,appendices/labs/day09/lab-2-instructions.tex
+C10.1,10,Lab C10.1 Verified Canary Rollback,appendices/execution/briefings/v7-day10-lab-1.tex,appendices/labs/day10/lab-1-instructions.tex
+C10.2,10,Lab C10.2 Capstone Readiness Demonstration,capstone/briefing.tex,capstone/lab-instructions.tex

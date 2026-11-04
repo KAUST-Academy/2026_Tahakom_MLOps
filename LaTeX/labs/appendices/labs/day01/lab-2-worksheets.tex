@@ -1,0 +1,21 @@
+% Required lab worksheet, part of the same C01.2 exercise.
+
+% Relocated from extensions/topics/day01/optional-labs.tex; original day01 frame 69.
+\mlopsFrameContext{v7-day01-restored-069}
+\begin{frame}[label=v7-day01-restored-069]{Lab C01.2 GPU Health Diagnostics}
+\compactlists
+
+\begin{lab}[GPU platform health]
+\textbf{Objective.} Wire detection to remediation and measure real utilization.
+\begin{enumerate}
+  \item Import a DCGM Grafana dashboard from the kube-prometheus stack
+  \item Run a training Pod and a busy-loop Pod; compare \inlinecode{GPU\_UTIL} vs \inlinecode{SM\_ACTIVE}
+  \item Deploy NPD with the Xid rule; write a fake Xid line to \file{/dev/kmsg} on a test VM
+  \item Script the remediation: taint, drain, (mock) reboot, re-validate
+  \item Build a weekly showback table: PromQL over \inlinecode{DCGM\_FI\_DEV\_FB\_USED} by namespace
+\end{enumerate}
+\textbf{Expected result.} The NodeCondition flips, your script quarantines the node, a per-team GPU-hours table exists.
+\end{lab}
+\note{Step 2 is the aha moment - both Pods show 100\% GPU-Util, only one shows meaningful SM-activity. Do the kmsg injection on a disposable VM, never a shared node. The showback query is intentionally crude (memory-used as a proxy for occupancy); refining it into allocated-vs-used is the take-home extension and returns on Day 7.}
+\end{frame}
+

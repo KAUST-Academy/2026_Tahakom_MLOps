@@ -1,0 +1,52 @@
+% Day introduction: separator followed by 3 teaching slides.
+\mlopsFrameContext{v7-day04-cover}
+
+\begin{frame}[plain,label=v7-day04-cover]\daycover{CI/CD for Machine Learning}{}\end{frame}
+
+\input{lessons/day-maps/day04.tex}
+
+\mlopsFrameContext{v56-intro-ml-change-routes}
+
+\begin{frame}[label=v56-intro-ml-change-routes]{ML Change Delivery Routes}
+\begin{referencecanvas}
+\refineLead{Different ML changes require different evidence paths before they can become one reviewed production release.}
+\path[fill=refSkyPale] (0,1.1) rectangle (14.6,1.72);
+\node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.860cm] at (0.170,1.28) {Change};
+\node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=4.910cm] at (3.370,1.28) {Primary verification path};
+\node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=5.810cm] at (8.620,1.28) {Release consequence};
+\path[fill=refPale] (0,1.720) rectangle (14.6,2.645);
+\node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.860cm] at (0.170,1.870) {Application or pipeline code};
+\node[ref text,font=\refineBodyFont,text=refMuted,text width=4.910cm] at (3.370,1.870) {CI tests interfaces, transformations and behavior};
+\node[ref text,font=\refineBodyFont,text=refMuted,text width=5.810cm] at (8.620,1.870) {Publish a reviewed image or pipeline package.};
+\node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.860cm] at (0.170,2.795) {New training data};
+\node[ref text,font=\refineBodyFont,text=refMuted,text width=4.910cm] at (3.370,2.795) {CT trains and evaluates a reproducible candidate};
+\node[ref text,font=\refineBodyFont,text=refMuted,text width=5.810cm] at (8.620,2.795) {Record a model decision before promotion.};
+\path[fill=refPale] (0,3.570) rectangle (14.6,4.495);
+\node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.860cm] at (0.170,3.720) {Model or configuration};
+\node[ref text,font=\refineBodyFont,text=refMuted,text width=4.910cm] at (3.370,3.720) {CD verifies compatibility and release policy};
+\node[ref text,font=\refineBodyFont,text=refMuted,text width=5.810cm] at (8.620,3.720) {Change deployment intent and control live traffic.};
+\node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.860cm] at (0.170,4.645) {Infrastructure};
+\node[ref text,font=\refineBodyFont,text=refMuted,text width=4.910cm] at (3.370,4.645) {Plan and policy checks precede approved apply};
+\node[ref text,font=\refineBodyFont,text=refMuted,text width=5.810cm] at (8.620,4.645) {Reconcile platform changes with an explicit recovery path.};
+\refineBand{5.65}{An automatic trigger can create work. It does not grant automatic authority to release a model.}
+\end{referencecanvas}
+\note{Day 4 introduction. The CI, CT and CD paths can be combined operationally but retain separate outputs, identities and approval boundaries. Source concepts are already taught in the course change-trigger and CI/CD/CT slides.}
+\end{frame}
+
+\mlopsFrameContext{v56-intro-release-contract}
+
+\begin{frame}[label=v56-intro-release-contract]{Deployment Release Contract}
+\begin{referencecanvas}
+\refineLead{Delivery automation must reproduce the reviewed service and expose it only within the approved operating envelope.}
+\refineBox{flow0}{0.0}{1.2}{4.45}{2.55}{refPurplePale}{\mlopsCompactNumberBadge{1}\mlopsCardBreak Resolve release identity}{Pin the runtime image, model artifact, feature/schema contract and configuration.}
+\refineBox{flow1}{5.075}{1.2}{4.45}{2.55}{refSkyPale}{\mlopsCompactNumberBadge{2}\mlopsCardBreak Attach required evidence}{Bind tests, quality, security, performance and recovery evidence to those exact identities.}
+\refineBox{flow2}{10.15}{1.2}{4.45}{2.55}{refGreenPale}{\mlopsCompactNumberBadge{3}\mlopsCardBreak Control production exposure}{Apply approved intent, observe live guardrails, and retain a compatible recovery route.}
+\draw[refine arrow] (flow0.east) -- (flow1.west);
+\draw[refine arrow] (flow1.east) -- (flow2.west);
+\refineText{0}{4.18}{7.0}{Running example}{A model score improves, but a changed feature column prevents the old model from loading during rollback.}
+\refineText{7.55}{4.18}{7.05}{Design decision}{Use compatible schema evolution and test the previous release before exposing the new candidate.}
+\refineBand{5.65}{CI/CD for ML governs a changing service dependency graph, not only a container deployment.}
+\end{referencecanvas}
+\note{Illustrative Day 4 scenario. Retains the existing expand-migrate-contract and rollback-tuple lesson. Reproducing configuration does not imply deterministic numerical outputs on every hardware/software combination.}
+\end{frame}
+

@@ -1,0 +1,22 @@
+\begin{tikzpicture}[node distance=5mm and 6mm, font=\sffamily\scriptsize,
+  threat/.style={box=red, font=\sffamily\scriptsize, inner sep=3pt}]
+  \node[db] (lake) {data lake};
+  \node[comp, right=of lake] (feat) {feature\\pipeline};
+  \node[comp, right=of feat] (train) {training};
+  \node[db, right=of train] (reg) {registry};
+  \node[svc, right=of reg] (serve) {serving\\API};
+  \node[llm, right=of serve] (app) {app / agent};
+  \node[actor, right=of app] (user) {\faUser\ users};
+  \node[external, below=9mm of app] (tools) {tools, SaaS,\\web (egress)};
+  \node[threat, above=7mm of feat] (t1) {tampering: data poisoning\\ATLAS: poison training data};
+  \node[threat, above=7mm of reg] (t2) {tampering / spoofing:\\pickle RCE, fake models};
+  \node[threat, above=7mm of app] (t3) {disclosure: extraction,\\injection, hidden context};
+  \node[threat, right=8mm of tools] (t4) {EoP / exfiltration:\\tool abuse, excessive agency};
+  \node[box=gray, below=9mm of train] (ci) {CI: repudiation,\\secret leakage};
+  \draw[flow] (lake) -- (feat); \draw[flow] (feat) -- (train); \draw[flow] (train) -- (reg);
+  \draw[flow] (reg) -- (serve); \draw[flow] (serve) -- (app); \draw[flow both] (app) -- (user);
+  \draw[flow red] (app) -- (tools);
+  \draw[flow red, dashed] (t1) -- (feat); \draw[flow red, dashed] (t2) -- (reg);
+  \draw[flow red, dashed] (t3) -- (app); \draw[flow red, dashed] (t4) -- (tools);
+  \draw[flow gray, dashed] (ci) -- (train);
+\end{tikzpicture}

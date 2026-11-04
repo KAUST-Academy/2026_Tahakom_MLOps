@@ -1,0 +1,22 @@
+% Shared typography and editable diagram primitives for tool explanations.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{common/mlops-tool-narratives}[2026/10/17 v44 Tool mechanism layouts]
+\newcommand{\toolLeadFont}{\sffamily\fontsize{8.8bp}{10.6bp}\selectfont}
+\newcommand{\toolHeadFont}{\sffamily\bfseries\fontsize{8.3bp}{9.8bp}\selectfont}
+\newcommand{\toolBodyFont}{\sffamily\fontsize{7.6bp}{9.0bp}\selectfont}
+\newcommand{\toolNodeFont}{\sffamily\fontsize{7.2bp}{8.6bp}\selectfont}
+\newcommand{\toolSmallFont}{\sffamily\fontsize{6.1bp}{7.3bp}\selectfont}
+\newcommand{\toolLead}[1]{\node[ref text,font=\toolLeadFont,text=refInk,text width=14.55cm] at (0,0) {#1};}
+% node name, left, top, width, height, fill, heading, description
+\newcommand{\toolNode}[8]{%
+  \node[anchor=center,fill=#6,rounded corners=2.5pt,inner sep=.15cm,minimum width=#4cm,minimum height=#5cm,align=left,text=refInk,text width=#4cm-0.30cm,font=\toolNodeFont] (#1) at (#2+#4/2,#3+#5/2)
+    {{\toolHeadFont\color{brandprimary}#7}\mlopsCardBreak#8};}
+\newcommand{\toolNote}[5]{%
+  \node[ref text,font=\toolBodyFont,text width=#3cm] at (#1,#2) {{\toolHeadFont\color{brandaccent}#4}\mlopsCardBreak#5};}
+\newcommand{\toolTakeaway}[1]{%
+  \path[fill=brandaccent!16,rounded corners=2.5pt] (0,5.35) rectangle (14.6,6.04);
+  \node[anchor=center,inner sep=0pt,align=left,text=refInk,text width=14.15cm,font=\toolBodyFont] at (7.3,5.695) {#1};}
+\newcommand{\toolSource}[1]{\node[ref text,font=\toolSmallFont,text=refSlate,text width=14.55cm] at (0,6.16) {#1};}
+\tikzset{tool arrow/.style={-{Stealth[length=1.6mm,width=1mm]},draw=brandaccent,line width=.7pt},
+  tool control/.style={tool arrow,dashed},tool exchange/.style={{Stealth[length=1.6mm,width=1mm]}-{Stealth[length=1.6mm,width=1mm]},draw=brandaccent,line width=.7pt},tool guide/.style={draw=refSlate,line width=.45pt}}
+\endinput

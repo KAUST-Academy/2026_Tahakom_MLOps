@@ -1,0 +1,32 @@
+% Slide variant of day06/multistream-architecture.tikz: the health/metrics edge
+% enters the observability box from the left instead of crossing its label, and
+% the worker-range label is spelled out. Same content, same shared styles.
+\begin{tikzpicture}[node distance=5mm and 8mm, font=\sffamily\scriptsize]
+  % ingest side
+  \node[external, wide] (cams) {1,000+ cameras\\2-8 Mbps each};
+  \node[db, right=of cams] (reg) {camera\\registry};
+  \node[svc, wide, right=of reg] (assign) {assignment service:\\decode + model cost,\\sticky camera$\rightarrow$GPU};
+  \node[comp, wide, below=of assign] (router) {stream router / VST\\RTSP relay, recording};
+  % workers
+  \node[gpu, wide, right=of assign, yshift=6mm] (w1) {GPU worker 1\\4 pipelines $\times$ 32 sources};
+  \node[gpu, wide, below=2mm of w1] (w2) {GPU workers 2 to K\\(one pod per GPU / MIG slice)};
+  \node[box=teal, wide, below=2mm of w2] (edge) {edge Jetson boxes\\8-32 cams per remote site};
+  % events
+  \node[queue, wide, right=of w2] (kafka) {Kafka topics\\partitioned by site};
+  \node[svc, wide, right=of kafka, yshift=6mm] (mtmc) {MTMC / MV3DT service\\global IDs, trajectories};
+  \node[llm, wide, below=2mm of mtmc] (vss) {VSS / VLM tier\\search, summaries, alerts};
+  \node[box=amber, wide, below=2mm of vss] (obs) {Prometheus + OTel\\REST health, dashboards};
+  \draw[flow] (cams) -- (reg);
+  \draw[flow] (reg) -- (assign);
+  \draw[flow] (cams.south) |- (router.west);
+  \draw[flow] (assign.east) -- (w1.west);
+  \draw[flow] (assign.east) -- (w2.west);
+  \draw[flow] (router.east) -| ([xshift=-4mm]w2.west) -- (w2.west);
+  \draw[flow] (cams.south) |- (edge.west);
+  \draw[flow] (w1.east) -- ++(4mm,0) |- (kafka.west);
+  \draw[flow] (w2) -- (kafka);
+  \draw[flow] (edge.east) -- ++(4mm,0) |- (kafka.west);
+  \draw[flow] (kafka.east) -- ++(4mm,0) |- (mtmc.west);
+  \draw[flow] (kafka.east) -- ++(4mm,0) |- (vss.west);
+  \draw[flow dashed, mlGray] (edge.south) |- node[edge label, pos=0.28]{health, metrics} (obs.west);
+\end{tikzpicture}

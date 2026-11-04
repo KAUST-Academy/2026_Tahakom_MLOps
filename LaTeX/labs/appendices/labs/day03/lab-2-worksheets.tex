@@ -1,0 +1,22 @@
+% Required lab worksheet, part of the same C03.2 exercise.
+
+% Relocated from extensions/topics/day03/optional-labs.tex; original day03 frame 55.
+\mlopsFrameContext{v7-day03-restored-055}
+\begin{frame}[label=v7-day03-restored-055]{Lab C03.2 Candidate Evaluation}
+\compactlists
+
+\begin{lab}[candidate evaluation]
+\textbf{Objective.} Produce a statistically defensible comparison and a calibrated judge.
+\begin{enumerate}
+  \item Two tracked C03.1 candidates: overall + per-slice F1 with bootstrap CIs
+  \item Draw a reliability diagram; compute ECE; apply temperature scaling
+  \item Run CheckList-style perturbations (typos, negation) and compare degradation
+  \item Gate with \inlinecode{mlflow.models.evaluate} + \inlinecode{validate\_evaluation\_results}
+  \item LLM-judge 50 support responses (position-swapped); \(\kappa\) against 20 human labels
+  \item Write a model card skeleton; attach it as an artifact
+\end{enumerate}
+\textbf{Expected result.} Slice CIs, ECE before/after scaling, a gate verdict, judge \(\kappa\).
+\end{lab}
+\note{Everything is CPU-friendly; the judge step can use any small local model or a hosted API - the position-swap and agreement mechanics are the lesson, not the judge quality. Watch step 1: students who stored only aggregates in Lab 3 discover they must rerun inference to get per-item outputs, which is the point. The model card in step 6 is deliberately last so its evaluation section can cite real numbers.}
+\end{frame}
+

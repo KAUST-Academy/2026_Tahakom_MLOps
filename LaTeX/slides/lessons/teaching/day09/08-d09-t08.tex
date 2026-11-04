@@ -1,0 +1,137 @@
+\subsection{Incident Response and Recovery}
+
+\mlopsFrameContext{v35-topic-d09-t08}
+
+\begin{frame}[plain,label=v35-topic-d09-t08]
+\topiccover{Incident Response and Recovery}{}
+\note{Incident response and recovery strategies}
+\end{frame}
+
+\mlopsFrameContext{v7-day09-restored-086}
+
+\begin{frame}[label=v7-day09-restored-086]{AI Incident Response Lifecycle}
+\begin{mlfigure}\begin{adjustbox}{max totalheight=0.66\textheight}%
+\input{figures/day09/incident-lifecycle.tikz}\end{adjustbox}\end{mlfigure}
+\source{Chapter 9 incident lifecycle; MTTD, MTTA, MTTM, MTTR per incident class.}
+\note{Detect, triage, mitigate, resolve, learn - and the discipline is that they happen in that order. The mitigation step consults a decision tree of pre-approved switches, rehearsed in game days. Report the clock metrics per incident class, because averages hide the ML story: serving incidents are detected in minutes by alerting, while data and model incidents are dominated by silent failures.}
+\end{frame}
+
+\mlopsFrameContext{v7-day09-restored-087}
+
+\begin{frame}[label=v7-day09-restored-087]{Declaring Incident Severity and Roles}
+\begingroup
+\overviewstyle
+\overviewlead{Incident response assigns severity and distinct coordination roles so technical mitigation and stakeholder communication remain effective across shifts.}
+\begin{coursevisual}[dense]{3}
+\visualbar{severity}{(0,0)}{Severity}{SEV-1 critical and customer-facing; SEV-2 major impact; SEV-3 minor, needs attention now}
+\visualnode{commander}{([yshift=-\mlopsVisualRowGap]severity.south west)}{Commander}{\emphk{Incident commander} runs the response and does not debug; a deputy manages escalation}
+\visualnode{scribe}{([xshift=\mlopsVisualThreeStep,yshift=-\mlopsVisualRowGap]severity.south west)}{Scribe and SMEs}{\emphk{Scribe} keeps the timeline the postmortem will need; SMEs do the technical work}
+\visualnode{liaison}{([xshift=2*\mlopsVisualThreeStep,yshift=-\mlopsVisualRowGap]severity.south west)}{Liaison}{\emphk{Liaison} handles customers, support, and executives on a fixed cadence}
+\visualanchor{roles}{(commander)(scribe)(liaison)}
+\visualbar{quality}{([yshift=-\mlopsVisualRowGap]roles.south west)}{Quality incidents}{ML overlay: quality incidents run for days, so communication must survive shift changes}
+\visualbar{cost}{([yshift=-\mlopsVisualBarGap]quality.south west)}{Cost incidents}{ML overlay: cost incidents need their own trigger - nobody feels them until the invoice}
+\end{coursevisual}
+\endgroup
+\source{PagerDuty public severity ladder; chapter 9 ML overlays.}
+\note{The first thing an IC does is assign roles, declare a severity, and open the channel - anything else is debugging in the hot path. Severity is revised freely; the cost of declaring too high is a few minutes of attention, the cost of declaring too low is measured in user harm. The incident template for ML carries fields a generic one lacks: model version, training window, feature snapshot, eval suite version, pinned provider model.}
+\end{frame}
+
+\mlopsFrameContext{v7-day09-restored-088}
+
+\begin{frame}[label=v7-day09-restored-088]{Choosing Safe Incident Mitigations}
+\begin{coursevisual}[dense]{2}
+\visualcaption{(0,0)}{Question / Mitigation (minutes) / Precondition}
+\visualnode{n1}{(0.0,-0.38)}{Serving burning?}{\textbf{Precondition:} N$-$1 warm and schema-compatible\par\textcolor{mlBlue}{\(\rightarrow\)}\ \textbf{Mitigation (minutes):} roll back the deploy \emph{or the retrain}; scale; shed load}
+\visualnode{n2}{(7.35,-0.38)}{Quality bad, service up?}{\textbf{Precondition:} freeze switch wired; flags per tool and source\par\textcolor{mlBlue}{\(\rightarrow\)}\ \textbf{Mitigation (minutes):} freeze retrains and promotions; route to N$-$1 or fallback provider; disable a tool or source}
+\visualanchor{row1}{(n1)(n2)}
+\visualnode{n3}{([xshift=0*\mlopsVisualTwoStep,yshift=-\mlopsVisualRowGap]row1.south west)}{Data stale or corrupt?}{\textbf{Precondition:} snapshots addressable; null-tolerant contract\par\textcolor{mlBlue}{\(\rightarrow\)}\ \textbf{Mitigation (minutes):} last-known-good feature snapshot; disable dependent features; pause backfills}
+\visualnode{n4}{([xshift=1*\mlopsVisualTwoStep,yshift=-\mlopsVisualRowGap]row1.south west)}{GPU fault or capacity?}{\textbf{Precondition:} budgets and spare capacity; smaller-model route\par\textcolor{mlBlue}{\(\rightarrow\)}\ \textbf{Mitigation (minutes):} cordon and drain; cut batch size; spill to CPU or a smaller model}
+\visualanchor{row2}{(n3)(n4)}
+\visualnode{n5}{([xshift=0*\mlopsVisualTwoStep,yshift=-\mlopsVisualRowGap]row2.south west)}{Provider outage or 429s?}{\textbf{Precondition:} multi-provider gateway; degraded modes tested\par\textcolor{mlBlue}{\(\rightarrow\)}\ \textbf{Mitigation (minutes):} circuit breaker; failover; degrade context and tools; queue the rest}
+\visualanchor{row3}{(n5)}
+\end{coursevisual}
+\source{Chapter 9 mitigation-first decision tree.}
+\note{The right-hand column is the actual work, and all of it happens before the incident. Two ML-specific traps: rolling \emph{forward} a retrain to fix a retrain doubles the change under investigation, and a rollback can fail because v41 expects feature schema v2 while serving emits v3 - which is why feature contracts are versioned and the fallback ladder ends in a heuristic that needs no features at all. Cost spikes get per-tenant caps and kill switches.}
+\end{frame}
+
+\mlopsFrameContext{v7-day09-restored-090}
+
+\begin{frame}[fragile,label=v7-day09-restored-090]{Writing Runbooks for Incident Response}
+\begingroup
+\overviewstyle
+\overviewlead{A runbook links an alert to a safe mitigation and a verified recovery, preserving communication and evidence for follow-up investigation.}
+\small
+\begin{columns}[T,onlytextwidth]
+\column{0.317\textwidth}
+\begin{conceptcard}
+\conceptheading{Confirm the incident}Confirm the alert against recent releases, retraining, and service evidence.
+\end{conceptcard}
+\column{0.317\textwidth}
+\begin{conceptcard}
+\conceptheading{Apply a safe mitigation}Mitigate quickly using a known rollback, fallback, load-shedding, or scaling action.
+\end{conceptcard}
+\column{0.317\textwidth}
+\begin{conceptcard}
+\conceptheading{Verify and communicate recovery}Verify recovery, communicate status, and record the follow-up investigation.
+\end{conceptcard}
+\end{columns}
+\begin{conceptcheck}
+\textbf{Check:} What should an on-call engineer do before spending time on a perfect root-cause explanation?
+\end{conceptcheck}
+\note{Structure to copy: confirm, mitigate, diagnose, communicate, resolve - in that order, with the mitigation options as literal commands and flags. The ``known causes'' line at the bottom is the cheapest institutional memory there is and takes one line per incident. If a runbook does not fit on one screen, the on-call will not read it.}
+\note{Instructor emphasis: A useful runbook supports the next safe action. Confirm the alert against recent releases, retraining, and service evidence. Mitigate quickly using a known rollback, fallback, load-shedding, or scaling action. Verify recovery, communicate status, and record the follow-up investigation. Ask: What should an on-call engineer do before spending time on a perfect root-cause explanation? }
+
+\endgroup
+\end{frame}
+
+\mlopsFrameContext{v7-day09-restored-091}
+
+\begin{frame}[label=v7-day09-restored-091]{Documenting a Retraining Regression Postmortem}
+\begin{casestudy}[PM-2026-08-14: v42 raised the false-positive rate 3$\times$ (SEV-2, illustrative)]
+Impact 09:12-11:40 UTC: 41k transactions wrongly declined (0.9\,\% of volume), support tickets +240. Detection at 09:41 by the \emphk{decline-rate guardrail} - MTTD 29 min; the SLO burn alert never fired because availability and latency were fine. Rollback started at 09:55, seven minutes after SEV declaration. Healthy v41 traffic was verified at 10:05; delayed retries and affected-transaction reconciliation ended at 11:40.
+\end{casestudy}
+\begin{itemize}
+  \item Root cause: feature schema v3 in training, v2 in serving - training/serving skew
+  \item Contributing: canary AUC ran offline on a sample that never exercised the new column
+  \item Actions: schema-hash check in the promotion gate; decline-rate guardrail in canary analysis
+\end{itemize}
+\source{Chapter 9 illustrative composite of the retrain-regression pattern.}
+\note{Every field maps to a control from an earlier module, which is the point of using it as the closing case. Blameless means it examines systems and incentives, never individuals, and it is written within five business days. Include what went well and where you got lucky - here, N$-$1 was warm and schema-compatible, and the incident happened during business hours.}
+\note{The timeline is illustrative. The impact window includes continued incorrect outcomes until healthy routing was verified and the recovery/reconciliation of affected work afterwards. Report service restoration and business recovery separately. Starting a rollback is not the incident end timestamp, and reconciliation must be authorized and auditable.}
+\end{frame}
+
+\mlopsFrameContext{v7-day09-restored-092}
+
+\begin{frame}[label=v7-day09-restored-092]{Responding to LLM Production Incidents}
+\begin{coursevisual}[dense]{2}
+\visualcaption{(0,0)}{Incident / Signal / First response}
+\visualnode{n1}{(0.0,-0.38)}{Jailbreak wave}{\textbf{Signal:} guardrail hit rate per 1k spikes; new intent clusters\par\textcolor{mlBlue}{\(\rightarrow\)}\ \textbf{First response:} tighten filters by flag; rate-limit; page security if exfiltration is plausible}
+\visualnode{n2}{(7.35,-0.38)}{Cost spike}{\textbf{Signal:} spend rate, tokens per task, agent steps per session\par\textcolor{mlBlue}{\(\rightarrow\)}\ \textbf{First response:} per-tenant caps; kill loops; downgrade tier; then read the trace}
+\visualanchor{row1}{(n1)(n2)}
+\visualnode{n3}{([xshift=0*\mlopsVisualTwoStep,yshift=-\mlopsVisualRowGap]row1.south west)}{Provider 429s}{\textbf{Signal:} gateway 429 and 5xx ratio, TTFT\par\textcolor{mlBlue}{\(\rightarrow\)}\ \textbf{First response:} circuit breaker; failover; degrade context and tools}
+\visualnode{n4}{([xshift=1*\mlopsVisualTwoStep,yshift=-\mlopsVisualRowGap]row1.south west)}{Latency collapse}{\textbf{Signal:} TTFT p95, queue time, KV usage, preemptions\par\textcolor{mlBlue}{\(\rightarrow\)}\ \textbf{First response:} admission control; context limits; smaller model for low tiers}
+\visualanchor{row2}{(n3)(n4)}
+\visualnode{n5}{([xshift=0*\mlopsVisualTwoStep,yshift=-\mlopsVisualRowGap]row2.south west)}{Provider model update}{\textbf{Signal:} judge scores, refusal rate, format failures\par\textcolor{mlBlue}{\(\rightarrow\)}\ \textbf{First response:} pin the version; run the golden set; route to the pinned model}
+\visualanchor{row3}{(n5)}
+\end{coursevisual}
+\source{Chapter 9 LLM incident classes; Day 7 covers the application-side controls.}
+\note{Data leakage through logs is the sixth class and the only one that is a security incident from minute one: content capture left on, or prompts in a shared index - revoke, purge, notify, then fix the switch. The widely reported public cases (an airline held to a chatbot's invented refund policy, an agent that deleted a production database) are worth studying as failure modes, but verify details before quoting them.}
+\end{frame}
+
+\mlopsFrameContext{v7-day09-restored-093}
+
+\begin{frame}[label=v7-day09-restored-093]{Measuring Detection and Pruning Alerts}
+\begin{itemize}
+  \item MTTD, MTTA, MTTM, MTTR reported \emph{per incident class}, not as one average
+  \item Share of incidents detected by monitoring rather than by users - the best observability proxy
+  \item Repeat incidents, action-item completion, pages per shift, night pages, ``no action'' pages
+  \item Monthly alert review deletes or downgrades what nobody acted on
+  \item 30\,\% of Grafana's 2026 survey respondents named alert fatigue the top obstacle to faster response
+\end{itemize}
+\begin{antipattern}[Debugging while users bleed]
+Diagnosing before mitigating; rolling forward a retrain to fix a retrain; silencing an alert during an incident with no follow-up ticket; blaming the data scientist; postmortems with no measurable action items.
+\end{antipattern}
+\source{Grafana Labs 2026 Observability Survey ($n = 1{,}363$, fielded October 2025 - January 2026).}
+\note{The investment that moves ML numbers is detection, not faster paging: Anthropic's routing bug was measured in weeks, and no amount of pager tuning would have helped. Silencing during an incident is fine; silencing without a follow-up ticket is how a fleet goes blind. A page that trains people to ignore pages is a latent incident.}
+\end{frame}
+

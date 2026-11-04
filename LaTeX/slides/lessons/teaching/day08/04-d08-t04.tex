@@ -1,0 +1,133 @@
+\subsection{Serving Autoscaling Signals and Controls}
+
+\mlopsFrameContext{v35-topic-d08-t04}
+
+\begin{frame}[plain,label=v35-topic-d08-t04]
+\topiccover{Serving Autoscaling Signals and Controls}{Queue depth, concurrency, latency, utilization and custom model-serving metrics}
+\note{Autoscaling AI services using queue depth, concurrency, latency, utilization, and custom model-serving metrics}
+\end{frame}
+
+\mlopsFrameContext{v30-intro-hpa}
+
+\begin{frame}[label=v30-intro-hpa]{Kubernetes Horizontal Pod Autoscaling}
+\begin{referencecanvas}
+\toolLead{The Kubernetes HPA closes a feedback loop between observed metrics and workload replica count.}
+\toolNode{n0}{0}{1.15}{3.95}{1.35}{refSkyPale}{Observe metrics}{Adapters expose resource, custom or external measurements}
+\toolNode{n1}{4.8}{1.15}{3.95}{1.35}{refPurplePale}{Compare with target}{Estimate desired replicas from observed versus target load}
+\toolNode{n2}{4.8}{3.35}{3.95}{1.35}{refGreenPale}{Update scale}{The controller changes the workload replica count}
+\toolNode{n3}{0}{3.35}{3.95}{1.35}{refPale}{Wait for ready capacity}{New Pods start and contribute to later measurements}
+\draw[tool arrow] (n0.east) -- (n1.west);
+\draw[tool arrow] (n1.south) -- (n2.north);
+\draw[tool arrow] (n2.west) -- (n3.east);
+\draw[tool arrow] (n3.north) -- (n0.south);
+\toolNote{9.35}{1.18}{5.15}{Metric choice}{Use a signal related to serving demand. CPU utilization alone often misses GPU or request-queue saturation.}
+\toolNote{9.35}{3.22}{5.15}{Capacity boundary}{Replica scaling requires ready node capacity. Stabilization and rate limits help prevent oscillation.}
+\toolTakeaway{Choose HPA for an existing scalable workload with reliable metrics and realistic startup behavior.}
+\toolSource{\href{https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale/}{Source: official Kubernetes Horizontal Pod Autoscaling documentation}}
+\end{referencecanvas}
+\note{Instructor emphasis: The basic proportional relation is desiredReplicas = ceil(currentReplicas * currentMetric / desiredMetric). Kubernetes applies readiness, missing-metric, tolerance and scaling-policy handling around this relation. HPA does not provision nodes.}
+\note{What it is: Horizontal Pod Autoscaler, or HPA, is a Kubernetes controller that adjusts workload replica counts against configured metric targets. Why it is needed: It closes a feedback loop between observed demand and replica capacity, reducing manual resizing as service load changes. Where it fits: It controls the workload scale target through Kubernetes APIs; metrics adapters provide supported resource, custom, or external measurements. When to choose it: Choose HPA when an existing scalable workload has trustworthy metrics and enough ready node capacity; CPU-only targets rarely describe GPU saturation.}
+\note{Selection criteria are instructional synthesis from documented capabilities, subject to representative workload validation. Official documentation verified 16 October 2026. \par Official sources: \url{https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale/}}
+\end{frame}
+
+\mlopsFrameContext{v30-intro-keda}
+
+\begin{frame}[label=v30-intro-keda]{KEDA Event Driven Autoscaling}
+\begin{referencecanvas}
+\toolLead{KEDA turns external demand signals into workload scaling, including activation from zero.}
+\toolNode{n0}{0}{1.18}{8.6}{0.98}{refSkyPale}{Event sources}{Queue depth, consumer lag or Prometheus measurements}
+\toolNode{n1}{0}{2.41}{8.6}{0.98}{refPurplePale}{KEDA operator}{Manages the ScaledObject and zero-to-one activation}
+\toolNode{n2}{0}{3.6399999999999997}{8.6}{0.98}{refGreenPale}{Metrics service and HPA}{Expose external metrics and scale replicas above one}
+\draw[tool arrow] (n0.south) -- (n1.north);
+\draw[tool arrow] (n1.south) -- (n2.north);
+\toolNote{9.25}{1.2}{5.25}{Workload relationship}{The worker consumes events independently. The scaling control path observes demand rather than processing messages.}
+\toolNote{9.25}{3.12}{5.25}{Cold-start contract}{Bound activation delay, signal failures and cooldown behavior. Check that added replicas can actually drain backlog.}
+\toolTakeaway{Choose KEDA when demand appears in external signals that resource utilization cannot represent.}
+\toolSource{\href{https://keda.sh/docs/latest/concepts/}{Source: official KEDA Event Driven Autoscaling documentation}}
+\end{referencecanvas}
+\note{Instructor emphasis: This slide covers ScaledObject workloads. ScaledJob creates Jobs using a different scaling path. The operator owns HPA lifecycle and zero/one transitions, while HPA handles scaling above one.}
+\note{What it is: Kubernetes Event-driven Autoscaling, or KEDA, connects external event sources and metrics to Kubernetes workload scaling. Why it is needed: It turns queue lag, backlog, or serving measurements into scaling input, including supported activation from zero for event-driven workloads. Where it fits: Its operator and metrics service integrate with Kubernetes and HPA around a workload; event sources remain outside the worker execution path. When to choose it: Choose it when demand is visible in external signals such as queue backlog or Prometheus metrics, with explicit cold-start and missing-signal behavior.}
+\note{Selection criteria are instructional synthesis from documented capabilities, subject to representative workload validation. Official documentation verified 16 October 2026. \par Official sources: \url{https://keda.sh/docs/latest/concepts/}}
+\end{frame}
+
+\mlopsFrameContext{v30-intro-knative}
+
+\begin{frame}[label=v30-intro-knative]{Knative Request Driven Serving}
+\begin{referencecanvas}
+\toolLead{Knative Serving combines immutable revisions, request routing and demand-based scaling around an HTTP service.}
+\toolNode{n0}{0}{1.18}{8.6}{0.98}{refSkyPale}{Knative Service}{Defines configuration and traffic allocation across revisions}
+\toolNode{n1}{0}{2.41}{8.6}{0.98}{refPurplePale}{Routing and activation}{Networking routes requests and activates idle capacity when required}
+\toolNode{n2}{0}{3.6399999999999997}{8.6}{0.98}{refGreenPale}{Revision Pods}{The serving container and queue-proxy handle requests}
+\draw[tool arrow] (n0.south) -- (n1.north);
+\draw[tool arrow] (n1.south) -- (n2.north);
+\toolNote{9.25}{1.2}{5.25}{Elasticity}{Concurrency or request-rate signals drive supported autoscaling. Configuration can allow idle revisions to scale to zero.}
+\toolNote{9.25}{3.12}{5.25}{Model startup}{Loading weights and warming kernels takes time. Keep minimum replicas when the latency contract cannot absorb cold starts.}
+\toolTakeaway{Choose request-driven serving when revision routing and elastic activation fit the endpoint contract.}
+\toolSource{\href{https://knative.dev/docs/serving/}{Source: official Knative Request Driven Serving documentation}}
+\end{referencecanvas}
+\note{Instructor emphasis: The activator is conditionally in the data path, for example during activation, rather than a mandatory hop for every ready request. Knative Serving and Knative Eventing are distinct projects.}
+\note{What it is: Knative Serving is a Kubernetes platform for deploying request-driven services with immutable revisions, traffic routing, and autoscaling. Why it is needed: It coordinates request activation and concurrency-based scaling, including configured scale-to-zero behavior for intermittently used services. Where it fits: It operates above Kubernetes workloads and networking, managing service revisions and request delivery around the model-serving container. When to choose it: Choose it when supported HTTP workloads benefit from revision routing and elastic activation, and model cold-start latency fits the service contract.}
+\note{Selection criteria are instructional synthesis from documented capabilities, subject to representative workload validation. Official documentation verified 16 October 2026. \par Official sources: \url{https://knative.dev/docs/serving/}}
+\end{frame}
+
+\mlopsFrameContext{v7-day08-core-302}
+
+\begin{frame}[label=v7-day08-core-302]{Matching Autoscalers to Workload Behavior}
+\begin{referencecanvas}
+\refineBox{question}{4.3}{0.35}{6.0}{0.65}{refSkyPale}{What bounds the workload?}{}
+\refineBox{w0}{0.0}{1.65}{2.64}{1.1}{refPurplePale}{Queue / Kafka consumers}{}
+\refineBox{a0}{0.0}{3.25}{2.64}{1.52}{refGreenPale}{KEDA ScaledObject}{Kafka lag, SQS or Pub/Sub}
+\draw[refine arrow] (question.south) -- (7.3,1.48) -| (w0.north);
+\draw[refine arrow] (w0.south) -- (a0.north);
+\draw[refine arrow] (a0.south) -- (a0.south |- 0,5.24);
+\refineBox{w1}{2.99}{1.65}{2.64}{1.1}{refPurplePale}{Synchronous bursty HTTP}{}
+\refineBox{a1}{2.99}{3.25}{2.64}{1.52}{refGreenPale}{Knative KPA}{Concurrency and activator; scale to zero}
+\draw[refine arrow] (question.south) -- (7.3,1.48) -| (w1.north);
+\draw[refine arrow] (w1.south) -- (a1.north);
+\draw[refine arrow] (a1.south) -- (a1.south |- 0,5.24);
+\refineBox{w2}{5.98}{1.65}{2.64}{1.1}{refPurplePale}{Ray model composition}{}
+\refineBox{a2}{5.98}{3.25}{2.64}{1.52}{refGreenPale}{Ray Serve}{autoscaling\_config}
+\draw[refine arrow] (question.south) -- (7.3,1.48) -| (w2.north);
+\draw[refine arrow] (w2.south) -- (a2.north);
+\draw[refine arrow] (a2.south) -- (a2.south |- 0,5.24);
+\refineBox{w3}{8.97}{1.65}{2.64}{1.1}{refPurplePale}{Deployment / KServe Standard}{}
+\refineBox{a3}{8.97}{3.25}{2.64}{1.52}{refGreenPale}{HPA v2 or KEDA}{Prometheus metrics}
+\draw[refine arrow] (question.south) -- (7.3,1.48) -| (w3.north);
+\draw[refine arrow] (w3.south) -- (a3.north);
+\draw[refine arrow] (a3.south) -- (a3.south |- 0,5.24);
+\refineBox{w4}{11.96}{1.65}{2.64}{1.1}{refPurplePale}{LLM engine such as vLLM}{}
+\refineBox{a4}{11.96}{3.25}{2.64}{1.52}{refGreenPale}{KServe and KEDA}{vLLM metrics; llm-d}
+\draw[refine arrow] (question.south) -- (7.3,1.48) -| (w4.north);
+\draw[refine arrow] (w4.south) -- (a4.north);
+\draw[refine arrow] (a4.south) -- (a4.south |- 0,5.24);
+\refineBand{5.24}{Node capacity: Karpenter NodePools, CapacityBuffers or static capacity; alternatively Cluster Autoscaler node groups.}
+\refineSource{KEDA, Knative, KServe, Ray Serve and Karpenter documentation (2026).}
+\end{referencecanvas}
+\note{Walk the decision flow once: queue-driven workers scale with KEDA on lag; bursty synchronous HTTP that should reach zero suits Knative's KPA and its activator; Ray applications use Ray Serve's own policy; plain Deployments and KServe Standard mode use HPA or KEDA on Prometheus; LLM engines scale on vLLM metrics. Karpenter or the Cluster Autoscaler supplies nodes underneath all of them - that layer is never optional.}
+\end{frame}
+
+\mlopsFrameContext{v27-autoscaling-signals}
+
+\begin{frame}[label=v27-autoscaling-signals]{Autoscaling Signal Selection}
+\begingroup
+\overviewstyle
+\overviewlead{Choose signals that expose the serving bottleneck and verify that additional ready replicas improve the caller's service objective.}
+\trainingledger[compact]{
+\rowcolor{mlBg}
+\trainingrowlabel{Queue depth and lag} & Measure waiting work against processing rate and deadlines. Zero lag does not guarantee acceptable request latency.\\[\mlopsLedgerGap]
+\trainingrowlabel{Concurrency} & Compare observed active requests with a load-tested target. Account for batching and model-loading time; bursts may require faster scale-up than steady demand.\\[\mlopsLedgerGap]
+\rowcolor{mlBg}
+\trainingrowlabel{Latency} & Observe queue wait and end-to-end p95/p99. Locate the delay: retrieval, networking, or another dependency may be the bottleneck rather than the model tier.\\[\mlopsLedgerGap]
+\trainingrowlabel{Utilization} & Correlate GPU busy time with SM activity, memory bandwidth, and useful throughput. GPU busy time or allocated memory alone cannot justify more replicas.\\[\mlopsLedgerGap]
+\rowcolor{mlBg}
+\trainingrowlabel{Custom serving metrics} & Use waiting requests, KV-cache pressure, batch fill, or token demand. Validate units, aggregation, and ownership per serving pool.\\[\mlopsLedgerGap]
+}
+\vspace{\mlopsGapBlock}
+\trainingband{Control guardrails}{Example: 2 ready replicas, 20 in-flight requests each, target 10 per replica gives desired = ceil(2 x 20/10) = 4. With 30 s startup, backlog can still grow. Bound replicas, retain warm headroom and drain safely.}
+\endgroup
+\source{\href{https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/}{Kubernetes Horizontal Pod Autoscaling}; NVIDIA DCGM profiling guidance.}
+\note{This comparison joins measurements introduced on Days 5-7 into a scaling decision framework. A custom metric must have a defined unit and aggregation boundary. Latency is a service outcome, so adding model replicas cannot repair an unrelated retrieval or network bottleneck. GPU busy-time percentage differs from useful compute and memory pressure. Choose a signal that additional ready replicas can relieve, then validate the control loop under burst traffic, startup delays, missing telemetry, and scale-down. }
+
+\note{The simple worksheet follows the HPA ratio rule and assumes both replicas report comparable valid average metrics. It omits tolerance, stabilization, missing-metric and not-ready corrections. A workload arriving at 30 requests/s while two ready replicas serve 20/s accumulates about 300 extra requests during a 30-second startup. Four replicas serving 40/s can then clear that backlog at about 10/s if demand remains 30/s. These illustrative numbers require a validated per-replica capacity and ignore changing batch efficiency. Test the tail-latency consequence rather than treating desired replicas as ready capacity. Source: \url{https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale/}.}
+\end{frame}
+

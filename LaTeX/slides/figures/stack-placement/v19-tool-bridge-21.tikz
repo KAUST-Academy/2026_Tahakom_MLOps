@@ -1,0 +1,4 @@
+% Editable stack placement; all original concepts retained.
+\begin{stackplacementcanvas}
+\stackrow{0}{1.1}{Schedule or event|Workflow submission|task Pods|validation, training, evaluation, and promotion evidence}
+\end{stackplacementcanvas}

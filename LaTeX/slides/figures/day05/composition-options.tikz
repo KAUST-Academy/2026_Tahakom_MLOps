@@ -1,0 +1,32 @@
+\begin{tikzpicture}[node distance=4mm and 16mm, font=\sffamily\scriptsize]
+  % (A) Triton ensemble
+  \node[pod] (a1) at (0,0) {preprocess\\(Python)};
+  \node[pod, right=8mm of a1] (a2) {model A\\(TensorRT)};
+  \node[pod, right=8mm of a2] (a3) {postprocess};
+  \draw[flow] (a1) -- (a2);
+  \draw[flow] (a2) -- (a3);
+  % (B) BLS
+  \node[box=purple, small, minimum width=20mm] (b1) at (8.2,0) {Python backend\\if / loop / retry};
+  \node[pod, right=of b1, yshift=5mm] (b2) {model A};
+  \node[pod, right=of b1, yshift=-5mm] (b3) {model B};
+  \draw[flow] (b1) -- node[edge label, above, sloped]{exec()} (b2);
+  \draw[flow dashed] (b1) -- node[edge label, below, sloped]{if score > t} (b3);
+  % (C) KServe InferenceGraph
+  \node[comp, small, minimum width=20mm] (c1) at (0,-3.2) {router pod\\Switch / Splitter};
+  \node[svc, small, right=of c1, yshift=5mm] (c2) {isvc fraud-xgb};
+  \node[svc, small, right=of c1, yshift=-5mm] (c3) {isvc fraud-dnn};
+  \draw[flow] (c1) -- node[edge label, above, sloped]{HTTP, 80\%} (c2);
+  \draw[flow] (c1) -- node[edge label, below, sloped]{HTTP, 20\%} (c3);
+  % (D) Ray Serve DAG
+  \node[comp, small, minimum width=20mm] (d1) at (8.2,-3.2) {Ingress deployment\\(handles)};
+  \node[gpu, right=of d1, yshift=5mm] (d2) {Embedder\\GPU node};
+  \node[cpu, right=of d1, yshift=-5mm] (d3) {Ranker\\CPU node};
+  \draw[flow] (d1) -- node[edge label, above, sloped]{.remote()} (d2);
+  \draw[flow] (d1) -- node[edge label, below, sloped]{.remote()} (d3);
+  \begin{scope}[on background layer]
+    \node[group filled, fit=(a1)(a3), inner sep=6pt, label={[group label]north west:(A) Triton ensemble: static DAG, in-process tensors}] {};
+    \node[group filled, fit=(b1)(b2)(b3), inner sep=6pt, label={[group label]north west:(B) BLS: imperative branching inside the server}] {};
+    \node[group filled, fit=(c1)(c2)(c3), inner sep=6pt, label={[group label]north west:(C) InferenceGraph: one network hop per step}] {};
+    \node[group filled, fit=(d1)(d2)(d3), inner sep=6pt, label={[group label]north west:(D) Ray Serve DAG: actors, possibly on different nodes}] {};
+  \end{scope}
+\end{tikzpicture}
