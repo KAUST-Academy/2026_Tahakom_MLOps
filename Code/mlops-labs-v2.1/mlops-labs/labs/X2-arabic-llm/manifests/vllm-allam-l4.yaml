@@ -1,0 +1,60 @@
+# ALLaM-7B-Instruct (Arabic/English, Llama-2 architecture without grouped-query attention)
+# on one L4. From the C07.1 placement arithmetic:
+#   bf16 weights ~13 GiB leave ~6 GiB of KV = ~12k tokens = 3 full 4k sequences (too few)
+#   fp8 weights  ~6.5 GiB leave ~12.6 GiB = ~25k tokens (6 sequences); fp8 KV doubles that
+# The L4 (Ada) has FP8 tensor cores; on A100 use bf16 on two GPUs or an INT8 W8A8 checkpoint.
+# Weights come from the course assets PVC: scripts/fetch_assets.py --only allam-7b
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: vllm-allam
+  namespace: team-a
+  labels: {app: vllm-allam, app.kubernetes.io/component: model-server, model.mlops/name: allam-7b, model.mlops/version: "1"}
+  annotations:
+    model.mlops/card-url: https://huggingface.co/humain-ai/ALLaM-7B-Instruct-preview
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: vllm-allam}}
+  template:
+    metadata:
+      labels: {app: vllm-allam, app.kubernetes.io/component: model-server, model.mlops/name: allam-7b, model.mlops/version: "1"}
+    spec:
+      nodeSelector: {course.mlops/pool: gpu}
+      tolerations: [{key: nvidia.com/gpu, operator: Exists, effect: NoSchedule}]
+      containers:
+        - name: vllm
+          image: VLLM_IMAGE_DIGEST
+          args:
+            - --model=/assets/allam-7b
+            - --served-model-name=ALLaM-7B
+            - --max-model-len=4096          # the model's trained context
+            - --quantization=fp8            # dynamic FP8 weights on Ada/Hopper
+            - --kv-cache-dtype=fp8          # twice the concurrent tokens; check quality with arabic_llm_eval.py
+            - --gpu-memory-utilization=0.90
+            - --enable-prefix-caching
+          env:
+            - {name: HF_HUB_OFFLINE, value: "1"}
+            - {name: VLLM_NO_USAGE_STATS, value: "1"}
+          ports: [{name: http, containerPort: 8000}]
+          startupProbe: {httpGet: {path: /health, port: http}, periodSeconds: 10, failureThreshold: 90}
+          readinessProbe: {httpGet: {path: /health, port: http}, periodSeconds: 5}
+          resources:
+            requests: {cpu: "4", memory: 24Gi, nvidia.com/gpu: 1}
+            limits: {memory: 32Gi, nvidia.com/gpu: 1}
+          volumeMounts:
+            - {name: assets, mountPath: /assets, readOnly: true}
+            - {name: shm, mountPath: /dev/shm}
+      volumes:
+        - {name: assets, persistentVolumeClaim: {claimName: course-assets}}
+        - {name: shm, emptyDir: {medium: Memory, sizeLimit: 2Gi}}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: vllm-allam
+  namespace: team-a
+  labels: {app: vllm-allam}
+spec:
+  selector: {app: vllm-allam}
+  ports: [{name: http, port: 8000, targetPort: http}]

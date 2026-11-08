@@ -1,0 +1,184 @@
+\subsection{Performance Profiling and Benchmarking}
+
+\mlopsFrameContext{v35-topic-d06-t06}
+
+\begin{frame}[plain,label=v35-topic-d06-t06]
+\topiccover{Performance Profiling and Benchmarking}{}
+\end{frame}
+
+\mlopsFrameContext{v7-day06-core-218}
+
+\begin{frame}[label=v7-day06-core-218]{Defining Reproducible Benchmark Contracts}
+\begingroup
+\overviewstyle
+\overviewlead{A benchmark supports a release decision only when artifacts, hardware, offered load, response accounting, and reproduction evidence are explicit.}
+\begin{traininggrid}{2}
+\trainingcard[\mlopsCardGridHeight]{Artifacts and hardware}{Specify model identity, runtime version, input distribution, and hardware.}
+\trainingcard[\mlopsCardGridHeight]{Load and warmup}{State concurrency, arrival pattern, batch size, and warm-up policy.}
+\trainingcard[\mlopsCardGridHeight]{Response accounting}{Separate successful responses from errors and timed-out requests.}
+\trainingcard[\mlopsCardGridHeight]{Reproduction evidence}{Retain enough evidence for another person to repeat the method.}
+\end{traininggrid}
+\endgroup
+\end{frame}
+
+\mlopsFrameContext{v7-day06-core-219}
+
+\begin{frame}[label=v7-day06-core-219]{Comparing Offline and Online Measurements}
+\begingroup
+\overviewstyle
+\overviewlead{Offline scoring measures model execution under controlled conditions, while online serving includes the queueing and service overhead callers experience.}
+\begin{traininggrid}{2}
+\trainingcard[\mlopsCardComparisonHeight]{Offline scoring}{Offline scoring measures a bounded dataset processing job.}
+\trainingcard[\mlopsCardComparisonHeight]{Online serving}{Online serving includes arrival timing, queues, deadlines, and the client contract.}
+\end{traininggrid}
+\vspace{\mlopsGapBlock}
+\trainingledger[standard]{
+\rowcolor{mlBg}
+\trainingrowlabel{Endpoint latency} & A fast offline loop can still produce a slow online endpoint.\\[\mlopsLedgerGap]
+\trainingrowlabel{Deployment aligned measurement} & Choose the measurement that matches the deployment pattern.\\[\mlopsLedgerGap]
+}
+\endgroup
+\end{frame}
+
+\mlopsFrameContext{v7-day06-core-226}
+
+\begin{frame}[label=v7-day06-core-226]{Profiling Across Inference System Layers}
+\begingroup
+\overviewstyle
+\overviewlead{Profiling should narrow a measured service delay to the responsible system layer, then confirm the improvement with the original benchmark.}
+\begin{trainingflowrow}[standard]
+\trainingflowcard{1 Locate service delay}{Start at the service and identify where elapsed time is spent.}
+\trainingflowcard{2 Inspect system layers}{Inspect the process, preprocessing, model runtime, and downstream dependencies.}
+\trainingflowcard{3 Explain with profiling}{Use a profiler to explain measurements from the service benchmark.}
+\trainingflowcard{4 Repeat the benchmark}{Repeat the benchmark after changing the identified bottleneck.}
+\end{trainingflowrow}
+\endgroup
+\end{frame}
+
+\mlopsFrameContext{v7-day06-core-227}
+
+\begin{frame}[label=v7-day06-core-227]{Profiling CPU and Python Execution}
+\begingroup
+\overviewstyle
+\overviewlead{CPU profiling distinguishes Python execution, native operators, and resource contention along a representative production request path.}
+\begin{traininggrid}{2}
+\trainingcard[\mlopsCardGridHeight]{Representative request path}{Profile the relevant request path with representative inputs.}
+\trainingcard[\mlopsCardGridHeight]{Python versus native work}{Distinguish Python overhead from time inside native runtime operators.}
+\trainingcard[\mlopsCardGridHeight]{CPU contention}{Check thread contention, allocation, and serialization work.}
+\trainingcard[\mlopsCardGridHeight]{Production relevance}{Avoid interpreting one development-machine trace as a production capacity result.}
+\end{traininggrid}
+\endgroup
+\end{frame}
+
+\mlopsFrameContext{v30-intro-nsight-systems}
+
+\begin{frame}[label=v30-intro-nsight-systems]{Nsight Systems Execution Timelines}
+\begin{referencecanvas}
+\toolLead{Nsight Systems correlates CPU work, transfers and GPU execution to locate end-to-end idle time.}
+\node[ref text,font=\toolHeadFont,text=brandprimary] at (0,1.4000000000000001) {CPU};
+\path[fill=refPale] (2.3,1.3) rectangle (14.6,1.9500000000000002);
+\path[fill=refSkyPale,rounded corners=2pt] (2.6,1.3800000000000001) rectangle (4.76,1.87);
+\node[anchor=center,font=\toolNodeFont,text=refInk] at (3.68,1.625) {Prepare};
+\path[fill=refSkyPale,rounded corners=2pt] (5.84,1.3800000000000001) rectangle (7.64,1.87);
+\node[anchor=center,font=\toolNodeFont,text=refInk] at (6.74,1.625) {Launch};
+\path[fill=refSkyPale,rounded corners=2pt] (9.799999999999999,1.3800000000000001) rectangle (12.44,1.87);
+\node[anchor=center,font=\toolNodeFont,text=refInk] at (11.12,1.625) {Wait};
+\node[ref text,font=\toolHeadFont,text=brandprimary] at (0,2.23) {Transfer};
+\path[fill=refPale] (2.3,2.13) rectangle (14.6,2.78);
+\path[fill=refPurplePale,rounded corners=2pt] (4.76,2.21) rectangle (6.08,2.6999999999999997);
+\node[anchor=center,font=\toolNodeFont,text=refInk] at (5.42,2.455) {Copy};
+\path[fill=refPurplePale,rounded corners=2pt] (8.6,2.21) rectangle (9.799999999999999,2.6999999999999997);
+\node[anchor=center,font=\toolNodeFont,text=refInk] at (9.2,2.455) {Copy};
+\node[ref text,font=\toolHeadFont,text=brandprimary] at (0,3.06) {GPU};
+\path[fill=refPale] (2.3,2.96) rectangle (14.6,3.61);
+\path[fill=refGreenPale,rounded corners=2pt] (6.08,3.04) rectangle (8.48,3.53);
+\node[anchor=center,font=\toolNodeFont,text=refInk] at (7.28,3.285) {Kernels};
+\path[fill=refGreenPale,rounded corners=2pt] (9.799999999999999,3.04) rectangle (12.559999999999999,3.53);
+\node[anchor=center,font=\toolNodeFont,text=refInk] at (11.18,3.285) {Kernels};
+\node[ref text,font=\toolSmallFont,text=refSlate] at (2.3,3.95) {Schematic timeline, not a measured performance result};
+\toolNote{0}{4.25}{7.0}{Read the timeline}{Ask whether GPU gaps align with CPU preparation, copies, synchronization or communication.}
+\toolNote{7.6}{4.25}{7.0}{Narrow the diagnosis}{Use the expensive region to select a kernel or subsystem for deeper profiling, then repeat the normal benchmark.}
+\toolTakeaway{Start with a system timeline when the bottleneck is unclear or overlap determines throughput.}
+\toolSource{\href{https://developer.nvidia.com/nsight-systems}{Source: official Nsight Systems Execution Timelines documentation}}
+\end{referencecanvas}
+
+\end{frame}
+
+\mlopsFrameContext{v30-intro-nsight-compute}
+
+\begin{frame}[label=v30-intro-nsight-compute]{Nsight Compute Kernel Analysis}
+\begin{referencecanvas}
+\toolLead{Nsight Compute explains a selected CUDA kernel through hardware metrics and focused replay-based analysis.}
+\node[ref text,font=\toolSmallFont,text=brandaccent,text width=3.55cm] at (0.2,.85) {Bottleneck};
+\node[ref text,font=\toolSmallFont,text=brandaccent,text width=4.05cm] at (4.05,.85) {Evidence};
+\node[ref text,font=\toolSmallFont,text=brandaccent,text width=5.75cm] at (8.6,.85) {Investigation};
+\path[fill=refSkyPale,rounded corners=2.5pt] (0,1.1) rectangle (14.6,1.86);
+\node[ref text,font=\toolHeadFont,text=brandprimary,text width=3.55cm] at (.2,1.25) {Memory pressure};
+\node[ref text,font=\toolBodyFont,text width=4.05cm] at (4.05,1.25) {Traffic and achieved bandwidth};
+\node[ref text,font=\toolBodyFont,text width=5.75cm] at (8.6,1.25) {Check access patterns, reuse and memory throughput};
+\path[fill=refPurplePale,rounded corners=2.5pt] (0,1.98) rectangle (14.6,2.74);
+\node[ref text,font=\toolHeadFont,text=brandprimary,text width=3.55cm] at (.2,2.13) {Compute pressure};
+\node[ref text,font=\toolBodyFont,text width=4.05cm] at (4.05,2.13) {Instruction and pipeline utilization};
+\node[ref text,font=\toolBodyFont,text width=5.75cm] at (8.6,2.13) {Inspect arithmetic efficiency and limiting execution units};
+\path[fill=refGreenPale,rounded corners=2.5pt] (0,2.8600000000000003) rectangle (14.6,3.62);
+\node[ref text,font=\toolHeadFont,text=brandprimary,text width=3.55cm] at (.2,3.0100000000000002) {Latency hiding};
+\node[ref text,font=\toolBodyFont,text width=4.05cm] at (4.05,3.0100000000000002) {Occupancy and scheduler behavior};
+\node[ref text,font=\toolBodyFont,text width=5.75cm] at (8.6,3.0100000000000002) {Investigate whether resource use or stalls prevent useful issue};
+\toolNote{0}{3.95}{7.0}{Diagnostic sequence}{Use Nsight Systems to locate a costly kernel, then profile that kernel with a focused metric set.}
+\toolNote{7.6}{3.95}{7.0}{Measurement caution}{Replay and metric collection can alter timing. Higher occupancy alone does not establish better performance.}
+\toolTakeaway{Use kernel-level evidence to guide a change and validate its benefit in ordinary application execution.}
+\toolSource{\href{https://docs.nvidia.com/nsight-compute/ProfilingGuide/}{Source: official Nsight Compute Kernel Analysis documentation}}
+\end{referencecanvas}
+
+\end{frame}
+
+\mlopsFrameContext{v7-day06-restored-073}
+
+\begin{frame}[label=v7-day06-restored-073]{Selecting the Right Profiling Tools}
+\slidetablesmall
+\begin{center}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.2cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}\toprule
+\headrow \colhead{Tool (version)} & \colhead{Answers} & \colhead{Notes}\\ \midrule
+\cmd{trtexec} (TRT 11.2) & engine latency, throughput, per-layer times & CUDA graphs on by default; defaults warm-up 200\,ms, duration 3\,s - raise them\\
+\lightrow \cmd{perf\_analyzer} (26.07) & Triton request breakdown; concurrency and rate sweeps & gRPC/HTTP, \inlinecode{--async}, shared memory, CSV\\
+Model Analyzer 1.56 & instance count \(\times\) dynamic batching under constraints & report generation\\
+\lightrow AIPerf 0.12 & LLM TTFT, ITL, throughput, goodput & successor of GenAI-Perf (deprecated)\\
+Nsight Systems 2026.4.1 & process timeline, GPU metrics, PyTorch shapes & \inlinecode{--capture-\allowbreak range=\allowbreak cudaProfilerApi}\\
+\lightrow Nsight Compute 2026.2.1 & per-kernel roofline, occupancy, warp stalls & \inlinecode{--clock-control boost} is the default\\
+\bottomrule\end{tabularx}
+\end{center}
+\source{Nsight, Triton, AIPerf and TensorRT documentation, versions as of August 2026.}
+\end{frame}
+
+% >>> generated code frame (gen_codeframes.py)
+\mlopsFrameContext{v64-code-01-d06-t06}
+\begin{frame}[fragile,label=v64-code-01-d06-t06]{In Code: Cold Start, Latency, Throughput}
+\renewcommand{\mlopscodesize}{\fontsize{6.3bp}{7.5bp}\selectfont}
+\begin{code}[title={\file{labs/C06.1-optimization-gates/opt/ep\_ladder.py}}]{python}
+def lane(model: str, ep: str, batches: list[int], warmup: int, iters: int, trt_cache: str) -> dict:
+    """Runs inside a child process."""
+    import onnxruntime as ort
+
+    name, opts = PROVIDERS[ep]
+    if ep == "TensorRT":
+        opts = {**opts, "trt_engine_cache_path": trt_cache, "trt_timing_cache_path": trt_cache}
+    providers = [(name, opts)] + ([("CUDAExecutionProvider", {})] if ep == "TensorRT" else []) + ["CPUExecutionProvider"]
+    t0 = time.perf_counter()
+    sess = ort.InferenceSession(model, providers=providers)
+    sess.run(["logits"], feeds(1))
+    cold = time.perf_counter() - t0
+    rows = []
+    for b in batches:
+        f = feeds(b)
+        for _ in range(warmup):
+            sess.run(["logits"], f)
+        lat = []
+\end{code}
+\vspace{3pt}
+\begin{columns}[T,onlytextwidth]
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Session creation is timed separately: it includes any TensorRT engine build.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Warm-up iterations are excluded; p50 and p95 come from timed iterations only.\par}
+\end{columns}
+\source{Course repository, Lab C06.1. Tested on the CPU route; see the lab README for the GPU route.}
+\end{frame}
+% <<< generated code frame

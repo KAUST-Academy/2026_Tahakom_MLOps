@@ -1,0 +1,108 @@
+# Lab C03.1 - Training, HPO and Recovery
+
+**Day 3 - Training, Experiment Tracking and Model Management - 120 min + 30 min capstone thread**
+
+You compare DDP with FSDP2 on the same workload, run a two-worker hyperparameter
+study whose every trial is traceable in MLflow, check how optimistic the "best
+trial" was, kill a worker mid-training and resume from an asynchronous
+checkpoint, then freeze two candidates for C03.2.
+
+| Route | Training comparison | HPO | Recovery |
+|---|---|---|---|
+| GPU | DistilBERT, 2 GPUs, `--bf16`, NCCL (`manifests/ddp-single-node.yaml`) | Indexed Job, 2 workers, PostgreSQL storage | same, on the PVC |
+| CPU | tiny model, 2 processes, gloo (identical code path) | 2 local processes, journal file storage | same, on local disk |
+
+Do not report GPU MFU or tokens/s from the CPU route; label CPU numbers as such.
+Prerequisites: `make venv fixtures`. Cluster runs: `MLFLOW_TRACKING_URI=http://mlflow.mlops.svc:5000`.
+
+## Step 1 - DDP versus FSDP2 (30 min)
+
+```bash
+cd labs/C03.1-training-hpo-recovery
+mkdir -p out
+torchrun --standalone --nproc_per_node 2 train/train.py --strategy ddp   --epochs 3 --summary out/ddp.json
+torchrun --standalone --nproc_per_node 2 train/train.py --strategy fsdp2 --epochs 3 --summary out/fsdp2.json
+python train/record.py compare --runs out/ddp.json out/fsdp2.json
+mlflow ui --backend-store-uri sqlite:///../../mlflow.db    # open both runs; read the tags
+```
+
+GPU route: render `manifests/ddp-single-node.yaml` with `STRATEGY=ddp|fsdp2` and
+`KILL_AT=-1`, run both, then `kubectl cp` the two `summary.json` files to `out/`.
+
+Same seed and data, so F1 matches. Read the throughput and memory columns:
+FSDP2 shards parameters, gradients and optimizer state, so on a model that fits
+one device it pays communication for memory it did not need. When does that
+trade flip? (Model plus Adam state larger than one device's memory.)
+
+In MLflow, find for one run: the data digests, the git SHA, the device, the
+logged model id. That set is the lineage C04.1 will require before registering.
+
+## Step 2 - Parallel, audited HPO (35 min)
+
+```bash
+python train/hpo.py search --study c031 --trials 6 --worker 1 &
+python train/hpo.py search --study c031 --trials 6 --worker 2 &
+wait
+python train/hpo.py confirm --study c031 --seeds 1 2 3
+```
+
+GPU/cluster route: copy the PostgreSQL secret into your namespace
+(`kubectl get secret postgres-auth -n mlops -o yaml | sed 's/namespace: mlops/namespace: team-a/' | kubectl apply -f -`)
+and run `manifests/hpo-workers.yaml` with `COURSE_IMAGE` substituted.
+
+Look at: pruned versus complete trials, the nested runs under each worker in
+MLflow, and `selection_optimism` (best trial minus the mean of three fresh
+seeds). Why is the best trial's score an optimistic estimate even though the
+test set was never touched?
+
+## Step 3 - Kill a worker, resume from a checkpoint (30 min)
+
+```bash
+torchrun --standalone --nproc_per_node 2 train/train.py --strategy ddp --epochs 3 --summary out/base.json
+torchrun --standalone --nproc_per_node 2 --max-restarts 1 train/train.py --strategy ddp --epochs 3 \
+  --ckpt-dir ckpt/run1 --ckpt-every 20 --kill-at-step 70 --summary out/recovered.json
+cat ckpt/run1/latest
+python train/record.py recovery --baseline out/base.json --recovered out/recovered.json --tolerance 0.01
+```
+
+Read the log: rank 1 dies at step 70, torchrun restarts both ranks, training
+resumes at step 60 from the last *complete* asynchronous save. Read the code
+that guarantees "complete": `latest` is written only in the save future's
+completion callback. Also read why checkpoints use their own process group.
+
+Checkpoint: the recovered F1 is close to, not identical to, the baseline. Name
+two pieces of state the checkpoint does not restore. (RNG state, the partial
+data position inside a step.) Would you restore them for a 3-epoch run? For a
+3-week run?
+
+## Step 4 - Freeze candidates (15 min)
+
+```bash
+python train/hpo.py export --study c031
+ls ../../artifacts/candidates/*/                       # model.pt, model.onnx, meta.json
+make -C ../.. evidence-check LAB=C03.1
+```
+
+`baseline` uses default parameters, `selected` the best trial. Both carry run
+id, model id and data digests. C03.2 decides between them; C05 serves the winner.
+
+MLflow logs the PyTorch model with pickle serialization (it warns you).
+Pickle executes code when loaded: the serving path uses the ONNX artifact,
+and Day 10 adds signing. Note this in your risk register.
+
+## Evidence
+
+`training_comparison`, `hpo_study`, `recovery`, `candidates` in `evidence/C03.1/`.
+
+## Capstone thread (30 min, M2)
+
+Wire your C02.1 pipeline's `train` step to call `train/train.py` (or `core.py`)
+and log to the course MLflow. M2 asks for "tracked training and a registry
+candidate from the pipeline, not a notebook".
+
+## Troubleshooting
+
+- Restart fails with `Gloo connectFullMesh failed`: launch with `--standalone` (c10d rendezvous); the static rendezvous reuses stale store keys after a restart.
+- Hang at the first checkpoint: you removed `process_group=ckpt_pg`; async saves and training collectives must not share a group.
+- `UnboundLocalError: loss` after resume: you resumed past a whole epoch; fixed in this code by tracking `last_loss`.
+- MLflow `filesystem tracking backend is in maintenance mode`: use the SQLite default from `mlopslab.tracking`, or the course server.

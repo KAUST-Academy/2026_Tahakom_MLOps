@@ -1,0 +1,200 @@
+# Lab C02.1 - Reproducible Pipeline Execution
+
+**Day 2 - Production ML Pipelines - 120 min + 30 min capstone thread**
+
+One pipeline, four pure steps (validate, transform, train, evaluate), run
+locally and in one orchestrator (Kubeflow Pipelines v2 on the cluster route,
+Airflow 3 on the CPU route; you read the other). You show a controlled retry and
+prove that a repeated run produces byte-identical outputs. Then the two inputs
+batch pipelines rarely show in class: a live event stream landed with no loss
+and no duplicates through a consumer crash, and a feature store whose training
+and serving answers you prove identical, and then break.
+
+| Route | Orchestrator | Stream | Feature store |
+|---|---|---|---|
+| GPU / cloud | KFP on the team cluster (`platform/bootstrap.sh --only kfp`); Airflow read-only | Kafka (Strimzi, topic `support.raw`) | Feast, SQLite online store |
+| CPU | Airflow in Docker on the laptop; KFP compile-only (inspect the IR YAML) | `LogBus`: a file log with Kafka's offset contract | Feast, SQLite online store |
+
+The training here is CPU-only by design: orchestration is the subject, not FLOPs.
+
+## Read first (10 min)
+
+`pipeline/steps.py`. Find, for each step: its typed inputs, its outputs, the
+cache key formula, and where it commits its result marker. Answer: what makes
+a re-run a cache hit, and which change invalidates `train` but not `transform`?
+
+## Step 1 - Run locally, with a controlled retry (15 min)
+
+```bash
+cd labs/C02.1-reproducible-pipeline
+FAIL_ONCE=transform python pipeline/run_local.py      # transform fails once, retried, run succeeds
+python pipeline/run_local.py                          # every step is a cache hit now
+```
+
+Read `attempts` in the output. Then change one parameter (`--epochs 4`) and
+predict which steps re-run before you run it.
+
+`ValueError` (bad data) is never retried; `RuntimeError` (transient) is. Why
+must a data validation failure not be retried by the orchestrator?
+
+## Step 2 - Prove repeatability (10 min)
+
+```bash
+python pipeline/run_local.py --repeat
+```
+
+Two runs in fresh work directories, every output digest compared. The model
+digest is over tensor bytes, so it is independent of the pickle container.
+Then break it on purpose: in `transform`, replace the hash-based split with
+`bucket = np.random.rand(len(df))`, rerun `--repeat`, and record which digests
+changed and why everything downstream changed with them. Put the line back.
+(Thread count does not break this small CPU model; on GPU, non-deterministic
+kernels do. Day 3 returns to that.)
+
+## Step 3 - One orchestrator, for real (25 min)
+
+Run the orchestrator your route has; read the other one's definition and fill
+its column of the Step 6 table from the code.
+
+Cluster route, Kubeflow Pipelines v2:
+
+```bash
+export COURSE_IMAGE="$REGISTRY/mlops-labs@$COURSE_DIGEST"   # digest from the course image build
+kubectl apply -f orchestrators/kfp/work-pvc.yaml
+python orchestrators/kfp/pipeline.py --compile intent_pipeline.yaml
+grep -n "maxRetryCount\|image:" intent_pipeline.yaml | head       # every component pinned by digest
+kubectl -n kubeflow port-forward svc/ml-pipeline-ui 8888:80 &
+python orchestrators/kfp/pipeline.py --submit --host http://localhost:8888 --fail-once transform
+python pipeline/record_orchestrator.py --engine kfp --artifact intent_pipeline.yaml \
+  --trigger manual --run-id "$KFP_RUN_ID" --retry-observed transform --config-lines 120   # run id from the UI
+```
+
+In the UI open the run graph: typed artifacts (Dataset, Model, Metrics), the
+retried pod for `transform`, and the artifact lineage. Submit a second run with
+no failure: which tasks show the cache icon, and why does KFP's cache differ
+from the step cache inside `steps.py`?
+
+CPU route, Airflow 3 in Docker:
+
+```bash
+docker compose -f orchestrators/airflow/docker-compose.yaml up --build -d
+docker compose -f orchestrators/airflow/docker-compose.yaml logs airflow | grep -i "password"
+# UI: http://localhost:8080 -> c021_intent_pipeline -> Trigger with config {"fail_once": "transform"}
+python pipeline/record_orchestrator.py --engine airflow --artifact orchestrators/airflow/intent_pipeline_dag.py \
+  --trigger manual --run-id "$DAG_RUN_ID" --retry-observed transform --config-lines 70   # run id from the UI
+```
+
+Watch `transform` go to `up_for_retry`, then succeed. In the run's XCom, find
+the digests: they match Step 2. Then compile the KFP pipeline
+(`python orchestrators/kfp/pipeline.py --compile intent_pipeline.yaml`) and
+answer the KFP questions above from the IR YAML.
+
+## Step 4 - Land a live event stream: no loss, no duplicates (25 min)
+
+Batch pipelines read partitions; something has to write them from a stream.
+`streaming/ingest.py` replays a day of support traffic as events (with the
+faults a real upstream has: 3 % producer resends, 1 % invalid events, 2 %
+late arrivals) and a consumer lands them in daily partitions.
+
+```bash
+python streaming/ingest.py reset
+python streaming/ingest.py produce                       # 2060 events, 2000 unique
+python streaming/ingest.py consume --crash-after 3       # dies like kill -9 after landing batch 3
+python streaming/ingest.py consume                       # resumes from the committed offset
+python streaming/ingest.py verify --record               # PASS: lost 0, duplicates written 0
+```
+
+Cluster route: `kubectl apply -f streaming/topic.yaml`, then add
+`--bootstrap "$KAFKA_BOOTSTRAP"` to `produce` and `consume`
+(`course-kafka-kafka-bootstrap.kafka:9092`); offsets are Kafka's, the code is
+the same.
+
+Read `consume()` and `land()` first, then predict and check:
+
+1. The crash happened after batch 3 was written and before its offset was
+   committed. How many events were delivered twice (`events_redelivered`),
+   and why are there still no duplicate rows?
+2. Producer resends are not replays: same `message_id`, different offset.
+   Which line drops them, and what would a database sink use instead?
+3. Late events landed in `date=2026-04-05` and `-06`, partitions that may
+   already be published. What does C02.2 have to wait for before publishing?
+4. The DLQ holds more events than there are invalid ids. Why, and does it matter?
+
+Then the anti-pattern, in a second root:
+
+```bash
+python streaming/ingest.py reset --root ../../data/work/c021-bad
+python streaming/ingest.py produce --root ../../data/work/c021-bad
+python streaming/ingest.py consume --root ../../data/work/c021-bad --commit-before-write --crash-after 3
+python streaming/ingest.py consume --root ../../data/work/c021-bad --commit-before-write
+python streaming/ingest.py verify --root ../../data/work/c021-bad       # FAIL: about 190 events lost
+```
+
+Committing before writing is what auto-commit does. Which Kafka consumer
+setting must therefore be off in `capstone/services/stream.py`?
+
+## Step 5 - Training/serving feature parity with Feast (25 min)
+
+The capstone's customer features live in a Feast project
+(`capstone/features/feature_repo`). Feast pins its own pandas, so it runs in a
+separate environment (about a minute to install):
+
+```bash
+cd ../.. && make venv-feast
+.venv-feast/bin/python capstone/features/make_customer_features.py
+.venv-feast/bin/python capstone/features/parity_test.py --record                  # PASS
+.venv-feast/bin/python capstone/features/parity_test.py --materialize-lag-days 1  # FAIL: stale online store
+cd labs/C02.1-reproducible-pipeline
+```
+
+Read `feature_repo/definitions.py` (entity, source, feature view with TTL and
+tags) and `parity_test.py`. The first run compares, for 120 customers at the
+same timestamp, what training sees (`get_historical_features`, a point-in-time
+join) with what serving sees (`get_online_features`). The second run is the bug
+the test exists for: a materialization job that stopped a day ago. Training and
+serving now disagree about the same customer, and no service metric would notice.
+
+Questions: why must the training join be point-in-time and not "latest value"?
+Which of the three classic causes (materialization not run, TTL shorter than
+the snapshot cadence, a transformation implemented twice) does a scheduled
+parity test catch, and which does it not?
+
+## Step 6 - Compare and close (10 min)
+
+Fill this from what you saw (one column from running, one from reading); it goes
+into your evidence notes.
+
+| | Airflow 3 | KFP v2 |
+|---|---|---|
+| Unit of execution | task in a worker | container per component |
+| Artifact typing and lineage | XCom values you design | typed artifacts in ML Metadata |
+| Retry granularity and backoff | | |
+| Caching | | |
+| Triggers available | schedule, assets, API | API, recurring runs |
+| Who on your team operates it | | |
+
+Stretch (after class): run the orchestrator you only read.
+
+## Evidence
+
+`run_manifest`, `retry`, `repeatability`, `orchestrator`, `stream_ingest`, `feature_parity` in `evidence/C02.1/`.
+
+```bash
+make -C ../.. evidence-check LAB=C02.1
+```
+
+## Capstone thread (30 min, M2)
+
+Copy `pipeline/steps.py` into your team repository as `pipelines/intent/` and
+choose your orchestrator for the capstone in `docs/decisions/0001-orchestrator.md`
+(one page: context, decision, consequences). The CT trigger on Day 4 calls it.
+
+## Troubleshooting
+
+- KFP pods `ImagePullBackOff`: `COURSE_IMAGE` still the placeholder digest, or the registry needs an imagePullSecret in `kubeflow`.
+- KFP retry loops forever on `transform`: the PVC is not mounted, so the fail-once flag is lost with each pod.
+- Airflow DAG import error `No module named steps`: the compose file mounts `steps.py` next to the DAG; check the volume paths.
+- `verify` reports `lost` after a clean run: an earlier `--commit-before-write` run used the same root; `reset` and start again.
+- Kafka route replays old events: the topic keeps a day of history. Delete and re-create `support.raw`, or use a new `--root` and group.
+- Feast `ModuleNotFoundError`: run Feast commands with `.venv-feast/bin/python`, not the course venv.
+- Digests differ between your laptop and the cluster: different torch/numpy builds. That is a finding: pin the image, not the laptop.

@@ -1,0 +1,42 @@
+% Generated from labdata.py; edit there, not here.
+\mlopsFrameContext{v9-day04-lab-1-details}
+\begin{frame}[label=v9-day04-lab-1-details]{Lab C04.1 Gated Registry Release}
+\noindent{\footnotesize\textbf{Folder} \file{labs/C04.1-gated-registry-release}\quad\textbf{Time} 120 min + 30 min capstone thread}\par\smallskip
+\slidetablesmall
+\begin{tabularx}{\linewidth}{@{}rlrY@{}}\toprule
+\headrow \colhead{\#} & \colhead{Step} & \colhead{Min} & \colhead{What you prove}\\ \midrule
+1 & Run the chain locally & 15 & train, evaluate vs champion, a gate that can fail\\
+\lightrow 2 & Paths filter & 15 & docs change starts nothing; \inlinecode{src/} change runs fast checks\\
+3 & A PR that carries its own evidence & 25 & PR comment: F1, CI, Arabic F1, delta vs champion\\
+\lightrow 4 & Make the gate fail on purpose & 15 & \inlinecode{MIN\_F1=0.95}: red run, \inlinecode{register} never starts\\
+5 & Approval and registration & 25 & environment reviewer, \inlinecode{@challenger}, tags\\
+\lightrow 6 & Evidence and discussion & 25 & checkpoint questions, \inlinecode{record\_ci.py}\\
+\bottomrule
+\end{tabularx}
+\vspace{\mlopsGapBlock}
+\trainingband{Evidence}{Records \inlinecode{ci\_runs}, \inlinecode{registration} in \file{evidence/C04.1/}; finish with \inlinecode{make evidence-check LAB=C04.1}.}
+\end{frame}
+
+\mlopsFrameContext{v9-day04-lab-1-routes}
+\begin{frame}[fragile,label=v9-day04-lab-1-routes]{Lab C04.1 Routes and Key Commands}
+\slidetablesmall
+\begin{tabularx}{\linewidth}{@{}lY@{}}\toprule
+\headrow \colhead{Route} & \colhead{What runs}\\ \midrule
+\textbf{Cloud} & GitHub-hosted runners (CPU training is about a minute) and the course MLflow with basic auth.\\
+\lightrow \textbf{Offline} & \inlinecode{act} on the laptop with the same workflow; port-forwarded MLflow or local SQLite; approval recorded as manual.\\
+\bottomrule
+\end{tabularx}
+\renewcommand{\mlopscodesize}{\fontsize{6.4bp}{7.6bp}\selectfont}
+\begin{shell}
+cd labs/C04.1-gated-registry-release
+python ci/train_candidate.py --out build/candidate
+python ci/evaluate_vs_champion.py --candidate build/candidate --out build/eval.json \
+  --md build/eval.md
+python ci/gate.py --eval build/eval.json --min-f1 0.95 ; echo "exit=$?"     # 1
+cp workflows/model-ci.yml ../../.github/workflows/      # in the team fork
+python ci/record_ci.py --failed-run "$RED_RUN" --passed-run "$GREEN_RUN" \
+  --docs-only-run-skipped
+act pull_request -W .github/workflows/model-ci.yml -j fast-checks          # offline
+\end{shell}
+{\scriptsize Every command, expected output and troubleshooting: \file{labs/C04.1-gated-registry-release/README.md}.}
+\end{frame}

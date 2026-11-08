@@ -1,0 +1,26 @@
+# Step 4: a canary can be fast, error-free and wrong. Service metrics cannot see that;
+# a labelled golden set sent to the canary Service can. Runs as a Job inside the analysis.
+apiVersion: argoproj.io/v1alpha1
+kind: AnalysisTemplate
+metadata:
+  name: intent-canary-quality
+  namespace: team-a-staging
+spec:
+  metrics:
+    - name: golden-set-accuracy
+      count: 1
+      failureLimit: 0
+      provider:
+        job:
+          spec:
+            backoffLimit: 0
+            template:
+              spec:
+                restartPolicy: Never
+                securityContext: {runAsNonRoot: true, runAsUser: 10001, seccompProfile: {type: RuntimeDefault}}
+                containers:
+                  - name: probe
+                    image: COURSE_IMAGE_DIGEST
+                    command: ["python", "-m", "mlopslab.golden_probe", "--url", "http://intent-canary.team-a-staging/v1/predict",
+                              "--n", "300", "--min-accuracy", "0.85"]
+                    securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}

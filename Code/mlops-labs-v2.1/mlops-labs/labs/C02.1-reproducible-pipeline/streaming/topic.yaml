@@ -1,0 +1,15 @@
+# Cluster route for the streaming step: the raw event topic the landing writer consumes.
+# One partition keeps the offset story simple to read (one committed offset per group);
+# the capstone's support.requests uses 6. Raw messages: short retention, same as the capstone.
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: support.raw
+  namespace: kafka
+  labels: {strimzi.io/cluster: course}
+spec:
+  partitions: 1
+  replicas: 3
+  config:
+    retention.ms: 86400000           # 1 day: replayed fixture traffic
+    cleanup.policy: delete

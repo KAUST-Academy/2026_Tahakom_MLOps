@@ -1,0 +1,31 @@
+# Admission rule 1: workloads in team namespaces must run images pinned by digest.
+# CI can be bypassed by `kubectl apply` from a laptop; admission cannot.
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: require-image-digest
+  annotations:
+    policies.kyverno.io/title: Require image digests
+    policies.kyverno.io/severity: high
+spec:
+  validationFailureAction: Enforce
+  background: true
+  rules:
+    - name: pods-use-digests
+      match:
+        any:
+          - resources:
+              kinds: [Pod]
+              namespaceSelector:
+                matchExpressions:
+                  - {key: course.mlops/tenant, operator: Exists}
+      validate:
+        message: "Image {{ images.containers.*.name }} must be referenced by digest (repo@sha256:...), not a tag."
+        foreach:
+          - list: "request.object.spec.[containers, initContainers][]"
+            deny:
+              conditions:
+                any:
+                  - key: "{{ contains(element.image, '@sha256:') }}"
+                    operator: Equals
+                    value: false

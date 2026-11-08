@@ -1,0 +1,18 @@
+\mlopsFrameContext{v8-day01-hardware-tracks}
+\begin{frame}[label=v8-day01-hardware-tracks]{Which Steps Differ by Route}
+\begingroup
+\slidetablesmall
+\begin{tabularx}{\linewidth}{@{}lYY@{}}\toprule
+\headrow \colhead{Lab} & \colhead{GPU route} & \colhead{CPU route}\\ \midrule
+C01.1, C01.2 & CDI, time slicing, live DCGM, real Xid & fake GPU capacity, recorded DCGM trace, simulated Xid\\
+\lightrow C03.1 & DistilBERT, 2 GPUs, NCCL, bf16 & tiny model, 2 processes, gloo (same code)\\
+C05.1, C05.2 & Triton on GPU, Model Analyzer, priority levels & Triton on CPU, batching sweep, gateway admission\\
+\lightrow C06.1, C06.2 & TensorRT lane, DeepStream on the L4 & ORT INT8 gate; capacity from illustrative inputs\\
+C07.1, C07.2 & vLLM, TP2 vs DP2, multi-LoRA & llama-server (Q4 GGUF) or the mock LLM\\
+\lightrow C08.2, C10.1 & KEDA and Argo Rollouts on the cluster & simulator and local canary controller\\
+\bottomrule
+\end{tabularx}
+\vspace{\mlopsGapBlock}
+\trainingband{Unchanged on every route}{C02.x, C03.2, C04.x, C08.1, C09.x: data, gates, CI/CD, contracts, telemetry and incidents run the same everywhere.}
+\endgroup
+\end{frame}

@@ -1,0 +1,75 @@
+% Day introduction: separator followed by 3 teaching slides.
+\mlopsFrameContext{v7-day03-cover}
+
+\begin{frame}[plain,label=v7-day03-cover]\daycover{Training, Experiment Tracking, and Model Management}{}\end{frame}
+
+\input{lessons/day-maps/day03.tex}
+
+\mlopsFrameContext{v21-day03-part-1-intro}
+
+\begin{frame}[label=v21-day03-part-1-intro]{Connecting Training Runs to Evidence}
+\begingroup
+\overviewstyle
+\overviewlead{Production training must turn distributed computation and parameter search into comparable model candidates with reproducible evaluation evidence.}
+\begin{traininggrid}{3}
+\trainingcard[\mlopsPartIntroCardHeight]{1 Distribute the workload}{Choose parallelism, precision, topology, and checkpointing from memory limits, communication cost, and time-to-result requirements.}
+\trainingcard[\mlopsPartIntroCardHeight]{2 Coordinate experiments}{Bound search spaces and trial budgets, prune weak trials, and record configuration, data identity, checkpoints, and lineage.}
+\trainingcard[\mlopsPartIntroCardHeight]{3 Evaluate candidate behavior}{Compare candidates on versioned datasets, important slices, calibration, and application-level behavior before release consideration.}
+\end{traininggrid}
+\vspace{\mlopsGapBlock}
+\trainingband{Learning outcome}{Produce a recoverable training run and an evaluation record that supports an evidence-based candidate comparison.}
+\endgroup
+\end{frame}
+
+\mlopsFrameContext{v56-intro-training-contract}
+
+\begin{frame}[label=v56-intro-training-contract]{Training Release Evidence Contract}
+\begin{referencecanvas}
+\refineLead{A useful training result is a reproducible candidate plus enough evidence to decide whether it deserves production exposure.}
+\path[fill=refSkyPale] (0,1.1) rectangle (14.6,1.72);
+\node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.860cm] at (0.170,1.28) {Record};
+\node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=4.910cm] at (3.370,1.28) {Required identity};
+\node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=5.810cm] at (8.620,1.28) {Operational purpose};
+\path[fill=refPale] (0,1.720) rectangle (14.6,2.645);
+\node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.860cm] at (0.170,1.870) {Inputs};
+\node[ref text,font=\refineBodyFont,text=refMuted,text width=4.910cm] at (3.370,1.870) {Dataset, feature schema, source commit and configuration};
+\node[ref text,font=\refineBodyFont,text=refMuted,text width=5.810cm] at (8.620,1.870) {Reconstruct the candidate and identify changed dependencies.};
+\node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.860cm] at (0.170,2.795) {Training run};
+\node[ref text,font=\refineBodyFont,text=refMuted,text width=4.910cm] at (3.370,2.795) {Parameters, seed policy, framework, precision and checkpoint identity};
+\node[ref text,font=\refineBodyFont,text=refMuted,text width=5.810cm] at (8.620,2.795) {Explain resource use, convergence and recovery behavior.};
+\path[fill=refPale] (0,3.570) rectangle (14.6,4.495);
+\node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.860cm] at (0.170,3.720) {Evaluation};
+\node[ref text,font=\refineBodyFont,text=refMuted,text width=4.910cm] at (3.370,3.720) {Evaluation-set digest, metrics, slices and benchmark conditions};
+\node[ref text,font=\refineBodyFont,text=refMuted,text width=5.810cm] at (8.620,3.720) {Compare candidates under the same measurement contract.};
+\node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.860cm] at (0.170,4.645) {Release decision};
+\node[ref text,font=\refineBodyFont,text=refMuted,text width=4.910cm] at (3.370,4.645) {Model digest, policy version, reviewer and resolved dependencies};
+\node[ref text,font=\refineBodyFont,text=refMuted,text width=5.810cm] at (8.620,4.645) {Promote the exact reviewed candidate or record why it was held.};
+\refineBand{5.65}{Experiment tracking records what happened. A registry release decision authorizes what may be deployed.}
+\end{referencecanvas}
+\end{frame}
+
+
+% Parallelism foundation retained in the daily introduction.
+\mlopsFrameContext{v7-day03-restored-004}
+
+\begin{frame}[label=v7-day03-restored-004]{Distributing Training Across Parallelism Axes}
+\begin{mlfigure}
+\begin{tikzpicture}[node distance=3mm and 10mm, font=\sffamily\scriptsize]
+  \node[tag] (t1) {DATA};
+  \node[comp, below=3mm of t1, text width=32mm] (dp) {DDP / ZeRO / FSDP\\replicas see different batches};
+  \node[lbl, below=2mm of dp, text width=32mm] (l1) {all-reduce grads, or\\all-gather + reduce-scatter};
+  \node[tag teal, right=38mm of t1] (t2) {MODEL};
+  \node[comp, below=3mm of t2, text width=32mm] (tp) {TP + SP: split weight matrices\\PP: layer stages\\EP: MoE experts};
+  \node[lbl, below=2mm of tp, text width=32mm] (l2) {all-reduce per layer;\\point-to-point; all-to-all};
+  \node[tag amber, right=38mm of t2] (t3) {SEQUENCE};
+  \node[comp, below=3mm of t3, text width=32mm] (cp) {CP: shard long contexts\\across GPUs for attention};
+  \node[lbl, below=2mm of cp, text width=32mm] (l3) {ring attention /\\all-gather KV / Ulysses};
+  \node[note, below=13mm of tp, text width=68mm] (n) {every axis trades compute for communication - add one at a time, profile between};
+\end{tikzpicture}
+\end{mlfigure}
+\begin{itemize}
+  \item Three reasons to distribute: \emphk{memory}, \emphk{throughput} (tokens/s), \emphk{time-to-result}
+\end{itemize}
+\source{Parallelism taxonomy per Megatron-LM and PyTorch documentation.}
+\end{frame}
+

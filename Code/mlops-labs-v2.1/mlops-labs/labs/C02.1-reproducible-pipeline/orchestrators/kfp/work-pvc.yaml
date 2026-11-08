@@ -1,0 +1,11 @@
+# Shared work volume for the KFP route (step cache + fail-once flag survive pod retries).
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: c021-work
+  namespace: kubeflow
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 5Gi

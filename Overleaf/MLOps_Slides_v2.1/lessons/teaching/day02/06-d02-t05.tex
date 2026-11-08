@@ -1,0 +1,167 @@
+\subsection{Dataset and Artifact Versioning}
+
+\mlopsFrameContext{v35-topic-d02-t05}
+
+\begin{frame}[plain,label=v35-topic-d02-t05]
+\topiccover{Dataset and Artifact Versioning}{}
+\end{frame}
+
+\mlopsFrameContext{v7-day02-core-069}
+
+\begin{frame}[label=v7-day02-core-069]{Identifying Dataset Versions with Hashes}
+\twocol[0.54]{%
+\begin{itemize}
+  \item Reproducing a model needs the exact \emph{bytes} of data, code, environment, and config
+  \item Date-partitioned paths mutate: backfills overwrite, copies fork silently
+  \item Nothing links data state to the git commit and run that consumed it
+  \item Versioning tools give an immutable identifier for a dataset state + cheap storage via dedup and copy-on-write
+\end{itemize}
+}{%
+\begin{keypoint}
+\emphk{Stable identity requires retained content.} DVC uses content digests; lakeFS uses commits; Iceberg/Delta identify table snapshots/versions. A digest detects byte changes, while access controls, write protection and retention keep the referenced data available.
+\end{keypoint}
+\begin{antipattern}
+\inlinecode{s3://bucket/}\\
+\inlinecode{data\_final\_v2\_new/}
+\end{antipattern}
+}
+
+\end{frame}
+
+\mlopsFrameContext{v7-day02-core-070}
+
+\begin{frame}[label=v7-day02-core-070]{Recording the Pipeline Run Manifest}
+\begingroup
+\overviewstyle
+\overviewlead{The run manifest links exact inputs and executable versions to output identities so an operator can reconstruct a pipeline decision.}
+\begin{traininggrid}{3}
+\trainingcard[\mlopsCardChainHeight]{Input identity}{Data identity describes the exact input snapshot or content.}
+\trainingcard[\mlopsCardChainHeight]{Executable identity}{Code and environment identities describe the executable transformation.}
+\trainingcard[\mlopsCardChainHeight]{Output identities}{Artifact identities describe the outputs produced by the run.}
+\end{traininggrid}
+\vspace{\mlopsGapBlock}
+\trainingband{Reproduction manifest}{Join these identities in a manifest that supports reproduction and audit.}
+\endgroup
+\end{frame}
+
+\mlopsFrameContext{v30-intro-dvc}
+
+\begin{frame}[label=v30-intro-dvc]{DVC Dataset Version Control}
+\begin{referencecanvas}
+\toolLead{DVC links a Git revision to retrievable data and model artifacts stored outside the repository.}
+\toolNode{n0}{0}{1.18}{8.6}{0.98}{refSkyPale}{Git metadata}{Track artifact identities and pipeline dependencies}
+\toolNode{n1}{0}{2.41}{8.6}{0.98}{refPurplePale}{DVC resolution}{Resolve the selected revision to cached or remote content}
+\toolNode{n2}{0}{3.6399999999999997}{8.6}{0.98}{refGreenPale}{Artifact storage}{Keep large datasets and model files outside Git}
+\draw[tool control] (n0.south) -- (n1.north);
+\draw[tool control] (n1.south) -- (n2.north);
+\toolNote{9.25}{1.2}{5.25}{Reproducible run}{Check out code and DVC metadata together, retrieve the referenced artifacts, then execute the declared stages.}
+\toolNote{9.25}{3.12}{5.25}{Retention contract}{A metadata hash identifies content but cannot restore an artifact that storage policies have deleted.}
+\node[ref text,font=\toolSmallFont,text=brandaccent] at (0,4.80) {Dashed arrows show control or integration relationships};
+\toolTakeaway{Choose DVC for repository-centered projects with governed remote storage and collaboration rules.}
+\toolSource{\href{https://dvc.org/doc/start}{Source: official DVC Dataset Version Control documentation}}
+\end{referencecanvas}
+
+\end{frame}
+
+\mlopsFrameContext{v30-intro-lakefs}
+
+\begin{frame}[label=v30-intro-lakefs]{lakeFS Dataset Version Control}
+\begin{referencecanvas}
+\toolLead{lakeFS isolates data-lake changes until a validated version is ready for shared consumption.}
+\toolNode{n0}{0}{1.15}{3.95}{1.35}{refSkyPale}{Branch}{Create an isolated logical view of object data}
+\toolNode{n1}{4.8}{1.15}{3.95}{1.35}{refPurplePale}{Transform}{Write candidate datasets without changing the shared view}
+\toolNode{n2}{4.8}{3.35}{3.95}{1.35}{refGreenPale}{Validate and commit}{Record a reproducible data state}
+\toolNode{n3}{0}{3.35}{3.95}{1.35}{refPale}{Merge}{Publish the approved change to the shared branch}
+\draw[tool arrow] (n0.east) -- (n1.west);
+\draw[tool arrow] (n1.south) -- (n2.north);
+\draw[tool arrow] (n2.west) -- (n3.east);
+\draw[tool arrow] (n3.north) -- (n0.south);
+\toolNote{9.35}{1.18}{5.15}{Training reference}{Pin an immutable commit identity when a training run must recover the exact input view.}
+\toolNote{9.35}{3.22}{5.15}{Integration boundary}{lakeFS versions data-lake state above object storage. Validate engine integration and edition-specific behavior.}
+\toolTakeaway{Choose branch-based data publication when several pipelines share a changing data lake.}
+\toolSource{\href{https://docs.lakefs.io/}{Source: official lakeFS Dataset Version Control documentation}}
+\end{referencecanvas}
+
+\end{frame}
+
+\mlopsFrameContext{v7-day02-core-072}
+
+\begin{frame}[label=v7-day02-core-072]{lakeFS Publication and Training Identity}
+\begin{referencecanvas}
+\refineLead{A failed validation must leave the shared dataset and existing training references unchanged.}
+\refineBox{main}{0}{1.08}{4.3}{1.7}{refSkyPale}{Accepted state C0}{The shared branch points to C0. An accepted tag resolves to C0 and a training manifest records its commit ID.}
+\refineBox{candidate}{5.15}{1.08}{4.3}{1.7}{refPurplePale}{Candidate branch C1}{Ingest and transform on an isolated logical branch. Commit the candidate and evaluate the versioned validation suite.}
+\refineBox{fail}{10.3}{1.08}{4.3}{1.7}{refRosePale}{Rejected candidate}{A quality rule fails. Keep evidence on C1 and preserve the shared C0 state for other consumers.}
+\draw[refine arrow] (main.east)--(candidate.west);\draw[refine arrow] (candidate.east)--(fail.west);
+\refineBox{pass}{0}{3.45}{7.0}{1.45}{refGreenPale}{Controlled publication C2}{Correct the data, validate C2 and merge through the required policy. Tag the accepted state and record the resolved commit in new training runs.}
+\refineBox{identity}{7.6}{3.45}{7.0}{1.45}{refPale}{Branch versus training reference}{The branch can advance. Pin the immutable commit for reproduction and protect accepted tags and retained objects under policy.}
+\refineBand{5.32}{Logical branching avoids an up-front copy of the full dataset. lakeFS can version mixed object trees; validate engine integration, retention and edition-specific controls.}
+\refineSource{Source: lakeFS branching, commits, merges and reproducible reads.}
+\end{referencecanvas}
+
+\end{frame}
+
+\mlopsFrameContext{v7-day02-core-073}
+
+\begin{frame}[label=v7-day02-core-073]{Governing Dataset Versioning Practices}
+\begingroup
+\overviewstyle
+\overviewlead{Dataset governance makes accepted data states reproducible and reviewable instead of relying on mutable storage paths.}
+\begin{trainingflowrow}[standard]
+\trainingflowcard{1 Retain immutable data}{Retain immutable snapshots or content digests.}
+\trainingflowcard{2 Link training lineage}{Link the snapshot to the training run and the produced model.}
+\trainingflowcard{3 Define retention}{State the retention policy and preserve what is required for reproduction.}
+\trainingflowcard{4 Verify reconstruction}{Check that the recorded input can still be reconstructed.}
+\end{trainingflowrow}
+\endgroup
+\end{frame}
+
+% >>> generated code frame (gen_codeframes.py)
+\mlopsFrameContext{v64-code-06-d02-t05}
+\begin{frame}[fragile,label=v64-code-06-d02-t05]{In Code: Content-Addressed Pipeline Steps}
+\renewcommand{\mlopscodesize}{\fontsize{6.3bp}{7.5bp}\selectfont}
+\begin{code}[title={\file{labs/C02.1-reproducible-pipeline/pipeline/steps.py}}]{python}
+def _key(step_fn, inputs: dict[str, str], params: dict) -> str:
+    h = hashlib.sha256()
+    h.update(inspect.getsource(step_fn).encode())
+    for k in sorted(inputs):
+        h.update(f"{k}={inputs[k]}".encode())
+    h.update(json.dumps(params, sort_keys=True).encode())
+    return h.hexdigest()[:16]
+# ...
+def _commit(d: Path, result: StepResult) -> StepResult:
+    """Write the result marker last: a crashed step leaves no marker and is redone."""
+    (d / "_RESULT.json").write_text(json.dumps(asdict(result), indent=2))
+    return result
+\end{code}
+\vspace{3pt}
+\begin{columns}[T,onlytextwidth]
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace The output directory is named by the digest of inputs, parameters and code.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace A result marker is written last, so a crash never leaves a half-committed step.\par}
+\end{columns}
+\source{Course repository, Lab C02.1. Tested on the CPU route; see the lab README for the GPU route.}
+\end{frame}
+% <<< generated code frame
+
+% >>> generated code frame (gen_codeframes.py)
+\mlopsFrameContext{v64-code-06-d02-t05-2}
+\begin{frame}[fragile,label=v64-code-06-d02-t05-2]{In Code: Dataset Versions with DVC}
+\renewcommand{\mlopscodesize}{\fontsize{6.3bp}{7.5bp}\selectfont}
+\begin{code}[title={\file{labs/C02.2-data-quarantine/README.md}}]{bash}
+git init -q && git config user.email "$(whoami)@course.local" && git config user.name "$(whoami)"
+dvc init -q && dvc remote add -d local ../dvc-remote
+dvc add published && git add published.dvc .gitignore .dvc/config
+git commit -qm "dataset v1: 01 03 06" && git tag v1 && dvc push
+# ...
+dvc add published && git commit -qam "dataset v2: + 02 04" && git tag v2 && dvc push
+git checkout v1 -- published.dvc && dvc checkout published    # back to what C03.1 trained on
+ls published                                                   # 01 03 06 only
+\end{code}
+\vspace{3pt}
+\begin{columns}[T,onlytextwidth]
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Git keeps a 1 KB pointer per version; the bytes live in the DVC cache and remote.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace \inlinecode{dataset\_version.py} proves v1 restores exactly and the remote holds both versions.\par}
+\end{columns}
+\source{Course repository, Lab C02.2. Tested on the CPU route; see the lab README for the GPU route.}
+\end{frame}
+% <<< generated code frame

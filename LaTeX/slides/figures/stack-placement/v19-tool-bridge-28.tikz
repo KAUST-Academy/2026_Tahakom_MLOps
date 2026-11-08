@@ -1,5 +1,0 @@
-% Editable stack placement; all original concepts retained.
-\begin{stackplacementcanvas}
-\stackrow{0}{0.76}{Attention operation|selected kernel implementation|GPU execution}
-\stacknote{1.04}{the Triton GPU programming language differs from NVIDIA Triton Inference Server}
-\end{stackplacementcanvas}

@@ -1,0 +1,293 @@
+\subsection{KV Caching and Continuous Batching}
+
+\mlopsFrameContext{v35-topic-d07-t04}
+
+\begin{frame}[plain,label=v35-topic-d07-t04]
+\topiccover{KV Caching and Continuous Batching}{}
+\end{frame}
+
+\mlopsFrameContext{v7-day07-restored-035}
+
+\begin{frame}[label=v7-day07-restored-035]{Separating Prefill and Decode Bottlenecks}
+\begin{mlfigure}% --- inlined from figures/day07/prefill-decode.tikz ---
+\begin{tikzpicture}[node distance=4mm and 4mm, font=\sffamily\scriptsize]
+  \node[box=gray, small] (tok) {tokenize};
+  \node[box=blue, right=of tok, minimum width=30mm, align=center, minimum height=11mm] (pre) {prefill: whole prompt\\in parallel; often compute-heavy\\(large GEMMs); emits $t_1$};
+  \node[box=purple, right=of pre, small, align=center] (d1) {decode\\$t_2$};
+  \node[box=purple, right=of d1, small, align=center] (d2) {decode\\$t_3$};
+  \node[box=purple, right=of d2, small, align=center] (d3) {decode\\$t_4$};
+  \node[lbl, right=of d3] (dots) {$\cdots$};
+  \node[box=purple, right=of dots, small, align=center] (dn) {decode\\$t_n$};
+  \node[box=gray, right=of dn, small, align=center] (det) {detokenize\\+ stream};
+  \draw[flow] (tok) -- (pre);
+  \draw[flow] (pre) -- (d1);
+  \draw[flow] (d1) -- (d2);
+  \draw[flow] (d2) -- (d3);
+  \draw[flow] (d3) -- (dots);
+  \draw[flow] (dots) -- (dn);
+  \draw[flow] (dn) -- (det);
+  % metric braces
+  \draw[decorate, decoration={brace, amplitude=3pt}, mlNavy] ([yshift=2.5mm]tok.north west) -- ([yshift=2.5mm]pre.north east)
+    node[midway, above=4pt, lbl dark, align=center]{TTFT = queue + prefill (+ network)};
+  \draw[decorate, decoration={brace, amplitude=3pt}, mlPurple] ([yshift=2.5mm]d1.north west) -- ([yshift=2.5mm]dn.north east)
+    node[midway, above=4pt, lbl dark, align=center]{TPOT / ITL per step; E2E $=$ TTFT $+$ TPOT $\times (n-1)$};
+  % KV cache growth wedge
+  \coordinate (kvl) at ([yshift=-4mm]pre.south west);
+  \coordinate (kvr) at ([yshift=-4mm]det.south west);
+  \fill[mlAmber!30, draw=mlAmber!85!black] (kvl) -- (kvr) -- ([yshift=-6mm]kvr) -- ([yshift=-3mm]kvl) -- cycle;
+  \node[lbl dark, anchor=north west, align=left] at ([yshift=-7mm]kvl) {KV cache: prompt K/V written during prefill, then +1 token of K/V per decode step.\\Dense full-attention decode uses active weights and required KV; small batches often stress bandwidth.\\MoE, attention windows, cache reuse, batch and kernels change the physical reads and limiting resource.};
+  \node[lbl, anchor=south west] at ([xshift=1mm,yshift=0.2mm]kvl) {KV bytes};
+\end{tikzpicture}
+% --- end figures/day07/prefill-decode.tikz ---
+\end{mlfigure}
+\begin{itemize}
+  \item \emphk{Prefill}: whole prompt processed in parallel, often compute-bound for large GEMMs, contributes to \emphk{TTFT}
+  \item \emphk{Decode}: one token per step per sequence, often memory-bandwidth-limited at low batch for dense full-attention models, contributes to \emphk{TPOT}
+\end{itemize}
+
+\end{frame}
+
+\mlopsFrameContext{v7-day07-restored-036}
+
+\begin{frame}[label=v7-day07-restored-036]{Calculating LLM KV Cache Memory}
+\[
+\text{KV bytes/token} = 2 \times n_{\text{layers}} \times n_{\text{kv heads}} \times d_{\text{head}} \times \text{bytes/element}
+\]
+\begin{itemize}
+  \item Llama-3.1-8B (32 layers, 8 KV heads, $d=128$, BF16): $2\times32\times8\times128\times2$
+  \item $=$ \textbf{128\,KiB per token}: an 8k chat holds 1\,GiB; one 128k context holds 16\,GiB
+  \item Llama-3.1-70B (80 layers, 8 KV heads): \textbf{320\,KiB per token}
+\end{itemize}
+\begin{keypoint}
+Attention design - not parameter count - is the first-order determinant of concurrency per GPU.
+\end{keypoint}
+\end{frame}
+
+\mlopsFrameContext{v7-day07-restored-038}
+
+\begin{frame}[label=v7-day07-restored-038]{Sizing H100 Conversation Capacity}
+\begingroup\overviewstyle
+\overviewlead{KV capacity is the engine memory budget after weights and measured non-KV runtime allocations.}
+\trainingledger[dense]{
+\rowcolor{mlBg}
+\trainingrowlabel{Stated units} & Illustrative decimal-GB worksheet: 80 GB device, 90\% engine budget = 72 GB. Use actual reported bytes when sizing a device advertised in GiB.\\[\mlopsLedgerGap]
+\trainingrowlabel{Runtime reserve} & 8 B BF16 weights 16.1 GB. Let measured non-KV reserve be $R$ GB for activations, graphs and workspaces: KV budget $=55.9-R$ GB.\\[\mlopsLedgerGap]
+\rowcolor{mlBg}
+\trainingrowlabel{Example reserve} & If $R=5$ GB, KV $=50.9$ GB. At 131,072 bytes/token: about 388 k resident tokens, or 47 full 8,192-token sequences before block effects.\\[\mlopsLedgerGap]
+\trainingrowlabel{Context and KV dtype} & FP8 KV roughly halves KV bytes if supported/validated. 30,720 BF16 tokens occupy 3.75 GiB per sequence; 131,072 occupy 16 GiB.\\[\mlopsLedgerGap]
+\rowcolor{mlBg}
+\trainingrowlabel{Operating limit} & Startup capacity is a memory ceiling. Measure SLO concurrency, block fragmentation, context/output lengths, preemption and the actual profiled KV budget.\\[\mlopsLedgerGap]
+}
+\endgroup
+\source{vLLM GPU worker memory profiling and engine capacity logs. R = 5 GB is an illustrative assumption.}
+\end{frame}
+
+\mlopsFrameContext{v7-day07-restored-040}
+
+\begin{frame}[label=v7-day07-restored-040]{Managing KV Memory with PagedAttention}
+\begin{mlfigurefit}[0.76]% --- inlined from figures/day07/kv-paged-blocks.tikz ---
+\begin{tikzpicture}[node distance=3mm and 6mm, font=\sffamily\scriptsize]
+  % logical sequences with block tables
+  \node[box=blue, align=left, minimum width=36mm] (seqA) {seq A: [system prompt][user Q]\\block table: 3 $\to$ 7 $\to$ 1};
+  \node[box=purple, align=left, minimum width=36mm, below=8mm of seqA] (seqB) {seq B: [system prompt][other Q]\\block table: 3 $\to$ 5};
+  \node[box=teal, align=left, minimum width=36mm, below=8mm of seqB] (seqC) {seq A$'$ ($n{=}2$ sampling fork of A)\\block table: 3 $\to$ 7 $\to$ 9};
+  % physical block pool: 2 rows x 6, aligned with seq A / seq B rows
+  \foreach \i in {0,...,5} {
+    \node[gpu, fill=mlGrayLight, draw=mlGray, minimum width=10.5mm, minimum height=7mm] (b\i) at ($(seqA.east)+(16mm+\i*12mm,0)$) {\i};
+  }
+  \foreach \i in {6,...,11} {
+    \pgfmathtruncatemacro{\j}{\i-6}
+    \node[gpu, fill=mlGrayLight, draw=mlGray, minimum width=10.5mm, minimum height=7mm] (b\i) at ($(seqB.east)+(16mm+\j*12mm,0)$) {\i};
+  }
+  \node[gpu, fill=mlTeal!45, minimum width=10.5mm, minimum height=7mm] at (b3) {3};
+  \node[gpu, fill=mlBlue!30, minimum width=10.5mm, minimum height=7mm] at (b7) {7};
+  \node[gpu, fill=mlBlue!30, minimum width=10.5mm, minimum height=7mm] at (b1) {1};
+  \node[gpu, fill=mlPurple!30, minimum width=10.5mm, minimum height=7mm] at (b5) {5};
+  \node[gpu, fill=mlTeal!25, minimum width=10.5mm, minimum height=7mm] at (b9) {9};
+  \node[tag teal, above=0.6mm of b3] {shared prefix};
+  \node[tag amber, above=0.6mm of b1] {partial};
+  \node[tag amber, below=0.6mm of b5] {partial};
+  \node[tag, below=0.6mm of b9] {copy-on-write};
+  \begin{scope}[on background layer]
+    \node[group, fit=(b0)(b5)(b6)(b11), inner sep=4mm, label={[group label]north west:physical KV blocks (16 tokens each) in the GPU pool}] (pool) {};
+  \end{scope}
+  % mappings
+  \draw[flow thin, blue] (seqA.east) -- (b3.west);
+  \draw[flow thin, blue] (seqA.east) -- (b7.north west);
+  \draw[flow thin, blue] (seqA.east) -- (b1.west);
+  \draw[flow thin, purple] (seqB.east) -- (b3.south west);
+  \draw[flow thin, purple] (seqB.east) -- (b5.south west);
+  \draw[flow thin, teal] (seqC.east) -- (b9.south west);
+  \draw[flow thin, teal] (seqC.east) -- (b7.south west);
+  \node[note, align=left, anchor=north west] at ([yshift=-5mm]seqC.south west) {block 3 (system prompt) is referenced by A, B and A$'$: no copy \(\cdot\) A$'$ shares blocks 3 and 7 with A and copies only\\when it writes (block 9) \(\cdot\) waste $\leq B-1$ token slots per sequence; fraction depends on lengths and block size\\paper workloads: under4\% waste, versus60-80\% for the compared contiguous reservations};
+\end{tikzpicture}
+% --- end figures/day07/kv-paged-blocks.tikz ---
+\end{mlfigurefit}
+\source{Kwon et al., ``Efficient Memory Management for LLM Serving with PagedAttention'' (SOSP 2023).}
+
+\end{frame}
+
+\mlopsFrameContext{v7-day07-restored-041}
+
+\begin{frame}[label=v7-day07-restored-041]{Scheduling Requests with Continuous Batching}
+\begin{mlfigurefit}[0.84]% --- inlined from figures/day07/continuous-batching.tikz ---
+\begin{tikzpicture}[font=\sffamily\scriptsize, x=8mm, y=-4.6mm]
+  % - static batching panel
+  \node[title, anchor=west] at (0,-1.1) {static batching: the batch runs until R1 finishes; freed slots idle, new requests wait};
+  \foreach \r/\s/\e/\c/\t in {0/0/8/mlBlue/R1, 1/0/3/mlPurple/R2, 2/0/5/mlPurple/R3, 3/0/2/mlPurple/R4} {
+    \fill[\c!30, draw=\c!70!black, line width=0.4pt] (\s,\r) rectangle (\e,\r+0.85);
+    \node[anchor=west, font=\sffamily\tiny] at (\s+0.05,\r+0.42) {\t};
+  }
+  \foreach \r/\s/\e in {1/3/8, 2/5/8, 3/2/8} {
+    \draw[mlGray, dashed, line width=0.4pt, fill=mlGrayLight] (\s,\r) rectangle (\e,\r+0.85);
+    \node[anchor=west, font=\sffamily\tiny, text=mlGray] at (\s+0.1,\r+0.42) {idle slot};
+  }
+  \node[anchor=west, font=\sffamily\tiny, text=mlRed] at (0,4.3) {R5-R8 wait in the queue until step 8: dead space = idle GPU, inflated TTFT};
+  % - continuous batching panel
+  \node[title, anchor=west] at (0,5.5) {continuous batching: requests join and leave every iteration; chunked prefill (P) rides with decodes};
+  \foreach \r/\s/\e/\c/\t in {6.6/0/8/mlBlue/R1, 7.6/0/3/mlPurple/R2, 7.6/3/6/mlTeal/R5, 7.6/6/8/mlAmber/R7, 8.6/0/5/mlPurple/R3, 8.6/5/8/mlTeal/R6, 9.6/0/2/mlPurple/R4, 9.6/2/8/mlTeal/R8} {
+    \fill[\c!30, draw=\c!70!black, line width=0.4pt] (\s,\r) rectangle (\e,\r+0.85);
+    \node[anchor=west, font=\sffamily\tiny] at (\s+0.05,\r+0.42) {\t};
+  }
+  \foreach \x/\y in {3/7.6, 6/7.6, 5/8.6, 2/9.6} {
+    \fill[mlAmber!70, draw=mlAmber!85!black, line width=0.4pt] (\x+0.55,\y+0.1) rectangle (\x+0.95,\y+0.75);
+    \node[font=\sffamily\tiny] at (\x+0.75,\y+0.42) {P};
+  }
+  \node[anchor=west, font=\sffamily\tiny, text=mlTeal!70!black] at (0,10.9) {Slots can refill each step; short requests can still queue; tune prefill/decode budgets against TTFT and ITL};
+  % time axis
+  \draw[flow gray] (0,11.9) -- (8.4,11.9) node[anchor=west, lbl]{decode iterations (steps)};
+  \foreach \x in {0,...,8} { \draw[mlGray] (\x,11.75) -- (\x,12.05); }
+\end{tikzpicture}
+% --- end figures/day07/continuous-batching.tikz ---
+\end{mlfigurefit}
+\source{Yu et al., Orca (OSDI 2022) measured 8$\times$ over static batching; vLLM V1 scheduler documentation.}
+
+\end{frame}
+
+\mlopsFrameContext{v7-day07-restored-042}
+
+\begin{frame}[label=v7-day07-restored-042]{Controlling Chunked Prefill and Preemption}
+\twocol[0.52]{%
+\begin{itemize}
+  \item A long prompt admitted whole monopolizes a step and stalls every running decode
+  \item Chunked prefill (default on) batches prompt chunks \emph{with} decodes; decodes are prioritized
+  \item Budget trade: $\approx$ 2{,}048 favors ITL; $\geq$ 8{,}192 favors TTFT and throughput
+  \item Preemption evicts and \emph{recomputes} the lowest-priority sequences when the pool fills
+\end{itemize}
+}{%
+\begin{antipattern}[Treating preemption warnings as noise]
+The chain is measurable: \inlinecode{kv\_cache\_usage\_perc} saturates, \inlinecode{num\_preemptions\_total} rises, ITL p99 degrades. Cap \inlinecode{max\_model\_len} and \inlinecode{max\_tokens} to what the product needs - every context token you allow is KV you must provision.
+\end{antipattern}
+}
+\source{vLLM optimization guide (2026); V1 removed the CPU swap path in favor of recompute.}
+\end{frame}
+
+\mlopsFrameContext{v30-intro-sglang}
+
+\begin{frame}[label=v30-intro-sglang]{SGLang Inference Serving}
+\begin{referencecanvas}
+\toolLead{SGLang serves supported language and multimodal models with scheduling and attention-state reuse.}
+\toolNode{n0}{0.0}{1.35}{4.467}{1.65}{refSkyPale}{Request admission}{Validate supported model and generation features}
+\toolNode{n1}{5.067}{1.35}{4.467}{1.65}{refPurplePale}{Scheduler and prefix reuse}{Batch active work and reuse compatible prefix KV state}
+\toolNode{n2}{10.133}{1.35}{4.467}{1.65}{refGreenPale}{Inference runtime}{Execute generation and stream outputs}
+\draw[tool arrow] (n0.east) -- (n1.west);
+\draw[tool arrow] (n1.east) -- (n2.west);
+\toolNote{0}{3.8}{7.0}{Workload fit}{Repeated prefixes and structured-generation workloads can benefit from supported cache and execution mechanisms.}
+\toolNote{7.6}{3.8}{7.0}{Comparison protocol}{Use identical models, request distributions and quality requirements when comparing engines. Feature and hardware support vary.}
+\toolTakeaway{Choose SGLang when its supported execution features improve the measured workload, rather than assuming a universal speedup.}
+\toolSource{\href{https://github.com/sgl-project/sglang}{Source: official SGLang Inference Serving documentation}}
+\end{referencecanvas}
+
+\end{frame}
+
+\mlopsFrameContext{v7-day07-core-255}
+
+\begin{frame}[fragile,label=v7-day07-core-255]{Reusing Prefixes with SGLang}
+\begingroup
+\overviewstyle
+\overviewlead{Prefix caching reduces recomputation only when the real conversation workload contains reusable token prefixes and the retained state fits memory.}
+\small
+\begin{columns}[T,onlytextwidth]
+\column{0.317\textwidth}
+\begin{conceptcard}
+\conceptheading{Find reusable prefixes}A radix structure identifies the longest reusable token prefix.
+\end{conceptcard}
+\column{0.317\textwidth}
+\begin{conceptcard}
+\conceptheading{Preserve session identity}Stable session identity can improve reuse across agent turns.
+\end{conceptcard}
+\column{0.317\textwidth}
+\begin{conceptcard}
+\conceptheading{Measure reuse and pressure}Measure cache behavior and memory pressure with the real conversation distribution.
+\end{conceptcard}
+\end{columns}
+\begin{conceptcheck}
+\textbf{Check:} Why might a prefix cache show little benefit for unrelated requests?
+\end{conceptcheck}
+\source{SGLang 0.5.17 release notes (Aug 8, 2026).}
+
+\endgroup
+\end{frame}
+
+\mlopsFrameContext{v7-day07-core-257}
+
+\begin{frame}[label=v7-day07-core-257]{Sizing LLM Serving Concurrency}
+\begingroup
+\overviewstyle
+\overviewlead{LLM concurrency must stay within memory and execution limits so admission policy protects useful completed work instead of merely accepting more requests.}
+\begin{traininggrid}{2}
+\trainingcard[\mlopsCardGridHeight]{Request lifecycle}{A runtime can admit and complete requests at different times.}
+\trainingcard[\mlopsCardGridHeight]{Concurrency constraints}{The useful concurrency limit depends on latency, memory, and the workload.}
+\trainingcard[\mlopsCardGridHeight]{Admission protection}{Protect active work with admission limits and caller deadlines.}
+\trainingcard[\mlopsCardGridHeight]{Useful completed work}{Measure completed work at the service objective.}
+\end{traininggrid}
+\endgroup
+\end{frame}
+
+\mlopsFrameContext{v7-day07-core-258}
+
+\begin{frame}[label=v7-day07-core-258]{Scheduling Requests by Prompt Length}
+\begingroup
+\overviewstyle
+\overviewlead{Long prompts add prefill work that can delay other callers, so request scheduling must control prompt length and observe its effect on first-token latency.}
+\begin{traininggrid}{2}
+\trainingcard[\mlopsCardGridHeight]{Initial prompt work}{Long prompts and short prompts create different amounts of initial work.}
+\trainingcard[\mlopsCardGridHeight]{TTFT evidence}{Record prompt length when explaining time to first token.}
+\trainingcard[\mlopsCardGridHeight]{Separate limits}{Separate limits for input length, generated tokens, and active requests.}
+\trainingcard[\mlopsCardGridHeight]{Caller interference}{Test whether long requests delay other callers.}
+\end{traininggrid}
+\endgroup
+\end{frame}
+
+% >>> generated code frame (gen_codeframes.py)
+\mlopsFrameContext{v64-code-03-d07-t04}
+\begin{frame}[fragile,label=v64-code-03-d07-t04]{In Code: KV Cache by Arithmetic}
+\renewcommand{\mlopscodesize}{\fontsize{6.3bp}{7.5bp}\selectfont}
+\begin{code}[title={\file{labs/C07.1-llm-serving/plan/placement.py}}]{python}
+def kv_bytes_per_token(m: Model, dtype_bytes: float = 2.0) -> float:
+    if m.mla_kv_dim:
+        return m.layers * m.mla_kv_dim * dtype_bytes
+    return 2 * m.layers * m.kv_heads * m.head_dim * dtype_bytes
+
+
+def options(m: Model, hw: Hardware, max_len: int, min_seqs: int = 8) -> list[dict]:
+    out = []
+    total_gpus = hw.gpus_per_node * hw.nodes
+    for prec, b in BYTES.items():
+        if prec == "fp8" and not hw.fp8:
+            continue                     # no FP8 math on A100/A10G: use W8A8 INT8 or BF16 there
+        weights = m.params_b * 1e9 * b
+        for tp in [t for t in (1, 2, 4, 8) if t <= hw.gpus_per_node]:
+            if m.heads % tp:
+                continue
+            per_gpu_w = weights / tp
+            pool = hw.mem_gib * GiB * UTIL - per_gpu_w - RUNTIME_OVERHEAD_GIB * GiB
+\end{code}
+\vspace{3pt}
+\begin{columns}[T,onlytextwidth]
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace KV bytes per token = 2 x layers x KV heads x head dim x dtype bytes.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace The smallest layout that fits eight full-length sequences wins.\par}
+\end{columns}
+\source{Course repository, Lab C07.1. Tested on the CPU route; see the lab README for the GPU route.}
+\end{frame}
+% <<< generated code frame

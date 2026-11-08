@@ -1,0 +1,37 @@
+% !TeX program = xelatex
+% Day 8: topic-ordered teaching sources.
+\daynumber{8}\daytitle{Scalable AI Systems}
+\section{Day 8: Scalable AI Systems}
+\title{Scalable AI Systems}
+\subtitle{Machine Learning Operations}
+\input{lessons/teaching/day08/00-overview.tex}
+\input{lessons/teaching/day08/01-d08-t01.tex}
+\input{lessons/teaching/day08/02-d08-t02.tex}
+\input{lessons/teaching/day08/03-d08-t03.tex}
+\input{lessons/teaching/day08/04-d08-t04.tex}
+\input{lessons/teaching/day08/05-d08-t05.tex}
+\input{lessons/teaching/day08/06-d08-t06.tex}
+\input{lessons/teaching/day08/07-d08-t07.tex}
+\input{lessons/teaching/day08/08-d08-t08.tex}
+\input{lessons/teaching/day08/09-d08-onprem.tex}
+% --- inlined from lessons/teaching/day08/99-recap.tex ---
+
+
+% >>> phase2 content
+\mlopsFrameContext{v64-d08-recap}
+\begin{frame}[label=v64-d08-recap]{Day 8 Recap}
+\begin{itemize}
+  \item Tiers with contracts can be replaced and can fail independently.
+  \item Scale on serving signals, within declared bounds, with a declared behaviour when blind.
+  \item At fleet scale, tails, routing and fragmentation decide cost and latency.
+  \item Edge and air-gapped sites: serve locally, store and forward, install only verified bundles and models.
+\end{itemize}
+\vspace{\mlopsGapBlock}
+\begin{traininggrid}{3}
+\trainingcard[1.45cm]{Labs today}{C08.1, C08.2 (X1 optional); finish with \inlinecode{make evidence-check}.}
+\trainingcard[1.45cm]{Capstone}{M4: scaling traces, cache, failure and edge behaviour.}
+\trainingcard[1.45cm]{Next}{Day 9: Observability and reliability.}
+\end{traininggrid}
+\end{frame}
+% <<< phase2 content
+

@@ -1,0 +1,22 @@
+# Laptop/VM Airflow for C02.1:  docker compose -f orchestrators/airflow/docker-compose.yaml up --build
+# UI on http://localhost:8080 (user "admin", password printed in the logs by `standalone`).
+services:
+  airflow:
+    build:
+      context: ../../../..          # repo root, so the Dockerfile can copy requirements/ and src/
+      dockerfile: labs/C02.1-reproducible-pipeline/orchestrators/airflow/Dockerfile
+    command: standalone
+    ports: ["8080:8080"]
+    environment:
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__CORE__DAGS_FOLDER: /opt/airflow/dags
+      C021_WORK: /opt/airflow/work
+      C021_RAW: /opt/airflow/data/fixtures/train.parquet
+      MLFLOW_DISABLE_AGENT_HINT: "1"
+    volumes:
+      - ./intent_pipeline_dag.py:/opt/airflow/dags/intent_pipeline_dag.py:ro
+      - ../../pipeline/steps.py:/opt/airflow/dags/steps.py:ro
+      - ../../../../data/fixtures:/opt/airflow/data/fixtures:ro
+      - airflow-work:/opt/airflow/work
+volumes:
+  airflow-work: {}

@@ -1,0 +1,41 @@
+% Generated from labdata.py; edit there, not here.
+\mlopsFrameContext{v9-day05-lab-2-details}
+\begin{frame}[label=v9-day05-lab-2-details]{Lab C05.2 Secure Serving Batches}
+\noindent{\footnotesize\textbf{Folder} \file{labs/C05.2-secure-serving}\quad\textbf{Time} 120 min + 30 min capstone thread}\par\smallskip
+\slidetablesmall
+\begin{tabularx}{\linewidth}{@{}rlrY@{}}\toprule
+\headrow \colhead{\#} & \colhead{Step} & \colhead{Min} & \colhead{What you prove}\\ \midrule
+1 & Batching under a latency objective & 30 & top three configurations; why max wait raises the floor\\
+\lightrow 2 & Gateway and security matrix & 35 & each allowed and denied case, the refusing line, audit without PII\\
+3 & Overload, shedding and recovery & 30 & tier 2 gets 503 + Retry-After, tier 1 succeeds; tier-1 p99\\
+\lightrow 4 & Priority inside the server (GPU) & 15 & REJECT vs DELAY, tier-1 p99 for both\\
+5 & Evidence and discussion & 10 & \inlinecode{make evidence{-}check LAB=C05.2}\\
+\bottomrule
+\end{tabularx}
+\vspace{\mlopsGapBlock}
+\trainingband{Evidence}{Records \inlinecode{batching\_sweep}, \inlinecode{security\_matrix}, \inlinecode{overload} in \file{evidence/C05.2/}; finish with \inlinecode{make evidence-check LAB=C05.2}.}
+\end{frame}
+
+\mlopsFrameContext{v9-day05-lab-2-routes}
+\begin{frame}[fragile,label=v9-day05-lab-2-routes]{Lab C05.2 Routes and Key Commands}
+\slidetablesmall
+\begin{tabularx}{\linewidth}{@{}lY@{}}\toprule
+\headrow \colhead{Route} & \colhead{What runs}\\ \midrule
+\textbf{GPU} & Triton Model Analyzer, Triton \inlinecode{priority\_levels}, Envoy Gateway in front of the Python gateway.\\
+\lightrow \textbf{CPU} & \inlinecode{tools/batching\_sweep.py} on the reference server, gateway priority admission, Python gateway.\\
+\bottomrule
+\end{tabularx}
+\renewcommand{\mlopscodesize}{\fontsize{6.4bp}{7.6bp}\selectfont}
+\begin{shell}
+cd labs/C05.2-secure-serving
+python tools/batching_sweep.py --slo-ms 50 --concurrency 16          # CPU route
+model-analyzer profile -f triton/ma.yaml                              # GPU route
+python tools/issue_token.py keys
+GATEWAY_PUBLIC_KEY=keys/public.pem GATEWAY_POLICY=gateway/policy.yaml \
+  uvicorn gateway.app:app --port 9000 > gateway.log 2>&1 &
+python tools/security_matrix.py --gateway http://localhost:9000 --audit-log gateway.log
+python tools/overload.py --gateway http://localhost:9000 --seconds 20 \
+  --t2-concurrency 120 --t1-concurrency 4
+\end{shell}
+{\scriptsize Every command, expected output and troubleshooting: \file{labs/C05.2-secure-serving/README.md}.}
+\end{frame}

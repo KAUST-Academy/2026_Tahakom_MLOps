@@ -1,0 +1,46 @@
+# Admission rule 2: a served model must name its registry version and its card,
+# and must not use a mutable "latest" reference.
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: require-model-card
+  annotations:
+    policies.kyverno.io/title: Served models carry version and card
+    policies.kyverno.io/severity: high
+spec:
+  validationFailureAction: Enforce
+  background: true
+  rules:
+    - name: inferenceservice-metadata
+      match:
+        any:
+          - resources:
+              kinds: [serving.kserve.io/v1beta1/InferenceService, apps/v1/Deployment]
+              selector:
+                matchLabels:
+                  app.kubernetes.io/component: model-server
+      validate:
+        message: "Model servers need labels model.mlops/name and model.mlops/version and annotation model.mlops/card-url."
+        pattern:
+          metadata:
+            labels:
+              model.mlops/name: "?*"
+              model.mlops/version: "?*"
+            annotations:
+              model.mlops/card-url: "https://?*"
+    - name: no-latest-model-reference
+      match:
+        any:
+          - resources:
+              kinds: [serving.kserve.io/v1beta1/InferenceService, apps/v1/Deployment]
+              selector:
+                matchLabels:
+                  app.kubernetes.io/component: model-server
+      validate:
+        message: "model.mlops/version must be an immutable registry version, not latest/champion."
+        deny:
+          conditions:
+            any:
+              - key: "{{ request.object.metadata.labels.\"model.mlops/version\" || '' }}"
+                operator: AnyIn
+                value: ["latest", "champion", "challenger", ""]

@@ -1,0 +1,27 @@
+% Generated from labdata.py; edit there, not here.
+\mlopsFrameContext{v9-day05-lab-1-worksheet}
+\begin{frame}[label=v9-day05-lab-1-worksheet]{Lab C05.1 Measurements}
+\slidetablesmall
+\begin{tabularx}{\linewidth}{@{}lYp{0.30\linewidth}@{}}\toprule
+\headrow \colhead{Record} & \colhead{Write down} & \colhead{Your value}\\ \midrule
+\inlinecode{platforms} & protocol hash, model digest, conditions; per platform: median knee and range, p99 at the knee, lines of config, comparable or not & \\[1.2em]
+\lightrow \inlinecode{contracts} & online: deadline result; batch: throughput and output digest; async: 202, Location, duplicate submit & \\[1.2em]
+\bottomrule
+\end{tabularx}
+\vspace{\mlopsGapBlock}
+{\scriptsize Label every number with its route (\inlinecode{measured}, \inlinecode{demonstrated}, \inlinecode{analyzed}). A CPU-route number is never a GPU result.}
+\end{frame}
+
+\mlopsFrameContext{v9-day05-lab-1-questions}
+\begin{frame}[label=v9-day05-lab-1-questions]{Lab C05.1 Questions}
+\compactlists
+\begin{enumerate}
+  \item Why does the tokenizer run inside Triton instead of in the client?
+  \item Which conditions does the protocol fix, and which differences between Triton, KServe and Ray remain that it cannot remove?
+  \item Two knees whose min-max ranges overlap: what may you claim?
+  \item What would you have to write yourself in Ray Serve to match Triton's version policy and metrics?
+  \item Why must a retried async submit with the same Idempotency-Key return the same job?
+\end{enumerate}
+\vspace{\mlopsGapBlock}
+\trainingband{Capstone thread (30 min)}{Commit \inlinecode{model\_repository/} (without the ONNX file: CI builds it from the registry version) and the KServe manifest to the deploy repository (M4).}
+\end{frame}

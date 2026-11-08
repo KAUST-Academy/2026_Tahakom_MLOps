@@ -1,5 +1,0 @@
-% Editable stack placement; all original concepts retained.
-\begin{stackplacementcanvas}
-\stackrow{0}{0.76}{Client|inference service|model runtime|hardware}
-\stacknote{1.04}{KServe can manage a service that uses Triton as its runtime}
-\end{stackplacementcanvas}

@@ -1,0 +1,4 @@
+# Overleaf runs latexmk; this makes every build use XeLaTeX (fontspec and bundled fonts),
+# whatever the compiler menu says.
+$pdflatex = 'xelatex -synctex=1 -interaction=nonstopmode -file-line-error %O %S';
+$xelatex = 'xelatex -synctex=1 -interaction=nonstopmode -file-line-error %O %S';

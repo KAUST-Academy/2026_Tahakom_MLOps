@@ -1,0 +1,192 @@
+\subsection{Inference Access and API Security}
+
+\mlopsFrameContext{v35-topic-d05-t05}
+
+\begin{frame}[plain,label=v35-topic-d05-t05]
+\topiccover{Inference Access and API Security}{}
+\end{frame}
+
+\mlopsFrameContext{v30-intro-envoy-gateway}
+
+\begin{frame}[label=v30-intro-envoy-gateway]{Envoy Gateway Request Entry}
+\begin{referencecanvas}
+\toolLead{Envoy Gateway translates Kubernetes routing policy into an Envoy data plane at the service entry boundary.}
+\toolNode{n0}{0}{1.18}{8.6}{0.98}{refSkyPale}{Gateway API and policies}{Platform owners declare listeners, routes and supported controls}
+\toolNode{n1}{0}{2.41}{8.6}{0.98}{refPurplePale}{Envoy Gateway controller}{Translate the declarative configuration into proxy behavior}
+\toolNode{n2}{0}{3.6399999999999997}{8.6}{0.98}{refGreenPale}{Envoy Proxy}{Accept client traffic and route to model-service backends}
+\draw[tool control] (n0.south) -- (n1.north);
+\draw[tool control] (n1.south) -- (n2.north);
+\toolNote{9.25}{1.2}{5.25}{Shared request controls}{Apply supported authentication, rate limiting and routing policies before requests reach individual model services.}
+\toolNote{9.25}{3.12}{5.25}{Platform distinction}{Envoy Gateway manages the gateway. Envoy Proxy handles traffic. An AI-specific gateway adds model-aware policies separately.}
+\node[ref text,font=\toolSmallFont,text=brandaccent] at (0,4.80) {Dashed arrows show control or integration relationships};
+\toolTakeaway{Choose it for a Gateway API-based entry layer whose supported controls meet the service contract.}
+\toolSource{\href{https://gateway.envoyproxy.io/docs/}{Source: official Envoy Gateway Request Entry documentation}}
+\end{referencecanvas}
+
+\end{frame}
+
+\mlopsFrameContext{v30-intro-istio}
+
+\begin{frame}[label=v30-intro-istio]{Istio Service Communication Controls}
+\begin{referencecanvas}
+\toolLead{Istio applies common security and traffic policies to communication between model-service workloads.}
+\toolNode{n0}{0}{1.18}{8.6}{0.98}{refSkyPale}{Application service}{Preprocessing or business logic}
+\toolNode{n1}{0}{2.41}{8.6}{0.98}{refPurplePale}{Mesh data plane}{Enforce configured mutual TLS, authorization and routing}
+\toolNode{n2}{0}{3.6399999999999997}{8.6}{0.98}{refGreenPale}{Model service}{Execute inference behind the service boundary}
+\draw[tool arrow] (n0.south) -- (n1.north);
+\draw[tool arrow] (n1.south) -- (n2.north);
+\toolNote{9.25}{1.2}{5.25}{Consistent controls}{A control plane distributes communication policy and identity-related configuration to compatible data-plane components.}
+\toolNote{9.25}{3.12}{5.25}{Operating cost}{Select a supported sidecar or ambient design, then budget proxy overhead, policy testing and failure diagnosis.}
+\toolTakeaway{Choose a mesh when service-to-service controls justify a shared infrastructure layer.}
+\toolSource{\href{https://istio.io/latest/about/service-mesh/}{Source: official Istio Service Communication Controls documentation}}
+\end{referencecanvas}
+
+\end{frame}
+
+\mlopsFrameContext{v30-intro-opa}
+
+\begin{frame}[label=v30-intro-opa]{OPA External Policy Decisions}
+\begin{referencecanvas}
+\toolLead{OPA separates policy decisions from the gateway or service that enforces them.}
+\toolNode{n0}{0}{1.65}{3.65}{1.4}{refSkyPale}{Request context}{Identity, tenant, action and target resource}
+\toolNode{n1}{4.5}{1.65}{4.35}{1.4}{refPurplePale}{OPA evaluates Rego}{Combine structured input with policy and policy data}
+\toolNode{n2}{9.75}{1.05}{4.85}{1.15}{refGreenPale}{Allow}{The calling enforcement point continues the request}
+\toolNode{n3}{9.75}{2.55}{4.85}{1.15}{refRosePale}{Deny}{The calling enforcement point rejects the request}
+\draw[tool arrow] (n0.east) -- (n1.west);
+\draw[tool arrow] (n1.east) -- (n2.west);
+\draw[tool arrow] (n1.east) -- (n3.west);
+\toolNote{0}{3.9}{7.0}{Reusable policy}{Version and test rules across APIs, gateways or admission systems instead of duplicating authorization logic.}
+\toolNote{7.6}{3.9}{7.0}{Enforcement contract}{The integration must enforce the result and define timeout, missing-data and failure behavior.}
+\toolTakeaway{Choose OPA when consistent policy decisions must span systems with reliable enforcement integrations.}
+\toolSource{\href{https://www.openpolicyagent.org/docs}{Source: official OPA External Policy Decisions documentation}}
+\end{referencecanvas}
+
+\end{frame}
+
+\mlopsFrameContext{v30-intro-spiffe}
+
+\begin{frame}[label=v30-intro-spiffe]{SPIFFE and SPIRE Workload Identity}
+\begin{referencecanvas}
+\toolLead{SPIFFE defines workload identity, while SPIRE attests workloads and delivers short-lived identity documents.}
+\toolNode{n0}{0.0}{1.35}{4.467}{1.65}{refSkyPale}{Attest the workload}{SPIRE checks registered node and workload evidence}
+\toolNode{n1}{5.067}{1.35}{4.467}{1.65}{refPurplePale}{Issue an SVID}{Bind the workload identity to a verifiable credential}
+\toolNode{n2}{10.133}{1.35}{4.467}{1.65}{refGreenPale}{Authenticate a peer}{Compatible clients verify identity and the trust bundle}
+\draw[tool arrow] (n0.east) -- (n1.west);
+\draw[tool arrow] (n1.east) -- (n2.west);
+\toolNote{0}{3.8}{7.0}{Identity lifecycle}{The Workload API supports automated credential delivery and rotation across heterogeneous infrastructure.}
+\toolNote{7.6}{3.8}{7.0}{Authorization boundary}{A trusted identity answers who is calling. A separate policy decides which action that identity may perform.}
+\toolTakeaway{Choose SPIFFE and SPIRE when a consistent workload identity model justifies operating attestation and trust domains.}
+\toolSource{\href{https://spiffe.io/docs/latest/spiffe-about/overview/}{Source: official SPIFFE and SPIRE Workload Identity documentation}}
+\end{referencecanvas}
+
+\end{frame}
+
+\mlopsFrameContext{v7-day05-core-189}
+
+\begin{frame}[label=v7-day05-core-189]{Securing Gateways and Service Meshes}
+\begin{mlfigure}[0.88]
+% --- inlined from figures/day05/zero-trust-stack.tikz ---
+\begin{tikzpicture}[node distance=3mm and 6mm, font=\sffamily\scriptsize]
+  \node[user=external client] (c) {\faUser};
+  \node[layer, minimum width=80mm, below=6mm of c] (l1) {edge: WAF + API gateway (Gateway API; Envoy Gateway / Agent Router)\\OIDC/JWT, API keys, request + token limits, schema, 413 cap, access log with request id};
+  \node[layer, minimum width=80mm, below=of l1] (l2) {mesh: mTLS STRICT, SPIFFE identities, default-deny NetworkPolicy\\gateway-set x-tenant-id propagated; client-supplied tenant headers stripped};
+  \node[layer, minimum width=80mm, below=of l2] (l3) {per-model authorization: AuthorizationPolicy / ext-authz (OPA)\\principal + claims to /v2/models/<name>/infer; tenant claim bound to model owner};
+  \node[layer, minimum width=80mm, below=of l3] (l4) {workload: Triton / KServe / Ray, pinned images, safetensors/ONNX artifacts\\no direct 8000/8001/dashboard exposure; IRSA / Managed Identity for the model store};
+  \node[layer, minimum width=80mm, below=of l4] (l5) {data + audit: capture with InferenceId, redaction, retention, region pinning\\model inventory (registry) is the source of truth for what may be served};
+  \node[tag red, right=3mm of l1.east, anchor=west, align=left] (t1) {API2 API4\\LLM10};
+  \node[tag red, right=3mm of l2.east, anchor=west, align=left] (t2) {API8};
+  \node[tag red, right=3mm of l3.east, anchor=west, align=left] (t3) {API1 API3\\API5};
+  \node[tag red, right=3mm of l4.east, anchor=west, align=left] (t4) {LLM03\\API7};
+  \node[tag red, right=3mm of l5.east, anchor=west, align=left] (t5) {API9\\LLM02};
+  \draw[flow] (c) -- (l1);
+  \draw[flow] (l1) -- (l2);
+  \draw[flow] (l2) -- (l3);
+  \draw[flow] (l3) -- (l4);
+  \draw[flow] (l4) -- (l5);
+  \node[lbl, right=2mm of t3, anchor=west, align=left] {OWASP API Top 10 (2023) and\\LLM Top 10 (2025) items that\\each layer primarily addresses};
+\end{tikzpicture}
+% --- end figures/day05/zero-trust-stack.tikz ---
+
+\end{mlfigure}
+\source{OWASP API Security Top 10 (2023) and Top 10 for LLM Applications (2025); chapter day05, Fig.\ 5.10.}
+\end{frame}
+
+\mlopsFrameContext{v7-day05-core-192}
+
+\begin{frame}[label=v7-day05-core-192]{Prioritizing OWASP Serving Security Risks}
+\begin{referencecanvas}
+\refineLead{Authentication, object access, property access and supply-chain verification protect different serving boundaries.}
+\path[fill=refSkyPale] (0,1.05) rectangle (14.6,1.67);
+\node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.360cm] at (0.170,1.20) {Risk family};
+\node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=5.660cm] at (2.870,1.20) {Serving failure};
+\node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=5.560cm] at (8.870,1.20) {Control at the boundary};
+\path[fill=refPale] (0,1.670) rectangle (14.6,2.470);
+\node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.360cm] at (0.170,1.790) {API1 / API3};
+\node[ref text,font=\refineBodyFont,text=refMuted,text width=5.660cm] at (2.870,1.790) {API1: cross-tenant model access. API3: protected input/output fields exposed or changed.};
+\node[ref text,font=\refineBodyFont,text=refMuted,text width=5.560cm] at (8.870,1.790) {Bind tenant to object ownership. Allowlist authorized read/write fields.};
+\node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.360cm] at (0.170,2.590) {API2 / API9};
+\node[ref text,font=\refineBodyFont,text=refMuted,text width=5.660cm] at (2.870,2.590) {Broken credentials or unknown endpoints and model versions.};
+\node[ref text,font=\refineBodyFont,text=refMuted,text width=5.560cm] at (8.870,2.590) {OIDC/JWT, mTLS, private serving ports, inventory and deployed-version discovery.};
+\path[fill=refPale] (0,3.270) rectangle (14.6,4.070);
+\node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.360cm] at (0.170,3.390) {API4 / LLM10};
+\node[ref text,font=\refineBodyFont,text=refMuted,text width=5.660cm] at (2.870,3.390) {Request floods, giant payloads and unbounded output tokens.};
+\node[ref text,font=\refineBodyFont,text=refMuted,text width=5.560cm] at (8.870,3.390) {Request/token quotas, payload caps, queue deadlines and admission controls.};
+\node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.360cm] at (0.170,4.190) {API7 / LLM03};
+\node[ref text,font=\refineBodyFont,text=refMuted,text width=5.660cm] at (2.870,4.190) {API7: attacker-controlled fetch reaches internal services. LLM03: compromised artifact.};
+\node[ref text,font=\refineBodyFont,text=refMuted,text width=5.560cm] at (8.870,4.190) {Restrict fetch targets/egress. Verify artifact origin and signatures. Load models safely.};
+\path[fill=refPale] (0,4.950) rectangle (14.6,5.650);
+\node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.360cm] at (0.170,5.070) {LLM02};
+\node[ref text,font=\refineBodyFont,text=refMuted,text width=5.660cm] at (2.870,5.070) {Prompts, secrets or personal data leak through logs.};
+\node[ref text,font=\refineBodyFont,text=refMuted,text width=5.560cm] at (8.870,5.070) {Redact, limit access and apply retention, encryption and region policy.};
+\refineBand{5.78}{API labels use OWASP API Security 2023. LLM labels use the 2025 edition. Unsafe deserialization is a loading/supply-chain risk, not the definition of SSRF.}
+\node[ref text,font=\toolSmallFont,text=refSlate,text width=14.6cm] at (0,6.55) {\href{https://api-security.owasp.org/editions/2023/en/0xa3-broken-object-property-level-authorization/}{OWASP API3}; \href{https://api-security.owasp.org/editions/2023/en/0xa7-server-side-request-forgery/}{OWASP API7}};
+\end{referencecanvas}
+\end{frame}
+
+\mlopsFrameContext{v7-day05-core-193}
+
+\begin{frame}[label=v7-day05-core-193]{Protecting Model Specific Attack Surfaces}
+\begin{securitynote}
+\begin{itemize}
+  \item \emphk{Model files are code}: pickle deserialization runs arbitrary Python; Triton's Python backend runs the model directory
+  \item Prefer safetensors or ONNX; sign and verify artifacts (Day 3); scan images
+  \item Unbounded probing can leak training data - rate limits and output rounding help
+  \item Reach model stores with workload identity (IRSA, Managed Identity in Triton 26.05), not static keys
+  \item Ray head and dashboard ports must never be exposed; built-in token auth arrived in 2.52
+\end{itemize}
+\end{securitynote}
+\source{Triton release notes (26.05, 26.07); Ray 2.52 release notes; chapter day05 \S5.5.}
+\end{frame}
+
+% >>> generated code frame (gen_codeframes.py)
+\mlopsFrameContext{v64-code-05-d05-t05}
+\begin{frame}[fragile,label=v64-code-05-d05-t05]{In Code: Authorization from Claims}
+\renewcommand{\mlopscodesize}{\fontsize{6.3bp}{7.5bp}\selectfont}
+\begin{code}[title={\file{labs/C05.2-secure-serving/gateway/app.py}}]{python}
+async def predict(model: str, request: Request):
+    t0 = time.perf_counter()
+    lim = POLICY["limits"]
+    tp = request.headers.get("traceparent", "")
+    ctx = {"request_id": request.headers.get("x-request-id") or uuid.uuid4().hex, "model": model,
+           "trace_id": tp.split("-")[1] if tp.count("-") == 3 else None,
+           "tenant": None, "client_claimed_tenant": request.headers.get("x-tenant-id")}
+    body = await request.body()
+    if len(body) > lim["max_body_bytes"]:
+        return deny(413, "body too large", ctx)
+    auth = request.headers.get("authorization", "")
+    if not auth.lower().startswith("bearer "):
+        return deny(401, "missing bearer token", ctx, {"WWW-Authenticate": "Bearer"})
+    try:
+        claims = jwt.decode(auth[7:], PUBLIC_KEY, algorithms=["RS256"], audience=POLICY["audience"],
+                            issuer=POLICY["issuer"], options={"require": ["exp", "iat", "sub", "tenant"]})
+    except jwt.PyJWTError as exc:
+        return deny(401, f"invalid token: {exc.__class__.__name__}", ctx, {"WWW-Authenticate": "Bearer"})
+\end{code}
+\vspace{3pt}
+\begin{columns}[T,onlytextwidth]
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace The tenant comes from the verified token, never from a client header.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace The audit line names the policy version and PII kinds, never values or tokens.\par}
+\end{columns}
+\source{Course repository, Lab C05.2. Tested on the CPU route; see the lab README for the GPU route.}
+\end{frame}
+% <<< generated code frame

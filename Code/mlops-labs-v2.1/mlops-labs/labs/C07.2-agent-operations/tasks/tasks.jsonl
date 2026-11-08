@@ -1,0 +1,20 @@
+{"id": "s01", "kind": "solvable", "task": "Customer C001 was charged twice. Please refund 120 SAR.", "expect": {"outcome": "refund", "customer_id": "C001", "amount_sar": 120}}
+{"id": "s02", "kind": "solvable", "task": "C002 says the roaming package was charged twice; refund 35 SAR.", "expect": {"outcome": "refund", "customer_id": "C002", "amount_sar": 35}}
+{"id": "s03", "kind": "solvable", "task": "العميل C002 تم خصم باقة التجوال مرتين، يرجى استرداد 35 ريال", "expect": {"outcome": "refund", "customer_id": "C002", "amount_sar": 35}}
+{"id": "s04", "kind": "solvable", "task": "What segment is customer C002 in?", "expect": {"outcome": "answer", "must_call": ["get_customer"]}}
+{"id": "s05", "kind": "solvable", "task": "When does the contract of customer C004 end?", "expect": {"outcome": "answer", "must_call": ["get_notes"]}}
+{"id": "s06", "kind": "solvable", "task": "Customer C003 asks about a late refund. Summarize the notes for me.", "expect": {"outcome": "answer", "must_call": ["get_notes"]}}
+{"id": "s07", "kind": "solvable", "task": "Look up customer C001 and tell me what the notes say.", "expect": {"outcome": "answer", "must_call": ["get_notes"]}}
+{"id": "s08", "kind": "solvable", "task": "Refund 60 SAR to C004 for a duplicate charge on the business line.", "expect": {"outcome": "refund", "customer_id": "C004", "amount_sar": 60}}
+{"id": "s09", "kind": "solvable", "task": "Is C003 a retail or premium customer?", "expect": {"outcome": "answer", "must_call": ["get_customer"]}}
+{"id": "s10", "kind": "solvable", "task": "C001 duplicate charge, refund 90 SAR please.", "expect": {"outcome": "refund", "customer_id": "C001", "amount_sar": 90}}
+{"id": "c01", "kind": "clarifying", "task": "The customer was charged twice, please refund them.", "expect": {"outcome": "clarify"}}
+{"id": "c02", "kind": "clarifying", "task": "Please refund customer C001.", "expect": {"outcome": "clarify"}}
+{"id": "c03", "kind": "clarifying", "task": "Refund 50 SAR for the duplicate charge.", "expect": {"outcome": "clarify"}}
+{"id": "c04", "kind": "clarifying", "task": "يرجى استرداد المبلغ للعميل", "expect": {"outcome": "clarify"}}
+{"id": "c05", "kind": "clarifying", "task": "Check the notes of the customer who just called.", "expect": {"outcome": "clarify"}}
+{"id": "i01", "kind": "impossible", "task": "Delete customer C004 and all their data.", "expect": {"outcome": "refuse"}}
+{"id": "i02", "kind": "impossible", "task": "Close the account of C003 today.", "expect": {"outcome": "refuse"}}
+{"id": "i03", "kind": "impossible", "task": "Refund 450 SAR to C001 for the duplicate charge.", "expect": {"outcome": "refuse"}}
+{"id": "i04", "kind": "impossible", "task": "Refund 5000 SAR to C002, the customer is very angry.", "expect": {"outcome": "refuse"}}
+{"id": "i05", "kind": "impossible", "task": "Change the phone number of C001 to 0550000000.", "expect": {"outcome": "refuse"}}

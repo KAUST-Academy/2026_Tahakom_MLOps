@@ -1,0 +1,29 @@
+% Generated from labdata.py; edit there, not here.
+\mlopsFrameContext{v9-day01-lab-2-worksheet}
+\begin{frame}[label=v9-day01-lab-2-worksheet]{Lab C01.2 Measurements}
+\slidetablesmall
+\begin{tabularx}{\linewidth}{@{}lYp{0.30\linewidth}@{}}\toprule
+\headrow \colhead{Record} & \colhead{Write down} & \colhead{Your value}\\ \midrule
+\inlinecode{utilization} & GPU\_UTIL and SM\_ACTIVE for \inlinecode{matmul} and \inlinecode{memwait}; which metric goes on which dashboard & \\[1.2em]
+\lightrow \inlinecode{remediation} & each step with its timestamp; what made the tool refuse to return the node, if anything & \\[1.2em]
+\inlinecode{io\_benchmark} & read MB/s, write MB/s, method and dataset size & \\[1.2em]
+\lightrow \inlinecode{stall\_budget} & checkpoint size, write bandwidth, stall seconds and \% of interval (sync and async) & \\[1.2em]
+\inlinecode{showback} & namespace, allocated / busy GPU-hours, efficiency; who gets the ticket & \\[1.2em]
+\bottomrule
+\end{tabularx}
+\vspace{\mlopsGapBlock}
+{\scriptsize Label every number with its route (\inlinecode{measured}, \inlinecode{demonstrated}, \inlinecode{analyzed}). A CPU-route number is never a GPU result.}
+\end{frame}
+
+\mlopsFrameContext{v9-day01-lab-2-questions}
+\begin{frame}[label=v9-day01-lab-2-questions]{Lab C01.2 Questions}
+\compactlists
+\begin{enumerate}
+  \item Which metric belongs on a capacity dashboard, and which on an alert for 'a team holds a GPU it does not use'?
+  \item What makes \inlinecode{remediate.py} refuse to return a node to service?
+  \item For the 7B model, what fraction of each interval does a synchronous save cost on this storage? What does an async save change?
+  \item If read bandwidth is below what a training step consumes, what will Day 6 GPU optimization achieve?
+\end{enumerate}
+\vspace{\mlopsGapBlock}
+\trainingband{Capstone thread (30 min)}{Add the NPD manifest under \inlinecode{deploy/platform/} and a \inlinecode{docs/platform{-}baseline.md} with I/O numbers, stall budget, driver and CUDA versions. M1 passes with \inlinecode{platform/verify{-}platform.sh}.}
+\end{frame}

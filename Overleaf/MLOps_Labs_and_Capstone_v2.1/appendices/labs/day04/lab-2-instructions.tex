@@ -1,0 +1,42 @@
+% Generated from labdata.py; edit there, not here.
+\mlopsFrameContext{v9-day04-lab-2-details}
+\begin{frame}[label=v9-day04-lab-2-details]{Lab C04.2 GPU Infrastructure Delivery}
+\noindent{\footnotesize\textbf{Folder} \file{labs/C04.2-gpu-infrastructure-delivery}\quad\textbf{Time} 120 min + 30 min capstone thread}\par\smallskip
+\slidetablesmall
+\begin{tabularx}{\linewidth}{@{}rlrY@{}}\toprule
+\headrow \colhead{\#} & \colhead{Step} & \colhead{Min} & \colhead{What you prove}\\ \midrule
+1 & Write the GPU pool module & 20 & five TODOs, validate, Trivy config scan\\
+\lightrow 2 & Plan on a PR, never apply from one & 20 & locked remote state, OIDC, plan comment\\
+3 & Admission rules CI cannot bypass & 20 & digest-only images, model card metadata; Kyverno tests\\
+\lightrow 4 & Sign, scan and verify the image & 20 & Trivy gate, CycloneDX SBOM, cosign signature, unsigned image denied\\
+5 & Chart with a schema & 15 & \inlinecode{helm lint}, schema rejects tags and aliases\\
+\lightrow 6 & GitOps, drift and rollback & 25 & self-heal time, bad release held by \inlinecode{maxUnavailable: 0}, \inlinecode{git revert}\\
+\bottomrule
+\end{tabularx}
+\vspace{\mlopsGapBlock}
+\trainingband{Evidence}{Records \inlinecode{iac\_plan}, \inlinecode{admission}, \inlinecode{supply\_chain}, \inlinecode{chart}, \inlinecode{gitops} in \file{evidence/C04.2/}; finish with \inlinecode{make evidence-check LAB=C04.2}.}
+\end{frame}
+
+\mlopsFrameContext{v9-day04-lab-2-routes}
+\begin{frame}[fragile,label=v9-day04-lab-2-routes]{Lab C04.2 Routes and Key Commands}
+\slidetablesmall
+\begin{tabularx}{\linewidth}{@{}lY@{}}\toprule
+\headrow \colhead{Route} & \colhead{What runs}\\ \midrule
+\textbf{Cloud} & Plan against the sandbox account with a read-only OIDC role; apply only from \inlinecode{main} behind the \inlinecode{infra} environment; team EKS cluster.\\
+\lightrow \textbf{CPU} & \inlinecode{terraform validate}, scan and the instructor's plan; kind for Kyverno, Helm and Argo CD; key-pair signing with a local registry (\inlinecode{supply{-}chain/README.md}).\\
+\bottomrule
+\end{tabularx}
+\renewcommand{\mlopscodesize}{\fontsize{6.4bp}{7.6bp}\selectfont}
+\begin{shell}
+cd labs/C04.2-gpu-infrastructure-delivery/starter/terraform/modules/gpu-node-pool
+terraform init -backend=false && terraform validate && trivy config .
+cd ../../../.. && kyverno test policies/tests && kubectl apply -f policies/
+kubectl -n team-a run tagged --image=nginx:latest          # denied: tag, not digest
+cosign verify --new-bundle-format=false "$REF" --certificate-identity ... > verify.json
+helm template x charts/intent-serving --set image.digest=latest   # schema rejects it
+kubectl apply -f argocd/project.yaml -f argocd/application.yaml
+tools/selfheal_timer.sh team-a-staging team-a-intent-staging-intent
+git revert --no-edit HEAD && git push
+\end{shell}
+{\scriptsize Every command, expected output and troubleshooting: \file{labs/C04.2-gpu-infrastructure-delivery/README.md}.}
+\end{frame}

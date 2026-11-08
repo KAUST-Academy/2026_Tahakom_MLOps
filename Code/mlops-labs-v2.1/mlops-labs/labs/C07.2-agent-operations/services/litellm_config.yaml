@@ -1,0 +1,18 @@
+# Model gateway for agents (LiteLLM proxy): one alias, per-key budgets and rate limits.
+#   litellm --config services/litellm_config.yaml --port 4000
+#   then LLM_URL=http://localhost:4000/v1 and a virtual key as the bearer token
+model_list:
+  - model_name: Qwen/Qwen3-0.6B
+    litellm_params:
+      model: hosted_vllm/Qwen/Qwen3-0.6B
+      api_base: http://vllm-qwen3.team-a.svc:8000/v1
+      timeout: 30
+      max_retries: 0           # retries belong to the caller, with a budget
+router_settings:
+  num_retries: 0
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY      # from an ExternalSecret, never in git
+litellm_settings:
+  drop_params: true
+# Create the agent's key with a budget:  POST /key/generate
+#   {"key_alias": "agent-assist", "models": ["Qwen/Qwen3-0.6B"], "max_budget": 5, "rpm_limit": 120, "tpm_limit": 200000}

@@ -1,0 +1,81 @@
+# Kueue: admission before scheduling. One flavor for the L4 pool, one ClusterQueue
+# per team in a shared cohort so an idle team's GPU can be borrowed (and reclaimed).
+apiVersion: kueue.x-k8s.io/v1beta1
+kind: ResourceFlavor
+metadata:
+  name: gpu-l4
+spec:
+  nodeLabels:
+    course.mlops/pool: gpu
+  tolerations:
+    - key: nvidia.com/gpu
+      operator: Exists
+      effect: NoSchedule
+---
+apiVersion: kueue.x-k8s.io/v1beta1
+kind: ClusterQueue
+metadata:
+  name: cq-team-a
+spec:
+  cohort: course
+  namespaceSelector:
+    matchLabels:
+      course.mlops/tenant: team-a
+  queueingStrategy: BestEffortFIFO
+  preemption:
+    reclaimWithinCohort: Any
+    withinClusterQueue: LowerPriority
+  resourceGroups:
+    - coveredResources: ["cpu", "memory", "nvidia.com/gpu"]
+      flavors:
+        - name: gpu-l4
+          resources:
+            - name: cpu
+              nominalQuota: 4
+            - name: memory
+              nominalQuota: 16Gi
+            - name: nvidia.com/gpu
+              nominalQuota: 1
+              borrowingLimit: 1
+---
+apiVersion: kueue.x-k8s.io/v1beta1
+kind: ClusterQueue
+metadata:
+  name: cq-team-b
+spec:
+  cohort: course
+  namespaceSelector:
+    matchLabels:
+      course.mlops/tenant: team-b
+  queueingStrategy: BestEffortFIFO
+  preemption:
+    reclaimWithinCohort: Any
+    withinClusterQueue: LowerPriority
+  resourceGroups:
+    - coveredResources: ["cpu", "memory", "nvidia.com/gpu"]
+      flavors:
+        - name: gpu-l4
+          resources:
+            - name: cpu
+              nominalQuota: 4
+            - name: memory
+              nominalQuota: 16Gi
+            - name: nvidia.com/gpu
+              nominalQuota: 1
+              borrowingLimit: 1
+---
+apiVersion: kueue.x-k8s.io/v1beta1
+kind: LocalQueue
+metadata:
+  name: gpu
+  namespace: team-a
+spec:
+  clusterQueue: cq-team-a
+---
+apiVersion: kueue.x-k8s.io/v1beta1
+kind: LocalQueue
+metadata:
+  name: gpu
+  namespace: team-b
+spec:
+  clusterQueue: cq-team-b

@@ -1,0 +1,76 @@
+# Record of processing activities (RoPA) for the capstone service.
+# An engineering record that the DPO reviews; it is not a legal opinion.
+# labs/X3-pdpl-compliance/pdpl_check.py compares it with the running configuration:
+# retention against the Kafka topics and lifecycle rules, locations against the
+# deployment regions, and transfers against their safeguards.
+controller: ICOP (fictional bank-and-telco support provider)
+dpo_contact: dpo@icop.example
+reviewed: 2026-11-05
+# Regions treated as "inside the Kingdom" for this service. Cloud region codes change:
+# confirm the provider's Saudi region code and its NCA CCC registration before use.
+in_kingdom_locations: [on-prem-riyadh, gcp-me-central2, oracle-riyadh, oracle-jeddah, aws-saudi-region]
+
+activities:
+  - id: A1
+    name: Intent routing of support messages
+    classification: restricted               # NDMO level (top_secret, secret, restricted, public)
+    purpose: route each customer message to the right queue
+    lawful_basis: performance of the service agreement with the customer
+    data_subjects: [customers]
+    categories: [message text, channel, timestamps, customer id]
+    sensitive: false
+    automated_decision: true            # routing is automated; a human agent can re-route (draft amendment: DPIA trigger)
+    stores:
+      - {name: kafka support.requests, kind: kafka_topic, ref: support.requests, retention_days: 7, location: on-prem-riyadh}
+      - {name: kafka support.predictions, kind: kafka_topic, ref: support.predictions, retention_days: 30, location: on-prem-riyadh}
+      - {name: kafka support.dlq, kind: kafka_topic, ref: support.dlq, retention_days: 7, location: on-prem-riyadh}
+    processors: []
+    transfers: []
+
+  - id: A2
+    name: Agent-assist reply drafting
+    classification: restricted               # NDMO level (top_secret, secret, restricted, public)
+    purpose: draft a grounded reply that a human agent edits and sends
+    lawful_basis: performance of the service agreement with the customer
+    data_subjects: [customers]
+    categories: [message text (redacted before the LLM call)]
+    sensitive: false
+    automated_decision: false           # a human sends every reply
+    stores:
+      - {name: assist request logs, kind: log, retention_days: 7, location: on-prem-riyadh}
+    processors: []
+    transfers: []
+
+  - id: A3
+    name: Model training and evaluation
+    classification: restricted               # NDMO level (top_secret, secret, restricted, public)
+    purpose: improve routing accuracy
+    lawful_basis: legitimate interest (assessment recorded in docs/decisions/; not available for sensitive data)
+    data_subjects: [customers]
+    categories: [message text, label, language, channel]
+    sensitive: false
+    automated_decision: false
+    stores:
+      - {name: training snapshots, kind: dataset, retention_days: 365, location: on-prem-riyadh}
+      - {name: label queue, kind: dataset, retention_days: 90, location: on-prem-riyadh}
+      - {name: customer features, kind: feature_store, retention_days: 60, location: on-prem-riyadh}
+    processors: []
+    transfers: []
+
+  - id: A4
+    name: Course sandbox rehearsal (synthetic data only)
+    classification: public               # NDMO level (top_secret, secret, restricted, public)
+    purpose: train staff on the platform
+    lawful_basis: not applicable - no personal data (synthetic ICOP fixtures)
+    data_subjects: []
+    categories: [synthetic messages]
+    sensitive: false
+    automated_decision: false
+    stores:
+      - {name: sandbox cluster storage, kind: dataset, retention_days: 30, location: aws-eu-central-1}
+    processors: [cloud provider]
+    transfers:
+      # A real-data deployment in this region would be a transfer outside the Kingdom: it would need
+      # a mechanism (adequacy, standard contractual clauses, binding common rules, certification or a
+      # listed exception), a transfer risk assessment, and (draft amendment) registration.
+      - {to: aws-eu-central-1, personal_data: false, mechanism: none needed (synthetic), risk_assessment: none}

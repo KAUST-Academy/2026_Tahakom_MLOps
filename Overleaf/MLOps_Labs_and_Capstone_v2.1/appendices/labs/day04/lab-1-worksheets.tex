@@ -1,0 +1,26 @@
+% Generated from labdata.py; edit there, not here.
+\mlopsFrameContext{v9-day04-lab-1-worksheet}
+\begin{frame}[label=v9-day04-lab-1-worksheet]{Lab C04.1 Measurements}
+\slidetablesmall
+\begin{tabularx}{\linewidth}{@{}lYp{0.30\linewidth}@{}}\toprule
+\headrow \colhead{Record} & \colhead{Write down} & \colhead{Your value}\\ \midrule
+\inlinecode{ci\_runs} & red run URL and the failing step, green run URL, docs-only run skipped & \\[1.2em]
+\lightrow \inlinecode{registration} & model version, run id, \inlinecode{@challenger} alias, approver, test digest, champion version compared & \\[1.2em]
+\bottomrule
+\end{tabularx}
+\vspace{\mlopsGapBlock}
+{\scriptsize Label every number with its route (\inlinecode{measured}, \inlinecode{demonstrated}, \inlinecode{analyzed}). A CPU-route number is never a GPU result.}
+\end{frame}
+
+\mlopsFrameContext{v9-day04-lab-1-questions}
+\begin{frame}[label=v9-day04-lab-1-questions]{Lab C04.1 Questions}
+\compactlists
+\begin{enumerate}
+  \item Which two fields make the comparison valid across pull requests?
+  \item Why does \inlinecode{register} carry \inlinecode{environment:} while \inlinecode{train{-}evaluate} does not?
+  \item Why is \inlinecode{@champion} never set by this workflow?
+  \item What changes when the pull request comes from a fork?
+\end{enumerate}
+\vspace{\mlopsGapBlock}
+\trainingband{Capstone thread (30 min)}{This workflow is your capstone CI: add the C02.2 suite as a data test in \inlinecode{fast{-}checks} and the C03.2 rule as a second gate (M3).}
+\end{frame}

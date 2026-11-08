@@ -1,0 +1,154 @@
+\subsection{Release Validation and Quality Gates}
+
+\mlopsFrameContext{v35-topic-d04-t06}
+
+\begin{frame}[plain,label=v35-topic-d04-t06]
+\topiccover{Release Validation and Quality Gates}{}
+\end{frame}
+
+\mlopsFrameContext{v56-gate-evidence-coverage}
+
+\begin{frame}[label=v56-gate-evidence-coverage]{Release Gate Evidence Coverage}
+\begin{referencecanvas}
+\refineLead{A release gate needs independent evidence for model behavior, executable compatibility, artifact trust and operational recovery.}
+\path[fill=refSkyPale] (0,1.1) rectangle (14.6,1.72);
+\node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.860cm] at (0.170,1.28) {Evidence class};
+\node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=4.910cm] at (3.370,1.28) {Required comparison};
+\node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=5.810cm] at (8.620,1.28) {Decision owner};
+\path[fill=refPale] (0,1.720) rectangle (14.6,2.645);
+\node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.860cm] at (0.170,1.870) {Model quality};
+\node[ref text,font=\refineBodyFont,text=refMuted,text width=4.910cm] at (3.370,1.870) {Same evaluation identity, task metrics and critical slices};
+\node[ref text,font=\refineBodyFont,text=refMuted,text width=5.810cm] at (8.620,1.870) {Model owner accepts quality and unresolved uncertainty.};
+\node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.860cm] at (0.170,2.795) {Service behavior};
+\node[ref text,font=\refineBodyFont,text=refMuted,text width=4.910cm] at (3.370,2.795) {Target runtime, request contract and load profile};
+\node[ref text,font=\refineBodyFont,text=refMuted,text width=5.810cm] at (8.620,2.795) {Service owner accepts latency, errors and capacity headroom.};
+\path[fill=refPale] (0,3.570) rectangle (14.6,4.495);
+\node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.860cm] at (0.170,3.720) {Artifact trust};
+\node[ref text,font=\refineBodyFont,text=refMuted,text width=4.910cm] at (3.370,3.720) {Digest, origin, inventory, signatures and policy findings};
+\node[ref text,font=\refineBodyFont,text=refMuted,text width=5.810cm] at (8.620,3.720) {Security/control owner evaluates the relevant risks.};
+\node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.860cm] at (0.170,4.645) {Recovery};
+\node[ref text,font=\refineBodyFont,text=refMuted,text width=4.910cm] at (3.370,4.645) {Compatible prior release, traffic controls and tested runbook};
+\node[ref text,font=\refineBodyFont,text=refMuted,text width=5.810cm] at (8.620,4.645) {Release owner verifies the recovery path and approval record.};
+\refineBand{5.65}{Passing one class cannot compensate for a hard failure in another required class.}
+\end{referencecanvas}
+
+\end{frame}
+
+\mlopsFrameContext{v56-gate-serving-compatibility}
+
+\begin{frame}[label=v56-gate-serving-compatibility]{Serving Compatibility Gate}
+\begin{referencecanvas}
+\refineLead{Validate the executable service boundary before interpreting an offline model score as a deployable release.}
+\refineBox{flow0}{0.0}{1.2}{4.45}{2.55}{refPurplePale}{\mlopsCompactNumberBadge{1}\mlopsCardBreak Resolve and verify}{Select the exact model and image digests. Verify the expected artifact identity and origin.}
+\refineBox{flow1}{5.075}{1.2}{4.45}{2.55}{refSkyPale}{\mlopsCompactNumberBadge{2}\mlopsCardBreak Load and exercise}{Check operators, shapes, dtypes and dependencies. Run a golden request and rejection cases.}
+\refineBox{flow2}{10.15}{1.2}{4.45}{2.55}{refGreenPale}{\mlopsCompactNumberBadge{3}\mlopsCardBreak Measure target behavior}{Test startup, latency, throughput and resource demand under the agreed workload.}
+\draw[refine arrow] (flow0.east) -- (flow1.west);
+\draw[refine arrow] (flow1.east) -- (flow2.west);
+\refineText{0}{4.18}{7.0}{Failure example}{A candidate uses an operator unsupported by the production provider. Offline evaluation passed, but the load test must fail.}
+\refineText{7.55}{4.18}{7.05}{Required record}{Store target runtime and accelerator class, request/schema identity, observations and the policy result.}
+\refineBand{5.65}{Run compatibility tests against the production release tuple. A successful import or container start is insufficient.}
+\end{referencecanvas}
+
+\end{frame}
+
+\mlopsFrameContext{v56-gate-evaluation-triage}
+
+\begin{frame}[label=v56-gate-evaluation-triage]{Evaluation Gate Failure Triage}
+\begin{referencecanvas}
+\refineLead{A failed or unresolved evaluation needs a diagnostic outcome so automation does not confuse a regression with missing evidence.}
+\path[fill=refSkyPale] (0,1.1) rectangle (14.6,1.72);
+\node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.860cm] at (0.170,1.28) {Observed result};
+\node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=4.910cm] at (3.370,1.28) {Underlying issue};
+\node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=5.810cm] at (8.620,1.28) {Release response};
+\path[fill=refPale] (0,1.720) rectangle (14.6,2.953);
+\node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.860cm] at (0.170,1.870) {Comparable quality fails};
+\node[ref text,font=\refineBodyFont,text=refMuted,text width=4.910cm] at (3.370,1.870) {Overall or critical-slice performance violates a required threshold};
+\node[ref text,font=\refineBodyFont,text=refMuted,text width=5.810cm] at (8.620,1.870) {Reject the candidate and retain the accepted baseline.};
+\node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.860cm] at (0.170,3.103) {Evidence is insufficient};
+\node[ref text,font=\refineBodyFont,text=refMuted,text width=4.910cm] at (3.370,3.103) {Labels, sample size, slices or required measurements are missing};
+\node[ref text,font=\refineBodyFont,text=refMuted,text width=5.810cm] at (8.620,3.103) {Hold the decision and collect the specified evidence.};
+\path[fill=refPale] (0,4.187) rectangle (14.6,5.420);
+\node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.860cm] at (0.170,4.337) {Comparison is invalid};
+\node[ref text,font=\refineBodyFont,text=refMuted,text width=4.910cm] at (3.370,4.337) {Dataset, judge, rubric or workload changed between candidates};
+\node[ref text,font=\refineBodyFont,text=refMuted,text width=5.810cm] at (8.620,4.337) {Re-establish comparability and rerun the affected comparison.};
+\refineBand{5.65}{Changing a threshold requires a reviewed policy change. Rerunning until a noisy metric passes is not a valid release method.}
+\end{referencecanvas}
+
+\end{frame}
+
+\mlopsFrameContext{v7-day04-core-153}
+
+\begin{frame}[label=v7-day04-core-153]{Recording Versioned Release Gate Decisions}
+\begin{referencecanvas}
+\refineLead{A release decision evaluates a complete, identity-bound evidence bundle under a reviewed policy.}
+\path[fill=refSkyPale] (0,1.05) rectangle (14.6,1.67);
+\node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.660cm] at (0.170,1.20) {Evidence class};
+\node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=5.660cm] at (3.170,1.20) {Fixed inputs for candidate c42};
+\node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=5.260cm] at (9.170,1.20) {Recorded result};
+\path[fill=refPale] (0,1.670) rectangle (14.6,2.520);
+\node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.660cm] at (0.170,1.790) {Quality};
+\node[ref text,font=\refineBodyFont,text=refMuted,text width=5.660cm] at (3.170,1.790) {Eval-set E7, champion c41, slice/fairness reports and c42 digest.};
+\node[ref text,font=\refineBodyFont,text=refMuted,text width=5.260cm] at (9.170,1.790) {Comparable metrics plus coverage and failure reasons.};
+\node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.660cm] at (0.170,2.640) {Security and provenance};
+\node[ref text,font=\refineBodyFont,text=refMuted,text width=5.660cm] at (3.170,2.640) {SBOM, vulnerability/license/model-file scans, signatures and attestations.};
+\node[ref text,font=\refineBodyFont,text=refMuted,text width=5.260cm] at (9.170,2.640) {Verification results tied to the exact artifacts.};
+\path[fill=refPale] (0,3.370) rectangle (14.6,4.220);
+\node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.660cm] at (0.170,3.490) {Serving and cost};
+\node[ref text,font=\refineBodyFont,text=refMuted,text width=5.660cm] at (3.170,3.490) {Runtime R2, image/config/schema identity, target SKU and workload.};
+\node[ref text,font=\refineBodyFont,text=refMuted,text width=5.260cm] at (9.170,3.490) {Load, latency, throughput and cost against policy P3.};
+\node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.660cm] at (0.170,4.340) {Authorization and recovery};
+\node[ref text,font=\refineBodyFont,text=refMuted,text width=5.660cm] at (3.170,4.340) {Required approvals, runbook, on-call, dashboards and rehearsed prior release.};
+\node[ref text,font=\refineBodyFont,text=refMuted,text width=5.260cm] at (9.170,4.340) {Approver, timestamp, policy hash, evidence hash and rollback tuple.};
+\refineBand{5.35}{OPA or conftest evaluates normalized evidence under policy P3. Missing required proof yields hold; an artifact or policy change requires reevaluation.}
+\end{referencecanvas}
+\end{frame}
+
+\mlopsFrameContext{v56-gate-decision-workflow}
+
+\begin{frame}[label=v56-gate-decision-workflow]{Release Decision Workflow}
+\begin{referencecanvas}
+\refineLead{A reproducible gate evaluates a fixed evidence set under a versioned policy and records the result before release authority is used.}
+\refineBox{flow0}{0.0}{1.2}{4.45}{2.55}{refPurplePale}{\mlopsCompactNumberBadge{1}\mlopsCardBreak Assemble evidence}{Bind model, image, configuration and schema identities to complete evaluation and operating reports.}
+\refineBox{flow1}{5.075}{1.2}{4.45}{2.55}{refSkyPale}{\mlopsCompactNumberBadge{2}\mlopsCardBreak Evaluate policy}{Compute approve, hold or reject with reasons. Escalate exceptions through the defined owner.}
+\refineBox{flow2}{10.15}{1.2}{4.45}{2.55}{refGreenPale}{\mlopsCompactNumberBadge{3}\mlopsCardBreak Record and enforce}{Persist policy/evidence identities and approval. Release only the reviewed tuple while authorization remains valid.}
+\draw[refine arrow] (flow0.east) -- (flow1.west);
+\draw[refine arrow] (flow1.east) -- (flow2.west);
+\refineText{0}{4.18}{7.0}{Changed inputs}{A different artifact, threshold or required report invalidates the old decision and requires a new evaluation.}
+\refineText{7.55}{4.18}{7.05}{Audit and recovery}{Keep the candidate decision and the previous approved tuple. Deployment status is a separate operating record.}
+\refineBand{5.65}{A mutable model alias or an old green pipeline run cannot authorize a different release.}
+\end{referencecanvas}
+
+\end{frame}
+
+% >>> generated code frame (gen_codeframes.py)
+\mlopsFrameContext{v64-code-06-d04-t06}
+\begin{frame}[fragile,label=v64-code-06-d04-t06]{In Code: Admission That CI Cannot Bypass}
+\renewcommand{\mlopscodesize}{\fontsize{6.3bp}{7.5bp}\selectfont}
+\begin{code}[title={\file{labs/C04.2-gpu-infrastructure-delivery/policies/require-image-digest.yaml}}]{yaml}
+  validationFailureAction: Enforce
+  background: true
+  rules:
+    - name: pods-use-digests
+      match:
+        any:
+          - resources:
+              kinds: [Pod]
+              namespaceSelector:
+                matchExpressions:
+                  - {key: course.mlops/tenant, operator: Exists}
+      validate:
+        message: "Image {{ images.containers.*.name }} must be referenced by digest (repo@sha256:...), not a tag."
+        foreach:
+          - list: "request.object.spec.[containers, initContainers][]"
+            deny:
+              conditions:
+                any:
+\end{code}
+\vspace{3pt}
+\begin{columns}[T,onlytextwidth]
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Enforced at the API server for every client, including kubectl from a laptop.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Kyverno CLI tests run the same policy offline in CI.\par}
+\end{columns}
+\source{Course repository, Lab C04.2. Tested on the CPU route; see the lab README for the GPU route.}
+\end{frame}
+% <<< generated code frame

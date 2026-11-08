@@ -1,0 +1,27 @@
+% Generated from labdata.py; edit there, not here.
+\mlopsFrameContext{v9-day07-lab-2-worksheet}
+\begin{frame}[label=v9-day07-lab-2-worksheet]{Lab C07.2 Measurements}
+\slidetablesmall
+\begin{tabularx}{\linewidth}{@{}lYp{0.30\linewidth}@{}}\toprule
+\headrow \colhead{Record} & \colhead{Write down} & \colhead{Your value}\\ \midrule
+\inlinecode{resume} & thread id, refunds created (must be 1), idempotency key, resumed node & \\[1.2em]
+\lightrow \inlinecode{permissions} & gateway denials: tool, reason, thread; the cap that refused 450 SAR & \\[1.2em]
+\inlinecode{task\_gate} & score with and without the clarify rule, failed tasks, your decision on the 'late refund' task & \\[1.2em]
+\bottomrule
+\end{tabularx}
+\vspace{\mlopsGapBlock}
+{\scriptsize Label every number with its route (\inlinecode{measured}, \inlinecode{demonstrated}, \inlinecode{analyzed}). A CPU-route number is never a GPU result.}
+\end{frame}
+
+\mlopsFrameContext{v9-day07-lab-2-questions}
+\begin{frame}[label=v9-day07-lab-2-questions]{Lab C07.2 Questions}
+\compactlists
+\begin{enumerate}
+  \item Which component would double-refund if the idempotency key were a random UUID generated inside the tools node?
+  \item Which OWASP LLM Top 10 items did the injection exercise, and why is the argument cap in both the gateway and the CRM?
+  \item One solvable task fails with the clarify rule on. Fix the prompt, the task, or accept it? Write the decision.
+  \item With the real Qwen3-0.6B, why run the gate three times?
+\end{enumerate}
+\vspace{\mlopsGapBlock}
+\trainingband{Capstone thread (30 min)}{The capstone agent drafts replies only. Keep the gateway, checkpointing and task gate anyway: the PRR asks for them (M4).}
+\end{frame}

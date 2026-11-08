@@ -1,0 +1,26 @@
+% Generated from labdata.py; edit there, not here.
+\mlopsFrameContext{v9-day06-lab-1-worksheet}
+\begin{frame}[label=v9-day06-lab-1-worksheet]{Lab C06.1 Measurements}
+\slidetablesmall
+\begin{tabularx}{\linewidth}{@{}lYp{0.30\linewidth}@{}}\toprule
+\headrow \colhead{Record} & \colhead{Write down} & \colhead{Your value}\\ \midrule
+\inlinecode{ep\_ladder} & per EP: cold start (first and cached engine), p50/p95 at batch 1 and 16, throughput & \\[1.2em]
+\lightrow \inlinecode{quantization\_gate} & per recipe: size, macro F1, disagreement \%, KL, calibration hash, pass/fail and the failing check & \\[1.2em]
+\bottomrule
+\end{tabularx}
+\vspace{\mlopsGapBlock}
+{\scriptsize Label every number with its route (\inlinecode{measured}, \inlinecode{demonstrated}, \inlinecode{analyzed}). A CPU-route number is never a GPU result.}
+\end{frame}
+
+\mlopsFrameContext{v9-day06-lab-1-questions}
+\begin{frame}[label=v9-day06-lab-1-questions]{Lab C06.1 Questions}
+\compactlists
+\begin{enumerate}
+  \item Why is the INT8 gain at batch 1 much smaller than at batch 16?
+  \item Before running the gate: which recipe would you ship on macro F1 alone? What did the gate say?
+  \item What would be lost if \inlinecode{recipe.json} (with the calibration hash) were not committed?
+  \item When would you switch from PTQ to QAT?
+\end{enumerate}
+\vspace{\mlopsGapBlock}
+\trainingband{Capstone thread (30 min)}{Add \inlinecode{opt/gate.py} as a CI step after quantization and log \inlinecode{recipe.json} next to the optimized artifact in MLflow (M4).}
+\end{frame}

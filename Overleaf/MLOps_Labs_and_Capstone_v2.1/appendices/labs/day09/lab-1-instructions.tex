@@ -1,0 +1,40 @@
+% Generated from labdata.py; edit there, not here.
+\mlopsFrameContext{v9-day09-lab-1-details}
+\begin{frame}[label=v9-day09-lab-1-details]{Lab C09.1 Telemetry, Drift and Production Evaluation}
+\noindent{\footnotesize\textbf{Folder} \file{labs/C09.1-telemetry-drift-eval}\quad\textbf{Time} 120 min + 30 min capstone thread}\par\smallskip
+\slidetablesmall
+\begin{tabularx}{\linewidth}{@{}rlrY@{}}\toprule
+\headrow \colhead{\#} & \colhead{Step} & \colhead{Min} & \colhead{What you prove}\\ \midrule
+1 & SLIs and the GPU correlation & 35 & recording rules, dashboard as code, service vs GPU vs dependency\\
+\lightrow 2 & One request across the system & 35 & traceparent from gateway to model; which tier owns 300 ms; no PII values\\
+3 & Drift versus realized quality & 40 & control quiet; language PSI alert; F1 drop small; investigate\\
+\lightrow 4 & LLM sample with the judge & 10 & 20 replies judged, 5 audited by hand\\
+\bottomrule
+\end{tabularx}
+\vspace{\mlopsGapBlock}
+\trainingband{Evidence}{Records \inlinecode{slis}, \inlinecode{correlated\_trace}, \inlinecode{drift\_report} in \file{evidence/C09.1/}; finish with \inlinecode{make evidence-check LAB=C09.1}.}
+\end{frame}
+
+\mlopsFrameContext{v9-day09-lab-1-routes}
+\begin{frame}[fragile,label=v9-day09-lab-1-routes]{Lab C09.1 Routes and Key Commands}
+\slidetablesmall
+\begin{tabularx}{\linewidth}{@{}lY@{}}\toprule
+\headrow \colhead{Route} & \colhead{What runs}\\ \midrule
+\textbf{Cluster} & kube-prometheus-stack, the chart ServiceMonitor, OTel Collector to Tempo, drift pushed to a Pushgateway.\\
+\lightrow \textbf{CPU} & Local processes, JSON logs, spans in files; the drift script runs offline.\\
+\bottomrule
+\end{tabularx}
+\renewcommand{\mlopscodesize}{\fontsize{6.4bp}{7.6bp}\selectfont}
+\begin{shell}
+cd labs/C09.1-telemetry-drift-eval
+kubectl apply -f monitoring/recording-rules.yaml -f monitoring/dashboard-configmap.yaml
+python tools/record_slis.py --owner "$ONCALL" --slo "99.5% < 300 ms over 28 days" \
+  --diagnosis "<one sentence>"
+python tools/trace_demo.py --gateway http://localhost:9000 --token "$TOKEN"
+python tools/correlate.py --trace-id "$TRACE_ID" --logs "$GATEWAY_LOG" "$MODEL_LOG" \
+  --record
+python drift/drift_report.py --current replay_baseline          # control: quiet
+python drift/drift_report.py --current replay_shifted --record
+\end{shell}
+{\scriptsize Every command, expected output and troubleshooting: \file{labs/C09.1-telemetry-drift-eval/README.md}.}
+\end{frame}

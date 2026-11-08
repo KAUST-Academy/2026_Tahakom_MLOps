@@ -1,0 +1,17 @@
+# Course GPU image: PyTorch CUDA runtime + course package + GPU extras.
+# Used wherever a lab says COURSE_GPU_IMAGE (C01.2, C03.1 GPU route, C06.1).
+# vLLM is NOT installed here: C07 uses the official vllm/vllm-openai image.
+FROM pytorch/pytorch:2.7.1-cuda12.8-cudnn9-runtime
+ENV PIP_NO_CACHE_DIR=1 PYTHONUNBUFFERED=1 MLFLOW_DISABLE_AGENT_HINT=1 MLFLOW_DISABLE_TELEMETRY=true
+WORKDIR /course
+COPY requirements/ requirements/
+# Keep the image's CUDA torch; install the rest, then swap ORT for the GPU build.
+RUN grep -v '^torch' requirements/base.txt > /tmp/base.txt \
+ && pip install -r /tmp/base.txt \
+ && pip uninstall -y onnxruntime \
+ && grep -v '^vllm' requirements/gpu.txt > /tmp/gpu.txt \
+ && pip install -r /tmp/gpu.txt
+COPY . .
+RUN pip install -e . && python scripts/make_fixtures.py \
+ && useradd --uid 10001 --create-home course && chown -R 10001 /course
+USER 10001

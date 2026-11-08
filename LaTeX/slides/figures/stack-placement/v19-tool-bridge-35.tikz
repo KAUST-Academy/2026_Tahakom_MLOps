@@ -1,5 +1,0 @@
-% Editable stack placement; all original concepts retained.
-\begin{stackplacementcanvas}
-\stackrow{0}{0.76}{Producers|broker partition logs|consumers}
-\stacknote{1.04}{KRaft controllers coordinate cluster metadata alongside the record-processing path}
-\end{stackplacementcanvas}

@@ -1,0 +1,16 @@
+# One Application that owns every other Application of the team (platform, serving, monitoring).
+# Point repoURL at the team's deploy repository; Argo CD becomes the only writer to the cluster.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: team-a-root
+  namespace: argocd
+spec:
+  project: team-a
+  source:
+    repoURL: https://github.com/TEAM-ORG/TEAM-REPO.git
+    targetRevision: main
+    path: capstone/deploy/argocd/apps
+  destination: {server: https://kubernetes.default.svc, namespace: argocd}
+  syncPolicy:
+    automated: {prune: true, selfHeal: true}

@@ -1,0 +1,28 @@
+% Generated from labdata.py; edit there, not here.
+\mlopsFrameContext{v9-day03-lab-1-worksheet}
+\begin{frame}[label=v9-day03-lab-1-worksheet]{Lab C03.1 Measurements}
+\slidetablesmall
+\begin{tabularx}{\linewidth}{@{}lYp{0.30\linewidth}@{}}\toprule
+\headrow \colhead{Record} & \colhead{Write down} & \colhead{Your value}\\ \midrule
+\inlinecode{training\_comparison} & per strategy: macro F1, samples/s, peak memory, device & \\[1.2em]
+\lightrow \inlinecode{hpo\_study} & trials (complete / pruned), best params, best value, mean of three fresh seeds, selection optimism & \\[1.2em]
+\inlinecode{recovery} & checkpoint id, resumed step, baseline F1, recovered F1, tolerance & \\[1.2em]
+\lightrow \inlinecode{candidates} & baseline and selected: run id, model id, data digests, artifact paths & \\[1.2em]
+\bottomrule
+\end{tabularx}
+\vspace{\mlopsGapBlock}
+{\scriptsize Label every number with its route (\inlinecode{measured}, \inlinecode{demonstrated}, \inlinecode{analyzed}). A CPU-route number is never a GPU result.}
+\end{frame}
+
+\mlopsFrameContext{v9-day03-lab-1-questions}
+\begin{frame}[label=v9-day03-lab-1-questions]{Lab C03.1 Questions}
+\compactlists
+\begin{enumerate}
+  \item When does FSDP2's trade (communication for memory) pay off?
+  \item Why is the best trial's score optimistic even though the test set was never touched?
+  \item What guarantees that \inlinecode{latest} never points at a half-written checkpoint, and why do checkpoints use their own process group?
+  \item Name two pieces of state the checkpoint does not restore. Would you restore them for a 3-epoch run? For a 3-week run?
+\end{enumerate}
+\vspace{\mlopsGapBlock}
+\trainingband{Capstone thread (30 min)}{Wire the pipeline's \inlinecode{train} step to \inlinecode{train/train.py} and log to the course MLflow: M2 needs a registry candidate from the pipeline, not a notebook.}
+\end{frame}

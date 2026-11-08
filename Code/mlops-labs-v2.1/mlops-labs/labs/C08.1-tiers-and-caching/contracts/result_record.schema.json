@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Result record (ingress -> result tier); idempotent on request_id",
+  "type": "object",
+  "required": ["request_id", "model_version", "intents", "cache", "created_at"],
+  "properties": {
+    "request_id": {"type": "string", "minLength": 8},
+    "model_version": {"type": "string"},
+    "intents": {"type": "array", "items": {"type": "string"}},
+    "cache": {"enum": ["hit", "miss", "partial"]},
+    "created_at": {"type": "number"}
+  }
+}

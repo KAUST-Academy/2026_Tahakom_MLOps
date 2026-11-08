@@ -1,0 +1,27 @@
+% Generated from labdata.py; edit there, not here.
+\mlopsFrameContext{v9-day09-lab-1-worksheet}
+\begin{frame}[label=v9-day09-lab-1-worksheet]{Lab C09.1 Measurements}
+\slidetablesmall
+\begin{tabularx}{\linewidth}{@{}lYp{0.30\linewidth}@{}}\toprule
+\headrow \colhead{Record} & \colhead{Write down} & \colhead{Your value}\\ \midrule
+\inlinecode{slis} & SLO, owner, rules, the diagnosis sentence & \\[1.2em]
+\lightrow \inlinecode{correlated\_trace} & trace id, spans per tier, latency owner, PII kinds present, leak scan result & \\[1.2em]
+\inlinecode{drift\_report} & PSI/JS per feature with status, realized F1 overall and Arabic, response & \\[1.2em]
+\bottomrule
+\end{tabularx}
+\vspace{\mlopsGapBlock}
+{\scriptsize Label every number with its route (\inlinecode{measured}, \inlinecode{demonstrated}, \inlinecode{analyzed}). A CPU-route number is never a GPU result.}
+\end{frame}
+
+\mlopsFrameContext{v9-day09-lab-1-questions}
+\begin{frame}[label=v9-day09-lab-1-questions]{Lab C09.1 Questions}
+\compactlists
+\begin{enumerate}
+  \item Why is p95 computed from \inlinecode{sum by (le)} of the buckets and never by averaging per-pod p95s? Why no request-id labels?
+  \item For the slow request, which tier owns the 300 ms? What did the PII request leave in the logs?
+  \item Language PSI alerts while F1 drops under two points. Retrain, investigate or ignore?
+  \item Why are effect sizes (PSI, JS) better than p-values for hourly drift alerts?
+\end{enumerate}
+\vspace{\mlopsGapBlock}
+\trainingband{Capstone thread (30 min)}{Commit rules and dashboard JSON; push \inlinecode{intent\_drift\_psi} and route the drift alert to the CT webhook in C09.2 (M5).}
+\end{frame}

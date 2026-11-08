@@ -1,0 +1,28 @@
+# Step 3: Argo CD owns the serving release. Manual edits are reverted (selfHeal);
+# rollback = git revert of the values change, never `kubectl edit`.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: team-a-intent-staging
+  namespace: argocd
+  finalizers: [resources-finalizer.argocd.argoproj.io]
+spec:
+  project: team-a
+  source:
+    repoURL: https://github.com/TEAM-ORG/TEAM-REPO.git
+    targetRevision: main
+    path: labs/C04.2-gpu-infrastructure-delivery/charts/intent-serving
+    helm:
+      valueFiles:
+        - ../../deploy/serving/values-staging.yaml
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: team-a-staging
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions: [CreateNamespace=true, ServerSideApply=true]
+    retry:
+      limit: 3
+      backoff: {duration: 10s, factor: 2, maxDuration: 2m}

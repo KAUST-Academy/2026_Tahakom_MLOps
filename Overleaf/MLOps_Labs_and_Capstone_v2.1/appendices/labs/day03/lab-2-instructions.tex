@@ -1,0 +1,41 @@
+% Generated from labdata.py; edit there, not here.
+\mlopsFrameContext{v9-day03-lab-2-details}
+\begin{frame}[label=v9-day03-lab-2-details]{Lab C03.2 Candidate Quality Gates}
+\noindent{\footnotesize\textbf{Folder} \file{labs/C03.2-candidate-evaluation}\quad\textbf{Time} 120 min + 30 min capstone thread}\par\smallskip
+\slidetablesmall
+\begin{tabularx}{\linewidth}{@{}rlrY@{}}\toprule
+\headrow \colhead{\#} & \colhead{Step} & \colhead{Min} & \colhead{What you prove}\\ \midrule
+1 & Evaluate both candidates & 25 & overall and slice F1 with CIs, paired delta, ECE, flip rates\\
+\lightrow 2 & Apply the written rule & 15 & KEEP\_BASELINE on non-inferiority; MLflow floor check passes\\
+3 & Calibrate the judge & 25 & position-swap consistency, kappa vs 20 human labels, accuracy by flaw\\
+\lightrow 4 & Active learning against random & 20 & 200 labels two ways on shifted traffic; errors found, retrained F1\\
+5 & Model card from evidence & 15 & every TODO filled, three real limitations\\
+\lightrow 6 & Evidence and discussion & 20 & \inlinecode{make evidence{-}check LAB=C03.2}\\
+\bottomrule
+\end{tabularx}
+\vspace{\mlopsGapBlock}
+\trainingband{Evidence}{Records \inlinecode{evaluation\_report}, \inlinecode{gate\_decision}, \inlinecode{judge\_agreement}, \inlinecode{active\_learning} in \file{evidence/C03.2/}; finish with \inlinecode{make evidence-check LAB=C03.2}.}
+\end{frame}
+
+\mlopsFrameContext{v9-day03-lab-2-routes}
+\begin{frame}[fragile,label=v9-day03-lab-2-routes]{Lab C03.2 Routes and Key Commands}
+\slidetablesmall
+\begin{tabularx}{\linewidth}{@{}lY@{}}\toprule
+\headrow \colhead{Route} & \colhead{What runs}\\ \midrule
+\textbf{All routes} & CPU everywhere. The LLM judge uses any OpenAI-compatible endpoint (Day 7 vLLM or llama-server); offline, a heuristic judge runs the same mechanics.\\
+\bottomrule
+\end{tabularx}
+\renewcommand{\mlopscodesize}{\fontsize{6.4bp}{7.6bp}\selectfont}
+\begin{shell}
+cd labs/C03.2-candidate-evaluation
+python eval/evaluate.py --out report
+python gate/apply_gate.py --report report/report.json --rule gate/acceptance_rule.yaml
+python eval/judge.py --judge heuristic
+JUDGE_BASE_URL=http://localhost:8000/v1 JUDGE_MODEL=Qwen/Qwen3-0.6B \
+  python eval/judge.py --judge llm
+python active/al_round.py --budget 200 --record               # about 40 s on a laptop
+python eval/model_card.py --report report/report.json \
+  --decision ../../evidence/C03.2/gate_decision.json
+\end{shell}
+{\scriptsize Every command, expected output and troubleshooting: \file{labs/C03.2-candidate-evaluation/README.md}.}
+\end{frame}

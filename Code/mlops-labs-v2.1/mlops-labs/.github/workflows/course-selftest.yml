@@ -1,0 +1,95 @@
+# Course self-test: runs on every change to the repo and weekly, so a broken
+# pin or an upstream API change is caught before a delivery, not during it.
+# CPU only. GPU and cluster paths are checked by the instructor dry run
+# (README "Before each delivery").
+name: course-selftest
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "17 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install ruff yamllint
+      - run: ruff check src scripts labs capstone tests
+      - run: yamllint -c .yamllint.yaml platform labs capstone .github
+      - name: kubeconform (Kubernetes manifests, CRDs from the datreeio catalog)
+        run: |
+          curl -sSL https://github.com/yannh/kubeconform/releases/download/v0.7.0/kubeconform-linux-amd64.tar.gz | tar xz
+          find labs capstone platform -name '*.yaml' \( -path '*manifests*' -o -path '*rollouts*' -o -path '*keda*' \
+            -o -path '*kserve*' -o -path '*argocd*' -o -path '*addons*' -o -path '*monitoring*' -o -path 'capstone/deploy*' \) \
+            -not -name 'values*' | sort \
+            | xargs ./kubeconform -summary -ignore-missing-schemas \
+                -schema-location default \
+                -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json'
+
+  tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements/*.txt
+      - name: Install CPU route
+        run: |
+          pip install --index-url https://download.pytorch.org/whl/cpu torch
+          pip install -r requirements/dev.txt -e .
+      - name: Fixtures are reproducible
+        run: |
+          python scripts/make_fixtures.py
+          python scripts/make_fixtures.py --check
+      - run: pytest -m "not gpu"
+      - name: Capstone corpus is reproducible
+        run: make -C capstone corpus && git diff --exit-code capstone/rag/CORPUS.json
+
+  feast:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Feature store parity (separate environment, Feast pins its own pandas)
+        run: |
+          pip install -r requirements/feast.txt -e .
+          python scripts/make_fixtures.py
+          python capstone/features/make_customer_features.py
+          python capstone/features/parity_test.py
+          ! python capstone/features/parity_test.py --materialize-lag-days 1   # stale store must fail
+
+  policies:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Kyverno CLI tests (C04.2 policies)
+        run: |
+          curl -sSL https://github.com/kyverno/kyverno/releases/download/v1.18.0/kyverno-cli_v1.18.0_linux_x86_64.tar.gz | tar xz kyverno
+          ./kyverno test labs/C04.2-gpu-infrastructure-delivery/policies
+      - uses: azure/setup-helm@v4
+      - name: Helm lint and schema (C04.2 chart)
+        run: |
+          helm lint labs/C04.2-gpu-infrastructure-delivery/charts/intent-serving \
+            -f labs/C04.2-gpu-infrastructure-delivery/deploy/serving/values-staging.yaml
+          helm template t labs/C04.2-gpu-infrastructure-delivery/charts/intent-serving >/dev/null
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.13.0"
+      - name: Terraform fmt and validate (no backend)
+        run: |
+          terraform fmt -check -recursive platform/terraform labs/C04.2-gpu-infrastructure-delivery
+          cd platform/terraform/sandbox && terraform init -backend=false && terraform validate

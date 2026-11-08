@@ -1,0 +1,15 @@
+.venv
+.git
+**/__pycache__
+.pytest_cache
+.ruff_cache
+data/work
+data/fixtures/*.parquet
+assets
+mlruns
+mlartifacts
+artifacts
+evidence/*/
+mlflow.db
+**/.terraform
+**/*.tfstate*

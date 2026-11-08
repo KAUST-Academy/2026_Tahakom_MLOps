@@ -1,0 +1,27 @@
+% Generated from labdata.py; edit there, not here.
+\mlopsFrameContext{v9-day08-lab-2-worksheet}
+\begin{frame}[label=v9-day08-lab-2-worksheet]{Lab C08.2 Measurements}
+\slidetablesmall
+\begin{tabularx}{\linewidth}{@{}lYp{0.30\linewidth}@{}}\toprule
+\headrow \colhead{Record} & \colhead{Write down} & \colhead{Your value}\\ \midrule
+\inlinecode{scaling\_policy} & signal, threshold, min/max replicas, up/down behaviour, each with its reason & \\[1.2em]
+\lightrow \inlinecode{demand\_trace} & max replicas, startup gap (replicas vs ready), p95 during the step & \\[1.2em]
+\inlinecode{missing\_metric} & fallback replicas held, SLO-violation seconds and dropped requests per policy & \\[1.2em]
+\bottomrule
+\end{tabularx}
+\vspace{\mlopsGapBlock}
+{\scriptsize Label every number with its route (\inlinecode{measured}, \inlinecode{demonstrated}, \inlinecode{analyzed}). A CPU-route number is never a GPU result.}
+\end{frame}
+
+\mlopsFrameContext{v9-day08-lab-2-questions}
+\begin{frame}[label=v9-day08-lab-2-questions]{Lab C08.2 Questions}
+\compactlists
+\begin{enumerate}
+  \item Why in-flight + queued texts per replica, not CPU? Where does the threshold 8 come from?
+  \item What would shorten the gap between \inlinecode{replicas} and \inlinecode{ready}?
+  \item Fallback cost about 20 \% more replica-minutes in the simulator. Is that worth it? Where does it go?
+  \item Change \inlinecode{safe} and \inlinecode{startup\_s} in the simulator: which matters more for this burst?
+\end{enumerate}
+\vspace{\mlopsGapBlock}
+\trainingband{Capstone thread (30 min)}{M4: KEDA scales the consumer on Kafka lag and the classifier on request rate, then back to baseline; keep the trace CSV.}
+\end{frame}

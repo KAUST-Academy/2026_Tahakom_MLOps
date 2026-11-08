@@ -1,0 +1,34 @@
+% !TeX program = xelatex
+% Day 1: topic-ordered teaching sources.
+\daynumber{1}\daytitle{AI Infrastructure and GPU Platforms}
+\section{Day 1: AI Infrastructure and GPU Platforms}
+\title{AI Infrastructure and GPU Platforms}
+\subtitle{Machine Learning Operations}
+\input{lessons/teaching/day01/00-overview.tex}
+\input{lessons/teaching/day01/01-d01-t01.tex}
+\input{lessons/teaching/day01/02-d01-t02.tex}
+\input{lessons/teaching/day01/03-d01-t03.tex}
+\input{lessons/teaching/day01/04-d01-t04.tex}
+\input{lessons/teaching/day01/05-d01-t05.tex}
+\input{lessons/teaching/day01/06-d01-t07.tex}
+\input{lessons/teaching/day01/07-d01-t06.tex}
+% --- inlined from lessons/teaching/day01/99-recap.tex ---
+
+
+% >>> phase2 content
+\mlopsFrameContext{v64-d01-recap}
+\begin{frame}[label=v64-d01-recap]{Day 1 Recap}
+\begin{itemize}
+  \item A GPU workload is admitted (Kueue), capped (ResourceQuota on requests) and placed (taints, selectors) by separate layers.
+  \item GPU\_UTIL says a kernel was resident; SM\_ACTIVE says work happened. Capacity and cost use the second.
+  \item Storage bandwidth is a training cost: the checkpoint stall budget makes it a number.
+\end{itemize}
+\vspace{\mlopsGapBlock}
+\begin{traininggrid}{3}
+\trainingcard[1.45cm]{Labs today}{C01.1, C01.2; finish with \inlinecode{make evidence-check}.}
+\trainingcard[1.45cm]{Capstone}{M1: platform verified, quota and queues in git.}
+\trainingcard[1.45cm]{Next}{Day 2: Production ML pipelines.}
+\end{traininggrid}
+\end{frame}
+% <<< phase2 content
+

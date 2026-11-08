@@ -1,0 +1,29 @@
+# Risk register: one row per risk; scored likelihood x impact (1-5). Reviewed at every release.
+- id: R1
+  risk: Model routes Arabic dialect messages to the wrong queue more often than English
+  owner: ml-lead
+  likelihood: 3
+  impact: 3
+  controls: [Arabic slice floor in the acceptance rule, drift alert on language mix, golden-set probe by language]
+  status: open
+- id: R2
+  risk: Prompt injection through CRM notes causes an unsafe tool call
+  owner: platform-security
+  likelihood: 3
+  impact: 5
+  controls: [tool gateway allowlist, argument caps in gateway and CRM, task gate with injection cases]
+  status: mitigated
+- id: R3
+  risk: Personal data appears in logs, traces or LLM prompts
+  owner: privacy-officer
+  likelihood: 2
+  impact: 5
+  controls: [redaction before logging and before LLM calls, collector attribute deletion, audit leak scan]
+  status: mitigated
+- id: R4
+  risk: Metrics outage blinds the autoscaler during a campaign burst
+  owner: sre
+  likelihood: 2
+  impact: 4
+  controls: [KEDA fallback to peak replicas, simulator-backed capacity plan]
+  status: accepted

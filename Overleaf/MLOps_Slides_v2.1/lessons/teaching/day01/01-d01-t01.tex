@@ -1,0 +1,200 @@
+\subsection{Kubernetes Architecture for AI}
+
+\mlopsFrameContext{v35-topic-d01-t01}
+
+\begin{frame}[plain,label=v35-topic-d01-t01]
+\topiccover{Kubernetes Architecture for AI}{}
+\end{frame}
+
+\mlopsFrameContext{v7-day01-core-008}
+
+\begin{frame}[label=v7-day01-core-008]{Controlling AI Workloads with Kubernetes}
+\begingroup
+\overviewstyle
+\overviewlead{Declared workload requirements are turned into running services through placement, reconciliation, and workload-specific lifecycle controllers.}
+\begin{traininggrid}{2}
+\trainingcard[\mlopsCardGridHeight]{Desired state}{The API server records desired state; controllers reconcile the running state.}
+\trainingcard[\mlopsCardGridHeight]{Placement}{The scheduler places Pods onto nodes with available resources.}
+\trainingcard[\mlopsCardGridHeight]{Workload APIs}{The same API can describe training Jobs, online services, and scheduled work.}
+\trainingcard[\mlopsCardGridHeight]{Operators}{Operators extend the API for a workload with additional lifecycle rules.}
+\end{traininggrid}
+\endgroup
+\end{frame}
+
+\mlopsFrameContext{v7-day01-core-009}
+
+\begin{frame}[label=v7-day01-core-009]{Managing Pods and Deployments}
+\begingroup
+\overviewstyle
+\overviewlead{Kubernetes separates replaceable execution units from the controllers and durable state that keep a service operating.}
+\begin{traininggrid}{2}
+\trainingcard[\mlopsCardGridHeight]{Pod}{A Pod groups containers that share a local execution environment.}
+\trainingcard[\mlopsCardGridHeight]{Deployment}{A Deployment maintains a desired replica count and manages replacement Pods.}
+\end{traininggrid}
+\vspace{\mlopsGapBlock}
+\trainingledger[standard]{
+\rowcolor{mlBg}
+\trainingrowlabel{Durable state} & Treat a Pod as replaceable; put durable state outside its local filesystem.\\[\mlopsLedgerGap]
+\trainingrowlabel{Bounded jobs} & Use a Job for bounded work that finishes, such as training or batch scoring.\\[\mlopsLedgerGap]
+}
+\endgroup
+\end{frame}
+
+\mlopsFrameContext{v7-day01-core-011}
+
+\begin{frame}[label=v7-day01-core-011]{Isolating Tenants with Namespaces}
+\begingroup
+\overviewstyle
+\overviewlead{Tenant isolation combines namespace boundaries with explicit resource permissions and network and application controls.}
+\trainingband{Namespace boundary}{Namespaces provide a useful boundary for names, access rules, and quotas.}
+\vspace{\mlopsGapBlock}
+\begin{traininggrid}{3}
+\trainingcard[\mlopsCardFocusHeight]{Resource access}{Use role-based access control to restrict who can read or change resources.}
+\trainingcard[\mlopsCardFocusHeight]{Network and application access}{Add network policies and application authorization for tenant isolation.}
+\trainingcard[\mlopsCardFocusHeight]{Isolation limit}{A namespace alone does not provide complete isolation.}
+\end{traininggrid}
+\endgroup
+\end{frame}
+
+\mlopsFrameContext{v30-intro-containerd}
+
+\begin{frame}[label=v30-intro-containerd]{containerd Container Runtime}
+\begin{referencecanvas}
+\toolLead{containerd turns a scheduled Pod into running processes on a worker node.}
+\toolNode{n0}{0}{1.18}{8.6}{0.98}{refSkyPale}{Kubelet}{Requests image and container operations through CRI}
+\toolNode{n1}{0}{2.41}{8.6}{0.98}{refPurplePale}{containerd}{Pulls images, prepares snapshots, supervises container tasks}
+\toolNode{n2}{0}{3.6399999999999997}{8.6}{0.98}{refGreenPale}{OCI runtime and kernel}{Create processes with namespaces and cgroup isolation}
+\draw[tool arrow] (n0.south) -- (n1.north);
+\draw[tool arrow] (n1.south) -- (n2.north);
+\toolNote{9.25}{1.2}{5.25}{Execution boundary}{The scheduler chooses a node. The node runtime creates and supervises the containers assigned to it.}
+\toolNote{9.25}{3.12}{5.25}{GPU integration}{NVIDIA device and runtime integration exposes approved devices and libraries to the container.}
+\toolTakeaway{Use the runtime supported by your Kubernetes distribution and validated node software stack.}
+\toolSource{\href{https://containerd.io/}{Source: official containerd Container Runtime documentation}}
+\end{referencecanvas}
+
+\end{frame}
+
+\mlopsFrameContext{v30-intro-nfd}
+
+\begin{frame}[label=v30-intro-nfd]{Node Feature Discovery}
+\begin{referencecanvas}
+\toolLead{Node Feature Discovery makes hardware capabilities visible to Kubernetes placement policies.}
+\toolNode{n0}{0.0}{1.35}{4.467}{1.65}{refSkyPale}{Discover}{Workers inspect CPU, PCI and system features}
+\toolNode{n1}{5.067}{1.35}{4.467}{1.65}{refPurplePale}{Publish}{NodeFeature data drives managed node labels}
+\toolNode{n2}{10.133}{1.35}{4.467}{1.65}{refGreenPale}{Select}{Affinity rules and operators consume those labels}
+\draw[tool arrow] (n0.east) -- (n1.west);
+\draw[tool arrow] (n1.east) -- (n2.west);
+\toolNote{0}{3.8}{7.0}{Example}{A workload can require a CPU instruction set or a platform-specific capability instead of relying on hand-maintained node names.}
+\toolNote{7.6}{3.8}{7.0}{Placement boundary}{Capability labels describe suitability. Device plugins or DRA handle supported device allocation.}
+\toolTakeaway{Use automated discovery when heterogeneous node pools need consistent capability metadata.}
+\toolSource{\href{https://kubernetes-sigs.github.io/node-feature-discovery/stable/get-started/introduction.html}{Source: official Node Feature Discovery documentation}}
+\end{referencecanvas}
+
+\end{frame}
+
+\mlopsFrameContext{v29-gpu-node-runtime-foundations}
+
+\begin{frame}[label=v29-gpu-node-runtime-foundations]{GPU Node Runtime Foundations}
+\begingroup
+\toolcontextstyle
+\overviewlead{GPU placement succeeds only when node capabilities, container execution, and host resource controls work together.}
+\begin{traininggrid}{3}
+\trainingcard[\mlopsBridgeCardHeight]{Discover capabilities}{Node Feature Discovery (NFD) detects node hardware and system features and publishes labels that controllers and schedulers can select.}
+\trainingcard[\mlopsBridgeCardHeight]{Run containers}{containerd manages images and container lifecycles. The kubelet reaches it through the Container Runtime Interface (CRI); GPU runtime integration supplies the selected devices and libraries.}
+\trainingcard[\mlopsBridgeCardHeight]{Bound host resources}{Linux cgroup v2 organizes processes into one hierarchy for resource accounting and CPU, memory, and I/O controls. GPU allocation and isolation still depend on the GPU resource stack.}
+\end{traininggrid}
+\par\vspace{\mlopsBridgeGap}\noindent
+% --- inlined stack diagram v29-gpu-node-runtime-foundations ---
+% Editable stack placement; all original concepts retained.
+\begin{stackplacementcanvas}
+\stacknote{0}{NFD labels inform placement}
+\stackrowcompact{0.37}{0.57}{kubelet|CRI|containerd|containers}
+\stacknote{1.04}{cgroup v2 governs host resource consumption}
+\end{stackplacementcanvas}
+\par
+\endgroup
+\source{Kubernetes container runtimes and cgroup v2; containerd; Kubernetes SIG Node Feature Discovery.}
+\end{frame}
+
+\mlopsFrameContext{v7-day01-restored-003}
+
+\begin{frame}[label=v7-day01-restored-003]{Extending Kubernetes for AI Workloads}
+\begin{referencecanvas}
+\refineLead{Kubernetes records desired state in its API. Controllers create work, admission controls quota, and node agents execute assigned Pods.}
+\refineBox{user}{0}{1.05}{2.6}{1.1}{refPale}{Workload intent}{Submit TrainJob.}
+\refineBox{api}{3.3}{1.05}{4.3}{1.1}{refSkyPale}{API server and etcd}{Persist objects, status and Pod bindings.}
+\refineBox{kubelet}{10.1}{1.05}{4.5}{1.1}{refGreenPale}{kubelet on the GPU node}{Watches Pods assigned through the API.}
+\refineBox{kueue}{0}{2.65}{2.6}{1.25}{refPurplePale}{Kueue}{Queue/quota eligibility.}
+\refineBox{sched}{3.3}{2.65}{4.3}{1.2}{refPurplePale}{Scheduler}{Select nodes and write Pod bindings via API.}
+\refineBox{runtime}{10.1}{2.65}{4.5}{1.05}{refSkyPale}{containerd and CDI}{Start containers with prepared GPU device access.}
+\refineBox{trainer}{0}{4.25}{2.6}{1.1}{refSkyPale}{Trainer / JobSet}{Create related Jobs.}
+\refineBox{ctl}{3.3}{4.25}{4.3}{1.1}{refPale}{Controller managers}{Create Pods via the API.}
+\refineBox{devices}{10.1}{4.25}{4.5}{1.35}{refPale}{GPU resource and health agents}{Device plugin / DRA, host driver and DCGM.}
+\draw[refine arrow] (user.east) -- (api.west);
+\draw[refine arrow] (api.east) -- (kubelet.west);
+\node[ref text,font=\refineSmallFont,text width=2.0cm] at (7.9,1.12) {watch assigned Pods};
+\draw[refine control] ([xshift=-.7cm]sched.north) -- node[left,font=\refineSmallFont] {bind via API} ([xshift=-.7cm]api.south);
+\draw[refine control] ([xshift=.7cm]api.south) -- node[right,font=\refineSmallFont] {watch Pods} ([xshift=.7cm]sched.north);
+\draw[refine control] (kueue.east) -- (2.95,3.395) |- ([yshift=-.25cm]api.west);
+\draw[refine control] (trainer.east) -- (2.95,4.8) |- ([yshift=-.25cm]api.west);\draw[refine control] (ctl.east) -- (8.0,4.78) |- (api.south east);
+\draw[refine arrow] (kubelet.south) -- (runtime.north);
+\draw[refine control] (devices.north) -- (runtime.south);
+\refineSource{\href{https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/}{Kubernetes scheduler and binding}}
+\end{referencecanvas}
+\end{frame}
+
+\mlopsFrameContext{v34-day01-ai-internal-developer-platforms}
+
+\begin{frame}[label=v34-day01-ai-internal-developer-platforms]{AI Internal Developer Platforms}
+\begingroup
+\toolcontextstyle
+\overviewlead{An internal developer platform (IDP) gives AI teams supported self-service abstractions over shared GPU infrastructure.}
+\begin{traininggrid}{2}
+\trainingcard[\mlopsBridgeCardHeight]{Raw infrastructure burden}{%
+YAML, drivers, storage and identity increase cognitive overhead.\par\vspace{\mlopsGapSmall}
+Copied manifests drift across teams and environments.\par\vspace{\mlopsGapSmall}
+Ad hoc privileges and secrets create security risks.}
+\trainingcard[\mlopsBridgeCardHeight]{IDP and AI portal}{%
+Port or Backstage exposes curated self-service workflows.\par\vspace{\mlopsGapSmall}
+Launch JupyterLab or VS Code workspaces from approved templates.\par\vspace{\mlopsGapSmall}
+Request GPUs within quota; deploy models from approved templates through delivery and policy gates.}
+\end{traininggrid}
+\vspace{\mlopsGapBlock}
+\trainingband{Platform product}{Offer a paved path with clear ownership, policy and operating evidence; the portal is the interface to the platform.}
+\endgroup
+\source{\href{https://tag-app-delivery.cncf.io/whitepapers/platforms/}{CNCF platforms}; \href{https://backstage.io/docs/features/software-templates/}{Backstage}; \href{https://docs.port.io/workflows/actions-and-automations/create-self-service-experiences/}{Port}; \href{https://www.kubeflow.org/docs/components/notebooks/overview/}{Kubeflow}}
+
+\end{frame}
+
+% >>> generated code frame (gen_codeframes.py)
+\mlopsFrameContext{v64-code-01-d01-t01}
+\begin{frame}[fragile,label=v64-code-01-d01-t01]{In Code: A Schedulable GPU Job}
+\renewcommand{\mlopscodesize}{\fontsize{6.3bp}{7.5bp}\selectfont}
+\begin{code}[title={\file{labs/C01.1-gpu-container-isolation/manifests/50-probe-job.yaml}}]{yaml}
+kind: Job
+metadata:
+  name: gpu-probe
+  namespace: team-a
+  labels:
+    kueue.x-k8s.io/queue-name: gpu        # without this label Kueue never admits the Job
+spec:
+  suspend: true                           # Kueue unsuspends it on admission
+  backoffLimit: 2
+  ttlSecondsAfterFinished: 3600
+  template:
+    metadata:
+      labels:
+        app: gpu-probe
+    spec:
+      priorityClassName: course-experiment
+      restartPolicy: OnFailure
+      nodeSelector:
+\end{code}
+\vspace{3pt}
+\begin{columns}[T,onlytextwidth]
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace The Kueue queue label, not the scheduler, decides when the Job starts.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace GPU request, toleration and node selector are all explicit; the image is a digest.\par}
+\end{columns}
+\source{Course repository, Lab C01.1. Tested on the CPU route; see the lab README for the GPU route.}
+\end{frame}
+% <<< generated code frame

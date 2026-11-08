@@ -1,0 +1,22 @@
+# PeopleNet (NGC: nvidia/tao/peoplenet, pruned) as primary detector. Engine is built on
+# first start and cached next to the model: keep that directory on a PVC (C06.1 lesson).
+[property]
+gpu-id=0
+net-scale-factor=0.0039215697906911373
+tlt-model-key=tlt_encode
+onnx-file=/models/peoplenet/resnet34_peoplenet.onnx
+model-engine-file=/models/peoplenet/resnet34_peoplenet.onnx_b16_gpu0_fp16.engine
+labelfile-path=/models/peoplenet/labels.txt
+infer-dims=3;544;960
+batch-size=16
+# 0 FP32, 1 INT8, 2 FP16
+network-mode=2
+num-detected-classes=3
+cluster-mode=2
+interval=0
+gie-unique-id=1
+
+[class-attrs-all]
+pre-cluster-threshold=0.4
+nms-iou-threshold=0.5
+topk=50

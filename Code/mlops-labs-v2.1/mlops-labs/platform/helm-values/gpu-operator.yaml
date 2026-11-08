@@ -1,0 +1,60 @@
+# GPU Operator values for the EKS sandbox. The AL2023 NVIDIA AMI already ships the
+# driver and container toolkit, so the operator manages the device plugin, GFD,
+# DCGM exporter, MIG manager and validator only. On a bare node (or a kind node
+# with a passthrough GPU) set driver.enabled and toolkit.enabled to true.
+driver:
+  enabled: false
+toolkit:
+  enabled: false
+cdi:
+  enabled: true            # C01.1 inspects the generated CDI spec
+devicePlugin:
+  config:
+    create: true
+    name: device-plugin-config
+    default: exclusive
+    data:
+      exclusive: |-
+        version: v1
+        flags:
+          migStrategy: none
+      # C01.1 step 4 switches a node to this profile with the label
+      # nvidia.com/device-plugin.config=time-sliced-4 and watches allocatable 1 -> 4.
+      time-sliced-4: |-
+        version: v1
+        flags:
+          migStrategy: none
+        sharing:
+          timeSlicing:
+            renameByDefault: false
+            failRequestsGreaterThanOne: true
+            resources:
+              - name: nvidia.com/gpu
+                replicas: 4
+dcgmExporter:
+  enabled: true
+  serviceMonitor:
+    enabled: true
+    interval: 15s
+    honorLabels: true
+  config:
+    name: dcgm-metrics       # adds profiling fields (SM active, tensor active) to defaults
+    create: true
+    data: |-
+      DCGM_FI_DEV_GPU_UTIL,      gauge, GPU utilization (%).
+      DCGM_FI_DEV_FB_USED,       gauge, Framebuffer memory used (MiB).
+      DCGM_FI_DEV_FB_FREE,       gauge, Framebuffer memory free (MiB).
+      DCGM_FI_DEV_POWER_USAGE,   gauge, Power draw (W).
+      DCGM_FI_DEV_GPU_TEMP,      gauge, GPU temperature (C).
+      DCGM_FI_DEV_XID_ERRORS,    gauge, Value of the last XID error encountered.
+      DCGM_FI_DEV_CLOCK_THROTTLE_REASONS, gauge, Throttle reasons bitmask.
+      DCGM_FI_PROF_SM_ACTIVE,    gauge, Ratio of cycles an SM has at least one warp assigned.
+      DCGM_FI_PROF_SM_OCCUPANCY, gauge, Ratio of warps resident to theoretical maximum.
+      DCGM_FI_PROF_PIPE_TENSOR_ACTIVE, gauge, Ratio of cycles the tensor pipe is active.
+      DCGM_FI_PROF_DRAM_ACTIVE,  gauge, Ratio of cycles the memory interface is active.
+      DCGM_FI_DEV_DEC_UTIL,      gauge, Decoder utilization (%).
+      DCGM_FI_DEV_ENC_UTIL,      gauge, Encoder utilization (%).
+migManager:
+  enabled: true
+nodeStatusExporter:
+  enabled: true

@@ -1,0 +1,40 @@
+% Generated from labdata.py; edit there, not here.
+\mlopsFrameContext{v9-day01-lab-2-details}
+\begin{frame}[label=v9-day01-lab-2-details]{Lab C01.2 GPU Platform Evidence}
+\noindent{\footnotesize\textbf{Folder} \file{labs/C01.2-gpu-platform-evidence}\quad\textbf{Time} 120 min + 30 min capstone thread}\par\smallskip
+\slidetablesmall
+\begin{tabularx}{\linewidth}{@{}rlrY@{}}\toprule
+\headrow \colhead{\#} & \colhead{Step} & \colhead{Min} & \colhead{What you prove}\\ \midrule
+1 & GPU\_UTIL is not utilization & 25 & two Jobs both near 100 \% GPU\_UTIL, only one with high SM\_ACTIVE\\
+\lightrow 2 & From Xid to quarantine & 35 & NPD condition, taint + cordon + drain, reboot, validation, return to service\\
+3 & Data path and checkpoint stall & 30 & read/write bandwidth, stall per save for 66M and 7B parameters\\
+\lightrow 4 & Showback & 15 & allocated, used and busy GPU-hours per namespace\\
+5 & Evidence and discussion & 15 & \inlinecode{make evidence{-}check LAB=C01.2}\\
+\bottomrule
+\end{tabularx}
+\vspace{\mlopsGapBlock}
+\trainingband{Evidence}{Records \inlinecode{utilization}, \inlinecode{remediation}, \inlinecode{io\_benchmark}, \inlinecode{stall\_budget}, \inlinecode{showback} in \file{evidence/C01.2/}; finish with \inlinecode{make evidence-check LAB=C01.2}.}
+\end{frame}
+
+\mlopsFrameContext{v9-day01-lab-2-routes}
+\begin{frame}[fragile,label=v9-day01-lab-2-routes]{Lab C01.2 Routes and Key Commands}
+\slidetablesmall
+\begin{tabularx}{\linewidth}{@{}lY@{}}\toprule
+\headrow \colhead{Route} & \colhead{What runs}\\ \midrule
+\textbf{GPU} & Live DCGM metrics from two Jobs, a fake Xid written to the node kernel log, I/O on the GPU pool PVC, live Prometheus.\\
+\lightrow \textbf{CPU} & \inlinecode{fixtures/recorded\_dcgm.csv} (a labelled reference trace), \inlinecode{{-}{-}simulate{-}xid} on one node, laptop disk for I/O.\\
+\bottomrule
+\end{tabularx}
+\renewcommand{\mlopscodesize}{\fontsize{6.4bp}{7.6bp}\selectfont}
+\begin{shell}
+cd labs/C01.2-gpu-platform-evidence
+kubectl apply -f workloads/util-pods.yaml && python tools/util_report.py --live --window 5m
+python tools/util_report.py --csv fixtures/recorded_dcgm.csv            # CPU route
+kubectl apply -f manifests/npd-gpu-xid.yaml
+python tools/remediate.py --node $NODE [--simulate-xid]
+python tools/io_bench.py --dir /tmp/bench --shards 8 --shard-mb 64 --ckpt-mb 512
+python tools/stall_budget.py --params 7e9 --from-evidence --interval-min 30
+python tools/showback.py --csv fixtures/recorded_dcgm.csv
+\end{shell}
+{\scriptsize Every command, expected output and troubleshooting: \file{labs/C01.2-gpu-platform-evidence/README.md}.}
+\end{frame}

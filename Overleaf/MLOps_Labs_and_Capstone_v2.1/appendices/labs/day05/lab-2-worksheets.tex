@@ -1,0 +1,27 @@
+% Generated from labdata.py; edit there, not here.
+\mlopsFrameContext{v9-day05-lab-2-worksheet}
+\begin{frame}[label=v9-day05-lab-2-worksheet]{Lab C05.2 Measurements}
+\slidetablesmall
+\begin{tabularx}{\linewidth}{@{}lYp{0.30\linewidth}@{}}\toprule
+\headrow \colhead{Record} & \colhead{Write down} & \colhead{Your value}\\ \midrule
+\inlinecode{batching\_sweep} & top three configurations: max batch, max wait, throughput, p99, memory & \\[1.2em]
+\lightrow \inlinecode{security\_matrix} & each case: expected, observed, pass; audit log leak check & \\[1.2em]
+\inlinecode{overload} & per tier: success rate, 503 count, p99; recovery request after the burst & \\[1.2em]
+\bottomrule
+\end{tabularx}
+\vspace{\mlopsGapBlock}
+{\scriptsize Label every number with its route (\inlinecode{measured}, \inlinecode{demonstrated}, \inlinecode{analyzed}). A CPU-route number is never a GPU result.}
+\end{frame}
+
+\mlopsFrameContext{v9-day05-lab-2-questions}
+\begin{frame}[label=v9-day05-lab-2-questions]{Lab C05.2 Questions}
+\compactlists
+\begin{enumerate}
+  \item At concurrency 1, what does batching buy you?
+  \item For each security matrix row, which line in \inlinecode{gateway/app.py} refuses it?
+  \item Admission protected tier 1's success rate. Why not its latency, and what does?
+  \item What did tier 1 pay for its protection, and what is missing from the Ray Serve equivalent?
+\end{enumerate}
+\vspace{\mlopsGapBlock}
+\trainingband{Capstone thread (30 min)}{Commit \inlinecode{gateway/policy.yaml} with your two tenants; the signing key moves into an ExternalSecret on Day 10 (no static credentials).}
+\end{frame}

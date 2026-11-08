@@ -1,0 +1,41 @@
+# Recording rules first, panels second. Quantiles are computed from summed buckets
+# (sum by le), never by averaging per-pod quantiles. No per-user/request labels here:
+# those belong in logs and traces.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: intent-slis
+  namespace: monitoring
+  labels: {release: kps}
+spec:
+  groups:
+    - name: intent.sli
+      interval: 30s
+      rules:
+        - record: intent:requests:rate5m
+          expr: sum by (namespace, model_version) (rate(intent_requests_total[5m]))
+        - record: intent:errors:ratio_rate5m
+          expr: |
+            sum by (namespace) (rate(intent_requests_total{code=~"5.."}[5m]))
+            / clamp_min(sum by (namespace) (rate(intent_requests_total[5m])), 1e-9)
+        - record: intent:latency_seconds:p95_5m
+          expr: histogram_quantile(0.95, sum by (namespace, model_version, le) (rate(intent_request_seconds_bucket[5m])))
+        - record: intent:batch_size:mean_5m
+          expr: sum by (namespace) (rate(intent_batch_size_sum[5m])) / clamp_min(sum by (namespace) (rate(intent_batch_size_count[5m])), 1e-9)
+        - record: intent:queue_depth:max
+          expr: max by (namespace) (intent_queue_depth)
+        - record: intent:prediction_share:rate1h
+          expr: |
+            sum by (namespace, model_version, intent) (rate(intent_predictions_total[1h]))
+            / ignoring(intent) group_left sum by (namespace, model_version) (rate(intent_predictions_total[1h]))
+        - record: intent:low_confidence_share:rate1h
+          expr: |
+            sum by (namespace, model_version) (rate(intent_prediction_confidence_bucket{le="0.5"}[1h]))
+            / clamp_min(sum by (namespace, model_version) (rate(intent_prediction_confidence_count[1h])), 1e-9)
+    - name: gpu.correlation
+      interval: 30s
+      rules:
+        - record: gpu:sm_active:avg_by_pod
+          expr: avg by (namespace, pod) (DCGM_FI_PROF_SM_ACTIVE{pod!=""})
+        - record: gpu:fb_used_mib:by_namespace
+          expr: sum by (namespace) (DCGM_FI_DEV_FB_USED{pod!=""})

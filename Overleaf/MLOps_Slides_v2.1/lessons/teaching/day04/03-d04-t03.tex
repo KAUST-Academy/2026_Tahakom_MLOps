@@ -1,0 +1,189 @@
+\subsection{Automated ML Model Testing}
+
+\mlopsFrameContext{v35-topic-d04-t03}
+
+\begin{frame}[plain,label=v35-topic-d04-t03]
+\topiccover{Automated ML Model Testing}{}
+\end{frame}
+
+\mlopsFrameContext{v7-day04-core-135}
+
+\begin{frame}[label=v7-day04-core-135]{Designing the ML Test Pyramid}
+\begingroup
+\overviewstyle
+\overviewlead{The ML test pyramid places fast, inexpensive checks before costly integration and hardware validation while retaining evidence at every layer.}
+\begin{coursevisual}[small]{2}
+\def\mlopsVisualWidth{6.45cm}
+\visualnode{a4}{(3.675,0)}{4 Production evidence}{Use shadow and canary evidence for the complete production path.}
+\def\mlopsVisualWidth{8.9cm}
+\visualnode{a3}{([xshift=-1.225cm,yshift=-\mlopsVisualBarGap]a4.south west)}{3 Runtime checks}{Test the serving contract and load on the intended CPU or GPU runtime.}
+\def\mlopsVisualWidth{11.35cm}
+\visualnode{a2}{([xshift=-1.225cm,yshift=-\mlopsVisualBarGap]a3.south west)}{2 Model checks}{Add model behavior tests and champion regression on versioned datasets.}
+\def\mlopsVisualWidth{\mlopsVisualWideWidth}
+\visualnode{a1}{([xshift=-1.225cm,yshift=-\mlopsVisualBarGap]a2.south west)}{1 Feature checks}{Run inexpensive feature and data checks on each relevant change.}
+\end{coursevisual}
+\endgroup
+\end{frame}
+
+\mlopsFrameContext{v7-day04-core-136}
+
+\begin{frame}[label=v7-day04-core-136]{Assessing the ML Test Score}
+\begingroup\overviewstyle
+\overviewlead{The ML Test Score turns missing production evidence into owned readiness work.}
+\trainingledger[dense]{
+\rowcolor{mlBg}
+\trainingrowlabel{Original rubric} & 28 tests cover data/features, model development, infrastructure and monitoring. Each test scores 0 for missing evidence, 0.5 for documented manual execution or 1 for repeated automation.\\[\mlopsLedgerGap]
+\trainingrowlabel{Example test} & Can the serving model be rolled back? Evidence is a tested prior release tuple, a recovery exercise and the verified service outcome.\\[\mlopsLedgerGap]
+\rowcolor{mlBg}
+\trainingrowlabel{Worked assessment} & Example: a documented manual rollback rehearsal scores 0.5; repeated automated rehearsal scores 1. A script without execution evidence earns 0.\\[\mlopsLedgerGap]
+\trainingrowlabel{Owned improvement} & Sum each area and take the minimum area total. The weakest area owns the next improvement: platform/model owners automate the rollback rehearsal and record verified recovery.\\[\mlopsLedgerGap]
+}
+\endgroup
+\source{Breck et al., The ML Test Score (2017). Scoring follows the paper. Rollback evidence is an illustrative application.}
+\end{frame}
+
+\mlopsFrameContext{v19-tool-bridge-20}
+
+\begin{frame}[label=v19-tool-bridge-20]{Turning Model Behavior into Executable Tests}
+\begingroup
+\overviewstyle
+\overviewlead{Aggregate model scores can hide predictable failures on important inputs and transformations.}
+\begin{traininggrid}{3}
+\trainingcard[\mlopsBridgeCardHeight]{Design with CheckList}{CheckList organizes behavioral tests around capabilities, minimum functionality, invariance, and directional expectations.}
+\trainingcard[\mlopsBridgeCardHeight]{Assert with pytest}{pytest executes tests and assertions as part of the project’s automated test suite.}
+\trainingcard[\mlopsBridgeCardHeight]{Generate with Hypothesis}{Hypothesis generates inputs to test declared properties and helps expose boundary cases missed by hand-written examples.}
+\end{traininggrid}
+\par\vspace{\mlopsBridgeGap}\noindent
+% --- inlined stack diagram v19-tool-bridge-20 ---
+% Editable stack placement; all original concepts retained.
+\begin{stackplacementcanvas}
+\stackrow{0}{1.1}{Behavior requirement|test cases or generated inputs|automated assertions|CI evidence}
+\end{stackplacementcanvas}
+\par
+\endgroup
+\end{frame}
+
+\mlopsFrameContext{v30-intro-checklist}
+
+\begin{frame}[label=v30-intro-checklist]{CheckList Behavioral Model Testing}
+\begin{referencecanvas}
+\toolLead{CheckList tests specific NLP capabilities that an aggregate accuracy score can hide.}
+\node[ref text,font=\toolSmallFont,text=brandaccent,text width=3.55cm] at (0.2,.85) {Test family};
+\node[ref text,font=\toolSmallFont,text=brandaccent,text width=4.05cm] at (4.05,.85) {Example};
+\node[ref text,font=\toolSmallFont,text=brandaccent,text width=5.75cm] at (8.6,.85) {Expected behavior};
+\path[fill=refSkyPale,rounded corners=2.5pt] (0,1.1) rectangle (14.6,1.86);
+\node[ref text,font=\toolHeadFont,text=brandprimary,text width=3.55cm] at (.2,1.25) {Minimum functionality};
+\node[ref text,font=\toolBodyFont,text width=4.05cm] at (4.05,1.25) {A short negated sentence};
+\node[ref text,font=\toolBodyFont,text width=5.75cm] at (8.6,1.25) {The classifier handles the required language capability};
+\path[fill=refPurplePale,rounded corners=2.5pt] (0,1.98) rectangle (14.6,2.74);
+\node[ref text,font=\toolHeadFont,text=brandprimary,text width=3.55cm] at (.2,2.13) {Invariance};
+\node[ref text,font=\toolBodyFont,text width=4.05cm] at (4.05,2.13) {A meaning-preserving rewrite};
+\node[ref text,font=\toolBodyFont,text width=5.75cm] at (8.6,2.13) {The prediction remains stable within the defined tolerance};
+\path[fill=refGreenPale,rounded corners=2.5pt] (0,2.8600000000000003) rectangle (14.6,3.62);
+\node[ref text,font=\toolHeadFont,text=brandprimary,text width=3.55cm] at (.2,3.0100000000000002) {Directional expectation};
+\node[ref text,font=\toolBodyFont,text width=4.05cm] at (4.05,3.0100000000000002) {A controlled change in meaning};
+\node[ref text,font=\toolBodyFont,text width=5.75cm] at (8.6,3.0100000000000002) {The score changes in the expected direction};
+\toolNote{0}{3.95}{7.0}{Behavior specification}{Turn product requirements into executable examples and transformations before release.}
+\toolNote{7.6}{3.95}{7.0}{Evaluation boundary}{Use the NLP methodology alongside representative benchmarks and regression gates. Expected outcomes remain task-specific.}
+\toolTakeaway{Choose behavioral tests when the team can state the outcome each transformation should preserve or change.}
+\toolSource{\href{https://github.com/marcotcr/checklist}{Source: official CheckList Behavioral Model Testing documentation}}
+\end{referencecanvas}
+
+\end{frame}
+
+\mlopsFrameContext{v7-day04-core-138}
+
+\begin{frame}[label=v7-day04-core-138]{CheckList Sentiment Regression Example}
+\begin{referencecanvas}
+\refineLead{An explicit capability contract turns language changes into testable expectations before the next model release.}
+\refineBox{mft}{0}{1.1}{4.3}{2.25}{refSkyPale}{MFT case}{Input: ``The service was not good.''\par\smallskip Expected: negative sentiment. A focused negation example tests a required capability.}
+\refineBox{inv}{5.15}{1.1}{4.3}{2.25}{refPurplePale}{INV case}{Compare ``The service was good.'' with its approved punctuation-only rewrite.\par\smallskip Expected: preserve the positive label within the stated tolerance.}
+\refineBox{dir}{10.3}{1.1}{4.3}{2.25}{refGreenPale}{DIR case}{Change ``The service was good.'' to ``The service was bad.''\par\smallskip Expected: the positive-sentiment score decreases under this task contract.}
+\refineText{0}{3.9}{7.0}{Beyond one NLP example}{Capability suites can cover vocabulary, negation, robustness and fairness. Metamorphic testing extends declared invariance and directional properties to other model types.}
+\refineText{7.6}{3.9}{7.0}{Published evidence}{The CheckList study exposed failures in Microsoft, Google and Amazon sentiment APIs, BERT and RoBERTa. Participants wrote about twice the tests and found about three times the bugs.}
+\refineSource{Source: Ribeiro, Wu, Guestrin and Singh, Beyond Accuracy (ACL 2020). Example expectations are an illustrative sentiment specification.}
+\end{referencecanvas}
+\end{frame}
+
+\mlopsFrameContext{v30-intro-pytest}
+
+\begin{frame}[label=v30-intro-pytest]{pytest Automated Test Execution}
+\begin{referencecanvas}
+\toolLead{pytest turns Python ML contracts into repeatable tests with isolated dependencies and useful failure reports.}
+\toolNode{n0}{0.0}{1.35}{4.467}{1.65}{refSkyPale}{Arrange fixtures}{Create controlled inputs, services or test doubles}
+\toolNode{n1}{5.067}{1.35}{4.467}{1.65}{refPurplePale}{Execute assertions}{Exercise transformations, APIs and integration behavior}
+\toolNode{n2}{10.133}{1.35}{4.467}{1.65}{refGreenPale}{Report in CI}{Expose failures before candidate promotion}
+\draw[tool arrow] (n0.east) -- (n1.west);
+\draw[tool arrow] (n1.east) -- (n2.west);
+\toolNote{0}{3.8}{7.0}{Useful contracts}{Assert schema, feature behavior, API responses and quality tolerances with explicit expected outcomes.}
+\toolNote{7.6}{3.8}{7.0}{Test discipline}{Fix random seeds where relevant, isolate external systems and separate fast unit tests from expensive integration tests.}
+\toolTakeaway{Choose pytest to execute defined Python contracts, with requirements-specific tolerances rather than arbitrary scores.}
+\toolSource{\href{https://docs.pytest.org/en/stable/}{Source: official pytest Automated Test Execution documentation}}
+\end{referencecanvas}
+
+\end{frame}
+
+\mlopsFrameContext{v30-intro-hypothesis}
+
+\begin{frame}[label=v30-intro-hypothesis]{Hypothesis Property Based Testing}
+\begin{referencecanvas}
+\toolLead{Hypothesis searches an input domain for counterexamples to a property that should always hold.}
+\toolNode{n0}{0}{1.15}{3.95}{1.35}{refSkyPale}{Declare a strategy}{Describe valid inputs and important boundaries}
+\toolNode{n1}{4.8}{1.15}{3.95}{1.35}{refPurplePale}{Generate cases}{Explore combinations beyond handwritten fixtures}
+\toolNode{n2}{4.8}{3.35}{3.95}{1.35}{refGreenPale}{Test the property}{Assert an invariant of the feature or application}
+\toolNode{n3}{0}{3.35}{3.95}{1.35}{refPale}{Shrink a failure}{Reduce a counterexample into a small reproducible case}
+\draw[tool arrow] (n0.east) -- (n1.west);
+\draw[tool arrow] (n1.south) -- (n2.north);
+\draw[tool arrow] (n2.west) -- (n3.east);
+\draw[tool arrow] (n3.north) -- (n0.south);
+\toolNote{9.35}{1.18}{5.15}{Example property}{A serialization round trip preserves a valid record. Bounded transforms keep outputs inside their declared range.}
+\toolNote{9.35}{3.22}{5.15}{Execution discipline}{Run within the automated test suite. Control nondeterminism and external dependencies so failures can be reproduced.}
+\toolTakeaway{Choose property-based testing when a precise invariant holds across a meaningful input domain.}
+\toolSource{\href{https://hypothesis.readthedocs.io/en/latest/}{Source: official Hypothesis Property Based Testing documentation}}
+\end{referencecanvas}
+
+\end{frame}
+
+\mlopsFrameContext{v7-day04-core-143}
+
+\begin{frame}[label=v7-day04-core-143]{Validating Data Across CI and Pipelines}
+\begin{itemize}
+  \item Types, ranges, null rates, category sets, referential integrity, freshness
+  \item Distribution distance to the last \emph{approved} training set: PSI, KS, JS
+  \item Label-leakage checks: no post-outcome features inside the prediction window
+  \item Tools are interchangeable: TFDV, Great Expectations, pandera, Deequ
+\end{itemize}
+\begin{warning}[The regression that was a data change]
+An evaluation set that changes silently between two PRs manufactures a ``regression'' that is really a shift in the test data. Every gate result must carry the eval-set digest it was computed on.
+\end{warning}
+\end{frame}
+
+% >>> generated code frame (gen_codeframes.py)
+\mlopsFrameContext{v64-code-03-d04-t03}
+\begin{frame}[fragile,label=v64-code-03-d04-t03]{In Code: A Written Acceptance Rule}
+\renewcommand{\mlopscodesize}{\fontsize{6.3bp}{7.5bp}\selectfont}
+\begin{code}[title={\file{labs/C03.2-candidate-evaluation/gate/acceptance\_rule.yaml}}]{yaml}
+# The written acceptance rule for promoting an intent-model candidate.
+# Owner: model risk + product. Changing it is a reviewed pull request.
+rule_version: 2026.1
+candidate_must:
+  overall_macro_f1_min: 0.85              # absolute floor on the frozen test set
+  non_inferiority_margin: 0.005           # lower CI bound of (candidate - baseline) >= -margin
+  slices:
+    lang=ar: {macro_f1_min: 0.85, max_drop_vs_baseline: 0.02}
+    channel=call_transcript: {macro_f1_min: 0.80, max_drop_vs_baseline: 0.03}
+  calibration_ece_after_max: 0.05
+  robustness_flip_rate_max:
+    typo: 0.15
+    courtesy_prefix: 0.05
+    arabic_diacritics: 0.0                # the normalizer must make diacritics a no-op
+decision: all criteria pass -> PROMOTE candidate; otherwise KEEP baseline and record why
+\end{code}
+\vspace{3pt}
+\begin{columns}[T,onlytextwidth]
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Non-inferiority uses the lower bound of the paired CI, not the point estimate.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Slices and robustness have their own floors, so an average cannot hide them.\par}
+\end{columns}
+\source{Course repository, Lab C03.2. Tested on the CPU route; see the lab README for the GPU route.}
+\end{frame}
+% <<< generated code frame

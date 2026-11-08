@@ -1,0 +1,161 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "mode",
+    "image",
+    "model",
+    "replicas",
+    "resources"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "mode": {
+      "enum": [
+        "deployment",
+        "kserve"
+      ]
+    },
+    "image": {
+      "type": "object",
+      "required": [
+        "repository",
+        "digest"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "repository": {
+          "type": "string",
+          "pattern": "^[a-z0-9.-]+(:[0-9]+)?/[a-z0-9._/-]+$"
+        },
+        "digest": {
+          "type": "string",
+          "pattern": "^sha256:[a-f0-9]{64}$"
+        },
+        "pullPolicy": {
+          "enum": [
+            "IfNotPresent",
+            "Always"
+          ]
+        }
+      }
+    },
+    "model": {
+      "type": "object",
+      "required": [
+        "name",
+        "version",
+        "cardUrl"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "version": {
+          "type": "string",
+          "pattern": "^[0-9]+$"
+        },
+        "cardUrl": {
+          "type": "string",
+          "pattern": "^https://"
+        }
+      }
+    },
+    "mlflow": {
+      "type": "object",
+      "properties": {
+        "trackingUri": {
+          "type": "string"
+        }
+      }
+    },
+    "replicas": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10
+    },
+    "server": {
+      "type": "object",
+      "properties": {
+        "maxBatch": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 256
+        },
+        "maxWaitMs": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "maxQueue": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "defaultDeadlineMs": {
+          "type": "number",
+          "minimum": 10
+        },
+        "inject": {
+          "type": "object",
+          "properties": {
+            "latencyMs": {
+              "type": "number",
+              "minimum": 0
+            },
+            "latencyFraction": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "errorRate": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "wrongRate": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          }
+        }
+      }
+    },
+    "resources": {
+      "type": "object",
+      "required": [
+        "requests",
+        "limits"
+      ],
+      "properties": {
+        "requests": {
+          "type": "object",
+          "required": [
+            "cpu",
+            "memory"
+          ]
+        },
+        "limits": {
+          "type": "object",
+          "required": [
+            "memory"
+          ]
+        }
+      }
+    },
+    "serviceMonitor": {
+      "type": "object"
+    },
+    "pdb": {
+      "type": "object"
+    },
+    "networkPolicy": {
+      "type": "object"
+    },
+    "global": {
+      "type": "object"
+    }
+  }
+}

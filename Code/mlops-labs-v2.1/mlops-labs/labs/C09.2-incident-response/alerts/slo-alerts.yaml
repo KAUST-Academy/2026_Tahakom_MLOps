@@ -1,0 +1,68 @@
+# Multiwindow, multi-burn-rate alerts for the intent service (SRE workbook pattern).
+# SLO: 99.5 % of requests succeed over 28 days -> error budget 0.5 %.
+#   page   : burn rate 14.4 over 1 h AND 5 m  (2 % of the 28-day budget in 1 h)
+#   ticket : burn rate 6    over 6 h AND 30 m (5 % of the budget in 6 h)
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: intent-slo-alerts
+  namespace: monitoring
+  labels: {release: kps}
+spec:
+  groups:
+    - name: intent.slo.burn
+      interval: 30s
+      rules:
+        - record: intent:error_ratio:rate5m
+          expr: sum(rate(intent_requests_total{code=~"5.."}[5m])) / clamp_min(sum(rate(intent_requests_total[5m])), 1e-9)
+        - record: intent:error_ratio:rate30m
+          expr: sum(rate(intent_requests_total{code=~"5.."}[30m])) / clamp_min(sum(rate(intent_requests_total[30m])), 1e-9)
+        - record: intent:error_ratio:rate1h
+          expr: sum(rate(intent_requests_total{code=~"5.."}[1h])) / clamp_min(sum(rate(intent_requests_total[1h])), 1e-9)
+        - record: intent:error_ratio:rate6h
+          expr: sum(rate(intent_requests_total{code=~"5.."}[6h])) / clamp_min(sum(rate(intent_requests_total[6h])), 1e-9)
+        - alert: IntentErrorBudgetBurnFast
+          expr: intent:error_ratio:rate1h > (14.4 * 0.005) and intent:error_ratio:rate5m > (14.4 * 0.005)
+          labels: {severity: page, service: icop-intent}
+          annotations:
+            summary: "Intent service burning error budget 14.4x (page)"
+            runbook: "scenarios/README.md#first-five-minutes"
+        - alert: IntentErrorBudgetBurnSlow
+          expr: intent:error_ratio:rate6h > (6 * 0.005) and intent:error_ratio:rate30m > (6 * 0.005)
+          labels: {severity: ticket, service: icop-intent}
+          annotations:
+            summary: "Intent service burning error budget 6x (ticket)"
+    - name: intent.latency
+      rules:
+        - alert: IntentLatencyP95High
+          expr: histogram_quantile(0.95, sum by (le) (rate(intent_request_seconds_bucket[5m]))) > 0.3
+          for: 5m
+          labels: {severity: page, service: icop-intent}
+          annotations: {summary: "p95 latency above 300 ms for 5 minutes"}
+    - name: intent.quality
+      rules:
+        - alert: ModelInputDrift
+          expr: max(intent_drift_psi) > 0.25
+          for: 10m
+          labels: {severity: ticket, service: icop-intent}
+          annotations: {summary: "Input drift PSI above 0.25 on {{ $labels.feature }}; routed to the CT webhook"}
+        - alert: PredictionMixShift
+          expr: |
+            max by (intent) (abs(
+              intent:prediction_share:rate1h - intent:prediction_share:rate1h offset 1d)) > 0.10
+          for: 30m
+          labels: {severity: ticket, service: icop-intent}
+          annotations: {summary: "Predicted share of {{ $labels.intent }} moved >10 points vs yesterday"}
+    - name: gpu.health-and-cost
+      rules:
+        - alert: GPUXidFatal
+          expr: max by (node) (kube_node_status_condition{condition="GPUXidError", status="true"}) == 1
+          labels: {severity: page, service: gpu-platform}
+          annotations: {summary: "Fatal GPU Xid on {{ $labels.node }} (C01.2 remediation runs automatically)"}
+        - alert: GPUIdleAllocated
+          expr: |
+            sum by (namespace) (kube_pod_container_resource_requests{resource="nvidia_com_gpu"})
+              > 0 and on(namespace) (sum by (namespace) (avg_over_time(DCGM_FI_PROF_SM_ACTIVE{pod!=""}[2h])) < 0.05)
+          for: 2h
+          labels: {severity: ticket, service: gpu-platform}
+          annotations: {summary: "{{ $labels.namespace }} holds GPUs at <5 % SM activity for 2 h (cost)"}

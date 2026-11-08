@@ -1,0 +1,260 @@
+\subsection{GPU Execution Optimization}
+
+\mlopsFrameContext{v35-topic-d06-t03}
+
+\begin{frame}[plain,label=v35-topic-d06-t03]
+\topiccover{GPU Execution Optimization}{}
+\end{frame}
+
+\mlopsFrameContext{v7-day06-restored-032}
+
+\begin{frame}[label=v7-day06-restored-032]{Diagnosing GPU Roofline Bottlenecks}
+\begin{mlfigure}[0.60]% --- inlined from figures/day06/slide-roofline.tikz ---
+% Slide variant of day06/roofline.tikz: the legend moves into the empty upper-left
+% region and drops the peak/bandwidth text (it is on the GPU reference table two
+% frames earlier), so the workload annotations stay visible. Same data.
+\begin{tikzpicture}
+\begin{axis}[
+    width=13cm, height=8cm,
+    xmode=log, ymode=log,
+    xmin=0.5, xmax=5000, ymin=1, ymax=20000,
+    xlabel={arithmetic intensity (FLOP per byte from HBM)},
+    ylabel={attainable TFLOP/s},
+    xlabel style={font=\sffamily\scriptsize}, ylabel style={font=\sffamily\scriptsize},
+    tick label style={font=\sffamily\scriptsize},
+    xtick={1,10,100,1000}, xticklabels={1,10,100,1000},
+    ytick={1,10,100,1000,10000}, yticklabels={1,10,100,1000,10000},
+    grid=major, grid style={mlGrayLight},
+    axis lines*=left,
+    legend style={font=\sffamily\scriptsize, at={(0.5,-0.16)}, anchor=north, legend columns=3, draw=mlGrayLight, fill=white, /tikz/every even column/.append style={column sep=4mm}},
+    legend cell align=left,
+    every axis plot/.append style={line width=1pt, mark=none},
+    cycle list={{oiBlue},{oiVermilion},{oiGreen},{oiPurple},{oiOrange}},
+]
+% A100: 2.04 TB/s, 312 TF (ridge 153)
+\addplot coordinates {(0.5,1.02) (153,312) (5000,312)};
+\addlegendentry{A100 BF16}
+% H100 SXM: 3.35 TB/s, 989 TF (ridge 295)
+\addplot coordinates {(0.5,1.675) (295,989) (5000,989)};
+\addlegendentry{H100 SXM BF16}
+% H200: 4.8 TB/s, 989 TF (ridge 206)
+\addplot coordinates {(0.5,2.4) (206,989) (5000,989)};
+\addlegendentry{H200 BF16}
+% B200 FP8: 8 TB/s, 4500 TF (ridge 562)
+\addplot coordinates {(0.5,4) (562,4500) (5000,4500)};
+\addlegendentry{B200 FP8 dense}
+% B200 FP4: 8 TB/s, 9000 TF (ridge 1125)
+\addplot coordinates {(0.5,4) (1125,9000) (5000,9000)};
+\addlegendentry{B200 FP4 dense}
+% ridge markers
+\addplot[only marks, mark=*, mark size=1.4pt, mlNavy] coordinates {(153,312) (295,989) (206,989) (562,4500) (1125,9000)};
+% workload regions
+\draw[mlRed, dashed, line width=0.7pt] (axis cs:1,1) -- (axis cs:1,20000);
+\draw[mlRed, dashed, line width=0.7pt] (axis cs:4,1) -- (axis cs:4,20000);
+\node[font=\sffamily\scriptsize, text=mlRed, anchor=south west, align=left] at (axis cs:1.05,3000) {LLM decode, batch 1\\AI $\approx$ 1-4: memory-bound};
+\draw[mlTeal!80!black, dashed, line width=0.7pt] (axis cs:300,1) -- (axis cs:300,20000);
+\node[font=\sffamily\scriptsize, text=mlTeal!80!black, anchor=south west, align=left] at (axis cs:330,1.4) {convs, prefill,\\batch GEMM:\\compute-bound};
+\node[font=\sffamily\scriptsize, text=mlNavy, anchor=north west] at (axis cs:33,45) {ridge points 153 / 295 / 206 / 562 / 1,125};
+\end{axis}
+\end{tikzpicture}
+% --- end figures/day06/slide-roofline.tikz ---
+\end{mlfigure}
+\source{Williams, Waterman, Patterson (2009); H100, H200 and B200 datasheets (Aug 2026).}
+\end{frame}
+
+\mlopsFrameContext{v7-day06-restored-033}
+
+\begin{frame}[label=v7-day06-restored-033]{Locating Workloads on the Roofline}
+\begingroup\overviewstyle
+\overviewlead{Arithmetic intensity compares useful operations with stated data movement. Roofline bounds exclude launch, scheduling and service overhead.}
+\trainingledger[dense]{
+\rowcolor{mlBg}
+\trainingrowlabel{Layer assumptions} & Dense $4096\times 4096$ FP16 linear; two FLOPs per multiply-add. Count weights, input and output once, with no extra traffic or fusion.\\[\mlopsLedgerGap]
+\trainingrowlabel{Batch 1} & $33{,}554{,}432$ FLOPs / $33{,}570{,}816$ bytes $\approx 1$ FLOP/byte. Streaming 32 MiB weights at 3.35 TB/s gives an ideal floor near $10\,\mu$s.\\[\mlopsLedgerGap]
+\rowcolor{mlBg}
+\trainingrowlabel{Batch 512} & $17{,}179{,}869{,}184$ FLOPs / $41{,}943{,}040$ bytes $=409.6$ FLOP/byte. At 989 TFLOP/s the ideal compute floor is about $17.4\,\mu$s.\\[\mlopsLedgerGap]
+\trainingrowlabel{Hardware comparison} & Illustrative ridge points: A100 153, H100 295, H200 206; B200 about 560 FP8 / 1,125 FP4 FLOP/byte. Match precision, sparsity and bandwidth assumptions.\\[\mlopsLedgerGap]
+\rowcolor{mlBg}
+\trainingrowlabel{Quantization} & Smaller weights reduce traffic; activation/output traffic remains. Recompute intensity and peak compute for the selected representation rather than assuming an exact doubling.\\[\mlopsLedgerGap]
+}
+\endgroup
+\source{Roofline model; NVIDIA datasheets. Idealized layer example, not an endpoint latency prediction.}
+\end{frame}
+
+\mlopsFrameContext{v7-day06-restored-034}
+
+\begin{frame}[label=v7-day06-restored-034]{Optimizing GPU Execution Techniques}
+\begin{itemize}
+  \item Fusion attacks both axes: fewer launches \emph{and} fewer HBM round trips
+  \item Canonical fusions: GEMM+bias+activation, LayerNorm/RMSNorm, attention, Q/DQ folded into the GEMM
+  \item CUDA graphs remove 5-10\,\(\mu\)s of launch overhead per kernel - decisive at small batch
+  \item \cmd{trtexec} captures graphs by default in 11.x; ORT has \inlinecode{enable\_cuda\_graph}; PyTorch has \inlinecode{mode="reduce-overhead"}
+  \item \emphk{TF32 defaults differ by runtime and operation.} PyTorch 2.14 defaults: TF32 off for FP32 matrix multiplication, permitted for cuDNN convolution. Set and record both precision controls; verify ORT/TensorRT settings separately.
+\end{itemize}
+\begin{keypoint}
+A graph-on/off comparison is a clue. Confirm host enqueue time, GPU execution, synchronization and the timeline before diagnosing an enqueue bottleneck.
+\end{keypoint}
+\source{TensorRT best practices; ONNX Runtime CUDA EP docs; \href{https://docs.pytorch.org/docs/2.14/notes/cuda.html}{PyTorch 2.14 CUDA semantics}.}
+
+\end{frame}
+
+\mlopsFrameContext{v7-day06-restored-036}
+
+\begin{frame}[label=v7-day06-restored-036]{Choosing GPU Concurrency and Sharing}
+\slidetablesmall
+\begin{tabularx}{\linewidth}{@{}YYYY@{}}\toprule
+\headrow \colhead{Mechanism} & \colhead{Execution behavior} & \colhead{Isolation and limits} & \colhead{Suitable workload}\\ \midrule
+CUDA streams & Work queues within a process/context & Overlap depends on kernels and dependencies & Pipelining copy/compute and independent work\\
+\lightrow Time-slicing & Driver schedules contexts in time & No reserved framebuffer or compute share & Best-effort notebooks and CI\\
+MPS & Concurrent cooperative client kernels & Separate Volta+ address spaces; configured limits; shared fatal-fault scope & Small trusted processes\\
+\lightrow MIG & Supported hardware resource partitions & Profile-specific memory/SM/fault boundaries & Tenants fitting a validated partition\\
+MIG + MPS & MPS clients inside a MIG instance & MIG boundary plus MPS sharing constraints & Small cooperative services per tenant\\
+\bottomrule
+\end{tabularx}
+\begin{keypoint}Use dedicated GPUs when memory, trust or measured SLO requirements exceed the sharing design.\end{keypoint}
+\end{frame}
+
+\mlopsFrameContext{v7-day06-restored-037}
+
+\begin{frame}[label=v7-day06-restored-037]{Interpreting GPU Utilization Metrics}
+\begin{mlfigure}% --- inlined from figures/day06/gpu-util-vs-sm-active.tikz ---
+\begin{tikzpicture}[font=\sffamily\scriptsize, x=1mm, y=1mm]
+  % time axis
+  \draw[timeline] (0,0) -- (100,0) node[anchor=west, lbl dark]{time (100 ms window)};
+  \foreach \t in {0,20,...,100}{\draw[mlGray] (\t,0) -- (\t,-1.2) node[below, lbl]{\t};}
+  % scenario A: launch-bound tiny kernels (1 block each), back to back
+  \node[anchor=east, lbl dark, align=right] at (-2,10) {A: batch 1, eager,\\tiny kernels};
+  \foreach \i in {0,...,49}{\fill[mlRed!70] (\i*2,7) rectangle (\i*2+1.4,13);}
+  \node[anchor=west, align=left] at (102,10) {GPU-Util 100\%\\SM-active 5\% $\cdot$ tensor 1\%};
+  % scenario B: batched, graph-captured wide kernels
+  \node[anchor=east, lbl dark, align=right] at (-2,26) {B: batch 32,\\CUDA graph};
+  \foreach \i in {0,...,3}{\fill[mlTeal!70] (\i*25,20) rectangle (\i*25+22,32);}
+  \node[anchor=west, align=left] at (102,26) {GPU-Util 100\%\\SM-active 85\% $\cdot$ tensor 60\%};
+  % annotations
+  \draw[decorate, decoration={brace, amplitude=2pt}, mlGray] (0,14.5) -- (10,14.5) node[midway, above=1pt, lbl]{one block on one SM counts as busy};
+  \node[lbl dark, align=left, anchor=west, text width=118mm] at (0,40) {GPU-Util = fraction of time \emph{any} kernel ran (DCGM\_FI\_DEV\_GPU\_UTIL). Read PROF\_SM\_ACTIVE (1002), SM\_OCCUPANCY (1003), PIPE\_TENSOR\_ACTIVE (1004), DRAM\_ACTIVE (1005) instead.};
+\end{tikzpicture}
+% --- end figures/day06/gpu-util-vs-sm-active.tikz ---
+\end{mlfigure}
+\source{NVIDIA DCGM feature overview; FOSDEM ``Beyond nvidia-smi'' (Aug 2026).}
+\end{frame}
+
+\mlopsFrameContext{v7-day06-restored-038}
+
+\begin{frame}[fragile,label=v7-day06-restored-038]{Measuring Work with DCGM Profiling}
+\begingroup
+\overviewstyle
+\overviewlead{GPU tuning decisions require allocation and activity measurements to be interpreted alongside useful service throughput and latency.}
+\small
+\begin{columns}[T,onlytextwidth]
+\column{0.317\textwidth}
+\begin{conceptcard}
+\conceptheading{Account for allocation}GPU allocation describes which workload owns capacity.
+\end{conceptcard}
+\column{0.317\textwidth}
+\begin{conceptcard}
+\conceptheading{Measure execution activity}SM and tensor-pipeline activity describe how that capacity is being exercised.
+\end{conceptcard}
+\column{0.317\textwidth}
+\begin{conceptcard}
+\conceptheading{Correlate service outcomes}Combine those signals with latency and throughput before deciding what to tune.
+\end{conceptcard}
+\end{columns}
+\begin{conceptcheck}
+\textbf{Check:} Why can a GPU report high utilization while delivering poor inference throughput?
+\end{conceptcheck}
+\source{NVIDIA DCGM 4.6.1 feature overview (Aug 2026).}
+
+\endgroup
+\end{frame}
+
+\mlopsFrameContext{v19-tool-bridge-28}
+
+\begin{frame}[label=v19-tool-bridge-28]{Reducing Attention Memory Traffic}
+\begingroup
+\overviewstyle
+\overviewlead{Attention can remain limited by memory traffic even after a model graph has been optimized.}
+\begin{traininggrid}{3}
+\trainingcard[\mlopsBridgeCardHeight]{Reduce memory movement}{FlashAttention uses hardware-aware attention kernels to avoid materializing large intermediate attention matrices in GPU memory.}
+\trainingcard[\mlopsBridgeCardHeight]{Express attention variants}{PyTorch FlexAttention exposes programmable attention patterns that supported backends compile into efficient execution.}
+\trainingcard[\mlopsBridgeCardHeight]{Place the optimization}{These kernels sit inside the model runtime; their benefit depends on workload shape, hardware, and the selected backend.}
+\end{traininggrid}
+\par\vspace{\mlopsBridgeGap}\noindent
+% --- inlined stack diagram v19-tool-bridge-28 ---
+% Editable stack placement; all original concepts retained.
+\begin{stackplacementcanvas}
+\stackrow{0}{0.76}{Attention operation|selected kernel implementation|GPU execution}
+\stacknote{1.04}{the Triton GPU programming language differs from NVIDIA Triton Inference Server}
+\end{stackplacementcanvas}
+\par
+\endgroup
+\end{frame}
+
+\mlopsFrameContext{v7-day06-restored-039}
+
+\begin{frame}[label=v7-day06-restored-039]{Optimizing Attention Beyond Compilation}
+\begingroup
+\overviewstyle
+\overviewlead{Attention optimization must target the actual sequence lengths and hardware because memory access and execution scheduling can dominate compiled graph gains.}
+\trainingledger[dense]{
+\rowcolor{mlBg}
+\trainingrowlabel{FA2} & FlashAttention-2 (2.8.3) is the stable Ampere/Ada/Hopper kernel\\[\mlopsLedgerGap]
+\trainingrowlabel{FA3 speed} & FA3 (Hopper, beta): 1.5-2\(\times\) over FA2; 740\,TFLOPS FP16 - 75\,\% of peak - and \(\approx\)1.2\,PFLOPS FP8\\[\mlopsLedgerGap]
+\rowcolor{mlBg}
+\trainingrowlabel{FA3 accuracy} & FA3 block quantization cuts FP8 attention error 2.6\(\times\) against a baseline FP8 kernel\\[\mlopsLedgerGap]
+\trainingrowlabel{FA4 design} & FA4 (CuTeDSL, Hopper and Blackwell) uses TMEM, warp specialization and ping-pong scheduling\\[\mlopsLedgerGap]
+\rowcolor{mlBg}
+\trainingrowlabel{FA4 speed} & FA4 reaches 1.6-3.2\(\times\) over Triton FlexAttention forward on GB200\\[\mlopsLedgerGap]
+\trainingrowlabel{FlexAttention} & PyTorch 2.11 gave FlexAttention an FA4 backend at 1.2-3.2\(\times\) over Triton\\[\mlopsLedgerGap]
+}
+\endgroup
+\source{FlashAttention-3 paper; PyTorch FlexAttention FA4 blog; PyTorch 2.11 release blog (Aug 2026).}
+\end{frame}
+
+\mlopsFrameContext{v7-day06-core-229}
+
+\begin{frame}[label=v7-day06-core-229]{Reducing Serialization and Data Movement}
+\begingroup
+\overviewstyle
+\overviewlead{Reducing serialization and copies can improve inference latency without changing the public API when tensor types and payload semantics remain consistent.}
+\begin{traininggrid}{2}
+\trainingcard[\mlopsCardGridHeight]{Copy reduction}{Convert inputs once where possible and avoid repeated copies.}
+\trainingcard[\mlopsCardGridHeight]{Input dtypes}{Match input dtypes to the model contract.}
+\trainingcard[\mlopsCardGridHeight]{Payload encoding}{Measure encoding and decoding for the real payload sizes.}
+\trainingcard[\mlopsCardGridHeight]{Stable public API}{Keep the public API stable while changing internal representations.}
+\end{traininggrid}
+\endgroup
+\end{frame}
+
+% >>> generated code frame (gen_codeframes.py)
+\mlopsFrameContext{v64-code-05-d06-t03}
+\begin{frame}[fragile,label=v64-code-05-d06-t03]{In Code: The TensorRT Build Lane}
+\renewcommand{\mlopscodesize}{\fontsize{6.3bp}{7.5bp}\selectfont}
+\begin{code}[title={\file{labs/C06.1-optimization-gates/gpu/trt\_lane.sh}}]{bash}
+polygraphy surgeon sanitize "$MODEL" --fold-constants -o "$OUT/model.sanitized.onnx"
+
+# FP16 engine; time the build (it is the cold start you would pay at every pod start without a cache)
+/usr/bin/time -f "fp16 build %e s" trtexec --onnx="$OUT/model.sanitized.onnx" --fp16 \
+  --minShapes=$SHAPES --optShapes=$OPT --maxShapes=$MAX --saveEngine="$OUT/fp16.plan" \
+  --timingCacheFile="$OUT/timing.cache" 2>&1 | tail -3
+for B in 1 16 64; do
+  trtexec --loadEngine="$OUT/fp16.plan" --shapes=input_ids:${B}x64,attention_mask:${B}x64 \
+    --warmUp=500 --iterations=1000 2>&1 | grep -E "Throughput|Latency: min" | sed "s/^/batch $B: /"
+done
+
+# INT8 via ModelOpt (explicit QDQ, calibration from in-domain token ids saved by opt/save_calib.py)
+if [[ -n "$CALIB" ]]; then
+  python -m modelopt.onnx.quantization --onnx_path="$OUT/model.sanitized.onnx" --quantize_mode=int8 \
+    --calibration_data="$CALIB" --output_path="$OUT/model.int8.qdq.onnx"
+  trtexec --onnx="$OUT/model.int8.qdq.onnx" --int8 --fp16 --minShapes=$SHAPES --optShapes=$OPT --maxShapes=$MAX \
+    --saveEngine="$OUT/int8.plan" 2>&1 | tail -2
+  polygraphy run "$OUT/model.int8.qdq.onnx" --trt --onnxrt --int8 --atol 1e-2 --rtol 1e-2 | tail -5
+\end{code}
+\vspace{3pt}
+\begin{columns}[T,onlytextwidth]
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Polygraphy compares engine outputs with ONNX Runtime before any speed number counts.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Build time and engine size are recorded with the latency results.\par}
+\end{columns}
+\source{Course repository, Lab C06.1. Tested on the CPU route; see the lab README for the GPU route.}
+\end{frame}
+% <<< generated code frame

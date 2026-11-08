@@ -1,0 +1,32 @@
+# Step 4 (GPU route): switch one node to the time-sliced profile defined in
+# platform/helm-values/gpu-operator.yaml. The device plugin restarts and the
+# node's allocatable nvidia.com/gpu goes from 1 to 4 (L4) - same physical GPU,
+# no memory or fault isolation. Revert with the label value "exclusive".
+#
+#   kubectl label node <gpu-node> nvidia.com/device-plugin.config=time-sliced-4 --overwrite
+#
+# Then run four of these at once and compare their GPU UUIDs (all identical):
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: shared-probe
+  namespace: team-a
+  labels:
+    kueue.x-k8s.io/queue-name: gpu
+spec:
+  suspend: true
+  parallelism: 4
+  completions: 4
+  template:
+    spec:
+      restartPolicy: Never
+      nodeSelector: {course.mlops/pool: gpu}
+      tolerations: [{key: nvidia.com/gpu, operator: Exists, effect: NoSchedule}]
+      securityContext: {runAsNonRoot: true, runAsUser: 10001, seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: probe
+          image: IMAGE_DIGEST
+          resources:
+            requests: {cpu: 100m, memory: 256Mi, nvidia.com/gpu: 1}
+            limits: {memory: 512Mi, nvidia.com/gpu: 1}
+          securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}

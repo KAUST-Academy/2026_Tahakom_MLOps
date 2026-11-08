@@ -1,0 +1,154 @@
+{
+  "name": "support_messages_v1",
+  "expectations": [
+    {
+      "type": "expect_table_columns_to_match_set",
+      "kwargs": {
+        "column_set": [
+          "message_id",
+          "text",
+          "intent",
+          "lang",
+          "channel",
+          "segment",
+          "event_time"
+        ]
+      },
+      "meta": {},
+      "severity": "critical"
+    },
+    {
+      "type": "expect_table_row_count_to_be_between",
+      "kwargs": {
+        "min_value": 50
+      },
+      "meta": {},
+      "severity": "critical"
+    },
+    {
+      "type": "expect_column_values_to_not_be_null",
+      "kwargs": {
+        "column": "message_id"
+      },
+      "meta": {},
+      "severity": "critical"
+    },
+    {
+      "type": "expect_column_values_to_not_be_null",
+      "kwargs": {
+        "column": "text"
+      },
+      "meta": {},
+      "severity": "critical"
+    },
+    {
+      "type": "expect_column_values_to_not_be_null",
+      "kwargs": {
+        "column": "intent"
+      },
+      "meta": {},
+      "severity": "critical"
+    },
+    {
+      "type": "expect_column_values_to_not_be_null",
+      "kwargs": {
+        "column": "lang"
+      },
+      "meta": {},
+      "severity": "critical"
+    },
+    {
+      "type": "expect_column_values_to_not_be_null",
+      "kwargs": {
+        "column": "event_ts"
+      },
+      "meta": {},
+      "severity": "critical"
+    },
+    {
+      "type": "expect_column_proportion_of_unique_values_to_be_between",
+      "kwargs": {
+        "column": "message_id",
+        "min_value": 1.0
+      },
+      "meta": {},
+      "severity": "critical"
+    },
+    {
+      "type": "expect_column_values_to_be_in_set",
+      "kwargs": {
+        "column": "intent",
+        "value_set": [
+          "card_lost",
+          "balance_inquiry",
+          "transfer_failed",
+          "bill_dispute",
+          "sim_activation",
+          "roaming_activation",
+          "password_reset",
+          "plan_upgrade",
+          "refund_request",
+          "network_outage",
+          "account_closure",
+          "fee_inquiry"
+        ]
+      },
+      "meta": {},
+      "severity": "critical"
+    },
+    {
+      "type": "expect_column_values_to_be_in_set",
+      "kwargs": {
+        "column": "lang",
+        "value_set": [
+          "en",
+          "ar"
+        ]
+      },
+      "meta": {},
+      "severity": "critical"
+    },
+    {
+      "type": "expect_column_values_to_be_in_set",
+      "kwargs": {
+        "column": "channel",
+        "value_set": [
+          "app",
+          "web",
+          "call_transcript"
+        ]
+      },
+      "meta": {},
+      "severity": "critical"
+    },
+    {
+      "type": "expect_column_value_lengths_to_be_between",
+      "kwargs": {
+        "column": "text",
+        "min_value": 2,
+        "max_value": 512
+      },
+      "meta": {},
+      "severity": "critical"
+    },
+    {
+      "type": "expect_column_max_to_be_between",
+      "kwargs": {
+        "column": "event_ts",
+        "min_value": "2025-12-30T00:00:00+00:00",
+        "max_value": "2026-01-02T00:00:00+00:00"
+      },
+      "meta": {
+        "rule": "freshness"
+      },
+      "severity": "critical"
+    }
+  ],
+  "meta": {
+    "version": "v1",
+    "owner": "data-platform",
+    "freshness_days": 2,
+    "great_expectations_version": "1.24.1"
+  },
+  "notes": null
+}

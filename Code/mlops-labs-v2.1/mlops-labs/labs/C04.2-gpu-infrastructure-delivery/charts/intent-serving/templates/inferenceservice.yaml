@@ -1,0 +1,15 @@
+{{- if eq .Values.mode "kserve" }}
+# KServe (Standard/raw deployment mode) with the same custom container.
+apiVersion: serving.kserve.io/v1beta1
+kind: InferenceService
+metadata:
+  name: {{ include "intent.fullname" . }}
+  labels: {{- include "intent.labels" . | nindent 4 }}
+  annotations:
+    model.mlops/card-url: {{ .Values.model.cardUrl | quote }}
+    serving.kserve.io/deploymentMode: RawDeployment
+spec:
+  predictor:
+    minReplicas: {{ .Values.replicas }}
+    {{- include "intent.podSpec" . | nindent 4 }}
+{{- end }}

@@ -1,0 +1,34 @@
+\mlopsFrameContext{v25-recorded-trace-analysis}
+\begin{frame}[label=v25-recorded-trace-analysis]{Evidence Labels by Route}
+\begingroup
+\overviewstyle
+\overviewlead{Declare the route before each lab and label every recorded number, so a demonstration is never mistaken for a measurement.}
+\begin{traininggrid}{2}
+\trainingcard[\mlopsGuideCardHeight]{measured}{You ran it and measured it on the declared hardware: GPU numbers only from the GPU route, with the device and versions recorded.}
+\trainingcard[\mlopsGuideCardHeight]{demonstrated}{The mechanism ran end to end (a gate refused, a pod restarted, a canary aborted); timings are incidental.}
+\trainingcard[\mlopsGuideCardHeight]{analyzed}{Computed from inputs you did not measure yourself: a simulator, a placement calculation, illustrative worksheet inputs.}
+\trainingcard[\mlopsGuideCardHeight]{analyzed-recorded-trace}{Read from a named recorded trace (for example \file{fixtures/recorded\_dcgm.csv}). Never reported as your own GPU measurement.}
+\end{traininggrid}
+\endgroup
+\executionPathwayNotes
+\end{frame}
+
+\mlopsFrameContext{v26-daily-rhythm}
+\begin{frame}[label=v26-daily-rhythm]{A Five-Hour Lab Day}
+\begingroup
+\slidetablesmall
+\begin{tabularx}{\linewidth}{@{}lYl@{}}\toprule
+\headrow \colhead{Block} & \colhead{What happens} & \colhead{Minutes}\\ \midrule
+Lab 1 & first required lab of the day; evidence check at the end & 120\\
+\lightrow Lab 2 & second required lab of the day (Day 10: C10.2 demonstration) & 120\\
+Capstone thread & carry today's components into the team repository; milestone check & 30\\
+\lightrow Buffer & setup problems, discussion of reference answers, catch-up & 30\\
+\bottomrule
+\end{tabularx}
+\vspace{\mlopsGapBlock}
+\begin{traininggrid}{2}
+\trainingcard[2.2cm]{Before each lab}{Read the lab README's route table, run the prerequisites, open the worksheet.}
+\trainingcard[2.2cm]{After each lab}{\inlinecode{make evidence-check LAB=<id>} green, worksheet answered in writing.}
+\end{traininggrid}
+\endgroup
+\end{frame}

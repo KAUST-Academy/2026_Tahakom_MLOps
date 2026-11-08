@@ -1,0 +1,32 @@
+# Two HPO workers on one Optuna study in the course PostgreSQL. Indexed Job: the
+# completion index becomes the worker id (different sampler seed per worker).
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: c031-hpo
+  namespace: team-a
+spec:
+  completionMode: Indexed
+  completions: 2
+  parallelism: 2
+  backoffLimit: 2
+  template:
+    spec:
+      restartPolicy: OnFailure
+      securityContext: {runAsNonRoot: true, runAsUser: 10001, seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: worker
+          image: COURSE_IMAGE
+          command: ["sh", "-c"]
+          args:
+            - python labs/C03.1-training-hpo-recovery/train/hpo.py
+              --storage "postgresql://mlops:${PGPASSWORD}@postgres.mlops.svc:5432/optuna"
+              search --study team-a-c031 --trials 6 --worker $((JOB_COMPLETION_INDEX + 1))
+          env:
+            - {name: MLFLOW_TRACKING_URI, value: "http://mlflow.mlops.svc:5000"}
+            - name: PGPASSWORD
+              valueFrom: {secretKeyRef: {name: postgres-auth, key: password}}
+          resources:
+            requests: {cpu: "1", memory: 2Gi}
+            limits: {memory: 3Gi}
+          securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}

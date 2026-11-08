@@ -1,0 +1,8 @@
+-r base.txt
+pytest>=8.3
+ruff>=0.8
+fakeredis>=2.26
+yamllint>=1.35
+python-hcl2>=5
+checkov>=3.2
+dvc>=3.67                 # C02.2 dataset versioning (local remote on the CPU route, S3/MinIO in the cluster)

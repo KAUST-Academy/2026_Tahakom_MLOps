@@ -1,0 +1,205 @@
+\subsection{Secrets and Configuration Management}
+
+\mlopsFrameContext{v35-topic-d10-t09}
+
+\begin{frame}[plain,label=v35-topic-d10-t09]
+\topiccover{Secrets and Configuration Management}{}
+\end{frame}
+
+\mlopsFrameContext{v19-tool-bridge-38}
+
+\begin{frame}[label=v19-tool-bridge-38]{Supplying Credentials Without Persistent Keys}
+\begingroup
+\overviewstyle
+\overviewlead{Model services and pipelines need scoped access to dependencies without embedding long-lived credentials in images or source control.}
+\begin{traininggrid}{3}
+\trainingcard[\mlopsBridgeCardHeight]{Prefer workload identity}{Exchange a workload’s identity for authorized access where the target platform supports federation.}
+\trainingcard[\mlopsBridgeCardHeight]{Issue leased credentials}{Vault or OpenBao can issue supported dynamic secrets with limited scope and lifetime.}
+\trainingcard[\mlopsBridgeCardHeight]{Synchronize only when required}{External Secrets Operator reconciles supported external secret values into Kubernetes Secrets for consumers that require that delivery pattern.}
+\end{traininggrid}
+\par\vspace{\mlopsBridgeGap}\noindent
+% --- inlined stack diagram v19-tool-bridge-38 ---
+% Editable stack placement; all original concepts retained.
+\begin{stackplacementcanvas}
+\stackrow{0}{1.1}{Workload identity or external secret authority|credential delivery|authorized runtime consumer|refresh and audit}
+\end{stackplacementcanvas}
+\par
+\endgroup
+\end{frame}
+
+\mlopsFrameContext{v30-intro-external-secrets}
+
+\begin{frame}[label=v30-intro-external-secrets]{External Secrets Operator Synchronization}
+\begin{referencecanvas}
+\toolLead{External Secrets Operator reconciles externally managed credentials into Kubernetes Secrets required by applications.}
+\toolNode{n0}{0.0}{1.35}{4.467}{1.65}{refSkyPale}{External provider}{Retain the authoritative credential in a supported secret manager}
+\toolNode{n1}{5.067}{1.35}{4.467}{1.65}{refPurplePale}{ESO reconciliation}{Use SecretStore and ExternalSecret configuration to retrieve values}
+\toolNode{n2}{10.133}{1.35}{4.467}{1.65}{refGreenPale}{Kubernetes consumer}{Read the synchronized Secret through the configured delivery path}
+\draw[tool arrow] (n0.east) -- (n1.west);
+\draw[tool arrow] (n1.east) -- (n2.west);
+\toolNote{0}{3.8}{7.0}{Synchronization contract}{Refresh policy controls when values update. Applications must detect a changed value or restart through a managed process.}
+\toolNote{7.6}{3.8}{7.0}{Protection boundary}{The synchronized copy still needs Kubernetes access controls and storage protection. Prefer direct workload identity where suitable.}
+\toolTakeaway{Choose ESO when the consumer requires a Kubernetes Secret and refresh-based synchronization fits rotation needs.}
+\toolSource{\href{https://external-secrets.io/latest/}{Source: official External Secrets Operator Synchronization documentation}}
+\end{referencecanvas}
+
+\end{frame}
+
+\mlopsFrameContext{v30-intro-vault}
+
+\begin{frame}[label=v30-intro-vault]{Vault Secrets Lifecycle Management}
+\begin{referencecanvas}
+\toolLead{Vault issues policy-scoped access to secrets and can manage supported dynamic credentials through leases.}
+\toolNode{n0}{0}{1.15}{3.95}{1.35}{refSkyPale}{Authenticate}{A workload proves its identity using a configured auth method}
+\toolNode{n1}{4.8}{1.15}{3.95}{1.35}{refPurplePale}{Authorize}{Policies constrain paths and permitted operations}
+\toolNode{n2}{4.8}{3.35}{3.95}{1.35}{refGreenPale}{Issue credentials}{A supported secrets engine returns a value or leased credential}
+\toolNode{n3}{0}{3.35}{3.95}{1.35}{refPale}{Renew or revoke}{Control lifetime and invalidate supported access when required}
+\draw[tool arrow] (n0.east) -- (n1.west);
+\draw[tool arrow] (n1.south) -- (n2.north);
+\draw[tool arrow] (n2.west) -- (n3.east);
+\draw[tool arrow] (n3.north) -- (n0.south);
+\toolNote{9.35}{1.18}{5.15}{Central authority}{Vault separates credential issuance and encryption services from container images and deployment configuration.}
+\toolNote{9.35}{3.22}{5.15}{Operating contract}{Own availability, audit, backup and recovery. Dynamic secrets, stored values and encryption keys have different rotation behavior.}
+\toolTakeaway{Choose Vault when supported engines, licensing and the ability to operate the authority match the security requirements.}
+\toolSource{\href{https://developer.hashicorp.com/vault/docs/what-is-vault}{Source: official Vault Secrets Lifecycle Management documentation}}
+\end{referencecanvas}
+
+\end{frame}
+
+\mlopsFrameContext{v30-intro-openbao}
+
+\begin{frame}[label=v30-intro-openbao]{OpenBao Secrets Lifecycle Management}
+\begin{referencecanvas}
+\toolLead{OpenBao provides an open-source secrets authority with identity-based access and supported cryptographic services.}
+\toolNode{n0}{0}{1.18}{8.6}{0.98}{refSkyPale}{Workload authentication}{Validate the client through a configured auth method}
+\toolNode{n1}{0}{2.41}{8.6}{0.98}{refPurplePale}{Policy and secrets engines}{Authorize paths and issue supported secrets or cryptographic operations}
+\toolNode{n2}{0}{3.6399999999999997}{8.6}{0.98}{refGreenPale}{Authorized runtime consumer}{Use scoped access and respect credential lifetime}
+\draw[tool control] (n0.south) -- (n1.north);
+\draw[tool control] (n1.south) -- (n2.north);
+\toolNote{9.25}{1.2}{5.25}{Platform choice}{Evaluate community governance, supported engines and integrations against the organization's secrets requirements.}
+\toolNote{9.25}{3.12}{5.25}{Migration and recovery}{Validate API and engine compatibility rather than assuming a drop-in migration. Test backup, restore and rotation.}
+\node[ref text,font=\toolSmallFont,text=brandaccent] at (0,4.80) {Dashed arrows show control or integration relationships};
+\toolTakeaway{Choose OpenBao when its open-source model and verified integrations fit a maintainable credential-lifecycle service.}
+\toolSource{\href{https://openbao.org/docs/what-is-openbao/}{Source: official OpenBao Secrets Lifecycle Management documentation}}
+\end{referencecanvas}
+
+\end{frame}
+
+\mlopsFrameContext{v7-day10-restored-090}
+
+\begin{frame}[label=v7-day10-restored-090]{Prioritizing Dynamic Workload Credentials}
+\begin{mlfigurefit}[0.68]% --- inlined from figures/day10/secrets-flow.tikz ---
+\begin{tikzpicture}[node distance=8mm and 12mm, font=\sffamily\scriptsize]
+  \node[pod, wide, tall] (pod) {serving pod\\projected SA token\\+ agent sidecar};
+  \node[external, wide, above=of pod] (iam) {\faCloud\ cloud IAM\\workload identity federation};
+  \node[box=purple, wide, right=of pod] (vault) {Vault / OpenBao\\dynamic creds (TTL),\\PKI, transit};
+  \node[llm, wide, above=of vault] (gw) {LLM gateway\\provider keys held here;\\virtual keys + budgets};
+  \node[external, right=of gw] (prov) {model providers};
+  \node[db, below=of pod] (etcd) {etcd\\Secrets encrypted\\(KMS v2)};
+  \node[comp, wide, below=of vault] (eso) {External Secrets\\Operator (v1 API)\\refreshInterval};
+  \node[external, right=of eso] (sm) {secret manager\\AWS SM / GCP SM /\\Azure KV / Vault};
+  \node[storage, wide, below=of eso] (audit) {audit: Vault devices, CloudTrail,\\K8s audit policy on secrets verbs};
+  \draw[flow teal] (pod) -- node[edge label, align=center]{1. token exchange,\\no stored key} (iam);
+  \draw[flow] (pod) -- node[edge label]{2. lease} (vault);
+  \draw[flow gray] (sm) -- node[edge label]{3. sync} (eso);
+  \draw[flow gray] (eso) -- node[edge label]{K8s Secret} (etcd);
+  \draw[flow gray] (etcd) -- node[edge label]{mount} (pod);
+  \draw[flow] (pod.north east) -- node[edge label, pos=0.6]{virtual key} (gw.south west);
+  \draw[flow] (gw) -- (prov);
+  \draw[flow gray, dashed] (etcd.south) |- (audit.west);
+  \draw[flow gray, dashed] (vault.east) -- ++(4mm,0) |- ([yshift=2mm]audit.east);
+\end{tikzpicture}
+% --- end figures/day10/secrets-flow.tikz ---
+\end{mlfigurefit}
+\end{frame}
+
+\mlopsFrameContext{v7-day10-restored-091}
+
+\begin{frame}[fragile,label=v7-day10-restored-091]{Synchronizing and Issuing Workload Secrets}
+\begingroup
+\overviewstyle
+\overviewlead{Secrets integration must match how the consumer receives credentials and how refresh and audit controls follow changes to those credentials.}
+\small
+\begin{columns}[T,onlytextwidth]
+\column{0.317\textwidth}
+\begin{conceptcard}
+\conceptheading{Check storage requirements}Synchronize a secret only when the consumer needs a stored Kubernetes Secret.
+\end{conceptcard}
+\column{0.317\textwidth}
+\begin{conceptcard}
+\conceptheading{Prefer scoped leases}Prefer short-lived, scoped credentials where the integration can issue them.
+\end{conceptcard}
+\column{0.317\textwidth}
+\begin{conceptcard}
+\conceptheading{Refresh and audit consumers}Refresh, reload, and audit the consumer path when credentials change.
+\end{conceptcard}
+\end{columns}
+\begin{conceptcheck}
+\textbf{Check:} What happens if a secret rotates successfully but the model server never reloads it?
+\end{conceptcheck}
+\source{External Secrets Operator v2.9.0 (7 Aug 2026); HashiCorp Vault 2.0 (14 Apr 2026); OpenBao v2.6.1.}
+
+\endgroup
+\end{frame}
+
+\mlopsFrameContext{v7-day10-restored-094}
+
+\begin{frame}[label=v7-day10-restored-094]{Promoting Configuration Through Release Controls}
+\begin{mlfigurefit}[0.85]% --- inlined from figures/day10/config-promotion.tikz ---
+\begin{tikzpicture}[node distance=6mm and 9mm, font=\sffamily\scriptsize,
+  env/.style={svc, minimum width=18mm}]
+  \node[db] (base) {base config\\Helm chart or\\Kustomize base};
+  \node[box=gray, right=of base] (ov) {overlays / values\\dev, staging, prod\\values.schema.json};
+  \node[box=blue, wide, right=of ov] (pr) {pull request\\required reviewers,\\CI: schema + eval gates};
+  \node[env, right=of pr] (dev) {dev};
+  \node[env, right=of dev] (stg) {staging};
+  \node[env, right=of stg] (prod) {prod};
+  \node[box=purple, wide, below=of ov] (art) {prompts, flags,\\model aliases, tool\\allow-lists};
+  \node[box=teal, wide, below=of stg] (eso) {secrets by reference:\\resolved by ESO / Vault\\in the target cluster};
+  \draw[flow] (base) -- (ov); \draw[flow] (ov) -- (pr);
+  \draw[flow] (pr) -- node[edge label, above=1.5mm]{merge} (dev);
+  \draw[flow] (dev) -- node[edge label, above=1.5mm]{promote PR} (stg);
+  \draw[flow] (stg) -- node[edge label, above=1.5mm]{promote PR} (prod);
+  \draw[flow purple] (art) -- node[edge label]{same path} (pr);
+  \draw[flow teal, dashed] (eso) -- (stg);
+  \draw[flow teal, dashed] (eso.east) -| (prod.south);
+  \draw[flow teal, dashed] (eso.west) -| (dev.south);
+  \node[lbl, below=1mm of eso] {every runtime behavior change: a commit, a reviewer, a rollback};
+\end{tikzpicture}
+% --- end figures/day10/config-promotion.tikz ---
+\end{mlfigurefit}
+\begin{itemize}
+  \item Prompts are code: repository, tests, evaluations, registry entries with hashes; every response log carries \inlinecode{prompt\_version}, \inlinecode{model\_id} and \inlinecode{config\_hash}
+\end{itemize}
+\source{Twelve-factor configuration; OpenFeature (CNCF incubating) flag evaluation API and provider model.}
+\end{frame}
+
+% >>> generated code frame (gen_codeframes.py)
+\mlopsFrameContext{v64-code-08-d10-t09}
+\begin{frame}[fragile,label=v64-code-08-d10-t09]{In Code: Secrets Through External Secrets}
+\renewcommand{\mlopscodesize}{\fontsize{6.3bp}{7.5bp}\selectfont}
+\begin{code}[title={\file{platform/addons/external-secrets.yaml}}]{yaml}
+kind: ExternalSecret
+metadata:
+  name: gateway-signing-key
+  namespace: team-a-staging
+spec:
+  refreshInterval: 1h                    # rotation in the store reaches the pod within an hour
+  secretStoreRef: {kind: ClusterSecretStore, name: course-secrets}
+  target:
+    name: gateway-signing-key
+    creationPolicy: Owner
+  data:
+    - secretKey: public.pem
+      remoteRef: {key: course/team-a/gateway, property: public_pem}
+---
+apiVersion: external-secrets.io/v1
+\end{code}
+\vspace{3pt}
+\begin{columns}[T,onlytextwidth]
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace The cluster holds a reference; the secret store holds the value.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Rotation happens in the store; no secret is ever committed to git.\par}
+\end{columns}
+\source{Course repository, Platform. Tested on the CPU route; see the lab README for the GPU route.}
+\end{frame}
+% <<< generated code frame

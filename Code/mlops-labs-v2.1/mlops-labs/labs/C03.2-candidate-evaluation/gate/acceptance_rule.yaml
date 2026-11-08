@@ -1,0 +1,15 @@
+# The written acceptance rule for promoting an intent-model candidate.
+# Owner: model risk + product. Changing it is a reviewed pull request.
+rule_version: 2026.1
+candidate_must:
+  overall_macro_f1_min: 0.85              # absolute floor on the frozen test set
+  non_inferiority_margin: 0.005           # lower CI bound of (candidate - baseline) >= -margin
+  slices:
+    lang=ar: {macro_f1_min: 0.85, max_drop_vs_baseline: 0.02}
+    channel=call_transcript: {macro_f1_min: 0.80, max_drop_vs_baseline: 0.03}
+  calibration_ece_after_max: 0.05
+  robustness_flip_rate_max:
+    typo: 0.15
+    courtesy_prefix: 0.05
+    arabic_diacritics: 0.0                # the normalizer must make diacritics a no-op
+decision: all criteria pass -> PROMOTE candidate; otherwise KEEP baseline and record why

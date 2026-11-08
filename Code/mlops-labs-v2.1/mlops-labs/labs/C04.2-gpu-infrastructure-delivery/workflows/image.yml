@@ -1,0 +1,87 @@
+# Copy to .github/workflows/image.yml in the team fork.
+# Build the course image once, scan it, describe it, sign it, and hand the
+# *digest* to the deploy repository. Nothing downstream ever uses the tag.
+#
+#   build (digest) -> Trivy scan (fails on fixable CRITICAL) -> SBOM (CycloneDX)
+#   -> cosign keyless signature + SBOM attestation (GitHub OIDC identity, Rekor log)
+#
+# Kyverno (policies/verify-image-signature.yaml) admits only images signed by
+# THIS workflow on main: a laptop push, a fork, or a tampered layer is refused.
+name: image
+
+on:
+  push:
+    branches: [main]
+    paths: ["Dockerfile", "src/**", "requirements/**", "labs/**/*.py"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: ghcr.io/${{ github.repository }}/mlops-labs
+
+jobs:
+  build-scan-sign:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write          # push to GHCR
+      id-token: write          # keyless signing: the workflow identity is the signer
+      attestations: write
+    outputs:
+      digest: ${{ steps.build.outputs.digest }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: build
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: ${{ env.IMAGE }}:${{ github.sha }}
+          provenance: mode=max  # SLSA provenance attached by BuildKit
+          sbom: false            # generated below so the same file is scanned, attested and archived
+
+      - name: Vulnerability scan (gate)
+        uses: aquasecurity/trivy-action@0.33.1
+        with:
+          image-ref: ${{ env.IMAGE }}@${{ steps.build.outputs.digest }}
+          severity: CRITICAL
+          ignore-unfixed: true   # a CVE with no fixed version is a risk-register entry, not a red build
+          exit-code: "1"
+          format: table
+
+      - name: SBOM
+        uses: anchore/sbom-action@v0
+        with:
+          image: ${{ env.IMAGE }}@${{ steps.build.outputs.digest }}
+          format: cyclonedx-json
+          output-file: sbom.cdx.json
+
+      - uses: sigstore/cosign-installer@v3
+      - name: Sign and attest by digest
+        env:
+          REF: ${{ env.IMAGE }}@${{ steps.build.outputs.digest }}
+        # Classic signature format (.sig/.att tags): what Kyverno verifyImages reads with a keyless attestor.
+        # Switch to the Sigstore bundle format only together with a bundle-aware admission policy.
+        run: |
+          FMT="--new-bundle-format=false --use-signing-config=false"
+          cosign sign --yes $FMT "$REF"
+          cosign attest --yes $FMT --type cyclonedx --predicate sbom.cdx.json "$REF"
+          cosign verify --new-bundle-format=false "$REF" \
+            --certificate-identity "https://github.com/${{ github.repository }}/.github/workflows/image.yml@refs/heads/main" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com > verify.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: supply-chain-${{ github.sha }}
+          path: |
+            sbom.cdx.json
+            verify.json
+      - name: Summary
+        run: echo "Signed image ${IMAGE}@${{ steps.build.outputs.digest }}" >> "$GITHUB_STEP_SUMMARY"

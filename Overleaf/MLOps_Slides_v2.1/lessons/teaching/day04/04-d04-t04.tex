@@ -1,0 +1,141 @@
+\subsection{Continuous Training Workflows}
+
+\mlopsFrameContext{v35-topic-d04-t04}
+
+\begin{frame}[plain,label=v35-topic-d04-t04]
+\topiccover{Continuous Training Workflows}{}
+\end{frame}
+
+\mlopsFrameContext{v7-day04-core-144}
+
+\begin{frame}[label=v7-day04-core-144]{Triggering Continuous Training Automatically}
+\begin{itemize}
+  \item Automatic, recurrent execution of the \emph{deployed} training pipeline
+  \item The candidate is evaluated and validated automatically before promotion
+  \item TFX: the Evaluator writes a \inlinecode{ModelBlessing} the Pusher requires
+  \item Databricks: a validation job sets \inlinecode{Challenger}; a deploy job flips \inlinecode{Champion}
+  \item SageMaker: \inlinecode{RegisterModel} records a \inlinecode{ModelApprovalStatus} automation watches
+\end{itemize}
+\begin{keypoint}
+Human approval, where required, is a step \emph{in} the pipeline with a recorded identity - never a Slack thread beside it.
+\end{keypoint}
+\source{Google MLOps Level 1; TFX Evaluator; Databricks MLOps workflow; SageMaker Pipelines steps (2026).}
+\end{frame}
+
+\mlopsFrameContext{v7-day04-core-145}
+
+\begin{frame}[label=v7-day04-core-145]{Combining Retraining Triggers and Gates}
+\begin{mlfigurefit}[0.66]% --- inlined from figures/day04/ct-triggers.tikz ---
+\begin{tikzpicture}[font=\sffamily\scriptsize]
+  % triggers
+  \node[box=amber, small] (t1) at (0mm,0mm) {schedule\\(cron floor)};
+  \node[box=amber, small] (t2) at (24mm,0mm) {new data\\landed};
+  \node[box=amber, small] (t3) at (48mm,0mm) {drift\\(PSI / KS)};
+  \node[box=amber, small] (t4) at (72mm,0mm) {performance\\decay};
+  \node[box=amber, small] (t5) at (96mm,0mm) {upstream\\change};
+  \begin{scope}[on background layer]
+    \node[group, fit=(t1)(t5), label={[group label]north west:triggers: combined, deduplicated, idempotent by data window}] (trig) {};
+  \end{scope}
+  \node[comp, small, text width=26mm] (val) at (14mm,-19mm) {validate data\\fail closed};
+  \node[comp, small, text width=30mm] (train) at (50mm,-19mm) {train: seeded, quota,\\cost cap, concurrency 1};
+  \node[comp, small, text width=32mm] (eval) at (90mm,-19mm) {evaluate vs champion\\same fresh slice + holdout};
+  \node[box=purple, small, text width=32mm] (gate) at (90mm,-36mm) {gates: floors, delta,\\slices, fairness, p99};
+  \node[box=teal, small, text width=34mm] (auto) at (36mm,-36mm) {auto-promote: small and clearly better; rate limit, quiet hours};
+  \node[box=sky, small, text width=32mm] (human) at (90mm,-53mm) {challenger + human review:\\arch change or marginal gain};
+  \node[bad, small, text width=26mm] (rej) at (36mm,-53mm) {rejected:\\tagged, kept for audit};
+  \node[note, text width=28mm] (kill) at (0mm,-50mm) {kill switch halts auto-promotion platform-wide; every promotion notifies and writes an audit record};
+  \draw[flow] (trig.south) -- ++(0,-3mm) -| (val.north);
+  \draw[flow] (val) -- (train); \draw[flow] (train) -- (eval); \draw[flow] (eval) -- (gate);
+  \draw[flow teal] (gate) -- node[edge label]{pass, small} (auto);
+  \draw[flow] (gate) -- node[edge label]{pass, large} (human);
+  \draw[flow red] (gate.south west) -- node[edge label, pos=0.45]{fail} (rej.north east);
+\end{tikzpicture}
+% --- end figures/day04/ct-triggers.tikz ---
+\end{mlfigurefit}
+\source{Synthesized from Google MLOps Level 1, TFX Evaluator, and Databricks CT workflow patterns (2026).}
+\end{frame}
+
+\mlopsFrameContext{v19-tool-bridge-21}
+
+\begin{frame}[label=v19-tool-bridge-21]{Running Retraining Workflows on Kubernetes}
+\begingroup
+\overviewstyle
+\overviewlead{Continuous training needs repeatable container execution with dependencies, limits, and controlled triggers.}
+\begin{traininggrid}{3}
+\trainingcard[\mlopsBridgeCardHeight]{Execute with Argo Workflows}{Argo Workflows is a Kubernetes-native engine for step-based and DAG-based container workflows.}
+\trainingcard[\mlopsBridgeCardHeight]{Trigger deliberately}{CronWorkflows provide scheduled execution; Argo Events can connect external events to workflow submission.}
+\trainingcard[\mlopsBridgeCardHeight]{Bound the run}{Declare dependencies, concurrency, deadlines, and artifact identities so retries cannot create uncontrolled training work.}
+\end{traininggrid}
+\par\vspace{\mlopsBridgeGap}\noindent
+% --- inlined stack diagram v19-tool-bridge-21 ---
+% Editable stack placement; all original concepts retained.
+\begin{stackplacementcanvas}
+\stackrow{0}{1.1}{Schedule or event|Workflow submission|task Pods|validation, training, evaluation, and promotion evidence}
+\end{stackplacementcanvas}
+\par
+\endgroup
+\end{frame}
+
+\mlopsFrameContext{v7-day04-restored-017}
+
+\begin{frame}[label=v7-day04-restored-017]{Automating GPU Training and Registration}
+\begin{referencecanvas}
+\refineLead{Fast checks protect expensive GPU time. Candidate capture, production approval and traffic exposure remain separate controlled events.}
+\refineBox{f0}{0.000}{1.1}{4.45}{2.5}{refPurplePale}{\mlopsCompactNumberBadge{1}\mlopsCardBreak Pass inexpensive checks}{Run unit, data and policy checks before the GPU training job becomes eligible.}
+\refineBox{f1}{5.075}{1.1}{4.45}{2.5}{refSkyPale}{\mlopsCompactNumberBadge{2}\mlopsCardBreak Capture and evaluate}{Persist candidate c42, run/data identity and reports even when it fails. Compare with the named champion.}
+\draw[refine arrow] (f0.east) -- (f1.west);
+\refineBox{f2}{10.150}{1.1}{4.45}{2.5}{refGreenPale}{\mlopsCompactNumberBadge{3}\mlopsCardBreak Authorize promotion}{Apply versioned gates and approval. Only the approved release tuple may enter deployment and controlled traffic exposure.}
+\draw[refine arrow] (f1.east) -- (f2.west);
+\refineText{0}{4.08}{7.0}{Two valid registry policies}{A registry may record an unapproved candidate before gates, or accept only gated candidates. State which write is controlled.}
+\refineText{7.55}{4.08}{7.05}{Lab C04.1}{The course workflow trains, gates, then publishes to the registry after review. A rejected candidate still keeps its run and evaluation evidence.}
+\refineBand{5.58}{Registering a candidate records identity. It does not by itself grant production approval or release traffic.}
+\end{referencecanvas}
+\end{frame}
+
+\mlopsFrameContext{v7-day04-core-147}
+
+\begin{frame}[label=v7-day04-core-147]{Combining Automatic Promotion Conditions}
+\begin{itemize}
+  \item All hard gates pass - quality, slices, fairness, latency, supply chain
+  \item Predefine a practically meaningful gain or noninferiority margin; require the paired uncertainty interval to meet that release rule
+  \item No slice regresses beyond tolerance
+  \item The change is \emphk{small}: same architecture and hyperparameters, fresh data
+\end{itemize}
+\begin{keypoint}
+Anything else stops at \inlinecode{@challenger} for a human: architecture changes, new features, inconclusive evidence. Around it sit rate limits, quiet hours, and a platform-wide kill switch.
+\end{keypoint}
+
+\end{frame}
+
+% >>> generated code frame (gen_codeframes.py)
+\mlopsFrameContext{v64-code-04-d04-t04}
+\begin{frame}[fragile,label=v64-code-04-d04-t04]{In Code: Drift Alert to Retraining}
+\renewcommand{\mlopscodesize}{\fontsize{6.3bp}{7.5bp}\selectfont}
+\begin{code}[title={\file{platform/helm-values/kube-prometheus-stack.yaml}}]{yaml}
+  config:
+    route:
+      receiver: course-webhook
+      group_by: [alertname, service]
+      group_wait: 10s
+      group_interval: 1m
+      repeat_interval: 30m
+      routes:
+        - matchers: ['severity="page"']
+          receiver: course-webhook
+        - matchers: ['alertname="ModelInputDrift"']
+          receiver: ct-trigger
+    receivers:
+      - name: course-webhook
+        webhook_configs:
+          - url: http://incident-log.observability.svc:8080/alert   # C09.2 timeline recorder
+            send_resolved: true
+      - name: ct-trigger
+\end{code}
+\vspace{3pt}
+\begin{columns}[T,onlytextwidth]
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace ModelInputDrift is routed to the continuous-training webhook, not to a pager.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace The webhook starts a pipeline run; promotion still needs the gates.\par}
+\end{columns}
+\source{Course repository, Lab C04.1. Tested on the CPU route; see the lab README for the GPU route.}
+\end{frame}
+% <<< generated code frame

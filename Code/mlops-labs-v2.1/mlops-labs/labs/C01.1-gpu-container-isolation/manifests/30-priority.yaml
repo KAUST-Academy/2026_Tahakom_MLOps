@@ -1,0 +1,14 @@
+apiVersion: scheduling.k8s.io/v1
+kind: PriorityClass
+metadata:
+  name: course-production
+value: 1000
+description: Serving and evaluation gates; may preempt experiments.
+---
+apiVersion: scheduling.k8s.io/v1
+kind: PriorityClass
+metadata:
+  name: course-experiment
+value: 100
+preemptionPolicy: Never
+description: Notebooks, sweeps and lab experiments; never preempts.

@@ -1,0 +1,13 @@
+# Offline provider installation (CPU route without registry access, or an air-gapped site).
+# Populate once on a connected machine:
+#   terraform -chdir=platform/terraform/sandbox providers mirror /opt/terraform/providers
+# Then:  export TF_CLI_CONFIG_FILE=$PWD/platform/terraform/mirror.tfrc
+provider_installation {
+  filesystem_mirror {
+    path    = "/opt/terraform/providers"
+    include = ["registry.terraform.io/*/*"]
+  }
+  direct {
+    exclude = ["registry.terraform.io/*/*"]
+  }
+}

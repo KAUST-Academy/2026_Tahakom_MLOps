@@ -1,0 +1,44 @@
+# Every field below is checked by values.schema.json: a typo or a tag fails `helm lint`.
+mode: deployment            # deployment | kserve
+
+image:
+  repository: registry.example.com/team-a/mlops-labs
+  digest: "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+  pullPolicy: IfNotPresent
+
+model:
+  name: icop-intent
+  version: "1"              # immutable registry version; never an alias
+  cardUrl: https://git.example.com/team-a/capstone/blob/main/docs/model_card.md
+
+mlflow:
+  trackingUri: http://mlflow.mlops.svc:5000
+
+replicas: 2
+
+server:
+  maxBatch: 32
+  maxWaitMs: 5
+  maxQueue: 256
+  defaultDeadlineMs: 1000
+  # fault injection for C09.2 / C10.1 only; keep zero in staging and prod
+  inject:
+    latencyMs: 0
+    latencyFraction: 0
+    errorRate: 0
+    wrongRate: 0
+
+resources:
+  requests: {cpu: 500m, memory: 512Mi}
+  limits: {memory: 1Gi}
+
+serviceMonitor:
+  enabled: true
+  interval: 15s
+
+pdb:
+  minAvailable: 1
+
+networkPolicy:
+  enabled: true
+  allowFromNamespaces: [gateway, monitoring]

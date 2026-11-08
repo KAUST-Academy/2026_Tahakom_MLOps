@@ -1,0 +1,140 @@
+% Required course content, compiled through days/day01.tex.
+
+% Relocated from extensions/topics/capstone/advanced.tex; original capstone frame 5.
+\mlopsFrameContext{v7-capstone-restored-005}
+\begin{frame}[label=v7-capstone-restored-005]{Defining Capstone Service Requirements}
+
+\begingroup
+\trainingband{Enterprise workload}{A bank or telco receives millions of support messages per month across three channels}
+\vspace{\mlopsGapBlock}
+\begin{traininggrid}{3}
+\trainingcard[\mlopsCardSupportHeight]{Intent routing}{\emphk{Ask 1}: real-time intent classification and routing on the incoming stream}
+\trainingcard[\mlopsCardSupportHeight]{Grounded agent assistance}{\emphk{Ask 2}: agent-assist LLM drafting grounded replies from policy and FAQ documents}
+\trainingcard[\mlopsCardSupportHeight]{Platform controls}{\emphk{Ask 3}: platform hygiene - audit trail, drift alerts, safe rollouts, documented models}
+\end{traininggrid}
+\endgroup
+\end{frame}
+
+\mlopsFrameContext{v7-capstone-restored-005-b}
+\begin{frame}[label=v7-capstone-restored-005-b]{Gathering Capstone Stakeholder Feedback}
+\begin{itemize}
+\item Five parties: customers, support agents, operations, risk and compliance, finance
+  \item Agent accept/edit/reject events are the platform's label source and its feedback loop
+\end{itemize}
+
+\begin{keypoint}
+The first two asks are ordinary ML engineering. The third is what turns the exercise into MLOps - and it is the one the model-risk function can veto a launch over.
+\end{keypoint}
+\end{frame}
+
+% Relocated from extensions/topics/capstone/gpu.tex; original capstone frame 6.
+\mlopsFrameContext{v7-capstone-restored-006}
+\begin{frame}[label=v7-capstone-restored-006]{Selecting Accessible Capstone Model Artifacts}
+\slidetablesmall
+\begin{tabularx}{\linewidth}{@{}lYlY@{}}\toprule
+\headrow \colhead{Asset} & \colhead{What it is} & \colhead{License} & \colhead{Role}\\ \midrule
+ICOP intent fixtures & 12 intents, English and Arabic, ambiguity and label noise, replay windows for drift (\inlinecode{make fixtures}) & course & classifier train, frozen test, drift replay\\
+\lightrow Policy corpus & 52 markdown documents, about 33k tokens, 76 Q/A items (39 Arabic: MSA and Gulf) & course & RAG corpus and evaluation set\\
+Customer features & 300 customers, daily snapshots in a Feast project & course & routing context; offline/online parity\\
+\lightrow \inlinecode{distilbert-base-multilingual-cased} & encoder with the same ONNX contract as the tiny CPU model & Apache-2.0 & GPU route classifier; TensorRT on Day 6\\
+\inlinecode{Qwen/Qwen3-0.6B} + 3 LoRA adapters & small instruct model; adapters for tone & Apache-2.0 & vLLM agent assist; GGUF on CPU\\
+\lightrow banking77, Bitext (optional) & public intent and support datasets, pinned revisions & CC-BY-4.0, CDLA & extension: retrain on public data\\
+\bottomrule
+\end{tabularx}
+\source{Generated assets are deterministic; optional downloads are pinned in \file{assets/ASSETS.lock.json} by \file{scripts/fetch\_assets.py}.}
+\end{frame}
+
+% Relocated from extensions/topics/capstone/gpu.tex; original capstone frame 7.
+\mlopsFrameContext{v7-capstone-restored-007}
+\begin{frame}[label=v7-capstone-restored-007]{Defining Capstone Acceptance Targets}
+\slidetablesmall
+\begin{tabularx}{\linewidth}{@{}lYY@{}}\toprule
+\headrow \colhead{Area} & \colhead{Target} & \colhead{Verified by}\\ \midrule
+Intent (sync) & p95 $\leq$ 100 ms at 100 req/s on one L4 & \file{labs/C05.1/bench/load.py}, 5 min; results JSON\\
+\lightrow Event path & 95\,\% scored within 2 s at a 200 events/s burst & \inlinecode{make replay}; KEDA and lag panels\\
+LLM path & TTFT p95 $\leq$ 2 s at concurrency 8, 1k-token prompts & \file{labs/C07.1/bench/bench\_llm.py}; vLLM metrics\\
+\lightrow Reliability & SLO written: 99.5\,\% under 300 ms over 28 days. Soak $\geq$ 30 min at 50 req/s, replica deleted: errors $\leq$ 0.5\,\%, every minute's p95 $\leq$ 300 ms; burn-rate alert fires and clears & \inlinecode{make soak}; C09.2 incident record\\
+Quality gate & challenger within tolerance of champion, with CIs & C03.2 rule in C04.1 CI; MLflow eval run\\
+\lightrow RAG & overall hit@3 $\geq$ 0.90, guardrails 100\,\%; \textbf{Arabic slice}: hit@3 $\geq$ 0.85, fact correctness $\geq$ 0.80, Arabic replies $\geq$ 0.95; 95\,\% interval by policy reported & \inlinecode{make rag-eval}, per language\\
+Cost, security & cost per 1k requests and per 1M tokens; no static creds; signed images & cost sheet; Kyverno policy report\\
+\bottomrule
+\end{tabularx}
+\source{Instructor-set targets for one NVIDIA L4 per team, not benchmark claims; CPU-only teams agree fallback targets at M1.}
+\end{frame}
+
+\mlopsFrameContext{v7-capstone-restored-007}
+\begin{frame}[label=v20-capstone-acceptance-why]{Reading Two Acceptance Rows Correctly}
+\begingroup
+\footnotesize
+\begin{columns}[T,onlytextwidth]
+\column{0.48\textwidth}
+\textbf{The Arabic gate}
+\begin{itemize}
+  \item An overall hit@3 hides a slice: in v1 (50 items, 13 Arabic) the total was 0.94 and passed while Arabic sat at 0.77.
+  \item So Arabic is gated on its own 39 items (three per policy: the short form, an MSA paraphrase, a Gulf colloquial one): hit@3 $\geq$ 0.85, fact correctness $\geq$ 0.80 and Arabic replies with a real model.
+  \item Reference: light stemming lifts Arabic from 0.74 to 0.87. The 39 phrasings of 13 policies are correlated (design effect 1.8, about 22 independent items), so the interval is computed by policy: 0.72 to 1.00. Verdict: ``passes, not proven''; the remedy is more policies, not more paraphrases.
+  \item Report the policies, too: 11 of 13 covered (2 of 3 phrasings); refund time and line closure are found for 1 of 3 phrasings each, in standard and colloquial forms alike. No item that passed last release may fail now.
+\end{itemize}
+\column{0.48\textwidth}
+\textbf{Reliability, not a demo percentage}
+\begin{itemize}
+  \item 99.5\,\% over a 10-minute demo allows 150 failures out of 30,000 and says nothing about a month.
+  \item The SLO is written as an objective (28 days); the course measures what a week can: a 30-minute open-loop soak at target load with a replica deleted half way.
+  \item Pass: error ratio within the 0.5\,\% budget, p95 and the worst minute's p95 under 300 ms.
+  \item Alerting is shown separately: the multi-window burn-rate alert fires on an injected fault and clears (C09.2).
+  \item Evidence says ``soak, 30 min'', never ``SLO met''.
+\end{itemize}
+\end{columns}
+\endgroup
+\end{frame}
+
+% Relocated from extensions/topics/capstone/gpu.tex; original capstone frame 8.
+
+
+% Relocated from extensions/topics/capstone/advanced.tex; original capstone frame 9.
+\mlopsFrameContext{v7-capstone-restored-009}
+\begin{frame}[label=v7-capstone-restored-009]{Specifying Capstone Request Path Contracts}
+
+\begingroup
+\trainingcompactcode
+\begin{traininggrid}{3}
+\trainingcard[\mlopsCardReferenceHeight]{Streaming contract}{\emphk{Streaming}: replayed events on \inlinecode{support.requests}, feature job, classifier, \inlinecode{support.predictions}, DLQ}
+\trainingcard[\mlopsCardReferenceHeight]{Synchronous contract}{\emphk{Synchronous}: gateway with TLS, JWT, rate limits and token budgets in front of both models}
+\trainingcard[\mlopsCardReferenceHeight]{Offline release contract}{\emphk{Offline}: validated pipeline to an MLflow \inlinecode{@challenger}, CI, Argo CD, canary}
+\end{traininggrid}
+\endgroup
+\end{frame}
+
+\mlopsFrameContext{v7-capstone-restored-009-b}
+\begin{frame}[label=v7-capstone-restored-009-b]{Separating Capstone Data and Control Paths}
+\begin{itemize}
+\item \emphk{Observability rail}: Prometheus with DCGM, Grafana, PSI/JS drift report, LLM judge, Alertmanager
+  \item \emphk{Governance rail}: card, datasheet, PRR, risk register, ESO secrets, Kyverno admission
+  \item Every served result carries model, prompt and adapter version plus a trace id
+\end{itemize}
+
+\begin{keypoint}
+One alert closes the loop: a drift signal starts a retraining run. It never promotes one - promotion is a gate with a recorded human approval.
+\end{keypoint}
+\end{frame}
+
+% Relocated from extensions/topics/capstone/gpu.tex; original capstone frame 16.
+\mlopsFrameContext{v7-capstone-restored-016}
+\begin{frame}[label=v7-capstone-restored-016]{Tracking Capstone Checkpoints Across Course Days}
+\slidetablesmall
+\begin{coursevisual}[standard]{3}
+\visualcaption{(0,0)}{Checkpoint / Teaching days / Required evidence}
+\visualnode{m1}{(0.0,-0.38)}{M1}{\textbf{Day 1}\par GPU runtime, placement, isolation, and platform health verified}
+\visualnode{m2}{(4.95,-0.38)}{M2}{\textbf{Days 2-3}\par versioned data; a rejected bad batch; tracked training and registry candidate}
+\visualnode{m3}{(9.9,-0.38)}{M3}{\textbf{Day 4}\par green and deliberate red CI runs; controlled IaC and GitOps deployment}
+\visualanchor{firstrow}{(m1)(m2)(m3)}
+\visualnode{m4}{([xshift=2*\mlopsVisualThreeStep,yshift=-\mlopsVisualRowGap]firstrow.south west)}{M4}{\textbf{Days 5-8}\par secure serving, optimization, LLM/agent operation, and scaling results}
+\visualnode{m5}{([xshift=1*\mlopsVisualThreeStep,yshift=-\mlopsVisualRowGap]firstrow.south west)}{M5}{\textbf{Day 9}\par correlated telemetry, drift/evaluation evidence, and a fired alert with response}
+\visualnode{m6}{([yshift=-\mlopsVisualRowGap]firstrow.south west)}{M6-M7}{\textbf{Day 10}\par release/rollback history, governance record, live demonstration and defense}
+\visualedge{m1.east}{m2.west}{}
+\visualedge{m2.east}{m3.west}{}
+\visualedge{m3.south}{m4.north}{}
+\visualedge{m4.west}{m5.east}{}
+\visualedge{m5.west}{m6.east}{}
+\end{coursevisual}
+\end{frame}

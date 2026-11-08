@@ -1,0 +1,43 @@
+# One benchmark protocol for Triton, KServe, Ray Serve and the reference server (C05.1).
+# bench/load.py reads the measurement settings from here and stamps every result with
+# this file's hash and the conditions you declare; compare.py refuses to rank results
+# that ran under a different protocol or a different model, and marks pairs whose
+# declared conditions differ as not comparable. Change this file only between runs
+# of *all* platforms.
+version: 2
+
+model:
+  same_artifact: true            # one ONNX file, same digest on every platform (--model-file)
+  precision: fp32                # same execution provider and precision (CPU EP or CUDA EP)
+
+compute:                         # declared per run with --cpus / --gpu; must match across platforms
+  replicas_or_instances: 2       # Triton instance_group 2, Ray num_replicas 2, KServe 2 instances
+  cpus: 2                        # docker --cpuset-cpus | k8s requests = limits | taskset (Ray, ref)
+  gpu: none                      # or "1 x L4, not shared" on the GPU route
+  one_platform_at_a_time: true   # stop the previous platform before measuring the next
+
+batching:                        # the same policy, written in each platform's own syntax
+  max_batch_size: 32             # Triton max_batch_size, Ray @serve.batch(max_batch_size)
+  max_queue_delay_ms: 2          # Triton max_queue_delay_microseconds, Ray batch_wait_timeout_s
+
+client:
+  generator: bench/load.py       # closed loop, the same machine or pod for every platform
+  payload: test split, fixed order, one text per request
+  warmup_s: 10                   # excluded from every number
+  levels: [1, 2, 4, 8, 16, 24, 32, 48, 64]
+  seconds_per_level: 15
+  repeats: 3                     # the reported knee is the median of the repeats
+  load_generator_cpus: separate  # never on the cores the server uses (taskset -c 2-3 on the CPU route)
+
+network:                         # declared per run with --network-path; must match across platforms
+  allowed: [localhost, cluster-ip]
+  note: port-forward adds a hop through the API server; not comparable
+
+slo:
+  p99_ms: 50
+  max_error_rate: 0.01
+
+report:                          # what a comparison must show besides the knee
+  - knee throughput and p99 at the knee, median of repeats, with min and max
+  - protocol hash, model digest, cpus, replicas, batching, network path
+  - lines of configuration and the features obtained without code

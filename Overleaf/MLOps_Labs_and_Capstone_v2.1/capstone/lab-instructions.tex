@@ -1,0 +1,64 @@
+% Required exercise C10.2: the capstone demonstration (final lab of Day 10).
+\mlopsFrameContext{v9-day10-lab-2-details}
+\begin{frame}[label=v9-day10-lab-2-details]{Lab C10.2 Capstone Readiness Evaluation}
+\begingroup
+\begin{traininggrid}{3}
+\trainingcard[\mlopsCardLabHeight]{1 Trace the system}{Send one request through the gateway; follow its trace id and version headers to the image digest, model version, training run and dataset digest.}
+\trainingcard[\mlopsCardLabHeight]{2 Show gates refusing}{A quarantined batch, a red CI run, an unsigned image denied, a canary aborted by analysis, a drift alert that started one training run.}
+\trainingcard[\mlopsCardLabHeight]{3 Defend the evidence}{Model card, datasheet, PRR, risk register, OWASP LLM controls, PDPL mapping, cost sheet; answer from the records, not from memory.}
+\end{traininggrid}
+\vspace{\mlopsGapBlock}
+\trainingband{Lab record}{\file{EVIDENCE.md} from \inlinecode{make -C capstone evidence}, the live demo, rubric scores (\file{capstone/rubric.yaml}), the readiness decision and a verified rollback.}
+\endgroup
+\end{frame}
+
+\mlopsFrameContext{v9-day10-lab-2-targets}
+\begin{frame}[fragile,label=v9-day10-lab-2-targets]{Capstone Make Targets by Milestone}
+\begingroup
+\begin{columns}[T,onlytextwidth]
+\column{0.54\textwidth}
+\renewcommand{\mlopscodesize}{\fontsize{6.2bp}{7.4bp}\selectfont}
+\begin{shell}
+make -C capstone up verify-platform  # M1
+make -C capstone corpus pipeline     # M2
+make -C capstone features            # M2
+make -C capstone train evaluate      # M2-M3
+make -C capstone serve               # M4
+make -C capstone assist              # M4
+make -C capstone consume             # M4
+make -C capstone replay              # M4
+make -C capstone rag-eval            # M4-M5, per language
+make -C capstone drift soak          # M5
+make -C capstone governance          # M6
+make -C capstone evidence            # M7
+\end{shell}
+{\scriptsize \inlinecode{serve}, \inlinecode{assist}, \inlinecode{consume}: one terminal each. \inlinecode{features} runs in the Feast environment.}
+\column{0.43\textwidth}
+\footnotesize
+\begin{itemize}
+  \item \textbf{Provided}: fixtures, policy corpus and Q/A set, customer features, judge set, agent tasks, services, deploy app-of-apps, governance templates.
+  \item \textbf{Yours}: the team repository, the integration, the numbers, the decisions in \file{docs/decisions/}, and every evidence record.
+  \item \textbf{Reference results} (CPU route): BM25 with Arabic light stemming, hit@3 0.93 overall, 1.00 English, 0.87 Arabic with a 95\,\% interval by policy of 0.72 to 1.00 (0.74 without stemming: fails the Arabic gate); parity 0 mismatches; stale online store fails.
+\end{itemize}
+\end{columns}
+\endgroup
+\end{frame}
+
+\mlopsFrameContext{v9-day10-lab-2-demo}
+\begin{frame}[label=v9-day10-lab-2-demo]{Demonstration Day Checklist}
+\begingroup
+\slidetablesmall
+\begin{tabularx}{\linewidth}{@{}lYl@{}}\toprule
+\headrow \colhead{When} & \colhead{Check} & \colhead{Owner}\\ \midrule
+T-60 min & \inlinecode{make -C capstone evidence} green; every number on a slide opens a record & D\\
+\lightrow T-30 min & freeze: nothing reaches the cluster except a rollback & A\\
+T-20 min & one timed rehearsal by the person who did \emph{not} build each component & all\\
+\lightrow 10 min & live path: request, trace, gate refusing, canary abort, then stop & presenter\\
+10 min & defense: graders pick two rubric rows and ask for the evidence & team\\
+\lightrow After & rubric scores reconciled by two graders; readiness decision recorded & graders\\
+\bottomrule
+\end{tabularx}
+\vspace{\mlopsGapBlock}
+\trainingband{Caps at band 2}{A bypassed gate, a credential in git, or a served version without a model card, whatever else the team shows.}
+\endgroup
+\end{frame}

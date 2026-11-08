@@ -1,0 +1,11 @@
+{{- if eq .Values.mode "deployment" }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "intent.fullname" . }}
+  labels: {{- include "intent.labels" . | nindent 4 }}
+spec:
+  selector: {{- include "intent.selector" . | nindent 4 }}
+  ports:
+    - {name: http, port: 80, targetPort: http}
+{{- end }}

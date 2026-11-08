@@ -1,0 +1,29 @@
+% Generated from labdata.py; edit there, not here.
+\mlopsFrameContext{v9-day07-lab-3-worksheet}
+\begin{frame}[label=v9-day07-lab-3-worksheet]{Lab X2 Measurements}
+\slidetablesmall
+\begin{tabularx}{\linewidth}{@{}lYp{0.30\linewidth}@{}}\toprule
+\headrow \colhead{Record} & \colhead{Write down} & \colhead{Your value}\\ \midrule
+\inlinecode{fertility} & tokens per word EN and AR per tokenizer; cost, context and KV consequence & \\[1.2em]
+\lightrow \inlinecode{arabic\_robustness} & hit@3 per variant with its 95 \% interval over the 13 policies, normalized and raw; plain vs light & \\[1.2em]
+\inlinecode{arabic\_llm\_eval} & per model: Arabic reply rate, fact correctness, fallback rate, diacritized variant & \\[1.2em]
+\lightrow \inlinecode{gate} & your Arabic thresholds and the model they would block & \\[1.2em]
+\bottomrule
+\end{tabularx}
+\vspace{\mlopsGapBlock}
+{\scriptsize Label every number with its route (\inlinecode{measured}, \inlinecode{demonstrated}, \inlinecode{analyzed}). A CPU-route number is never a GPU result.}
+\end{frame}
+
+\mlopsFrameContext{v9-day07-lab-3-questions}
+\begin{frame}[label=v9-day07-lab-3-questions]{Lab X2 Questions}
+\compactlists
+\begin{enumerate}
+  \item Translate the fertility difference into cost per 1,000 messages, messages per 4k context and KV bytes per message for ALLaM-7B.
+  \item Light stemming moved Arabic hit@3 from 0.74 to 0.87 (English 1.00). Why is the interval computed over 13 policies, not 39 questions, and what does it say about 0.87?
+  \item Which lever would you test next, and how do you keep test questions out of the corpus?
+  \item Why did ALLaM-7B need FP8 weights and FP8 KV on one L4, and what must be re-checked after each change?
+  \item Which threshold would block a model that is better in English but worse in Arabic?
+\end{enumerate}
+\vspace{\mlopsGapBlock}
+\trainingband{Capstone link}{Record the decision on the Arabic retrieval gap in docs/decisions/ with the measurement behind it.}
+\end{frame}

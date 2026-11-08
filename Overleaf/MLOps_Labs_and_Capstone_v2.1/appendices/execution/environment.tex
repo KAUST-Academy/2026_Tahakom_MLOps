@@ -1,0 +1,94 @@
+\mlopsFrameContext{v25-environment-readiness}
+\begin{frame}[fragile,label=v25-environment-readiness]{Course Repository Quick Start}
+\begingroup
+\overviewstyle
+\overviewlead{Every lab runs from one repository: shared code in \file{src/mlopslab}, one folder per lab, the platform bootstrap, and the capstone.}
+\begin{columns}[T,onlytextwidth]
+\column{0.48\textwidth}
+\renewcommand{\mlopscodesize}{\fontsize{6.6bp}{7.8bp}\selectfont}
+\begin{shell}
+make venv        # CPU route
+make fixtures    # synthetic data
+make check-env   # GPU? tools?
+make test-fast   # self-test, 3 min
+\end{shell}
+\begin{shell}
+labs/CXX.Y-*/README.md
+platform/versions.env
+evidence/requirements.yaml
+capstone/README.md
+\end{shell}
+\column{0.48\textwidth}
+\footnotesize
+\begin{itemize}
+  \item Data is synthetic and deterministic (ICOP, English and Arabic): every team sees the same numbers.
+  \item Each lab writes JSON evidence records to \file{evidence/<lab>/}; \inlinecode{make evidence-check LAB=<id>} fails if one is missing.
+  \item Values you supply are shell variables (\inlinecode{\$IMG}, \inlinecode{\$TRACE\_ID}): set them first; each lab README lists them. Every command block is copy-pasteable as printed.
+  \item Versions are pinned once, in \file{platform/versions.env}; slides say ``the course version matrix''.
+  \item CI (\file{.github/workflows/course-selftest.yml}) lints, validates manifests and policies, and runs the self-test weekly.
+\end{itemize}
+\end{columns}
+\endgroup
+\end{frame}
+
+\mlopsFrameContext{v26-cloud-sandbox}
+\begin{frame}[fragile,label=v26-cloud-sandbox]{Cloud Sandbox per Team}
+\begingroup
+\overviewstyle
+\overviewlead{One EKS cluster per team: two CPU nodes and one NVIDIA L4 node (\inlinecode{g6.xlarge}), built from the same Terraform module participants write in C04.2.}
+\begin{columns}[T,onlytextwidth]
+\column{0.55\textwidth}
+\renewcommand{\mlopscodesize}{\fontsize{6.2bp}{7.4bp}\selectfont}
+\begin{shell}
+cd platform/terraform/sandbox
+terraform init \
+  -backend-config="key=sandbox/$TEAM/tfstate"
+terraform plan -var-file=team.tfvars -out plan.bin
+terraform apply plan.bin
+aws eks update-kubeconfig --name mlops-$TEAM
+../../bootstrap.sh && ../../verify-platform.sh
+\end{shell}
+\column{0.42\textwidth}
+\footnotesize
+\begin{itemize}
+  \item \textbf{Add-ons}: GPU Operator (driver from the node image), Kueue, Kyverno, Argo CD and Rollouts, KEDA, KServe, Strimzi, Envoy Gateway, monitoring, MLflow and PostgreSQL.
+  \item \textbf{Access}: learners get namespace-scoped roles; only the instructor is cluster-admin.
+  \item \textbf{Cost}: about USD 1.6 per hour per team while running; park the GPU pool at zero between days.
+  \item \textbf{Two-GPU steps} (C03.1, C07.1 step 3): one shared sandbox created with \inlinecode{gpu\_instance\_type=g6.12xlarge} (4 L4s), booked in slots through Kueue.
+\end{itemize}
+\end{columns}
+\endgroup
+\end{frame}
+
+\mlopsFrameContext{v25-distributed-reservations}
+\begin{frame}[label=v25-distributed-reservations]{CPU Route and Teaching Doubles}
+\begingroup
+\overviewstyle
+\overviewlead{Every lab has a CPU route that exercises the same decisions, gates and evidence. Teaching doubles replace hardware, never the lesson.}
+\begin{traininggrid}{2}
+\trainingcard[\mlopsGuideCardHeight]{Cluster without GPUs}{kind (\file{platform/kind}) with fake \inlinecode{nvidia.com/gpu} capacity: quota, Kueue, taints, policies and GitOps behave exactly as on the sandbox.}
+\trainingcard[\mlopsGuideCardHeight]{Models}{A tiny intent model with the same ONNX contract as DistilBERT; Qwen3-0.6B as a Q4 GGUF behind \cmd{llama-server}.}
+\trainingcard[\mlopsGuideCardHeight]{Doubles}{Mock OpenAI-compatible LLM, recorded DCGM trace, autoscaling simulator, local canary controller. Each is labelled in evidence.}
+\trainingcard[\mlopsGuideCardHeight]{Rule}{A CPU-route number is reported as such. Never present it as a GPU measurement or use it for GPU MFU or throughput claims.}
+\end{traininggrid}
+\endgroup
+\end{frame}
+
+\mlopsFrameContext{v26-instructor-preflight}
+\begin{frame}[label=v26-instructor-preflight]{Instructor Pre-flight Checklist}
+\begingroup
+\slidetablesmall
+\begin{tabularx}{\linewidth}{@{}lYl@{}}\toprule
+\headrow \colhead{When} & \colhead{Check} & \colhead{Command or file}\\ \midrule
+4 weeks before & GPU quota and budget approved; registry and model licences arranged & cloud console\\
+\lightrow 1 week before & version pins re-verified; course CI green on \file{main} & \file{scripts/check\_versions.py}\\
+1 week before & GPU dry run on one sandbox: C01.1, C05.1, C06.1, C06.2, C07.1 GPU steps & \file{platform/verify-platform.sh}\\
+\lightrow 2 days before & sandboxes created per team, add-ons installed, assets mirrored & \file{platform/bootstrap.sh}\\
+Day 1 morning & every laptop passes the self-test; kubeconfig works per team & \inlinecode{make test-fast}\\
+\lightrow Each evening & GPU pools parked; evidence checks run for the day's labs & \inlinecode{make evidence-check}\\
+\bottomrule
+\end{tabularx}
+\vspace{\mlopsGapBlock}
+\trainingband{Restricted networks}{On-premises or air-gapped sites mirror images, charts, wheels and model assets once: \file{platform/AIRGAP.md} and \file{platform/list-images.sh}.}
+\endgroup
+\end{frame}

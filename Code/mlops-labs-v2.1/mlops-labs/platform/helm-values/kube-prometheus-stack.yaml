@@ -1,0 +1,43 @@
+# Small-footprint monitoring stack for one team cluster.
+prometheus:
+  prometheusSpec:
+    retention: 7d
+    scrapeInterval: 15s
+    # Pick up ServiceMonitors/PodMonitors/rules from every namespace, not only the release.
+    serviceMonitorSelectorNilUsesHelmValues: false
+    podMonitorSelectorNilUsesHelmValues: false
+    ruleSelectorNilUsesHelmValues: false
+    enableRemoteWriteReceiver: true    # C09.1 replays recorded GPU telemetry on the CPU route
+    resources:
+      requests: {cpu: 200m, memory: 1Gi}
+alertmanager:
+  config:
+    route:
+      receiver: course-webhook
+      group_by: [alertname, service]
+      group_wait: 10s
+      group_interval: 1m
+      repeat_interval: 30m
+      routes:
+        - matchers: ['severity="page"']
+          receiver: course-webhook
+        - matchers: ['alertname="ModelInputDrift"']
+          receiver: ct-trigger
+    receivers:
+      - name: course-webhook
+        webhook_configs:
+          - url: http://incident-log.observability.svc:8080/alert   # C09.2 timeline recorder
+            send_resolved: true
+      - name: ct-trigger
+        webhook_configs:
+          - url: http://ct-trigger.mlops.svc:8080/drift   # capstone M5: drift starts one training run
+            send_resolved: false
+grafana:
+  adminPassword: change-me-in-eso   # replaced by an ExternalSecret in the capstone (M6)
+  sidecar:
+    dashboards:
+      enabled: true
+      searchNamespace: ALL
+kube-state-metrics:
+  metricLabelsAllowlist:
+    - pods=[app.kubernetes.io/name,model.mlops/version,kueue.x-k8s.io/queue-name]

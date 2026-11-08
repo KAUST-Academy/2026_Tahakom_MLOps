@@ -1,0 +1,115 @@
+# Lab C01.2 - GPU Platform Evidence
+
+**Day 1 - AI Infrastructure and GPU Platforms - 120 min + 30 min capstone thread**
+
+You turn "the GPUs are fine" into evidence: real utilization versus apparent
+utilization, an automated response to a GPU fault, a measured data path, the
+checkpoint stall it implies, and a per-team showback table.
+
+| Route | Step 1 utilization | Step 2 fault drill | Step 3 data path | Step 4 showback |
+|---|---|---|---|---|
+| GPU | live DCGM from two Jobs | fake Xid in the node kernel log, NPD sets the condition | Job on the GPU pool PVC | live Prometheus |
+| CPU | `fixtures/recorded_dcgm.csv` (reference trace, labelled as such) | `--simulate-xid` patches the condition | laptop/kind disk | same CSV |
+
+Prerequisites: C01.1 done (namespaces, queues), `platform/bootstrap.sh` with monitoring and GPU Operator.
+`kubectl -n monitoring port-forward svc/kps-kube-prometheus-stack-prometheus 9090` and `export PROM_URL=http://localhost:9090`.
+
+## Step 1 - GPU_UTIL is not utilization (25 min)
+
+```bash
+cd labs/C01.2-gpu-platform-evidence
+kubectl -n team-a create configmap gpu-load --from-file=workloads/gpu_load.py --dry-run=client -o yaml | kubectl apply -f -
+kubectl apply -f workloads/util-pods.yaml        # two Jobs, admitted one after the other by Kueue
+# wait ~6 min per Job, watch Grafana "NVIDIA DCGM Exporter" dashboard meanwhile
+python tools/util_report.py --live --window 5m
+# CPU route:
+python tools/util_report.py --csv fixtures/recorded_dcgm.csv
+```
+
+Both Jobs show GPU_UTIL near 100 %. Only `matmul` has high SM_ACTIVE.
+Checkpoint: which metric would you put on a capacity dashboard, and which on an
+alert for "a team is holding a GPU it does not use"?
+
+## Step 2 - From Xid to quarantine (35 min)
+
+2.1 Deploy Node Problem Detector with the GPU Xid rule and read the rule file.
+
+```bash
+kubectl apply -f manifests/npd-gpu-xid.yaml
+kubectl -n kube-system rollout status ds/node-problem-detector
+NODE=$(kubectl get nodes -l course.mlops/pool=gpu -o jsonpath='{.items[0].metadata.name}')
+kubectl get node $NODE -o jsonpath='{.status.conditions[?(@.type=="GPUXidError")]}'; echo
+```
+
+2.2 Inject a fatal Xid line into that node's kernel log (GPU route).
+
+```bash
+kubectl debug node/$NODE -it --profile=sysadmin --image=busybox:1.37 -- \
+  sh -c 'echo "NVRM: Xid (PCI:0000:00:1e): 79, pid=4242, GPU has fallen off the bus." > /dev/kmsg'
+kubectl get node $NODE -o jsonpath='{.status.conditions[?(@.type=="GPUXidError")].status}'; echo   # True
+```
+
+On kind every node shares the host kernel, so every node gets the condition.
+That is why the CPU route uses `--simulate-xid` on one node instead.
+
+2.3 Remediate. Read `tools/remediate.py` first: what makes it refuse to return the node?
+
+```bash
+python tools/remediate.py --node $NODE                 # GPU route, acts on the real condition
+python tools/remediate.py --node $NODE --simulate-xid  # CPU route
+kubectl get node $NODE -o jsonpath='{.spec.taints}'; echo
+```
+
+Expected: detected, quarantined (taint + cordon), drained, reboot requested,
+condition cleared, validated, returned to service. The C01.1 probe Job is
+evicted during the drain and re-admitted by Kueue on another node, or waits.
+
+## Step 3 - Data path and checkpoint stall (30 min)
+
+```bash
+# GPU route: run on the GPU pool against the PVC class you will train from
+sed "s#COURSE_IMAGE#$COURSE_IMAGE#" manifests/io-bench-job.yaml | kubectl apply -f -
+kubectl -n team-a logs -f job/io-bench
+# CPU route:
+python tools/io_bench.py --dir /tmp/bench --shards 8 --shard-mb 64 --ckpt-mb 512
+
+# Stall budget for the capstone's 66M DistilBERT and for a 7B model you might train later
+python tools/stall_budget.py --params 66e6 --from-evidence --interval-min 10
+python tools/stall_budget.py --params 7e9  --from-evidence --interval-min 30
+```
+
+Read the 7B line: a synchronous save on this storage costs `stall_pct` of every
+interval. The async line is what Day 3 `dcp.async_save` buys you. If the read
+bandwidth is below what a training step consumes, no GPU optimization on Day 6
+will help: record that sentence in your evidence if it is true.
+
+## Step 4 - Showback (15 min)
+
+```bash
+python tools/showback.py --range 1d                       # GPU route
+python tools/showback.py --csv fixtures/recorded_dcgm.csv # CPU route
+```
+
+Allocated, used and busy GPU-hours per namespace. The efficiency column is
+busy / allocated. Who would you send the efficiency ticket to?
+
+## Evidence
+
+`utilization`, `remediation`, `io_benchmark`, `stall_budget`, `showback` in `evidence/C01.2/`.
+
+```bash
+make -C ../.. evidence-check LAB=C01.2
+```
+
+## Capstone thread (30 min, M1)
+
+Add to your team repository: the NPD manifest under `deploy/platform/`, and a
+`docs/platform-baseline.md` with your I/O numbers, stall budget and the driver
+and CUDA versions from C01.1. M1 is accepted when `platform/verify-platform.sh` passes.
+
+## Troubleshooting
+
+- `DCGM_FI_PROF_SM_ACTIVE` missing: profiling metrics need the custom counters ConfigMap (`platform/helm-values/gpu-operator.yaml`) and are unavailable on some vGPU/MIG setups.
+- No `pod` label on DCGM series: the exporter's Kubernetes mapping needs the kubelet pod-resources socket; it is enabled by the GPU Operator.
+- `kubectl debug --profile=sysadmin` denied: your role lacks node debug rights; ask the instructor to inject, or use the CPU route.
+- Remediation stuck at drain: a PodDisruptionBudget is blocking; that is a finding, record it.

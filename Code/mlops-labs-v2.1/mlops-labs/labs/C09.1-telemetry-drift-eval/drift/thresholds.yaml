@@ -1,0 +1,14 @@
+# Pinned drift method, reference and thresholds. Changing any of these is a reviewed change.
+reference_window: replay_baseline       # fixture name (production: a frozen, versioned window)
+method: psi                             # effect size, not a p-value: big samples make every p-value tiny
+bins: {text_length_tokens: [0, 3, 5, 7, 9, 12, 16, 64]}
+features: [lang, channel, text_length_tokens, predicted_intent, confidence_bucket]
+psi_warn: 0.10
+psi_alert: 0.25
+share_of_drifted_features_alert: 0.4    # alert if >= 40 % of features exceed psi_warn
+quality_drop_alert: 0.03                # realized macro-F1 drop vs reference window, once labels arrive
+owner: team-a-ml-oncall
+responses:
+  input_drift_only: investigate         # population moved, model still fine: watch, check slices
+  invalid_data: block                   # schema or range broke upstream: quarantine (C02.2) and page data owner
+  quality_drop: retrain_and_evaluate    # start CT; promotion still goes through the gate (C04.1/C03.2)

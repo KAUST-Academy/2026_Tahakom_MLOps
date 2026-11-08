@@ -1,0 +1,55 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: good-pod
+  namespace: team-a
+spec:
+  containers:
+    - name: c
+      image: registry.example.com/team-a/intent@sha256:1111111111111111111111111111111111111111111111111111111111111111
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: tag-pod
+  namespace: team-a
+spec:
+  containers:
+    - name: c
+      image: registry.example.com/team-a/intent:latest
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: good-server
+  namespace: team-a
+  labels:
+    app.kubernetes.io/component: model-server
+    model.mlops/name: icop-intent
+    model.mlops/version: "3"
+  annotations:
+    model.mlops/card-url: https://git.example.com/team-a/repo/blob/main/docs/model_card.md
+spec:
+  selector: {matchLabels: {app: s}}
+  template:
+    metadata: {labels: {app: s}}
+    spec:
+      containers:
+        - {name: s, image: "registry.example.com/x@sha256:1111111111111111111111111111111111111111111111111111111111111111"}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: no-card-server
+  namespace: team-a
+  labels:
+    app.kubernetes.io/component: model-server
+    model.mlops/name: icop-intent
+    model.mlops/version: latest
+spec:
+  selector: {matchLabels: {app: s}}
+  template:
+    metadata: {labels: {app: s}}
+    spec:
+      containers:
+        - {name: s, image: "registry.example.com/x@sha256:1111111111111111111111111111111111111111111111111111111111111111"}

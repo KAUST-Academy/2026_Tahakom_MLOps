@@ -1,0 +1,210 @@
+\subsection{AI Security and Access Control}
+
+\mlopsFrameContext{v35-topic-d10-t03}
+
+\begin{frame}[plain,label=v35-topic-d10-t03]
+\topiccover{AI Security and Access Control}{Access control, security best practices and vulnerability scanning}
+\end{frame}
+
+\mlopsFrameContext{v7-day10-core-378}
+
+\begin{frame}[label=v7-day10-core-378]{Threat Modeling Production ML Systems}
+\begin{mlfigure}% --- inlined from figures/day10/threat-model.tikz ---
+\begin{tikzpicture}[node distance=5mm and 6mm, font=\sffamily\scriptsize,
+  threat/.style={box=red, font=\sffamily\scriptsize, inner sep=3pt}]
+  \node[db] (lake) {data lake};
+  \node[comp, right=of lake] (feat) {feature\\pipeline};
+  \node[comp, right=of feat] (train) {training};
+  \node[db, right=of train] (reg) {registry};
+  \node[svc, right=of reg] (serve) {serving\\API};
+  \node[llm, right=of serve] (app) {app / agent};
+  \node[actor, right=of app] (user) {\faUser\ users};
+  \node[external, below=9mm of app] (tools) {tools, SaaS,\\web (egress)};
+  \node[threat, above=7mm of feat] (t1) {tampering: data poisoning\\ATLAS: poison training data};
+  \node[threat, above=7mm of reg] (t2) {tampering / spoofing:\\pickle RCE, fake models};
+  \node[threat, above=7mm of app] (t3) {disclosure: extraction,\\injection, hidden context};
+  \node[threat, right=8mm of tools] (t4) {EoP / exfiltration:\\tool abuse, excessive agency};
+  \node[box=gray, below=9mm of train] (ci) {CI: repudiation,\\secret leakage};
+  \draw[flow] (lake) -- (feat); \draw[flow] (feat) -- (train); \draw[flow] (train) -- (reg);
+  \draw[flow] (reg) -- (serve); \draw[flow] (serve) -- (app); \draw[flow both] (app) -- (user);
+  \draw[flow red] (app) -- (tools);
+  \draw[flow red, dashed] (t1) -- (feat); \draw[flow red, dashed] (t2) -- (reg);
+  \draw[flow red, dashed] (t3) -- (app); \draw[flow red, dashed] (t4) -- (tools);
+  \draw[flow gray, dashed] (ci) -- (train);
+\end{tikzpicture}
+% --- end figures/day10/threat-model.tikz ---
+\end{mlfigure}
+\source{MITRE ATLAS tactic families.}
+\end{frame}
+
+\mlopsFrameContext{v7-day10-core-379}
+
+\begin{frame}[label=v7-day10-core-379]{Applying STRIDE to ML Systems}
+\slidetablesmall
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.0cm}>{\raggedright\arraybackslash}X@{}}\toprule
+\headrow \colhead{Category} & \colhead{What it looks like here}\\ \midrule
+Spoofing & stolen registry tokens; fake models on public hubs\\
+\lightrow Tampering & data and model poisoning; pickle payloads; prompt injection\\
+Repudiation & no audit of who promoted which model version\\
+\lightrow Information disclosure & training-data extraction; membership inference; hidden-context and cross-tenant RAG leakage\\
+Denial of service & unbounded consumption; adversarial long inputs; sponge examples\\
+\lightrow Elevation of privilege & excessive agency; tool misuse; RCE via deserialization\\
+\bottomrule
+\end{tabularx}
+\source{NIST AI 100-2 E2025 attack classes.}
+\end{frame}
+
+\mlopsFrameContext{v7-day10-core-382}
+
+\begin{frame}[label=v7-day10-core-382]{AI Security Reference Selection}
+\begingroup
+\overviewstyle
+\overviewlead{AI security references contribute complementary attack taxonomies and lifecycle guidance that teams translate into a concrete review plan.}
+\begin{traininggrid}{2}
+\trainingcard[\mlopsCardGridHeight]{MITRE ATLAS}{MITRE ATLAS organizes adversary behavior against AI systems.}
+\trainingcard[\mlopsCardGridHeight]{NIST adversarial ML}{NIST adversarial ML guidance provides an attack and mitigation taxonomy.}
+\trainingcard[\mlopsCardGridHeight]{OWASP GenAI}{OWASP GenAI resources support application and agent security reviews.}
+\trainingcard[\mlopsCardGridHeight]{Secure development}{Secure-development guidance connects controls across the system lifecycle.}
+\end{traininggrid}
+\endgroup
+\end{frame}
+
+\mlopsFrameContext{v7-day10-restored-034}
+
+\begin{frame}[label=v7-day10-restored-034]{Matching AI Frameworks to Responsibilities}
+\slidetablesmall
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.3cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}\toprule
+\headrow \colhead{Framework} & \colhead{Structure} & \colhead{Use it for}\\ \midrule
+MITRE ATLAS v2026.07 & 16 tactics, 101 techniques, 37 mitigations, 68 case studies & threat-register IDs; red-team coverage\\
+\lightrow NIST AI 100-2 E2025 & evasion, poisoning, privacy, misuse/abuse & risk assessments; evaluation design\\
+OWASP GenAI Top 10 (2026; versioned IDs) & ten application risks & LLM application checklist; record risk name and edition alongside each ID\\
+\lightrow OWASP Agentic Top 10 & goal hijack, tool misuse, memory poisoning & agent permission and tool design\\
+NCSC/CISA guidelines & secure design, development, deployment, operation & program structure; procurement\\
+\bottomrule
+\end{tabularx}
+\vspace{\mlopsGapSmall}
+\slidetablesmall
+\begin{tabularx}{\linewidth}{@{}Yll@{}}\toprule
+\headrow\colhead{Risk name} & \colhead{2025 ID} & \colhead{2026 ID}\\\midrule
+Excessive Agency & LLM06 & LLM03\\
+\lightrow Unbounded Consumption & LLM10 & LLM06\\
+Improper Output Handling & LLM05 & LLM10\\\bottomrule
+\end{tabularx}
+\source{MITRE ATLAS v2026.07 (31 July 2026); NIST AI 100-2 E2025; OWASP GenAI; NCSC/CISA (27 Nov 2023).}
+
+\end{frame}
+
+\mlopsFrameContext{v7-day10-core-383}
+
+\begin{frame}[label=v7-day10-core-383]{Assigning Workload and Agent Identities}
+\begingroup
+\overviewstyle
+\overviewlead{Workload and agent identities restrict each component to its intended actions while short-lived credentials and approval controls bound consequential access.}
+\begin{coursevisual}[dense]{2}
+\visualbar{workload}{(0,0)}{Workload identity}{Above the cluster the same split, with \emphk{workload identity} - IRSA, EKS Pod Identity, GKE Workload Identity Federation, Azure Workload Identity, SPIFFE - replacing static keys}
+\visualnode{rbac}{([yshift=-\mlopsVisualRowGap]workload.south west)}{RBAC scope}{\emphk{Role}: permissions within a namespace. \emphk{RoleBinding}: grants a Role or ClusterRole within that namespace.\par\medskip\emphk{ClusterRole}: reusable or cluster-resource permissions. \emphk{ClusterRoleBinding}: grants those permissions cluster-wide.}
+\visualnode{tokens}{([xshift=\mlopsVisualTwoStep,yshift=-\mlopsVisualRowGap]workload.south west)}{Least privilege}{Scope pipeline/service API permissions and avoid \inlinecode{cluster-admin}. Cloud IAM separately governs model-bucket and registry access.\par\medskip\inlinecode{automountServiceAccountToken: false} wherever no token is needed; OPA or Kyverno add attribute rules.}
+\visualanchor{cluster}{(rbac)(tokens)}
+\visualnode{agent}{([yshift=-\mlopsVisualRowGap]cluster.south west)}{Agent identity}{Agents get an identity, a tool allow-list, a budget and an audit trail}
+\visualnode{approval}{([xshift=\mlopsVisualTwoStep,yshift=-\mlopsVisualRowGap]cluster.south west)}{Approval}{A consequential action - refund, deletion, purchase - requires a human approval step}
+\visualedge{agent.east}{approval.west}{}
+\end{coursevisual}
+\endgroup
+\source{\href{https://kubernetes.io/docs/reference/access-authn-authz/rbac/}{Kubernetes RBAC authorization}; OWASP LLM03 Excessive Agency (2026).}
+
+\end{frame}
+
+\mlopsFrameContext{v7-day10-core-386}
+
+\begin{frame}[label=v7-day10-core-386]{Layering Security Around LLM Applications}
+\begin{mlfigure}% --- inlined from figures/day10/llm-defense.tikz ---
+\begin{tikzpicture}[node distance=6mm and 6mm, font=\sffamily\scriptsize]
+  \node[actor] (u) {\faUser\ user +\\untrusted content};
+  \node[box=teal, right=of u] (in) {input guardrails,\\spotlighting\\\pill{LLM01}};
+  \node[box=teal, right=of in] (ret) {retrieval provenance,\\tenant ACLs\\\pill{LLM09}};
+  \node[llm, right=of ret] (m) {model with least-privilege\\identity and tools\\\pill{LLM03}};
+  \node[box=teal, below=of m] (out) {output handling, encoding,\\human approval\\\pill{LLM10}};
+  \node[box=teal, left=of out] (eg) {egress allow-list,\\redaction\\\pill{LLM02}};
+  \node[external, left=of eg] (world) {tools, SaaS,\\downstream code};
+  \node[box=gray, below=of eg, minimum width=80mm] (mon) {monitoring, rate limits, red-team regression \pill{LLM06} \pill{LLM05}};
+  \draw[flow] (u) -- (in); \draw[flow] (in) -- (ret); \draw[flow] (ret) -- (m);
+  \draw[flow] (m) -- (out); \draw[flow] (out) -- (eg); \draw[flow] (eg) -- (world);
+  \draw[flow gray, dashed] (mon.west) -| (world.south);
+  \draw[flow gray, dashed] (mon.east) -| (out.south);
+  \node[lbl, below=1mm of mon] {assume the model will be fooled; make the system safe anyway};
+\end{tikzpicture}
+% --- end figures/day10/llm-defense.tikz ---
+\end{mlfigure}
+\end{frame}
+
+% >>> phase2 content
+\mlopsFrameContext{v64-d10-vulnscan}
+\begin{frame}[label=v64-d10-vulnscan]{Scanning Images and Model Artifacts}
+\slidetablesmall
+\begin{tabularx}{\linewidth}{@{}lYll@{}}\toprule
+\headrow \colhead{What} & \colhead{Typical findings} & \colhead{Tool examples} & \colhead{When}\\ \midrule
+Container image (OS packages) & CVEs in the base image, CUDA and cuDNN layers & Trivy, Grype & every build, nightly rescan\\
+\lightrow Python dependencies & vulnerable wheels pulled by the training or serving stack & pip-audit, OSV-Scanner, Trivy & every build\\
+Model files & pickle payloads that execute code on load & ModelScan, picklescan & before registration\\
+\lightrow Infrastructure code & public buckets, open security groups, no encryption & Trivy config, Checkov & every pull request\\
+Software bill of materials & what is inside, for later CVE matching & Syft, Trivy (CycloneDX) & every build, attested\\
+\bottomrule
+\end{tabularx}
+\vspace{\mlopsGapBlock}
+\trainingband{Two moments}{Scan at build to gate the release, and rescan stored images nightly: new CVEs are published against images that already passed.}
+\end{frame}
+
+\mlopsFrameContext{v64-d10-vulntriage}
+\begin{frame}[label=v64-d10-vulntriage]{Triaging Vulnerability Findings}
+\begingroup
+\slidetablesmall
+\begin{tabularx}{\linewidth}{@{}lYl@{}}\toprule
+\headrow \colhead{Finding} & \colhead{Action} & \colhead{Deadline}\\ \midrule
+Critical, fix available & build fails; bump the package or base image & before merge\\
+\lightrow High, fix available & ticket with owner; rebuild & 7 days\\
+Any severity, no fix yet & risk-register entry with a VEX statement (affected or not affected, and why) & review monthly\\
+\lightrow Not reachable in this image & VEX \inlinecode{not\_affected} with justification; keep scanning & each release\\
+\bottomrule
+\end{tabularx}
+\vspace{\mlopsGapBlock}
+\begin{traininggrid}{2}
+\trainingcard[2.0cm]{Gate on what you can fix}{\inlinecode{--ignore-unfixed} keeps the gate actionable; unfixable findings go to the register, not to a permanently red build.}
+\trainingcard[2.0cm]{Bind results to a digest}{Scan the digest you will sign and deploy, attest the SBOM to it, and let admission check the signature (Lab C04.2).}
+\end{traininggrid}
+\endgroup
+\source{Course repository: \file{labs/C04.2-gpu-infrastructure-delivery/workflows/image.yml}; CycloneDX VEX; OpenSSF guidance on model formats.}
+\end{frame}
+% <<< phase2 content
+
+% >>> generated code frame (gen_codeframes.py)
+\mlopsFrameContext{v64-code-03-d10-t03}
+\begin{frame}[fragile,label=v64-code-03-d10-t03]{In Code: A Tool Allowlist for Agents}
+\renewcommand{\mlopscodesize}{\fontsize{6.3bp}{7.5bp}\selectfont}
+\begin{code}[title={\file{labs/C07.2-agent-operations/services/tool\_gateway.py}}]{python}
+def call(c: Call, x_agent_id: str = Header(...)):
+    pol = POLICY.get(x_agent_id)
+    ctx = {"agent": x_agent_id, "tool": c.tool, "thread_id": c.thread_id, "call_id": c.call_id}
+    if not pol or c.tool not in pol["allow"]:
+        audit(decision="deny", reason="tool not allowed for agent", **ctx)
+        raise HTTPException(403, f"tool '{c.tool}' is not allowed for {x_agent_id}")
+    calls[c.thread_id] += 1
+    if calls[c.thread_id] > pol["max_calls_per_task"]:
+        audit(decision="deny", reason="call budget exhausted", **ctx)
+        raise HTTPException(429, "tool-call budget for this task exhausted")
+    cap = pol["args"].get(c.tool, {}).get("amount_sar_max")
+    if cap is not None and float(c.args.get("amount_sar", 0)) > cap:
+        audit(decision="deny", reason=f"amount above agent cap {cap}", **ctx)
+        raise HTTPException(422, f"refunds above {cap} SAR need a human agent")
+    with httpx.Client(base_url=CRM, timeout=10) as h:
+        if c.tool == "get_customer":
+            r = h.get(f"/customers/{c.args['customer_id']}")
+        elif c.tool == "get_notes":
+\end{code}
+\vspace{3pt}
+\begin{columns}[T,onlytextwidth]
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Tools are allowed per agent identity; everything else is denied and audited.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Argument caps live in the gateway and again in the downstream service.\par}
+\end{columns}
+\source{Course repository, Lab C07.2. Tested on the CPU route; see the lab README for the GPU route.}
+\end{frame}
+% <<< generated code frame

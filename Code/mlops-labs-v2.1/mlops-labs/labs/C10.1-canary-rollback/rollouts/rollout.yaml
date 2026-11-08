@@ -1,0 +1,66 @@
+# The release: model version, image digest and config change together as one tuple.
+# A rollout is triggered by changing the pod template (here: model version 2 + injected latency).
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  name: intent
+  namespace: team-a-staging
+  labels: {app.kubernetes.io/component: model-server, model.mlops/name: icop-intent, model.mlops/version: "1"}
+  annotations: {model.mlops/card-url: "https://github.com/TEAM-ORG/TEAM-REPO/blob/main/docs/model_card.md"}
+spec:
+  replicas: 4
+  revisionHistoryLimit: 3
+  selector: {matchLabels: {app: intent}}
+  strategy:
+    canary:
+      stableService: intent-stable
+      canaryService: intent-canary
+      trafficRouting:
+        plugins:
+          argoproj-labs/gatewayAPI:
+            httpRoute: intent
+            namespace: team-a-staging
+      analysis:
+        templates: [{templateName: intent-canary-health}]
+        startingStep: 1
+        args:
+          - name: canary-hash
+            valueFrom: {podTemplateHashValue: Latest}
+          - name: stable-hash
+            valueFrom: {podTemplateHashValue: Stable}
+      steps:
+        - setWeight: 10
+        - pause: {duration: 2m}
+        - setWeight: 50
+        - pause: {duration: 2m}
+        - setWeight: 100
+      abortScaleDownDelaySeconds: 30
+  template:
+    metadata:
+      labels: {app: intent, app.kubernetes.io/component: model-server, model.mlops/name: icop-intent}
+      annotations:
+        release.mlops/tuple: 'image=COURSE_IMAGE_DIGEST model=icop-intent/1 config=serve-v1 features=schema-v1'
+    spec:
+      securityContext: {runAsNonRoot: true, runAsUser: 10001, seccompProfile: {type: RuntimeDefault}}
+      initContainers:
+        - name: fetch-model
+          image: COURSE_IMAGE_DIGEST
+          command: ["python", "-m", "mlopslab.fetch_model", "--name", "icop-intent", "--version", "1", "--out", "/models/model.onnx"]
+          env: [{name: MLFLOW_TRACKING_URI, value: "http://mlflow.mlops.svc:5000"}]
+          securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+          volumeMounts: [{name: models, mountPath: /models}]
+      containers:
+        - name: server
+          image: COURSE_IMAGE_DIGEST
+          command: ["uvicorn", "mlopslab.serve:app", "--host", "0.0.0.0", "--port", "8080"]
+          env:
+            - {name: MODEL_PATH, value: /models/model.onnx}
+            - {name: MODEL_VERSION, value: "1"}
+            - {name: INJECT_LATENCY_MS, value: "0"}
+            - {name: INJECT_LATENCY_FRACTION, value: "0"}
+          ports: [{name: http, containerPort: 8080}]
+          readinessProbe: {httpGet: {path: /readyz, port: http}, periodSeconds: 5}
+          resources: {requests: {cpu: 500m, memory: 512Mi}, limits: {memory: 1Gi}}
+          securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+          volumeMounts: [{name: models, mountPath: /models, readOnly: true}]
+      volumes: [{name: models, emptyDir: {}}]

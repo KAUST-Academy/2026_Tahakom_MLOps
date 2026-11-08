@@ -1,0 +1,32 @@
+# Alertmanager webhook receiver that appends firing/resolved alerts to the incident timeline.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: incident-log
+  namespace: observability
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: incident-log}}
+  template:
+    metadata: {labels: {app: incident-log}}
+    spec:
+      securityContext: {runAsNonRoot: true, runAsUser: 10001, seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: log
+          image: COURSE_IMAGE
+          workingDir: /course/labs/C09.2-incident-response
+          command: ["uvicorn", "incident.timeline:app", "--host", "0.0.0.0", "--port", "8080"]
+          env: [{name: INCIDENT_LOG, value: /data/incident.jsonl}]
+          ports: [{containerPort: 8080}]
+          securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+          volumeMounts: [{name: data, mountPath: /data}]
+      volumes: [{name: data, emptyDir: {}}]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: incident-log
+  namespace: observability
+spec:
+  selector: {app: incident-log}
+  ports: [{port: 8080}]

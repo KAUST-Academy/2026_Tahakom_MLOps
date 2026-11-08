@@ -1,0 +1,174 @@
+\subsection{Experiment Tracking and Lineage}
+
+\mlopsFrameContext{v35-topic-d03-t03}
+
+\begin{frame}[plain,label=v35-topic-d03-t03]
+\topiccover{Experiment Tracking and Lineage}{MLflow experiments and lineage}
+\end{frame}
+
+\mlopsFrameContext{v19-tool-bridge-15}
+
+\begin{frame}[label=v19-tool-bridge-15]{Connecting Experiments to Governed Releases}
+\begingroup
+\overviewstyle
+\overviewlead{A model is operationally useful only when its results can be connected to the exact data, code, configuration, and artifact that produced it.}
+\begin{traininggrid}{3}
+\trainingcard[\mlopsBridgeCardHeight]{Track experiments}{MLflow records runs, parameters, metrics, artifacts, and relevant lineage.}
+\trainingcard[\mlopsBridgeCardHeight]{Manage model versions}{The model registry organizes versioned model artifacts and metadata used by release workflows.}
+\trainingcard[\mlopsBridgeCardHeight]{Separate release controls}{Evaluation and approval policies authorize promotion; the deployment platform runs the approved artifact.}
+\end{traininggrid}
+\par\vspace{\mlopsBridgeGap}\noindent
+% --- inlined stack diagram v19-tool-bridge-15 ---
+% Editable stack placement; all original concepts retained.
+\begin{stackplacementcanvas}
+\stackrow{0}{1.1}{Training run|MLflow tracking|evaluation and registry version|approval|deployment}
+\end{stackplacementcanvas}
+\par
+\endgroup
+\end{frame}
+
+\mlopsFrameContext{v7-day03-core-090}
+
+\begin{frame}[label=v7-day03-core-090]{Tracking Models with MLflow}
+\begin{mlfigure}
+\begin{tikzpicture}[node distance=4mm and 9mm, font=\sffamily\scriptsize]
+  \node[comp, wide] (exp) {experiment\\\texttt{nlp/intent-classifier}};
+  \node[comp, right=of exp, wide] (run) {run\\params, metrics, tags,\\source, env};
+  \node[box=purple, right=of run, wide] (lm) {LoggedModel\\\texttt{model\_id}, per-epoch\\checkpoints};
+  \node[svc, right=of lm, wide] (rv) {registered version\\alias \texttt{@champion}};
+  \node[db, below=6mm of run, minimum width=24mm] (ds) {dataset\\name + digest};
+  \node[box=amber, below=6mm of lm, wide] (ev) {evaluation runs\\metrics per dataset};
+  \draw[flow] (exp) -- (run);
+  \draw[flow] (run) -- node[edge label]{produces} (lm);
+  \draw[flow] (lm) -- node[edge label]{register} (rv);
+  \draw[flow thin] (ds) -- node[edge label]{log\_input} (run);
+  \draw[flow thin] (ev) -- node[edge label]{model\_id} (lm);
+\end{tikzpicture}
+\end{mlfigure}
+\begin{itemize}
+  \item MLflow 3 (GA Jun 2025): \inlinecode{LoggedModel} is first-class - many models per run, one model evaluated by many runs; traces (OpenTelemetry-compatible) for GenAI apps
+  \item Metrics carry \inlinecode{model\_id} + dataset, so ``best checkpoint by val\_f1 on digest X'' is a query
+\end{itemize}
+\source{MLflow 3 release notes (mlflow.org).}
+\end{frame}
+
+\mlopsFrameContext{v7-day03-restored-033}
+
+\begin{frame}[label=v7-day03-restored-033]{Logging Reproducible Training Evidence}
+\begin{checklist}
+  \item Hyperparameters and the full resolved config (as artifact); seeds
+  \item Metrics per step (loss, throughput, MFU); eval metrics per dataset digest
+  \item Code: git SHA + dirty flag; env: lock file, container digest, CUDA, \inlinecode{torch.\_\_version\_\_}
+  \item Data version or digest via \inlinecode{mlflow.log\_input} (DVC/lakeFS/Delta)
+  \item System metrics: \inlinecode{mlflow.enable\_system\_metrics\_logging()}
+  \item Checkpoints as LoggedModels with \inlinecode{step}; signature; parent-run links for HPO
+\end{checklist}
+\end{frame}
+
+\mlopsFrameContext{v7-day03-core-091}
+
+\begin{frame}[label=v7-day03-core-091]{Tracing Dataset to Deployment Lineage}
+\begin{mlfigure}
+\begin{tikzpicture}[node distance=4mm and 7mm, font=\sffamily\scriptsize]
+  \node[db, minimum width=20mm] (ds) {dataset\\v12, digest};
+  \node[comp, right=of ds, wide] (run) {run\\code SHA, env,\\params};
+  \node[box=purple, right=of run, wide] (lm) {LoggedModel\\\texttt{model\_id}};
+  \node[box=amber, right=of lm, wide] (ev) {eval runs\\metrics + dataset};
+  \node[svc, below=6mm of ev, wide] (rv) {registered version\\tags, signature};
+  \node[good, left=of rv, wide] (dep) {deployment\\pinned version + digest};
+  \node[external, left=of dep, wide] (tr) {traces +\\feedback};
+  \draw[flow] (ds) -- (run); \draw[flow] (run) -- (lm);
+  \draw[flow] (lm) -- (ev); \draw[flow] (ev) -- (rv);
+  \draw[flow] (rv) -- (dep); \draw[flow] (dep) -- (tr);
+  \draw[flow dashed] (tr.west) -| node[edge label, pos=0.25]{new data} (ds.south);
+\end{tikzpicture}
+\end{mlfigure}
+\begin{itemize}
+  \item MLflow 3 stores these edges explicitly: metrics keyed by \inlinecode{model\_id}, \inlinecode{search\_logged\_models(datasets=[...])}
+  \item Day 3 Active Learning closes the feedback edge; Day 9 monitoring supplies production evidence
+\end{itemize}
+\end{frame}
+
+\mlopsFrameContext{v7-day03-core-093}
+
+\begin{frame}[label=v7-day03-core-093]{Operating Production Experiment Tracking}
+\begin{mlfigure}
+\begin{tikzpicture}[node distance=4mm and 10mm, font=\sffamily\scriptsize]
+  \node[actor] (cli) {\faUser\ SDK / UI clients};
+  \node[svc, right=of cli, wide] (ing) {ingress + TLS\\SSO in front};
+  \node[comp, right=of ing, wide] (srv) {MLflow pods\\(HPA)};
+  \node[db, right=of srv, minimum width=22mm] (pg) {PostgreSQL\\backend store};
+  \node[storage, below=6mm of pg, wide] (s3) {object store\\artifacts (presigned)};
+  \node[storage, below=6mm of s3, wide] (arch) {trace archive};
+  \draw[flow] (cli) -- (ing); \draw[flow] (ing) -- (srv);
+  \draw[flow] (srv) -- (pg);
+  \draw[flow dashed] (cli.south) to[out=300,in=180] node[edge label, pos=0.6]{direct upload} (s3.west);
+  \draw[flow thin] (srv) |- (arch);
+  \begin{scope}[on background layer]
+    \node[group, fit=(srv)(pg)(s3)(arch), label={[group label]north east:workspaces + RBAC (3.13)}] {};
+  \end{scope}
+\end{tikzpicture}
+\end{mlfigure}
+\begin{itemize}
+  \item Artifacts: presigned-URL transfers (3.15) or proxied \inlinecode{--serve-artifacts}
+  \item Batch metrics: volume drives DB size; SQLite is single-user
+\end{itemize}
+\source{MLflow self-hosting documentation; MLflow 3.13-3.15 release notes.}
+\end{frame}
+
+\mlopsFrameContext{v7-day03-core-094}
+
+\begin{frame}[label=v7-day03-core-094]{Maintaining Immutable Experiment Identities}
+\twocol[0.5]{%
+\begin{bestpractice}
+\begin{itemize}
+  \item One org server; workspaces + RBAC; SSO in front
+  \item Log immutable IDs: dataset digest, image digest, git SHA
+  \item Batch metrics; log per-\(N\) steps on long runs
+  \item Retain lineage for the approved audit horizon; archive and delete by evidence category
+\end{itemize}
+\end{bestpractice}
+}{%
+\begin{antipattern}
+\begin{itemize}
+  \item 200 Hz per-step logging - DB fills, server times out
+  \item 100 GB checkpoints under the tracking DB path
+  \item Run names like \inlinecode{final\_v2\_really}
+  \item Per-team trackers with no lineage into the registry
+  \item Approvals living in the tracker - they belong in registry tags + CI
+\end{itemize}
+\end{antipattern}
+}
+\end{frame}
+
+% >>> generated code frame (gen_codeframes.py)
+\mlopsFrameContext{v64-code-02-d03-t03}
+\begin{frame}[fragile,label=v64-code-02-d03-t03]{In Code: Lineage Tags on Every Run}
+\renewcommand{\mlopscodesize}{\fontsize{6.3bp}{7.5bp}\selectfont}
+\begin{code}[title={\file{labs/C03.1-training-hpo-recovery/train/train.py}}]{python}
+        mlflow.log_params({"strategy": a.strategy, "model": a.model, "epochs": a.epochs, "lr": a.lr,
+                           "dropout": a.dropout, "batch_size_per_rank": a.batch_size, "world_size": world,
+        # ...
+        mlflow.set_tags({"data.train_digest": frame_digest(train_df), "data.val_digest": frame_digest(val_df),
+                         "code.git_sha": git_sha(), "runtime.torch": torch.__version__,
+                         "runtime.device": str(dev), "runtime.image": os.environ.get("COURSE_IMAGE", "local"),
+                         "resumed_from": resumed_from or ""})
+        # ...
+        mlflow.log_metrics(metrics)
+        # 'pickle' keeps the module class import (mlopslab / transformers must be installed to load);
+        # the ONNX artifact below is the framework-free form used for serving.
+        info = mlflow.pytorch.log_model(eval_model, name="model", serialization_format="pickle")
+        if not is_hf:
+            onnx_path = Path(f"/tmp/model-{run.info.run_id}.onnx")
+            export_onnx(eval_model, str(onnx_path))
+            mlflow.log_artifact(str(onnx_path), artifact_path="onnx")
+        summary = {"run_id": run.info.run_id, "model_id": info.model_id, "strategy": a.strategy, "world_size": world,
+\end{code}
+\vspace{3pt}
+\begin{columns}[T,onlytextwidth]
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Data digests, git SHA and device make the run reproducible and auditable.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace C04.1 refuses to register a model whose run lacks these tags.\par}
+\end{columns}
+\source{Course repository, Lab C03.1. Tested on the CPU route; see the lab README for the GPU route.}
+\end{frame}
+% <<< generated code frame

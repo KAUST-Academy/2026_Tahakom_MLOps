@@ -1,0 +1,34 @@
+% !TeX program = xelatex
+% Day 4: topic-ordered teaching sources.
+\daynumber{4}\daytitle{CI/CD for Machine Learning}
+\section{Day 4: CI/CD for Machine Learning}
+\title{CI/CD for Machine Learning}
+\subtitle{Machine Learning Operations}
+\input{lessons/teaching/day04/00-overview.tex}
+\input{lessons/teaching/day04/01-d04-t01.tex}
+\input{lessons/teaching/day04/02-d04-t02.tex}
+\input{lessons/teaching/day04/03-d04-t03.tex}
+\input{lessons/teaching/day04/04-d04-t04.tex}
+\input{lessons/teaching/day04/05-d04-t05.tex}
+\input{lessons/teaching/day04/06-d04-t06.tex}
+\input{lessons/teaching/day04/07-d04-t07.tex}
+% --- inlined from lessons/teaching/day04/99-recap.tex ---
+
+
+% >>> phase2 content
+\mlopsFrameContext{v64-d04-recap}
+\begin{frame}[label=v64-d04-recap]{Day 4 Recap}
+\begin{itemize}
+  \item A pull request is the only path to the registry and the cluster; a red run stays in the history.
+  \item Admission enforces what CI cannot: digests, signatures, model cards.
+  \item Infrastructure changes are planned in review, applied from main, and checked nightly for drift.
+\end{itemize}
+\vspace{\mlopsGapBlock}
+\begin{traininggrid}{3}
+\trainingcard[1.45cm]{Labs today}{C04.1, C04.2; finish with \inlinecode{make evidence-check}.}
+\trainingcard[1.45cm]{Capstone}{M3: green and red CI runs, signed image, GitOps deploy, revert.}
+\trainingcard[1.45cm]{Next}{Day 5: Production model serving.}
+\end{traininggrid}
+\end{frame}
+% <<< phase2 content
+

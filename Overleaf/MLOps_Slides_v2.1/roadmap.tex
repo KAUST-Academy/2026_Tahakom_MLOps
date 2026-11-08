@@ -1,0 +1,33 @@
+% One course-wide roadmap immediately after the training title.
+\mlopsFrameContext{v21-course-roadmap}
+\begin{frame}[label=v21-course-roadmap]{Course Roadmap}
+\begingroup
+\overviewstyle
+\begin{traininggrid}{2}
+\roadmapcard{%
+\roadmapday{01}{AI Infrastructure and GPU Platforms}
+\roadmapday{02}{Production ML Pipelines}
+\roadmapday{03}{Training, Experiment Tracking, and Model Management}
+\roadmapday{04}{CI/CD for Machine Learning}
+\roadmapday{05}{Production Model Serving}}
+\roadmapcard{%
+\roadmapday{06}{Performance Optimization}
+\roadmapday{07}{Large Language Model Operations}
+\roadmapday{08}{Scalable AI Systems}
+\roadmapday{09}{AI Observability and Production Reliability}
+\roadmapday{10}{AI Deployment and Governance}}
+\end{traininggrid}
+\endgroup
+\end{frame}
+
+% >>> phase2 content
+\mlopsFrameContext{v64-version-matrix}
+\begin{frame}[label=v64-version-matrix]{How These Slides Treat Versions}
+\begin{traininggrid}{2}
+\trainingcard[\mlopsCardGridHeight]{One version matrix}{Exact versions live in one file, \file{platform/versions.env} in the course repository, re-verified a week before each delivery.}
+\trainingcard[\mlopsCardGridHeight]{Versions on slides}{A version appears on a slide only when the behaviour changed with it (an API, a default, a removed feature). Source lines say when a fact was checked.}
+\trainingcard[\mlopsCardGridHeight]{Principles outlast releases}{Admission, gates, evidence, error budgets and rollback tuples are the content; the tools are current examples.}
+\trainingcard[\mlopsCardGridHeight]{When they disagree}{If a slide and the version matrix differ, the matrix and the lab README win; report the slide.}
+\end{traininggrid}
+\end{frame}
+% <<< phase2 content

@@ -1,0 +1,181 @@
+\subsection{Model Governance and Auditability}
+
+\mlopsFrameContext{v35-topic-d10-t04}
+
+\begin{frame}[plain,label=v35-topic-d10-t04]
+\topiccover{Model Governance and Auditability}{}
+\end{frame}
+
+\mlopsFrameContext{v7-day10-core-387}
+
+\begin{frame}[label=v7-day10-core-387]{Recording Model Governance Evidence}
+\begin{mlfigurefit}[0.68]% --- inlined from figures/day10/governance-record.tikz ---
+\begin{tikzpicture}[node distance=7mm and 10mm, font=\sffamily\scriptsize]
+  \node[box=navy, wide, tall] (inv) {model inventory\\owner, purpose,\\risk tier, retirement};
+  \node[db, above left=5mm and 6mm of inv] (reg) {registry\\versions, aliases,\\tags};
+  \node[comp, wide, above right=5mm and 6mm of inv] (lin) {lineage (automatic)\\data, features, run,\\version, deployment};
+  \node[box=amber, wide, below left=5mm and 6mm of inv] (doc) {documentation\\model card, datasheet,\\system card};
+  \node[box=teal, wide, below right=5mm and 6mm of inv] (appr) {approvals\\identity, ticket,\\evidence digest};
+  \node[storage, wide, below=24mm of inv] (audit) {immutable audit sink\\Object Lock / WORM,\\retention by evidence class};
+  \node[actor, right=34mm of inv] (aud) {\faUserTie\ auditor,\\regulator, MRM};
+  \draw[link] (reg) -- (inv); \draw[link] (lin) -- (inv); \draw[link] (doc) -- (inv); \draw[link] (appr) -- (inv);
+  \draw[flow gray] (doc.south) |- (audit.west);
+  \draw[flow gray] (appr.south) |- (audit.east);
+  \draw[flow gray, dashed] (reg.west) -- ++(-4mm,0) |- (audit.west);
+  \draw[flow both] (aud) -- node[edge label]{query} (inv);
+\end{tikzpicture}
+% --- end figures/day10/governance-record.tikz ---
+\end{mlfigurefit}
+
+\end{frame}
+
+\mlopsFrameContext{v7-day10-core-388}
+
+\begin{frame}[fragile,label=v7-day10-core-388]{Model Governance Documentation and Evidence}
+\begingroup
+\overviewstyle
+\overviewlead{A model governance record connects the deployed version and intended use to review evidence, approval conditions, and operating restrictions.}
+\small
+\begin{columns}[T,onlytextwidth]
+\column{0.317\textwidth}
+\begin{conceptcard}
+\conceptheading{Identify the governed model}Record owner, intended use, risk tier, and immutable lineage.
+\end{conceptcard}
+\column{0.317\textwidth}
+\begin{conceptcard}
+\conceptheading{Attach review evidence}Attach the relevant quality, fairness, and review evidence to the model version.
+\end{conceptcard}
+\column{0.317\textwidth}
+\begin{conceptcard}
+\conceptheading{Expose approval conditions}Make approvals, retention rules, and deployment restrictions inspectable.
+\end{conceptcard}
+\end{columns}
+\begin{conceptcheck}
+\textbf{Check:} Which fields let a reviewer connect a live response to the reviewed release?
+\end{conceptcheck}
+\source{Mitchell et al., ``Model Cards for Model Reporting'' (FAT* 2019); chapter listing.}
+
+\endgroup
+\end{frame}
+
+\mlopsFrameContext{v7-day10-core-389}
+
+\begin{frame}[label=v7-day10-core-389]{Matching Governance Depth to Risk}
+\begingroup
+\overviewstyle
+\overviewlead{Governance depth follows model risk through documentation and independent challenge, with separate development, validation, approval, and deployment responsibilities.}
+\trainingledger[dense]{
+\rowcolor{mlBg}
+\trainingrowlabel{Risk controls} & The tier sets documentation depth, validation independence, approval quorum, monitoring cadence and retention\\[\mlopsLedgerGap]
+\trainingrowlabel{Frameworks} & Internal model tiers guide policy. Assess AI Act legal classes and sector guidance separately; NIST AI RMF is a risk-management framework\\[\mlopsLedgerGap]
+\rowcolor{mlBg}
+\trainingrowlabel{Bank guidance} & SR 26-2 (17 April 2026) supersedes SR 11-7. It is US bank supervisory guidance, expected most relevant above \$30 billion assets; apply its stated scope\\[\mlopsLedgerGap]
+\trainingrowlabel{Challenge} & \emphk{Effective challenge} is critical analysis by objective, competent, independent parties with authority to force change\\[\mlopsLedgerGap]
+\rowcolor{mlBg}
+\trainingrowlabel{Role separation} & In a pipeline that means Risk-proportionate separation of development, challenge, approval and deployment authority; document conflicts and independent review\\[\mlopsLedgerGap]
+}
+\endgroup
+\source{Federal Reserve SR 26-2 (2026); ISO/IEC 42001:2023; NIST AI RMF 1.0.}
+
+\end{frame}
+
+\mlopsFrameContext{v7-day10-core-390}
+
+\begin{frame}[label=v7-day10-core-390]{Separating Model Governance Duties}
+\begin{mlfigure}% --- inlined from figures/day10/approval-workflow.tikz ---
+\begin{tikzpicture}[node distance=7mm and 8mm, font=\sffamily\scriptsize]
+  \node[actor] (dev) {\faUser\ developer};
+  \node[box=blue, wide, right=of dev] (cand) {candidate version\\card + lineage};
+  \node[actor, right=of cand] (val) {\faUserShield\ validator\\(independent)};
+  \node[box=sky, wide, right=of val] (ev) {evidence: eval, slices,\\fairness, scans, signature};
+  \node[actor, below=of ev] (appr) {\faUserTie\ approver\\(authority)};
+  \node[comp, wide, left=of appr] (ctl) {controller\\deploys by digest};
+  \node[svc, left=of ctl] (prod) {production};
+  \node[storage, wide, below=of ctl] (audit) {audit sink: who, what,\\when, on which evidence};
+  \draw[flow] (dev) -- node[edge label]{register} (cand);
+  \draw[flow] (cand) -- (val);
+  \draw[flow] (val) -- node[edge label]{challenge} (ev);
+  \draw[flow] (ev) -- node[edge label]{sign-off} (appr);
+  \draw[flow] (appr) -- node[edge label]{alias PR merge} (ctl);
+  \draw[flow] (ctl) -- (prod);
+  \draw[flow gray] (cand.south) |- (audit.west);
+  \draw[flow gray] (appr.south) |- (audit.east);
+  \draw[flow red, dashed] (dev.south) |- node[edge label, pos=0.75]{break-glass: audited, next-day review} ([yshift=-4mm]audit.south) -| (ctl.south west);
+\end{tikzpicture}
+% --- end figures/day10/approval-workflow.tikz ---
+\end{mlfigure}
+\end{frame}
+
+\mlopsFrameContext{v7-day10-core-391}
+
+\begin{frame}[label=v7-day10-core-391]{Managing the Governance Evidence Lifecycle}
+\begingroup
+\overviewstyle
+\overviewlead{Governance evidence follows the model from reproducible development through retained operational records to controlled retirement.}
+\begin{trainingflowrow}[dense]
+\trainingflowcard{Reproduction}{Reproducibility: pinned code SHA, data snapshot, locked environment, seeds, hardware notes, and a re-train test in CI for tier-1 models}
+\trainingflowcard{Sources}{Assemble the trail from sources that already exist: registry events, Git commits, Argo CD and Rollouts events, Kubernetes audit logs, cloud IAM logs}
+\trainingflowcard{Retention}{Use evidence-class retention and deletion rules. Applicable EU high-risk logs under the actor\textquotesingle s control: at least six months, subject to other law and application dates (Arts.\ 19, 26(6)).}
+\trainingflowcard{Retirement}{Decommissioning is governed too: retire aliases, revoke identities, archive artifacts and cards, delete training data per policy, record the sunset}
+\end{trainingflowrow}
+\endgroup
+\source{EU AI Act Arts.\ 12, 19, 26(6); Federal Reserve SR 26-2 lifecycle and governance guidance within its supervisory scope.}
+
+\end{frame}
+
+% >>> generated code frame (gen_codeframes.py)
+\mlopsFrameContext{v64-code-04-d10-t04}
+\begin{frame}[fragile,label=v64-code-04-d10-t04]{In Code: A Governance Pack Check}
+\renewcommand{\mlopscodesize}{\fontsize{6.3bp}{7.5bp}\selectfont}
+\begin{code}[title={\file{capstone/governance/check\_pack.py}}]{python}
+files = [Path(a.model_card), HERE / "datasheet.md", HERE / "prr.md", HERE / "risk_register.yaml",
+         HERE / "owasp_llm_controls.md", HERE / "pdpl_mapping.md", HERE / "ropa.yaml"]
+report = {}
+for f in files:
+    text = f.read_text() if f.exists() else ""
+    report[f.name] = {"exists": f.exists(), "todos": len(re.findall(r"\bTODO\b", text)),
+                      "digest": file_digest(f) if f.exists() else None}
+complete = all(v["exists"] and v["todos"] == 0 for v in report.values())
+for k, v in report.items():
+    print(f"{'OK ' if v['exists'] and not v['todos'] else 'TODO'} {k:26} todos={v['todos']}")
+record("capstone", "governance_pack", {"files": report, "complete": complete})
+print("complete" if complete else "incomplete: a card or datasheet with blanks scores zero")
+\end{code}
+\vspace{3pt}
+\begin{columns}[T,onlytextwidth]
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace The pack is complete only when every required document exists and has no blanks.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace A card with TODOs fails the check, and caps the capstone score.\par}
+\end{columns}
+\source{Course repository, Lab Capstone. Tested on the CPU route; see the lab README for the GPU route.}
+\end{frame}
+% <<< generated code frame
+
+% >>> generated code frame (gen_codeframes.py)
+\mlopsFrameContext{v64-code-04-d10-t04-2}
+\begin{frame}[fragile,label=v64-code-04-d10-t04-2]{In Code: The Governance Gate}
+\renewcommand{\mlopscodesize}{\fontsize{6.3bp}{7.5bp}\selectfont}
+\begin{code}[title={\file{labs/C10.1-canary-rollback/tools/governance\_gate.py}}]{python}
+    code, out = run([sys.executable, "pdpl_check.py", *(["--logs", *a.logs] if a.logs else [])])
+    pdpl = evidence("X3", "pdpl_check")
+    failed = [c for c in pdpl.get("checks", []) if not c["pass"]]
+    ropa_fail = [c for c in failed if c["check"] != "logs free of raw PII"]
+    # ...
+    card = Path(a.model_card)
+    todos = len(re.findall(r"\bTODO\b", card.read_text())) if card.exists() else None
+    # ...
+    code, out = run([sys.executable, "dsr_drill.py", "access", "--customer", a.customer])
+    acc = evidence("X3", "dsr_access")
+    stores = acc.get("stores", {})
+    # ...
+    ok = all(c["pass"] for c in checks.values())
+    # ...
+    decision = "PROMOTE" if ok else "BLOCK"
+\end{code}
+\vspace{3pt}
+\begin{columns}[T,onlytextwidth]
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace RoPA versus deployed retention and location, a DSR access drill, a finished model card.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace BLOCK names the owner; a governance failure stops the release, it does not warn.\par}
+\end{columns}
+\source{Course repository, Lab C10.1. Tested on the CPU route; see the lab README for the GPU route.}
+\end{frame}
+% <<< generated code frame

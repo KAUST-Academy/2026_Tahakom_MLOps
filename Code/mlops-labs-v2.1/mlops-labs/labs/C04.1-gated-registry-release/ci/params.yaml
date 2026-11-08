@@ -1,0 +1,8 @@
+# Training parameters for the CI candidate. A change here is a pull request,
+# so the PR comment shows its effect on the gated metrics.
+epochs: 4
+seed: 0
+model:
+  lr: 0.003
+  dropout: 0.1
+  dim: 96

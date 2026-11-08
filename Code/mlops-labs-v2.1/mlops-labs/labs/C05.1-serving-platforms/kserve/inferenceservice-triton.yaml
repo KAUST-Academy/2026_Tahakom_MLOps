@@ -1,0 +1,51 @@
+# KServe with the Triton runtime, repository on a PVC (Standard / raw deployment).
+# Copy the repository in first:  kubectl cp model_repository team-a/repo-loader:/mnt/models/
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: triton-repo
+  namespace: team-a
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: {requests: {storage: 2Gi}}
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: repo-loader
+  namespace: team-a
+spec:
+  securityContext: {runAsNonRoot: true, runAsUser: 10001, fsGroup: 10001, seccompProfile: {type: RuntimeDefault}}
+  containers:
+    - name: loader
+      image: busybox:1.37
+      command: ["sleep", "3600"]
+      securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+      volumeMounts: [{name: repo, mountPath: /mnt/models}]
+  volumes: [{name: repo, persistentVolumeClaim: {claimName: triton-repo}}]
+---
+apiVersion: serving.kserve.io/v1beta1
+kind: InferenceService
+metadata:
+  name: icop-intent-triton
+  namespace: team-a
+  labels:
+    app.kubernetes.io/component: model-server
+    model.mlops/name: icop-intent
+    model.mlops/version: "1"
+  annotations:
+    serving.kserve.io/deploymentMode: RawDeployment
+    model.mlops/card-url: https://git.example.com/team-a/capstone/blob/main/docs/model_card.md
+spec:
+  predictor:
+    minReplicas: 1
+    maxReplicas: 1
+    model:
+      modelFormat: {name: triton}
+      runtime: kserve-tritonserver
+      storageUri: pvc://triton-repo/model_repository
+      args: ["--strict-model-config=true", "--log-verbose=0"]
+      # GPU route: add nvidia.com/gpu: 1 to requests/limits, a toleration, and rebuild the repo with --device gpu
+      resources:
+        requests: {cpu: "2", memory: 2Gi}
+        limits: {memory: 4Gi}

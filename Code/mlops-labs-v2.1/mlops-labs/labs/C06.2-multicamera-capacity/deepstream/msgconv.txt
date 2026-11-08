@@ -1,0 +1,8 @@
+# Sensor metadata for event messages. Camera ids are opaque; no location text.
+[sensor0]
+enable=1
+type=Camera
+id=cam-0001
+location=0;0;0
+description=site-a entrance
+coordinate=0;0;0

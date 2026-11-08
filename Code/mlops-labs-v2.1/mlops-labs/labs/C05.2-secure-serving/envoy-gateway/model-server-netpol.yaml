@@ -1,0 +1,16 @@
+# Only the gateway namespace and monitoring reach the model server; the chart in
+# C04.2 renders the same policy. Step 4 tests a direct call from team-b: it must time out.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: model-server-ingress
+  namespace: team-a-staging
+spec:
+  podSelector:
+    matchLabels: {app.kubernetes.io/component: model-server}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: gateway}}
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: monitoring}}
+      ports: [{port: 8080}]

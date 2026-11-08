@@ -1,4 +1,0 @@
-% Editable stack placement; all original concepts retained.
-\begin{stackplacementcanvas}
-\stackrow{0}{1.1}{Trained model|validated ONNX export|ONNX Runtime and execution providers|CPU or accelerator kernels}
-\end{stackplacementcanvas}

@@ -1,0 +1,70 @@
+# Cluster route: the same controls with Envoy Gateway instead of the Python gateway.
+# Field names follow the gateway.envoyproxy.io/v1alpha1 CRDs of the version pinned in
+# platform/versions.env; `kubectl explain securitypolicy.spec.jwt` confirms them.
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: inference
+  namespace: gateway
+spec:
+  gatewayClassName: eg
+  listeners:
+    - {name: http, protocol: HTTP, port: 80, allowedRoutes: {namespaces: {from: All}}}
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: icop-intent
+  namespace: team-a-staging
+spec:
+  parentRefs: [{name: inference, namespace: gateway}]
+  rules:
+    - matches: [{path: {type: PathPrefix, value: /v1/models/icop-intent/}}]
+      filters:
+        - type: URLRewrite
+          urlRewrite: {path: {type: ReplaceFullPath, replaceFullPath: /v1/predict}}
+        - type: RequestHeaderModifier
+          requestHeaderModifier: {remove: [x-tenant-id]}       # never trust the client's tenant
+      backendRefs: [{name: team-a-intent-staging-intent, port: 80}]
+      timeouts: {request: 2s}
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: icop-intent-jwt
+  namespace: team-a-staging
+spec:
+  targetRefs: [{group: gateway.networking.k8s.io, kind: HTTPRoute, name: icop-intent}]
+  jwt:
+    providers:
+      - name: course-idp
+        issuer: https://idp.course.local
+        audiences: [icop-inference]
+        remoteJWKS: {uri: "http://jwks.gateway.svc.cluster.local/jwks.json"}
+        claimToHeaders: [{claim: tenant, header: x-tenant-id}]
+  authorization:
+    defaultAction: Deny
+    rules:
+      - name: tenants-allowed-icop-intent
+        action: Allow
+        principal:
+          jwt:
+            provider: course-idp
+            claims: [{name: models, valueType: StringArray, values: [icop-intent]}]
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: BackendTrafficPolicy
+metadata:
+  name: icop-intent-limits
+  namespace: team-a-staging
+spec:
+  targetRefs: [{group: gateway.networking.k8s.io, kind: HTTPRoute, name: icop-intent}]
+  rateLimit:
+    type: Local
+    local:
+      rules:
+        - clientSelectors: [{headers: [{name: x-tenant-id, type: Distinct}]}]
+          limit: {requests: 100, unit: Second}
+  circuitBreaker:
+    maxPendingRequests: 64
+    maxParallelRequests: 64

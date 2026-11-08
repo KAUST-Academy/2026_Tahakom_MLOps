@@ -1,0 +1,41 @@
+% Generated from labdata.py; edit there, not here.
+\mlopsFrameContext{v9-day03-lab-1-details}
+\begin{frame}[label=v9-day03-lab-1-details]{Lab C03.1 Training, HPO and Recovery}
+\noindent{\footnotesize\textbf{Folder} \file{labs/C03.1-training-hpo-recovery}\quad\textbf{Time} 120 min + 30 min capstone thread}\par\smallskip
+\slidetablesmall
+\begin{tabularx}{\linewidth}{@{}rlrY@{}}\toprule
+\headrow \colhead{\#} & \colhead{Step} & \colhead{Min} & \colhead{What you prove}\\ \midrule
+1 & DDP versus FSDP2 & 30 & same F1, different throughput and memory; MLflow lineage tags\\
+\lightrow 2 & Parallel, audited HPO & 35 & pruned vs complete trials, nested runs, selection optimism\\
+3 & Kill a worker, resume & 30 & async checkpoint, \inlinecode{latest} written on completion, resume at step 60\\
+\lightrow 4 & Freeze candidates & 15 & baseline and selected with run id, model id, digests\\
+5 & Evidence and discussion & 10 & \inlinecode{make evidence{-}check LAB=C03.1}\\
+\bottomrule
+\end{tabularx}
+\vspace{\mlopsGapBlock}
+\trainingband{Evidence}{Records \inlinecode{training\_comparison}, \inlinecode{hpo\_study}, \inlinecode{recovery}, \inlinecode{candidates} in \file{evidence/C03.1/}; finish with \inlinecode{make evidence-check LAB=C03.1}.}
+\end{frame}
+
+\mlopsFrameContext{v9-day03-lab-1-routes}
+\begin{frame}[fragile,label=v9-day03-lab-1-routes]{Lab C03.1 Routes and Key Commands}
+\slidetablesmall
+\begin{tabularx}{\linewidth}{@{}lY@{}}\toprule
+\headrow \colhead{Route} & \colhead{What runs}\\ \midrule
+\textbf{GPU} & DistilBERT on 2 GPUs (bf16, NCCL), HPO as an Indexed Job with PostgreSQL storage. Needs a 2-GPU slot (\inlinecode{g6.12xlarge} shared).\\
+\lightrow \textbf{CPU} & Tiny model, 2 processes with gloo (same code path), journal-file storage. Never report GPU MFU from this route.\\
+\bottomrule
+\end{tabularx}
+\renewcommand{\mlopscodesize}{\fontsize{6.4bp}{7.6bp}\selectfont}
+\begin{shell}
+cd labs/C03.1-training-hpo-recovery && mkdir -p out
+torchrun --standalone --nproc_per_node 2 train/train.py --strategy ddp   --summary out/ddp.json
+torchrun --standalone --nproc_per_node 2 train/train.py --strategy fsdp2 --summary out/fsdp2.json
+python train/hpo.py search --study c031 --trials 6 --worker 1 &
+python train/hpo.py search --study c031 --trials 6 --worker 2 & wait
+python train/hpo.py confirm --study c031 --seeds 1 2 3
+torchrun --standalone --nproc_per_node 2 --max-restarts 1 train/train.py --strategy ddp \
+  --ckpt-dir ckpt/run1 --ckpt-every 20 --kill-at-step 70 --summary out/recovered.json
+python train/hpo.py export --study c031
+\end{shell}
+{\scriptsize Every command, expected output and troubleshooting: \file{labs/C03.1-training-hpo-recovery/README.md}.}
+\end{frame}

@@ -1,0 +1,26 @@
+% Generated from labdata.py; edit there, not here.
+\mlopsFrameContext{v9-day06-lab-2-worksheet}
+\begin{frame}[label=v9-day06-lab-2-worksheet]{Lab C06.2 Measurements}
+\slidetablesmall
+\begin{tabularx}{\linewidth}{@{}lYp{0.30\linewidth}@{}}\toprule
+\headrow \colhead{Record} & \colhead{Write down} & \colhead{Your value}\\ \midrule
+\inlinecode{capacity} & per run: streams, precision, interval, fps per stream, DEC \%, SM \%, both ceilings, streams per GPU at 20 \% headroom & \\[1.2em]
+\lightrow \inlinecode{recovery} & reconnect seconds, camera 1 fps during the outage, event contract result & \\[1.2em]
+\bottomrule
+\end{tabularx}
+\vspace{\mlopsGapBlock}
+{\scriptsize Label every number with its route (\inlinecode{measured}, \inlinecode{demonstrated}, \inlinecode{analyzed}). A CPU-route number is never a GPU result.}
+\end{frame}
+
+\mlopsFrameContext{v9-day06-lab-2-questions}
+\begin{frame}[label=v9-day06-lab-2-questions]{Lab C06.2 Questions}
+\compactlists
+\begin{enumerate}
+  \item What does \inlinecode{interval=1} trade, and why can the tracker make it acceptable?
+  \item If DEC \% barely moves while fps per stream drops, which ceiling binds?
+  \item After INT8 and interval 1, both ceilings meet. Which next change helps, and which does not?
+  \item Where would a thumbnail be added to events, and who must approve it?
+\end{enumerate}
+\vspace{\mlopsGapBlock}
+\trainingband{Capstone thread (30 min)}{Video is not part of the capstone service: add the two-ceiling method with declared headroom to the classifier capacity plan.}
+\end{frame}

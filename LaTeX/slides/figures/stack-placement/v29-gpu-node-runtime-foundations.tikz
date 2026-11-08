@@ -1,6 +1,0 @@
-% Editable stack placement; all original concepts retained.
-\begin{stackplacementcanvas}
-\stacknote{0}{NFD labels inform placement}
-\stackrowcompact{0.37}{0.57}{kubelet|CRI|containerd|containers}
-\stacknote{1.04}{cgroup v2 governs host resource consumption}
-\end{stackplacementcanvas}

@@ -1,0 +1,39 @@
+% Day introduction: separator followed by 3 teaching slides.
+\mlopsFrameContext{v7-day08-cover}
+
+\begin{frame}[plain,label=v7-day08-cover]\daycover{Scalable AI Systems}{}\end{frame}
+
+\input{lessons/day-maps/day08.tex}
+
+\mlopsFrameContext{v21-day08-part-2-intro}
+
+\begin{frame}[label=v21-day08-part-2-intro]{Planning Capacity and Recovering Services}
+\begingroup
+\overviewstyle
+\overviewlead{Scalable AI services need compatible scaling signals, realistic capacity forecasts, and failure handling that protects the user-facing service objective.}
+\begin{traininggrid}{3}
+\trainingcard[\mlopsPartIntroCardHeight]{1 Match signals to controls}{Choose autoscalers and metrics from workload behavior, queue depth, concurrency, memory constraints, and the underlying node supply.}
+\trainingcard[\mlopsPartIntroCardHeight]{2 Plan sustainable capacity}{Forecast bursts, size replicas with headroom, assess successful-request cost, and evaluate availability across regions and dependencies.}
+\trainingcard[\mlopsPartIntroCardHeight]{3 Recover without amplifying failure}{Combine model-aware health checks, overload shedding, bounded retries, durable state, and tested release rollback.}
+\end{traininggrid}
+\vspace{\mlopsGapBlock}
+\trainingband{Learning outcome}{Defend a capacity plan and demonstrate how the service limits disruption during load spikes or component failure.}
+\endgroup
+\end{frame}
+
+\mlopsFrameContext{v56-intro-regional-inference}
+
+\begin{frame}[label=v56-intro-regional-inference]{Regional Inference Operating Scenario}
+\begin{referencecanvas}
+\refineLead{A regional inference service must absorb bursty demand, preserve durable work and remain within its service contract when capacity disappears.}
+\refineBox{flow0}{0.0}{1.2}{4.45}{2.55}{refPurplePale}{\mlopsCompactNumberBadge{1}\mlopsCardBreak Accept bounded work}{Route interactive requests and durable events into separate demand and deadline contracts.}
+\refineBox{flow1}{5.075}{1.2}{4.45}{2.55}{refSkyPale}{\mlopsCompactNumberBadge{2}\mlopsCardBreak Place ready capacity}{Scale the correct serving pool using validated signals, available hardware and realistic startup time.}
+\refineBox{flow2}{10.15}{1.2}{4.45}{2.55}{refGreenPale}{\mlopsCompactNumberBadge{3}\mlopsCardBreak Recover and measure}{Use failure-domain reserves, durable state and controlled recovery. Re-test latency, throughput and unit cost.}
+\draw[refine arrow] (flow0.east) -- (flow1.west);
+\draw[refine arrow] (flow1.east) -- (flow2.west);
+\refineText{0}{4.18}{7.0}{Scenario stress}{One zone fails during a traffic burst. A rising backlog cannot wait indefinitely for cold GPU replicas.}
+\refineText{7.55}{4.18}{7.05}{Design choices}{Choose warm reserves, admission limits, retry ownership and safe degradation before the incident.}
+\refineBand{5.65}{Replica count alone does not demonstrate resilience. Ready capacity and surviving dependencies determine the outcome.}
+\end{referencecanvas}
+\end{frame}
+

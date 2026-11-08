@@ -1,4 +1,0 @@
-% Editable stack placement; all original concepts retained.
-\begin{stackplacementcanvas}
-\stackrow{0}{1.1}{Feature computation|offline data and materialization|Feast retrieval interfaces|training or online prediction}
-\end{stackplacementcanvas}

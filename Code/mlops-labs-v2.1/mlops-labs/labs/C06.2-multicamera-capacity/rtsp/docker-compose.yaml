@@ -1,0 +1,16 @@
+# Two RTSP cameras for the reconnect test, from the DeepStream sample clip.
+# The `cam2` publisher is the one you stop and start in Step 3.
+services:
+  mediamtx:
+    image: bluenviron/mediamtx:1.15.0
+    ports: ["8554:8554"]
+  cam1:
+    image: linuxserver/ffmpeg:7.1.1
+    depends_on: [mediamtx]
+    volumes: ["./sample_1080p_h264.mp4:/in.mp4:ro"]
+    command: -re -stream_loop -1 -i /in.mp4 -c copy -f rtsp rtsp://mediamtx:8554/cam1
+  cam2:
+    image: linuxserver/ffmpeg:7.1.1
+    depends_on: [mediamtx]
+    volumes: ["./sample_1080p_h264.mp4:/in.mp4:ro"]
+    command: -re -stream_loop -1 -i /in.mp4 -c copy -f rtsp rtsp://mediamtx:8554/cam2

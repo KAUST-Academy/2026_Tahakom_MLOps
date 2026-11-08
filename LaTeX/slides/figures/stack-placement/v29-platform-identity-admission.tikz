@@ -1,6 +1,0 @@
-% Editable stack placement; all original concepts retained.
-\begin{stackplacementcanvas}
-\stackrowcompact{0.0}{0.42}{IdP|authenticated identity|authorization}
-\stackrowcompact{0.53}{0.42}{certificate issuer|cert-manager|workload TLS}
-\stackrowcompact{1.06}{0.42}{Pod request|PSA|admitted workload}
-\end{stackplacementcanvas}

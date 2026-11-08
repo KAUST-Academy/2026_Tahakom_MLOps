@@ -1,0 +1,46 @@
+% Generated from labdata.py; edit there, not here.
+\mlopsFrameContext{v9-day05-lab-1-details}
+\begin{frame}[label=v9-day05-lab-1-details]{Lab C05.1 Serving Platform Comparison}
+\noindent{\footnotesize\textbf{Folder} \file{labs/C05.1-serving-platforms}\quad\textbf{Time} 120 min + 30 min capstone thread}\par\smallskip
+\slidetablesmall
+\begin{tabularx}{\linewidth}{@{}rlrY@{}}\toprule
+\headrow \colhead{\#} & \colhead{Step} & \colhead{Min} & \colhead{What you prove}\\ \midrule
+1 & Build the repository, read the protocol & 15 & ensemble, batching, version policy; where CPUs, replicas, batching match\\
+\lightrow 2 & Triton & 25 & pinned CPUs, three repeats, average batch size from metrics\\
+3 & KServe & 25 & client in a pod on the ClusterIP: no port-forward hop\\
+\lightrow 4 & Ray Serve & 20 & Triton stopped first; same batching policy in \inlinecode{@serve.batch}\\
+5 & Three contracts & 20 & online deadline (504), batch idempotent digest, async 202 + idempotency key\\
+\lightrow 6 & Compare and record & 15 & comparability check first; median knee and range vs configuration\\
+\bottomrule
+\end{tabularx}
+\vspace{\mlopsGapBlock}
+\trainingband{Evidence}{Records \inlinecode{platforms}, \inlinecode{contracts} in \file{evidence/C05.1/}; finish with \inlinecode{make evidence-check LAB=C05.1}.}
+\end{frame}
+
+\mlopsFrameContext{v9-day05-lab-1-routes}
+\begin{frame}[fragile,label=v9-day05-lab-1-routes]{Lab C05.1 Routes and Key Commands}
+\slidetablesmall
+\begin{tabularx}{\linewidth}{@{}lY@{}}\toprule
+\headrow \colhead{Route} & \colhead{What runs}\\ \midrule
+\textbf{GPU} & Triton \inlinecode{{-}{-}device gpu} (optional TensorRT accelerator), KServe InferenceService with a GPU request, Ray Serve with \inlinecode{num\_gpus}.\\
+\lightrow \textbf{CPU} & Same Triton image on CPU (\inlinecode{KIND\_CPU}), KServe on kind, local \inlinecode{serve run}.\\
+\bottomrule
+\end{tabularx}
+\renewcommand{\mlopscodesize}{\fontsize{6.4bp}{7.6bp}\selectfont}
+\begin{shell}
+cd labs/C05.1-serving-platforms
+python build_repository.py --model ../../artifacts/candidates/baseline/model.onnx \
+  --device cpu --out model_repository
+docker run -d --name triton --cpuset-cpus 0,1 -p 8000:8000 -p 8002:8002 \
+  -v $PWD/model_repository:/models nvcr.io/nvidia/tritonserver:${TRITON}-py3 \
+  tritonserver --model-repository=/models
+taskset -c 2,3 python bench/load.py --target triton --url http://localhost:8000 --cpus 2 \
+  --model-file model_repository/icop_intent_onnx/1/model.onnx --out results/triton.json
+kubectl apply -f kserve/inferenceservice-triton.yaml     # then bench from a pod: README Step 3
+python contracts/check_contracts.py --online http://localhost:8080 --online-target ref \
+  --jobs http://localhost:8090 --batch-meta results/scored.json --out results/contracts.json
+python compare.py --results results/triton.json results/kserve.json results/ray.json \
+  --repo model_repository/REPOSITORY.json --contracts results/contracts.json
+\end{shell}
+{\scriptsize Every command, expected output and troubleshooting: \file{labs/C05.1-serving-platforms/README.md}.}
+\end{frame}

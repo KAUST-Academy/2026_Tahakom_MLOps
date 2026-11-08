@@ -1,0 +1,17 @@
+# KServe variant: canaryTrafficPercent on the InferenceService. Promote = remove the field;
+# roll back = set it to 0 (KServe keeps the previous revision as the stable target).
+# Traffic splitting needs KServe *Serverless* mode (Knative). In RawDeployment mode,
+# which the course cluster uses by default, use the Argo Rollouts path instead.
+apiVersion: serving.kserve.io/v1beta1
+kind: InferenceService
+metadata:
+  name: icop-intent-triton
+  namespace: team-a
+  annotations: {serving.kserve.io/deploymentMode: Serverless, serving.kserve.io/enable-tag-routing: "true"}
+spec:
+  predictor:
+    canaryTrafficPercent: 10
+    model:
+      modelFormat: {name: triton}
+      runtime: kserve-tritonserver
+      storageUri: pvc://triton-repo/model_repository_v2

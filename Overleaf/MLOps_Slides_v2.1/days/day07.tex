@@ -1,0 +1,38 @@
+% !TeX program = xelatex
+% Day 7: topic-ordered teaching sources.
+\daynumber{7}\daytitle{Large Language Model Operations}
+\section{Day 7: Large Language Model Operations}
+\title{Large Language Model Operations}
+\subtitle{Machine Learning Operations}
+\input{lessons/teaching/day07/00-overview.tex}
+\input{lessons/teaching/day07/01-d07-t01.tex}
+\input{lessons/teaching/day07/02-d07-t02.tex}
+\input{lessons/teaching/day07/03-d07-t04.tex}
+\input{lessons/teaching/day07/04-d07-t03.tex}
+\input{lessons/teaching/day07/05-d07-t05.tex}
+\input{lessons/teaching/day07/06-d07-t06.tex}
+\input{lessons/teaching/day07/07-d07-t07.tex}
+\input{lessons/teaching/day07/08-d07-t08.tex}
+\input{lessons/teaching/day07/09-d07-t09.tex}
+\input{lessons/teaching/day07/10-d07-arabic.tex}
+% --- inlined from lessons/teaching/day07/99-recap.tex ---
+
+
+% >>> phase2 content
+\mlopsFrameContext{v64-d07-recap}
+\begin{frame}[label=v64-d07-recap]{Day 7 Recap}
+\begin{itemize}
+  \item Pick a GPU layout from arithmetic: weights, KV per token, sequences per GPU.
+  \item Prefix caching and multi-LoRA are measured with a control, not assumed.
+  \item Agents with side effects need idempotent tools, approvals and an allowlist.
+  \item Arabic: tokenizer, normalizer and a native evaluation set decide cost and quality.
+\end{itemize}
+\vspace{\mlopsGapBlock}
+\begin{traininggrid}{3}
+\trainingcard[1.45cm]{Labs today}{C07.1, C07.2 (X2 optional); finish with \inlinecode{make evidence-check}.}
+\trainingcard[1.45cm]{Capstone}{M4 (part): LLM path with RAG, adapters and a task gate.}
+\trainingcard[1.45cm]{Next}{Day 8: Scalable AI systems.}
+\end{traininggrid}
+\end{frame}
+% <<< phase2 content
+

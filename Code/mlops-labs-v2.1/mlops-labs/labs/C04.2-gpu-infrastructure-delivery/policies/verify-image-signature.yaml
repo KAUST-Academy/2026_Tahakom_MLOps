@@ -1,0 +1,45 @@
+# Admission rule 3: course images must be signed by the team's image workflow on
+# main (keyless, GitHub OIDC) and carry a CycloneDX SBOM attestation.
+# Replace TEAM-ORG/TEAM-REPO. Kyverno also rewrites the tag to the verified digest.
+# Offline/CPU route: see supply-chain/README.md (key pair + local registry).
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: verify-image-signature
+  annotations:
+    policies.kyverno.io/title: Verify course image signatures
+    policies.kyverno.io/severity: high
+spec:
+  validationFailureAction: Enforce
+  webhookTimeoutSeconds: 30
+  background: false
+  rules:
+    - name: signed-by-team-workflow
+      match:
+        any:
+          - resources:
+              kinds: [Pod]
+              namespaceSelector:
+                matchExpressions:
+                  - {key: course.mlops/tenant, operator: Exists}
+      verifyImages:
+        - imageReferences: ["ghcr.io/team-org/team-repo/*"]
+          mutateDigest: true
+          verifyDigest: true
+          required: true
+          attestors:
+            - entries:
+                - keyless:
+                    subject: "https://github.com/TEAM-ORG/TEAM-REPO/.github/workflows/image.yml@refs/heads/main"
+                    issuer: "https://token.actions.githubusercontent.com"
+                    rekor:
+                      url: https://rekor.sigstore.dev
+          attestations:
+            - type: https://cyclonedx.org/bom
+              attestors:
+                - entries:
+                    - keyless:
+                        subject: "https://github.com/TEAM-ORG/TEAM-REPO/.github/workflows/image.yml@refs/heads/main"
+                        issuer: "https://token.actions.githubusercontent.com"
+                        rekor:
+                          url: https://rekor.sigstore.dev

@@ -1,0 +1,27 @@
+{
+  "train": {
+    "rows": 6000,
+    "content_digest": "sha256:5bb30d105e67639d2bc02c9efcbd75a34829b0dc952ab7d3ab8b7ff5c3135363",
+    "path": "data/fixtures/train.parquet"
+  },
+  "val": {
+    "rows": 1500,
+    "content_digest": "sha256:298c4299c1867d455bf9d2e81c4070001ec4ab3e2a6c98e61e8d721e1ff0db05",
+    "path": "data/fixtures/val.parquet"
+  },
+  "test": {
+    "rows": 1500,
+    "content_digest": "sha256:a86a4d2cad9f49877d88fcf01035a2fb84d42d842bfb186cd2af89fb05a06cf1",
+    "path": "data/fixtures/test.parquet"
+  },
+  "replay_baseline": {
+    "rows": 2000,
+    "content_digest": "sha256:060f9698974108c765104ff18dcfede135d69a00ed7e50af75d6f1dda97eb869",
+    "path": "data/fixtures/replay_baseline.parquet"
+  },
+  "replay_shifted": {
+    "rows": 2000,
+    "content_digest": "sha256:228a2b10cf44b501d6e2aa3b217a36c2ae08499cdef66f50baaf1ffe21c614a8",
+    "path": "data/fixtures/replay_shifted.parquet"
+  }
+}

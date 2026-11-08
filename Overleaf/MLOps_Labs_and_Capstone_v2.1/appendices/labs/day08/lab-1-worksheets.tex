@@ -1,0 +1,30 @@
+% Generated from labdata.py; edit there, not here.
+\mlopsFrameContext{v9-day08-lab-1-worksheet}
+\begin{frame}[label=v9-day08-lab-1-worksheet]{Lab C08.1 Measurements}
+\slidetablesmall
+\begin{tabularx}{\linewidth}{@{}lYp{0.30\linewidth}@{}}\toprule
+\headrow \colhead{Record} & \colhead{Write down} & \colhead{Your value}\\ \midrule
+\inlinecode{tier\_contracts} & contract checks per tier & \\[1.2em]
+\lightrow \inlinecode{cache\_benchmark} & hit rate, upstream calls with and without cache, p50/p95 both ways, version-change result & \\[1.2em]
+\inlinecode{tier\_replacement} & failure-mode results (degraded, fast 503, breaker) and the replacement run & \\[1.2em]
+\lightrow \inlinecode{edge\_node} & local p50/p95, outage requests, outbox depth and drops, delivery complete, update outcomes & \\[1.2em]
+\bottomrule
+\end{tabularx}
+\vspace{\mlopsGapBlock}
+{\scriptsize Label every number with its route (\inlinecode{measured}, \inlinecode{demonstrated}, \inlinecode{analyzed}). A CPU-route number is never a GPU result.}
+\end{frame}
+
+\mlopsFrameContext{v9-day08-lab-1-questions}
+\begin{frame}[label=v9-day08-lab-1-questions]{Lab C08.1 Questions}
+\compactlists
+\begin{enumerate}
+  \item Why does the cache key contain the tokenizer version, and why does normalization run before hashing?
+  \item On a laptop the median improved and the tail did not. What is the honest headline?
+  \item Is answering from cache while the model is down acceptable for intent routing? For a fraud score? Write the rule.
+  \item What proved that the tier contract held when you replaced the prediction tier?
+  \item The edge node verified v3's digest against the manifest and refused it. Who could still change both, and what does a signature add?
+  \item With a 100-result outbox and a 300-request outage, what was lost, and is 'drop oldest' right for intent results? For an audit log?
+\end{enumerate}
+\vspace{\mlopsGapBlock}
+\trainingband{Capstone thread (30 min)}{The capstone event path is this design with Kafka between tiers: consumer, KServe + Triton, \inlinecode{support.predictions} and a DLQ (M4).}
+\end{frame}

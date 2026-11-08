@@ -1,0 +1,31 @@
+% Generated from labdata.py; edit there, not here.
+\mlopsFrameContext{v9-day02-lab-1-worksheet}
+\begin{frame}[label=v9-day02-lab-1-worksheet]{Lab C02.1 Measurements}
+\slidetablesmall
+\begin{tabularx}{\linewidth}{@{}lYp{0.30\linewidth}@{}}\toprule
+\headrow \colhead{Record} & \colhead{Write down} & \colhead{Your value}\\ \midrule
+\inlinecode{run\_manifest} & run id, input digest, one output digest per step & \\[1.2em]
+\lightrow \inlinecode{retry} & step, attempts, final status; why the data error was not retried & \\[1.2em]
+\inlinecode{repeatability} & digests of both runs; which ones changed when the split used \inlinecode{np.random.rand} & \\[1.2em]
+\lightrow \inlinecode{orchestrator} & engine, artifact, trigger, run id, retry observed, lines of configuration & \\[1.2em]
+\inlinecode{stream\_ingest} & events produced, landed, lost, duplicates written, DLQ by reason, resumed offset, redelivered events & \\[1.2em]
+\lightrow \inlinecode{feature\_parity} & entities, features, mismatches, materialized-until time, online store & \\[1.2em]
+\bottomrule
+\end{tabularx}
+\vspace{\mlopsGapBlock}
+{\scriptsize Label every number with its route (\inlinecode{measured}, \inlinecode{demonstrated}, \inlinecode{analyzed}). A CPU-route number is never a GPU result.}
+\end{frame}
+
+\mlopsFrameContext{v9-day02-lab-1-questions}
+\begin{frame}[label=v9-day02-lab-1-questions]{Lab C02.1 Questions}
+\compactlists
+\begin{enumerate}
+  \item What makes a re-run a cache hit, and why must a data-validation failure never be retried by the orchestrator?
+  \item The consumer crashed after writing batch 3 and before committing. Why were 200 events delivered twice and still no row written twice?
+  \item Committing before writing lost about 190 events. Which consumer setting does that correspond to, and where is it off in the capstone?
+  \item Late events landed in partitions that may already be published. What must C02.2 wait for before publishing a day?
+  \item Why must the training join be point-in-time, and which parity failure cause does a scheduled parity test not catch?
+\end{enumerate}
+\vspace{\mlopsGapBlock}
+\trainingband{Capstone thread (30 min)}{Copy \inlinecode{pipeline/steps.py} into \inlinecode{pipelines/intent/} and record the orchestrator choice in \inlinecode{docs/decisions/0001{-}orchestrator.md} (M2).}
+\end{frame}

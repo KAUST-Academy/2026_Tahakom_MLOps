@@ -1,0 +1,10 @@
+# GPU route additions. Install on top of base.txt inside the course GPU image
+# (Dockerfile.gpu at the repo root), not on a laptop.
+onnxruntime-gpu>=1.20      # replaces onnxruntime; CUDA and TensorRT execution providers
+transformers>=4.46         # DistilBERT route for C03 and the capstone
+datasets>=3.1
+nvidia-modelopt[onnx]>=0.21  # C06.1 INT8/FP8 ONNX quantization
+polygraphy>=0.49
+tritonclient[all]>=2.51
+# vLLM: use the official vllm/vllm-openai image (platform/versions.env VLLM), not pip
+sentence-transformers>=3.3  # capstone dense retrieval (bge-m3)

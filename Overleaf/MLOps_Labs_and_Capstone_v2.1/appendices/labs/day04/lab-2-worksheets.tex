@@ -1,0 +1,29 @@
+% Generated from labdata.py; edit there, not here.
+\mlopsFrameContext{v9-day04-lab-2-worksheet}
+\begin{frame}[label=v9-day04-lab-2-worksheet]{Lab C04.2 Measurements}
+\slidetablesmall
+\begin{tabularx}{\linewidth}{@{}lYp{0.30\linewidth}@{}}\toprule
+\headrow \colhead{Record} & \colhead{Write down} & \colhead{Your value}\\ \midrule
+\inlinecode{iac\_plan} & plan summary, resources, scanner findings HIGH/CRITICAL & \\[1.2em]
+\lightrow \inlinecode{admission} & each denial message and the policy that produced it & \\[1.2em]
+\inlinecode{supply\_chain} & image digest, critical fixable CVEs, SBOM components, signature verified, tamper/unsigned rejected & \\[1.2em]
+\lightrow \inlinecode{chart} & lint result, schema failure message & \\[1.2em]
+\inlinecode{gitops} & self-heal seconds, the revert commit, what kept serving during the bad release & \\[1.2em]
+\bottomrule
+\end{tabularx}
+\vspace{\mlopsGapBlock}
+{\scriptsize Label every number with its route (\inlinecode{measured}, \inlinecode{demonstrated}, \inlinecode{analyzed}). A CPU-route number is never a GPU result.}
+\end{frame}
+
+\mlopsFrameContext{v9-day04-lab-2-questions}
+\begin{frame}[label=v9-day04-lab-2-questions]{Lab C04.2 Questions}
+\compactlists
+\begin{enumerate}
+  \item Why is \inlinecode{desired\_size} in \inlinecode{ignore\_changes}?
+  \item What did admission protect that CI could not?
+  \item What does a signature add that a digest does not, and why \inlinecode{{-}{-}ignore{-}unfixed} on the scan gate?
+  \item Why did self-heal take minutes, not seconds?
+\end{enumerate}
+\vspace{\mlopsGapBlock}
+\trainingband{Capstone thread (30 min)}{Your deploy repository is \inlinecode{deploy/} plus the Argo CD Application; the plan comment, a denial, the signature check, self-heal and revert are M3 evidence.}
+\end{frame}

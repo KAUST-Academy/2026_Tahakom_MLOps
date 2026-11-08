@@ -1,0 +1,76 @@
+{"id": "qa00", "lang": "en", "question": "How much does a replacement card cost?", "fact": "card_replacement_fee", "expected_value": "25 SAR", "expected_doc_prefix": "en-card_replacement_fee-"}
+{"id": "qa01", "lang": "en", "question": "I lost my card, what is the fee for a new one?", "fact": "card_replacement_fee", "expected_value": "25 SAR", "expected_doc_prefix": "en-card_replacement_fee-"}
+{"id": "qa02", "lang": "en", "question": "how long until a replacement card arrives", "fact": "card_replacement_fee", "expected_value": "25 SAR", "expected_doc_prefix": "en-card_replacement_fee-"}
+{"id": "qa03", "lang": "en", "question": "How can I block my stolen card?", "fact": "card_block", "expected_value": "immediately in the app", "expected_doc_prefix": "en-card_block-"}
+{"id": "qa04", "lang": "en", "question": "Do I need to visit a branch to freeze my card?", "fact": "card_block", "expected_value": "immediately in the app", "expected_doc_prefix": "en-card_block-"}
+{"id": "qa05", "lang": "en", "question": "someone took my wallet, how do I stop my card being used", "fact": "card_block", "expected_value": "immediately in the app", "expected_doc_prefix": "en-card_block-"}
+{"id": "qa06", "lang": "en", "question": "What is the fee for an international transfer?", "fact": "intl_transfer_fee", "expected_value": "15 SAR", "expected_doc_prefix": "en-intl_transfer_fee-"}
+{"id": "qa07", "lang": "en", "question": "Do you charge for sending money abroad?", "fact": "intl_transfer_fee", "expected_value": "15 SAR", "expected_doc_prefix": "en-intl_transfer_fee-"}
+{"id": "qa08", "lang": "en", "question": "fees to transfer money to Egypt", "fact": "intl_transfer_fee", "expected_value": "15 SAR", "expected_doc_prefix": "en-intl_transfer_fee-"}
+{"id": "qa09", "lang": "en", "question": "My transfer is pending for three days, what happens?", "fact": "transfer_pending", "expected_value": "2 business days", "expected_doc_prefix": "en-transfer_pending-"}
+{"id": "qa10", "lang": "en", "question": "What do you do about a stuck transfer?", "fact": "transfer_pending", "expected_value": "2 business days", "expected_doc_prefix": "en-transfer_pending-"}
+{"id": "qa11", "lang": "en", "question": "transfer still pending after two business days", "fact": "transfer_pending", "expected_value": "2 business days", "expected_doc_prefix": "en-transfer_pending-"}
+{"id": "qa12", "lang": "en", "question": "How long does a refund take?", "fact": "refund_time", "expected_value": "5 to 7 business days", "expected_doc_prefix": "en-refund_time-"}
+{"id": "qa13", "lang": "en", "question": "When will I get my money back after a refund is approved?", "fact": "refund_time", "expected_value": "5 to 7 business days", "expected_doc_prefix": "en-refund_time-"}
+{"id": "qa14", "lang": "en", "question": "refund approved last week, still nothing", "fact": "refund_time", "expected_value": "5 to 7 business days", "expected_doc_prefix": "en-refund_time-"}
+{"id": "qa15", "lang": "en", "question": "How long do I have to dispute a charge?", "fact": "bill_dispute_window", "expected_value": "60 days", "expected_doc_prefix": "en-bill_dispute_window-"}
+{"id": "qa16", "lang": "en", "question": "Can I dispute a bill from last month?", "fact": "bill_dispute_window", "expected_value": "60 days", "expected_doc_prefix": "en-bill_dispute_window-"}
+{"id": "qa17", "lang": "en", "question": "deadline for disputing an invoice charge", "fact": "bill_dispute_window", "expected_value": "60 days", "expected_doc_prefix": "en-bill_dispute_window-"}
+{"id": "qa18", "lang": "en", "question": "How much is roaming per day?", "fact": "roaming_daily", "expected_value": "35 SAR per day", "expected_doc_prefix": "en-roaming_daily-"}
+{"id": "qa19", "lang": "en", "question": "Does the roaming package cover Turkey?", "fact": "roaming_daily", "expected_value": "35 SAR per day", "expected_doc_prefix": "en-roaming_daily-"}
+{"id": "qa20", "lang": "en", "question": "price of the daily roaming package in the GCC", "fact": "roaming_daily", "expected_value": "35 SAR per day", "expected_doc_prefix": "en-roaming_daily-"}
+{"id": "qa21", "lang": "en", "question": "How long until my new SIM works?", "fact": "sim_activation_time", "expected_value": "2 hours", "expected_doc_prefix": "en-sim_activation_time-"}
+{"id": "qa22", "lang": "en", "question": "When is a replacement eSIM activated?", "fact": "sim_activation_time", "expected_value": "2 hours", "expected_doc_prefix": "en-sim_activation_time-"}
+{"id": "qa23", "lang": "en", "question": "new sim says no service, how long to activate", "fact": "sim_activation_time", "expected_value": "2 hours", "expected_doc_prefix": "en-sim_activation_time-"}
+{"id": "qa24", "lang": "en", "question": "How do I reset my password?", "fact": "password_reset", "expected_value": "OTP in the app", "expected_doc_prefix": "en-password_reset-"}
+{"id": "qa25", "lang": "en", "question": "The agent asked for my one-time code, is that normal?", "fact": "password_reset", "expected_value": "OTP in the app", "expected_doc_prefix": "en-password_reset-"}
+{"id": "qa26", "lang": "en", "question": "locked out of the app after wrong password", "fact": "password_reset", "expected_value": "OTP in the app", "expected_doc_prefix": "en-password_reset-"}
+{"id": "qa27", "lang": "en", "question": "Do I get compensation for a long outage?", "fact": "outage_credit", "expected_value": "credit after 24 hours", "expected_doc_prefix": "en-outage_credit-"}
+{"id": "qa28", "lang": "en", "question": "No internet for two days, is there a credit?", "fact": "outage_credit", "expected_value": "credit after 24 hours", "expected_doc_prefix": "en-outage_credit-"}
+{"id": "qa29", "lang": "en", "question": "service credit for network down more than a day", "fact": "outage_credit", "expected_value": "credit after 24 hours", "expected_doc_prefix": "en-outage_credit-"}
+{"id": "qa30", "lang": "en", "question": "What do I need to close my line?", "fact": "closure_notice", "expected_value": "zero balance and 30 days notice", "expected_doc_prefix": "en-closure_notice-"}
+{"id": "qa31", "lang": "en", "question": "Can I close my account with money still owed?", "fact": "closure_notice", "expected_value": "zero balance and 30 days notice", "expected_doc_prefix": "en-closure_notice-"}
+{"id": "qa32", "lang": "en", "question": "notice period to end a contract line", "fact": "closure_notice", "expected_value": "zero balance and 30 days notice", "expected_doc_prefix": "en-closure_notice-"}
+{"id": "qa33", "lang": "en", "question": "When does my new plan price start?", "fact": "plan_upgrade", "expected_value": "next billing cycle", "expected_doc_prefix": "en-plan_upgrade-"}
+{"id": "qa34", "lang": "en", "question": "If I upgrade today, when do I get the new features?", "fact": "plan_upgrade", "expected_value": "next billing cycle", "expected_doc_prefix": "en-plan_upgrade-"}
+{"id": "qa35", "lang": "en", "question": "upgrade to unlimited data, when does billing change", "fact": "plan_upgrade", "expected_value": "next billing cycle", "expected_doc_prefix": "en-plan_upgrade-"}
+{"id": "qa36", "lang": "en", "question": "How long do you keep my support chat transcripts?", "fact": "data_retention", "expected_value": "30 days for chat logs", "expected_doc_prefix": "en-data_retention-"}
+{"id": "qa37", "lang": "ar", "question": "كم تكلفة البطاقة البديلة؟", "fact": "card_replacement_fee", "expected_value": "25 SAR", "expected_doc_prefix": "ar-card_replacement_fee"}
+{"id": "qa38", "lang": "ar", "question": "كم رسوم التحويل الدولي؟", "fact": "intl_transfer_fee", "expected_value": "15 SAR", "expected_doc_prefix": "ar-intl_transfer_fee"}
+{"id": "qa39", "lang": "ar", "question": "كم يستغرق استرداد المبلغ؟", "fact": "refund_time", "expected_value": "5 to 7 business days", "expected_doc_prefix": "ar-refund_time"}
+{"id": "qa40", "lang": "ar", "question": "كم سعر باقة التجوال اليومية؟", "fact": "roaming_daily", "expected_value": "35 SAR per day", "expected_doc_prefix": "ar-roaming_daily"}
+{"id": "qa41", "lang": "ar", "question": "متى تعمل الشريحة الجديدة؟", "fact": "sim_activation_time", "expected_value": "2 hours", "expected_doc_prefix": "ar-sim_activation_time"}
+{"id": "qa42", "lang": "ar", "question": "كيف أعيد تعيين كلمة المرور؟", "fact": "password_reset", "expected_value": "OTP in the app", "expected_doc_prefix": "ar-password_reset"}
+{"id": "qa43", "lang": "ar", "question": "هل يوجد تعويض عن انقطاع الشبكة؟", "fact": "outage_credit", "expected_value": "credit after 24 hours", "expected_doc_prefix": "ar-outage_credit"}
+{"id": "qa44", "lang": "ar", "question": "ماذا أحتاج لإغلاق الخط؟", "fact": "closure_notice", "expected_value": "zero balance and 30 days notice", "expected_doc_prefix": "ar-closure_notice"}
+{"id": "qa45", "lang": "ar", "question": "ما المدة المسموحة للاعتراض على الفاتورة؟", "fact": "bill_dispute_window", "expected_value": "60 days", "expected_doc_prefix": "ar-bill_dispute_window"}
+{"id": "qa46", "lang": "ar", "question": "كيف أوقف بطاقتي المسروقة؟", "fact": "card_block", "expected_value": "immediately in the app", "expected_doc_prefix": "ar-card_block"}
+{"id": "qa47", "lang": "ar", "question": "الحوالة معلقة منذ يومين ماذا يحدث؟", "fact": "transfer_pending", "expected_value": "2 business days", "expected_doc_prefix": "ar-transfer_pending"}
+{"id": "qa48", "lang": "ar", "question": "متى يتغير السعر بعد ترقية الباقة؟", "fact": "plan_upgrade", "expected_value": "next billing cycle", "expected_doc_prefix": "ar-plan_upgrade"}
+{"id": "qa49", "lang": "ar", "question": "كم مدة الاحتفاظ بمحادثات الدعم؟", "fact": "data_retention", "expected_value": "30 days for chat logs", "expected_doc_prefix": "ar-data_retention"}
+{"id": "qa50", "lang": "ar", "question": "ضاعت بطاقتي، كم رسوم إصدار بطاقة جديدة؟", "fact": "card_replacement_fee", "expected_value": "25 SAR", "expected_doc_prefix": "ar-card_replacement_fee"}
+{"id": "qa51", "lang": "ar", "question": "بطاقتي ضايعة، بكم البطاقة البديلة؟", "fact": "card_replacement_fee", "expected_value": "25 SAR", "expected_doc_prefix": "ar-card_replacement_fee"}
+{"id": "qa52", "lang": "ar", "question": "هل توجد رسوم على إرسال الأموال إلى الخارج؟", "fact": "intl_transfer_fee", "expected_value": "15 SAR", "expected_doc_prefix": "ar-intl_transfer_fee"}
+{"id": "qa53", "lang": "ar", "question": "بكم رسوم الحوالة لمصر؟", "fact": "intl_transfer_fee", "expected_value": "15 SAR", "expected_doc_prefix": "ar-intl_transfer_fee"}
+{"id": "qa54", "lang": "ar", "question": "متى يعود المبلغ المسترد إلى بطاقتي؟", "fact": "refund_time", "expected_value": "5 to 7 business days", "expected_doc_prefix": "ar-refund_time"}
+{"id": "qa55", "lang": "ar", "question": "كم يوم ياخذ الاسترجاع؟", "fact": "refund_time", "expected_value": "5 to 7 business days", "expected_doc_prefix": "ar-refund_time"}
+{"id": "qa56", "lang": "ar", "question": "كم تكلفة التجوال في اليوم عند السفر إلى تركيا؟", "fact": "roaming_daily", "expected_value": "35 SAR per day", "expected_doc_prefix": "ar-roaming_daily"}
+{"id": "qa57", "lang": "ar", "question": "مسافر دبي، بكم باقة التجوال لليوم؟", "fact": "roaming_daily", "expected_value": "35 SAR per day", "expected_doc_prefix": "ar-roaming_daily"}
+{"id": "qa58", "lang": "ar", "question": "كم ساعة يحتاج تفعيل الشريحة الإلكترونية؟", "fact": "sim_activation_time", "expected_value": "2 hours", "expected_doc_prefix": "ar-sim_activation_time"}
+{"id": "qa59", "lang": "ar", "question": "شريحتي الجديدة ما اشتغلت، متى تتفعل؟", "fact": "sim_activation_time", "expected_value": "2 hours", "expected_doc_prefix": "ar-sim_activation_time"}
+{"id": "qa60", "lang": "ar", "question": "نسيت كلمة السر، كيف أغيرها من التطبيق؟", "fact": "password_reset", "expected_value": "OTP in the app", "expected_doc_prefix": "ar-password_reset"}
+{"id": "qa61", "lang": "ar", "question": "ما أقدر أدخل حسابي، أبي أغير كلمة المرور", "fact": "password_reset", "expected_value": "OTP in the app", "expected_doc_prefix": "ar-password_reset"}
+{"id": "qa62", "lang": "ar", "question": "انقطعت الشبكة يوما كاملا، هل أحصل على رصيد؟", "fact": "outage_credit", "expected_value": "credit after 24 hours", "expected_doc_prefix": "ar-outage_credit"}
+{"id": "qa63", "lang": "ar", "question": "النت فاصل من أمس، فيه تعويض؟", "fact": "outage_credit", "expected_value": "credit after 24 hours", "expected_doc_prefix": "ar-outage_credit"}
+{"id": "qa64", "lang": "ar", "question": "أريد إلغاء اشتراكي في الخط، ما الشروط؟", "fact": "closure_notice", "expected_value": "zero balance and 30 days notice", "expected_doc_prefix": "ar-closure_notice"}
+{"id": "qa65", "lang": "ar", "question": "أبي أسكر حسابي، وش المطلوب؟", "fact": "closure_notice", "expected_value": "zero balance and 30 days notice", "expected_doc_prefix": "ar-closure_notice"}
+{"id": "qa66", "lang": "ar", "question": "عندي خطأ في الفاتورة، إلى متى يمكنني الاعتراض؟", "fact": "bill_dispute_window", "expected_value": "60 days", "expected_doc_prefix": "ar-bill_dispute_window"}
+{"id": "qa67", "lang": "ar", "question": "الفاتورة فيها رسوم غلط، كم عندي وقت أعترض؟", "fact": "bill_dispute_window", "expected_value": "60 days", "expected_doc_prefix": "ar-bill_dispute_window"}
+{"id": "qa68", "lang": "ar", "question": "سرقت محفظتي، كيف أجمد البطاقة بسرعة؟", "fact": "card_block", "expected_value": "immediately in the app", "expected_doc_prefix": "ar-card_block"}
+{"id": "qa69", "lang": "ar", "question": "أبي أوقف البطاقة لأنها انسرقت", "fact": "card_block", "expected_value": "immediately in the app", "expected_doc_prefix": "ar-card_block"}
+{"id": "qa70", "lang": "ar", "question": "حولت مبلغا قبل يومين ولم يصل، ماذا أفعل؟", "fact": "transfer_pending", "expected_value": "2 business days", "expected_doc_prefix": "ar-transfer_pending"}
+{"id": "qa71", "lang": "ar", "question": "التحويل حقي معلق من أمس، وش الحل؟", "fact": "transfer_pending", "expected_value": "2 business days", "expected_doc_prefix": "ar-transfer_pending"}
+{"id": "qa72", "lang": "ar", "question": "إذا رقيت باقتي، متى يبدأ السعر الجديد؟", "fact": "plan_upgrade", "expected_value": "next billing cycle", "expected_doc_prefix": "ar-plan_upgrade"}
+{"id": "qa73", "lang": "ar", "question": "رقيت الباقة اليوم، بيتغير السعر على طول؟", "fact": "plan_upgrade", "expected_value": "next billing cycle", "expected_doc_prefix": "ar-plan_upgrade"}
+{"id": "qa74", "lang": "ar", "question": "إلى متى تحتفظون بمحادثاتي مع خدمة العملاء؟", "fact": "data_retention", "expected_value": "30 days for chat logs", "expected_doc_prefix": "ar-data_retention"}
+{"id": "qa75", "lang": "ar", "question": "تحذفون المحادثات حقتي مع الدعم بعد كم يوم؟", "fact": "data_retention", "expected_value": "30 days for chat logs", "expected_doc_prefix": "ar-data_retention"}

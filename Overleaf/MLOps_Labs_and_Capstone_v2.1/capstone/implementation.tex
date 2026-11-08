@@ -1,0 +1,500 @@
+% Full project work packages, evidence, rubric, and demonstration.
+% Relocated from extensions/topics/capstone/advanced.tex; original capstone frame 3.
+\mlopsFrameContext{v7-capstone-restored-003}
+\begin{frame}[label=v7-capstone-restored-003]{Building Capstone Evidence Through Labs}
+\begingroup
+\trainingledger[standard]{
+\rowcolor{mlBg}
+\trainingrowlabel{Integration} & The daily exercises supply the components; the capstone connects, tests, and hardens their interfaces.\\[\mlopsLedgerGap]
+\trainingrowlabel{Lab time} & \emphk{12 hours total within the 20 required lab blocks}: five hours of daily integration plus seven hours of build, verification, and demonstration.\\[\mlopsLedgerGap]
+\rowcolor{mlBg}
+\trainingrowlabel{Daily thread} & The daily 30-minute integration thread is included in those 12 hours, not an extra assignment.\\[\mlopsLedgerGap]
+\trainingrowlabel{Team roles} & Four team roles share review and evidence collection; assess what runs and what is recorded.\\[\mlopsLedgerGap]
+\rowcolor{mlBg}
+\trainingrowlabel{Pass thresholds} & Pass at 70/100; distinction at 85. The final demonstration is C10.2 on Day 10.\\[\mlopsLedgerGap]
+}
+\endgroup
+\end{frame}
+
+% Relocated from extensions/topics/capstone/gpu.tex; original capstone frame 10.
+\mlopsFrameContext{v7-capstone-restored-010}
+\begin{frame}[label=v7-capstone-restored-010]{Mapping Capstone Components to Course Topics}
+\slidetablesmall
+\begin{tabularx}{\linewidth}{@{}lYll@{}}\toprule
+\headrow \colhead{Area} & \colhead{Tool and version} & \colhead{Day} & \colhead{Milestone}\\ \midrule
+Platform & Kubernetes 1.34+, GPU Operator 26.3.x, Kueue 0.19 & 1 & M1\\
+\lightrow Data and pipelines & Kafka (Strimzi), KFP v2 or Airflow 3, GX 1.x, Feast & 2 & M2\\
+Training, registry & PyTorch, MLflow 3 aliases and prompt registry, Optuna & 3 & M2\\
+\lightrow CI/CD & GitHub Actions, Trivy, cosign v3, Terraform, Kyverno, Argo CD, Argo Rollouts & 4, 10 & M3\\
+Serving & Triton on KServe, ONNX Runtime, vLLM, KEDA, Envoy Gateway & 5-8 & M4\\
+\lightrow Rails & Prometheus, Grafana, OpenTelemetry, PSI/JS drift report, ESO, Kyverno & 9, 10 & M5, M6\\
+\bottomrule
+\end{tabularx}
+\source{Exact versions: \file{platform/versions.env} (the course version matrix); re-verify with \file{scripts/check\_versions.py} a week before delivery.}
+\end{frame}
+
+% Relocated from extensions/topics/capstone/gpu.tex; original capstone frame 11.
+\mlopsFrameContext{v7-capstone-restored-011}
+\begin{frame}[label=v7-capstone-restored-011]{Integrating Daily Capstone Repository Contributions}
+\begin{mlfigurefit}[0.94]% --- inlined from figures/capstone/day-mapping.tikz ---
+\begin{tikzpicture}[x=1mm, y=1mm, font=\sffamily\scriptsize,
+  d/.style={font=\sffamily\scriptsize, text width=30mm, minimum height=13mm, inner sep=2pt, align=center}]
+  % - row 0: days 1-5
+  \node[box=blue, d, label={[tag]above left:Day 1}] (d1) at (0,0)   {GPU platform\\K8s 1.36, Kueue,\\GPU Operator, DRA};
+  \node[box=blue, d, label={[tag]above left:Day 2}] (d2) at (35,0)  {data + features\\Kafka 4.3, KFP,\\Airflow, Feast, GX};
+  \node[box=blue, d, label={[tag]above left:Day 3}] (d3) at (70,0)  {training, registry\\PyTorch 2.13,\\MLflow 3 aliases};
+  \node[box=blue, d, label={[tag]above left:Day 4}] (d4) at (105,0) {CI/CD + CT\\GitHub Actions,\\Helm 4, Argo CD};
+  \node[box=teal, d, label={[tag]above left:Day 5}] (d5) at (140,0) {serving\\Triton + KServe,\\dynamic batching};
+  % - row 1: days 6-10
+  \node[box=teal, d, label={[tag]above left:Day 6}] (d6) at (0,-22)     {optimization\\ONNX Runtime,\\TensorRT, perf\_analyzer};
+  \node[box=purple, d, label={[tag]above left:Day 7}] (d7) at (35,-22)  {LLM operations\\vLLM, RAG, LoRA,\\gateway};
+  \node[box=purple, d, label={[tag]above left:Day 8}] (d8) at (70,-22)  {scale + events\\Kafka consumers,\\KEDA autoscaling};
+  \node[box=purple, d, label={[tag]above left:Day 9}] (d9) at (105,-22) {observability\\Prometheus, Grafana,\\drift report, tracing};
+  \node[box=purple, d, label={[tag]above left:Day 10}] (d10) at (140,-22) {governance\\canary, cosign,\\model card, PRR};
+  % - capstone band
+  \node[box=navy, minimum width=171mm, minimum height=9mm] (cap) at (70,-40)
+    {Capstone integration: M1 platform, M2 pipeline, M3 CI/CD + CT, M4 serving, M5 observability, M6 governance, M7 demo};
+  % - thread order
+  \draw[flow thin] (d1) -- (d2);
+  \draw[flow thin] (d2) -- (d3);
+  \draw[flow thin] (d3) -- (d4);
+  \draw[flow thin] (d4) -- (d5);
+  \draw[flow thin] (d5.south) -- ++(0,-5) -| ([xshift=8mm]d6.north);
+  \draw[flow thin] (d6) -- (d7);
+  \draw[flow thin] (d7) -- (d8);
+  \draw[flow thin] (d8) -- (d9);
+  \draw[flow thin] (d9) -- (d10);
+  \foreach \i in {6,7,8,9,10}{\draw[flow gray, dashed] (d\i.south) -- (d\i.south |- cap.north);}
+  \node[lbl] at (70,-48) {each day ends with a 30-minute capstone thread that leaves one component in the team repository};
+\end{tikzpicture}
+% --- end figures/capstone/day-mapping.tikz ---
+\end{mlfigurefit}
+\begin{itemize}
+  \item Ten daily 30-minute threads total five hours, included in the 12-hour capstone budget inside the required labs
+  \item Facilitators check the daily deliverable and unblock the next scheduled lab
+\end{itemize}
+\source{Each lab README ends with its capstone thread; milestones are listed in \file{capstone/README.md}.}
+\end{frame}
+
+% Relocated from extensions/topics/capstone/gpu.tex; original capstone frame 12.
+\mlopsFrameContext{v7-capstone-restored-012}
+\begin{frame}[label=v7-capstone-restored-012]{Assigning Capstone Build Responsibilities}
+
+\begin{description}
+\item[A - Platform and delivery] cluster, namespace, Kueue quota, ESO secrets, IaC and Helm, Argo CD, CI, signing, admission; owns \cmd{make up}
+  \item[B - Data and training] Kafka and replay, Feast, GX suite, KFP/Airflow pipeline, training and evaluation, MLflow registry; owns the CT trigger
+  \end{description}
+\end{frame}
+
+\mlopsFrameContext{v7-capstone-restored-012-b}
+\begin{frame}[label=v7-capstone-restored-012-b]{Assigning Capstone Production Responsibilities}
+\begin{description}
+\item[C - Serving and performance] Triton repository, KServe, ONNX/TensorRT, vLLM with RAG and LoRA, gateway policies, KEDA, load tests
+  \item[D - Reliability and governance] rules and dashboards, drift and judge jobs, canary analysis, card, datasheet, PRR, risk register, runbook, demo script
+\end{description}
+
+\begin{keypoint}
+Three-person teams move D's observability duties to C and its governance duties to A. The integration owner rotates each milestone, so nobody's laptop becomes the platform.
+\end{keypoint}
+\end{frame}
+
+% Relocated from extensions/topics/capstone/gpu.tex; original capstone frame 13.
+\mlopsFrameContext{v7-capstone-restored-013}
+\begin{frame}[label=v7-capstone-restored-013]{Assigning Accountable Capstone Work Owners}
+\slidetablesmall
+\begin{tabularx}{\linewidth}{@{}Ycccc@{}}\toprule
+\headrow \colhead{Work package (milestone)} & \colhead{A platform} & \colhead{B data} & \colhead{C serving} & \colhead{D reliability}\\ \midrule
+WP1 Infrastructure and GPU scheduling (M1) & R/A & C & C & I\\
+\lightrow WP2-WP3 Data, features, training, registry (M2) & C & R/A & C & C\\
+WP4 CI/CD and continuous training (M3) & R/A & R & C & C\\
+\lightrow WP5 Serving and autoscaling (M4) & C & I & R/A & C\\
+WP6 Observability and drift (M5) & I & C & C & R/A\\
+\lightrow WP7 Governance, safe rollout, demo (M6-M7) & R & C & C & R/A\\
+\bottomrule
+\end{tabularx}
+\source{The integration owner for a milestone is the accountable role of its main package.}
+\end{frame}
+
+% Relocated from extensions/topics/capstone/gpu.tex; original capstone frame 17.
+\mlopsFrameContext{v7-capstone-restored-017}
+\begin{frame}[label=v7-capstone-restored-017]{Engineering Capstone GPU Infrastructure}
+\begin{itemize}
+  \item \emphk{Goal}: one command brings up a namespaced, quota-controlled GPU platform from a clean checkout
+  \item \emphk{Done}: \cmd{make up} and \cmd{make verify-platform} pass in under 15 minutes on a fresh machine
+  \item \emphk{Done}: quota, Kueue \inlinecode{LocalQueue} and PriorityClass declared in git and applied by Argo CD
+  \item \emphk{Done}: no credential in git history or in an image; ESO owns every \inlinecode{Secret}
+\end{itemize}
+\begin{antipattern}[Top pitfall]
+A \inlinecode{ResourceQuota} naming \inlinecode{limits.nvidia.com/gpu} is invalid - extended resources are quota'd on requests only. Kueue jobs that never start are missing the queue-name label.
+\end{antipattern}
+\end{frame}
+
+% Relocated from extensions/topics/capstone/advanced.tex; original capstone frame 18.
+\mlopsFrameContext{v7-capstone-restored-018}
+\begin{frame}[label=v7-capstone-restored-018]{Engineering Capstone Feature Pipelines}
+\begin{itemize}
+  \item \emphk{Goal}: events flow, features agree in both stores, and bad data cannot reach training
+  \item \emphk{Done}: replay and consumer run in the namespace; \inlinecode{make -C capstone features} parity test passes on 120 entities
+  \item \emphk{Done}: the Great Expectations suite is the first blocking step; the bad batch fails the run and is quarantined
+  \item \emphk{Done}: every training snapshot carries its digest (run manifest, optionally DVC) in git and in MLflow
+\end{itemize}
+\begin{antipattern}[Top pitfall]
+A suite that only checks nulls passes garbage. Add range, length, uniqueness-proportion and freshness expectations - and size Kafka partitions here, not during M4.
+\end{antipattern}
+\end{frame}
+
+% Relocated from extensions/topics/capstone/advanced.tex; original capstone frame 19.
+\mlopsFrameContext{v7-capstone-restored-019}
+\begin{frame}[label=v7-capstone-restored-019]{Managing Capstone Training and Registry}
+\begin{itemize}
+  \item \emphk{Goal}: a tracked, evaluated, registered challenger with complete lineage - from the pipeline, not a notebook
+  \item \emphk{Done}: \inlinecode{models:/icop-intent@challenger} resolves to a run with dataset digest, code SHA and container digest
+  \item \emphk{Done}: adapter, prompt and corpus snapshot are versioned artifacts a served response can name
+  \item \emphk{Done}: the ONNX artifact signed with \cmd{cosign sign-blob} (or \cmd{model\_signing}); signature stored beside it
+\end{itemize}
+\begin{antipattern}[Top pitfall]
+Setting \inlinecode{@champion} from training code bypasses the gate you build in WP4. Registering by a \inlinecode{runs:/} URI loses the MLflow 3 \inlinecode{LoggedModel} lineage link; register from the model id.
+\end{antipattern}
+\end{frame}
+
+% Relocated from extensions/topics/capstone/advanced.tex; original capstone frame 20.
+\mlopsFrameContext{v7-capstone-restored-020}
+\begin{frame}[label=v7-capstone-restored-020]{Automating the Capstone Release Path}
+\begin{mlfigure}% --- inlined from figures/capstone/cicd-ct-flow.tikz ---
+\begin{tikzpicture}[x=1mm, y=1mm, font=\sffamily\scriptsize,
+  n/.style={font=\sffamily\scriptsize, text width=28mm, minimum height=10mm, inner sep=2pt}]
+  % - row 0: CI
+  \node[actor, n] (pr) at (0,0)   {pull request:\\code, pipeline,\\manifests};
+  \node[comp, n] (ci) at (33,0)   {CI: lint, unit,\\data tests (GX)};
+  \node[comp, n] (mt) at (66,0)   {model tests:\\eval vs @champion,\\latency floor};
+  \node[comp, n] (bld) at (99,0)  {build image:\\SBOM, cosign sign,\\attest};
+  \node[svc, n] (dep) at (132,0)  {deploy-repo PR:\\digest + model\\version pinned};
+  % - row 1: CD (right to left)
+  \node[svc, n] (sync) at (132,-19)   {Argo CD sync\\(staging)};
+  \node[box=red, n] (kyv) at (99,-19) {Kyverno admission:\\signature +\\provenance};
+  \node[comp, n] (can) at (66,-19)    {canary 10, 50, 100\\Rollouts / KServe};
+  \node[comp, n] (ana) at (33,-19)    {analysis: errors,\\p95, intent PSI};
+  \node[box=teal, n] (prod) at (0,-19) {prod 100\,\%\\alias @champion};
+  % - row 2: abort and CT loop
+  \node[bad, n] (rb) at (0,-45)        {abort: weight 0,\\revert PR,\\alias @previous};
+  \node[box=amber, n] (drift) at (33,-38) {drift alert:\\drift report PSI,\\Alertmanager};
+  \node[box=amber, n] (sched) at (33,-52) {schedule:\\Airflow / KFP};
+  \node[comp, n] (run) at (66,-45)     {pipeline run:\\ingest, validate,\\train, evaluate};
+  \node[storage, n] (reg) at (99,-45)  {MLflow: version\\tagged @challenger};
+  \node[comp, n] (gate) at (132,-45)   {promotion gates\\as code, approval\\recorded};
+  % - flows
+  \draw[flow] (pr) -- (ci); \draw[flow] (ci) -- (mt); \draw[flow] (mt) -- (bld); \draw[flow] (bld) -- (dep);
+  \draw[flow] (dep) -- (sync);
+  \draw[flow] (sync) -- (kyv); \draw[flow] (kyv) -- (can); \draw[flow] (can) -- (ana);
+  \draw[flow teal] (ana) -- node[edge label]{pass} (prod);
+  \draw[flow red, dashed] (ana.south) -- ++(0,-4) -| node[edge label, pos=0.25]{fail} (rb.north);
+  \draw[flow] (drift.east) -- ([yshift=2.5mm]run.west);
+  \draw[flow] (sched.east) -- ([yshift=-2.5mm]run.west);
+  \draw[flow] (run) -- (reg); \draw[flow] (reg) -- (gate);
+  \draw[flow teal, dashed] (gate.east) -| node[edge label, pos=0.55, anchor=west, xshift=1mm]{new deploy-repo PR} ([xshift=5mm]dep.east) -- (dep.east);
+  \node[lbl] at (99,-56) {CT: continuous-training loop};
+\end{tikzpicture}
+% --- end figures/capstone/cicd-ct-flow.tikz ---
+\end{mlfigure}
+\begin{itemize}
+  \item Continuous training re-enters the same path; it never shortcuts it
+\end{itemize}
+\source{Implemented in C04.1 (model CI), C04.2 (signing, admission, GitOps) and C10.1 (canary).}
+\end{frame}
+
+% Relocated from extensions/topics/capstone/advanced.tex; original capstone frame 21.
+\mlopsFrameContext{v7-capstone-restored-021}
+\begin{frame}[label=v7-capstone-restored-021]{Automating Capstone CI and Training}
+\begin{itemize}
+  \item \emphk{Goal}: a pull request is the only way anything reaches the cluster
+  \item \emphk{Done}: unit, data and model tests gate the merge; one deliberate red run stays in the history
+  \item \emphk{Done}: images by digest, cosign-signed, provenance attested, and Kyverno enforcing both at admission
+  \item \emphk{Done}: a drift alert and a schedule both start training; promotion is a gate job with a recorded approval
+\end{itemize}
+\begin{antipattern}[Top pitfall]
+A CT run that promotes itself is the anti-pattern the package exists to prevent. Keyless signing needs \inlinecode{id-token: write}; signing a tag instead of a digest signs a moving target.
+\end{antipattern}
+\end{frame}
+
+% Relocated from extensions/topics/capstone/advanced.tex; original capstone frame 22.
+\mlopsFrameContext{v7-capstone-restored-022}
+\begin{frame}[label=v7-capstone-restored-022]{Scaling Capstone Model Serving}
+\begin{itemize}
+  \item \emphk{Goal}: both models behind the gateway with measured latency, throughput and scaling behavior
+  \item \emphk{Done}: Triton with fixed 64-token inputs, dynamic batching and warm-up; vLLM with RAG, LoRA and guardrails
+  \item \emphk{Done}: results sheet filled from runs of at least five minutes; SLO met or the gap explained
+  \item \emphk{Done}: KEDA scales the consumer on Kafka lag and the classifier on request rate, then back to baseline
+\end{itemize}
+\begin{antipattern}[Top pitfall]
+Batching only helps when requests arrive concurrently - a load test at concurrency 1 measures nothing. Multi-LoRA that ``is slow'' almost always has \inlinecode{--max-loras} at its default of 1.
+\end{antipattern}
+\end{frame}
+
+% Relocated from extensions/topics/capstone/gpu.tex; original capstone frame 23.
+\mlopsFrameContext{v7-capstone-restored-023}
+\begin{frame}[label=v7-capstone-restored-023]{Integrating Capstone Telemetry Signals}
+\begin{mlfigurefit}[0.90]% --- inlined from figures/capstone/serving-observability.tikz ---
+\begin{tikzpicture}[x=1mm, y=1mm, font=\sffamily\scriptsize,
+  n/.style={font=\sffamily\scriptsize, text width=30mm, minimum height=10mm, inner sep=2pt}]
+  % - row 0: event path
+  \node[queue, n, minimum height=13mm] (kin) at (0,0)    {Kafka\\support.requests};
+  \node[comp, n] (cons) at (35,0)   {consumer\\micro-batch, DLQ};
+  \node[svc, n] (cls) at (70,0)     {intent service\\KServe + Triton\\dynamic batching};
+  \node[queue, n, minimum height=13mm] (kout) at (105,0) {Kafka\\support.predictions};
+  % - row 1: synchronous path
+  \node[user=support agents] (usr) at (0,-19) {\faUsers};
+  \node[svc, n] (gw) at (35,-19)   {gateway\\authn, rate limit,\\token budget};
+  \node[llm, n] (llm) at (105,-19) {agent-assist LLM\\vLLM + LoRA,\\RAG, guardrails};
+  % - row 2: collectors
+  \node[svc, n] (keda) at (35,-38)   {KEDA 2.20\\Kafka lag, QPS,\\vLLM queue depth};
+  \node[comp, n] (prom) at (70,-38)  {Prometheus 3\\Triton, vLLM, DCGM,\\gateway metrics};
+  \node[comp, n] (trace) at (105,-38) {tracing\\Langfuse / MLflow\\tokens, cost};
+  \node[comp, n] (evd) at (140,-38)  {drift job\\intent + embedding\\drift (PSI)};
+  % - row 3: consumers
+  \node[comp, n] (graf) at (35,-56)   {Grafana 13\\RED, GPU, model,\\SLO burn rate};
+  \node[box=amber, n] (am) at (70,-56) {Alertmanager\\burn rate, drift,\\judge score};
+  \node[box=purple, n] (judge) at (105,-56) {LLM eval\\judge on 50 Q/A,\\trend chart};
+  \node[box=teal, n] (ct) at (140,-56) {CT trigger\\pipeline run};
+  % - request flows
+  \draw[flow] (kin) -- (cons); \draw[flow] (cons) -- (cls); \draw[flow] (cls) -- (kout);
+  \draw[flow] (usr) -- (gw);
+  \draw[flow] (gw.north east) -- node[edge label, pos=0.4]{intent} (cls.south west);
+  \draw[flow] (gw) -- node[edge label, pos=0.3]{draft reply} (llm);
+  % - telemetry flows
+  \draw[flow gray, dashed] (cls.south) -- node[edge label, pos=0.78]{metrics} (prom.north);
+  \draw[flow gray, dashed] (llm.south) -- node[edge label]{traces} (trace.north);
+  \draw[flow gray, dashed] (kout.south) -- ++(0,-2.5) -| node[edge label, pos=0.75]{predictions} (evd.north);
+  \draw[flow gray, dashed] (kin.west) -- ++(-3.5,0) |- node[edge label, pos=0.7]{lag} (keda.west);
+  \draw[flow] (prom) -- (keda);
+  \draw[flow] (prom.south) -- (am.north);
+  \draw[flow] (prom.south) -- ++(0,-2.5) -| (graf.north);
+  \draw[flow] (trace) -- (judge);
+  \draw[flow] (judge) -- node[edge label]{score} (am);
+  \draw[flow] (evd.south) -- ++(0,-2.5) -| ([xshift=7mm]am.north);
+  \draw[flow amber] (am.south) -- ++(0,-3.5) -| node[edge label, pos=0.3]{drift or quality alert} (ct.south);
+  \draw[flow teal, dashed] (keda.north) -- ++(0,2.5) -| node[edge label, pos=0.6, anchor=east, xshift=-1mm]{scale replicas} ([xshift=-6mm]cls.south);
+\end{tikzpicture}
+% --- end figures/capstone/serving-observability.tikz ---
+\end{mlfigurefit}
+\source{Implemented in C08.1, C08.2, C09.1 and \file{capstone/services/stream.py}.}
+
+\end{frame}
+
+% Relocated from extensions/topics/capstone/advanced.tex; original capstone frame 24.
+\mlopsFrameContext{v7-capstone-restored-024}
+\begin{frame}[label=v7-capstone-restored-024]{Evaluating Capstone Production Quality}
+\begin{itemize}
+  \item \emphk{Goal}: one board that answers is it up, is it fast, is it right, is it cheap - for both models
+  \item \emphk{Done}: recording rules first, panels second; dashboard JSON and alert rules committed to the repository
+  \item \emphk{Done}: the burn-rate alert fires and clears under injected errors (14.4$\times$ over 1 h and 5 m on a 0.5\,\% budget)
+  \item \emphk{Done}: injected drift fires an alert that routes to the team and to the CT webhook, starting exactly one training run
+\end{itemize}
+\begin{antipattern}[Top pitfall]
+Alerting on p-values over an hour of predictions rejects trivially. Use effect sizes - PSI, Jensen-Shannon, Wasserstein - with thresholds you can defend, plus a share-of-drifted-columns test.
+\end{antipattern}
+\end{frame}
+
+% Relocated from extensions/topics/capstone/advanced.tex; original capstone frame 25.
+\mlopsFrameContext{v7-capstone-restored-025}
+\begin{frame}[label=v7-capstone-restored-025]{Governing Capstone Releases Safely}
+\begin{itemize}
+  \item \emphk{Goal}: production is reached only through a canary with automated analysis, and a bad model rolls back by itself
+  \item \emphk{Done}: one 10-50-100\,\% promotion recorded, plus one automated abort with rollback and deploy-repo revert
+  \item \emphk{Done}: Kyverno denies an unsigned image; secrets ESO-owned; payload logs redacted with 7-day retention
+  \item \emphk{Done}: card, datasheet, PRR with ML Test Score $\geq 2$ per area, risk register and OWASP LLM controls list
+\end{itemize}
+\begin{antipattern}[Top pitfall]
+An analysis without a quality metric turns the canary into a latency test. A card copied from a template with the numbers left blank scores zero; two honest pages score full points.
+\end{antipattern}
+\end{frame}
+
+% Relocated from extensions/topics/capstone/advanced.tex; original capstone frame 26.
+\mlopsFrameContext{v7-capstone-restored-026}
+\begin{frame}[label=v7-capstone-restored-026]{Capstone Repository Deliverables}
+\slidetablesmall
+\begin{tabularx}{\linewidth}{@{}lYl@{}}\toprule
+\headrow \colhead{Deliverable} & \colhead{Content and acceptance} & \colhead{Rubric area}\\ \midrule
+Team repository & IaC, pipelines, features, training and serving code, tests, \file{Makefile}, CI with the red run & all areas\\
+\lightrow Deploy repository & app-of-apps, per-environment manifests, every image by digest, canary merge and revert & CI/CD/CT\\
+MLflow registry & runs with digests and intervals; \inlinecode{@champion}, \inlinecode{@challenger}, \inlinecode{@previous}; prompts and adapters & tracking\\
+\lightrow Boards and results & dashboard JSON, alert rules, drift reports, judge trend, load CSVs, cost sheet & observability, serving\\
+Governance pack & model card, datasheet, PRR record, risk register, OWASP list, runbooks & governance\\
+\lightrow Board and deck & status board with evidence links, cut list, 12-slide deck, demo script & presentation\\
+\bottomrule
+\end{tabularx}
+\source{Everything except the deck is a file in the repository or an object it points at.}
+\end{frame}
+
+% Relocated from extensions/topics/capstone/advanced.tex; original capstone frame 27.
+% Code example relocated to appendices/code-examples/day10.tex
+
+% Relocated from extensions/topics/capstone/gpu.tex; original capstone frame 28.
+\mlopsFrameContext{v7-capstone-restored-028}
+\begin{frame}[label=v7-capstone-restored-028]{Weighting the Capstone Assessment Areas}
+\begin{mlfigurefit}[0.82]% --- inlined from figures/capstone/rubric-weights.tikz ---
+\begin{tikzpicture}
+\begin{axis}[
+    width=12.4cm, height=6.6cm,
+    xbar, bar width=9pt,
+    xmin=0, xmax=26,
+    xlabel={weight (points out of 100)},
+    xlabel style={font=\sffamily\scriptsize},
+    xticklabel style={font=\sffamily\scriptsize},
+    symbolic y coords={{Presentation and design review},{Governance and security},{Observability and drift/eval},{Serving and performance},{CI/CD/CT and quality gates},{Tracking and registry},{Data and training pipelines},{Infrastructure and GPU platform}},
+    ytick=data,
+    yticklabel style={font=\sffamily\scriptsize, align=right},
+    enlarge y limits=0.09,
+    axis lines*=left,
+    nodes near coords,
+    every node near coord/.append style={font=\sffamily\scriptsize, color=mlInk},
+    tick align=outside,
+    clip=false,
+]
+\addplot coordinates {(5,{Presentation and design review}) (10,{Governance and security}) (15,{Observability and drift/eval}) (20,{Serving and performance}) (15,{CI/CD/CT and quality gates}) (10,{Tracking and registry}) (15,{Data and training pipelines}) (10,{Infrastructure and GPU platform})};
+\end{axis}
+\end{tikzpicture}
+% --- end figures/capstone/rubric-weights.tikz ---
+\end{mlfigurefit}
+\begin{itemize}
+  \item points $=$ band $\times$ weight $/\,5$; pass at 70, distinction at 85; two graders reconcile
+\end{itemize}
+\source{Weights and caps: \file{capstone/rubric.yaml}.}
+\end{frame}
+
+% Relocated from extensions/topics/capstone/gpu.tex; original capstone frame 29.
+\mlopsFrameContext{v7-capstone-restored-029}
+\begin{frame}[label=v7-capstone-restored-029]{Assessing Capstone Platform Engineering}
+\slidetablesmall
+\begin{tabularx}{\linewidth}{@{}lYY@{}}\toprule
+\headrow \colhead{Area (weight)} & \colhead{Band 3-4: good} & \colhead{Band 5 adds}\\ \midrule
+Infrastructure (10) & reproducible IaC and Helm, quotas, ESO secrets, \cmd{make up} works & Kueue borrowing or MIG, cost tags, clean checkout verified in 15 min\\
+\lightrow Data and pipelines (15) & orchestrated pipeline with a blocking gate, feedback labels, versioned snapshot & feature-store parity test, digest-to-version lineage, quarantine and alert\\
+Tracking and registry (10) & runs with params, metrics and artifacts; registered model; alias in use & gate-enforced alias policy, signed artifacts, prompt and adapter versioned\\
+\lightrow CI/CD/CT (15) & tests on pull requests, GitOps deploy to staging, images by digest & CT trigger, canary analysis, rollback drill, red run kept, signing enforced\\
+\bottomrule
+\end{tabularx}
+\source{Band 5 requires everything in the ``good'' column plus the additions.}
+\end{frame}
+
+% Relocated from extensions/topics/capstone/gpu.tex; original capstone frame 30.
+\mlopsFrameContext{v7-capstone-restored-030}
+\begin{frame}[label=v7-capstone-restored-030]{Assessing Capstone Production Outcomes}
+\slidetablesmall
+\begin{tabularx}{\linewidth}{@{}lYY@{}}\toprule
+\headrow \colhead{Area (weight)} & \colhead{Band 3-4: good} & \colhead{Band 5 adds}\\ \midrule
+Serving (20) & Triton on KServe load-tested with p50/p95/p99, autoscaling shown, vLLM with LoRA & optimized variant with a measured speedup, KV-cache metrics, SLO met or explained, cost per unit\\
+\lightrow Observability (15) & RED and GPU metrics, dashboards as code, drift report on injected drift & alert routed to retraining, judge trend, burn-rate alerts, version-labeled traces\\
+Governance (10) & model card and PRR record, Kyverno and ESO in place & OWASP threat model, redaction and retention, NIST AI RMF mapping, five-minute audit walk\\
+\lightrow Presentation (5) & clear narrative, architecture diagram, live demo of the main path & honest trade-offs, cost sheet with sources, cut list, answers backed by evidence\\
+\bottomrule
+\end{tabularx}
+\source{CPU-only teams are scored against the fallback targets agreed at M1.}
+\end{frame}
+
+% Relocated from extensions/topics/capstone/advanced.tex; original capstone frame 31.
+\mlopsFrameContext{v7-capstone-restored-031}
+\begin{frame}[label=v7-capstone-restored-031]{Providing Verifiable Capstone Evidence}
+\begin{mlfigurefit}[0.86]% --- inlined from figures/capstone/traceability-chain.tikz ---
+\begin{tikzpicture}[x=1mm, y=1mm, font=\sffamily\scriptsize,
+  n/.style={font=\sffamily\scriptsize, text width=30mm, minimum height=11mm, inner sep=2pt}]
+  % - chain from a served prediction back to its inputs
+  \node[svc, n] (pred) at (0,0)      {served prediction\\headers: trace\_id,\\model\_version};
+  \node[comp, n] (img) at (35,0)     {serving image\\ghcr.io/...@sha256\\cosign signature};
+  \node[storage, n] (mv) at (70,0)   {MLflow model\\version, @champion\\tag: eval report};
+  \node[comp, n] (run) at (105,0)    {MLflow run\\git SHA, params,\\container digest};
+  \node[storage, n] (data) at (140,0) {dataset version\\DVC / lakeFS digest,\\GX result};
+  \node[llm, n] (prompt) at (0,-22)  {prompt version\\MLflow prompt\\registry};
+  \node[llm, n] (lora) at (35,-22)   {LoRA adapter\\version, signed};
+  \node[box=gray, n] (kb) at (70,-22) {RAG corpus\\snapshot, index id};
+  \node[comp, n] (feat) at (105,-22) {feature view\\version (Feast)};
+  % - tags: where each link is recorded
+  \node[tag, above=1mm of pred.north] {gateway logs};
+  \node[tag, above=1mm of img.north] {OCI registry + Rekor};
+  \node[tag, above=1mm of mv.north] {model registry};
+  \node[tag, above=1mm of run.north] {tracking server};
+  \node[tag, above=1mm of data.north] {data versioning};
+  % - flows
+  \draw[flow] (pred) -- (img);
+  \draw[flow] (img) -- (mv);
+  \draw[flow] (mv) -- (run);
+  \draw[flow] (run) -- (data);
+  \draw[flow] (run) -- (feat);
+  \coordinate (bus) at (0,-9.5);
+  \draw[flow purple] (pred.south) -- (prompt.north);
+  \draw[flow purple] (bus) -| ([xshift=-6mm]lora.north);
+  \draw[flow purple] (bus) -| ([xshift=-6mm]kb.north);
+  \node[lbl] at (70,-31) {every arrow is a recorded identifier: a grader must be able to walk the chain in under five minutes};
+\end{tikzpicture}
+% --- end figures/capstone/traceability-chain.tikz ---
+\end{mlfigurefit}
+\begin{itemize}
+  \item Numbers without a run behind them are scored as absent; screenshots are pointers
+  \item Caps at band 2: a bypassed gate, credentials in git, a served version with no card
+  \item Teams that walk this chain in five minutes score well almost everywhere else
+\end{itemize}
+\source{Caps are applied the moment the evidence appears, without negotiation.}
+\end{frame}
+
+% Relocated from extensions/topics/capstone/gpu.tex; original capstone frame 32.
+% Relocated to appendices/execution/setup/v7-capstone-restored-032.tex
+
+% Relocated from extensions/topics/capstone/gpu.tex; original capstone frame 34.
+% Relocated to appendices/execution/pathways/v7-capstone-restored-034.tex
+
+% Relocated from extensions/topics/capstone/advanced.tex; original capstone frame 37.
+\mlopsFrameContext{v7-capstone-restored-037}
+\begin{frame}[label=v7-capstone-restored-037]{Defining Strong Capstone Engineering Outcomes}
+\begin{description}
+  \item[It reproduces.] A stranger with credentials runs \cmd{make up} and has the platform in 45 minutes
+  \item[It traces.] Every artifact behind a prediction is reachable from the prediction, live
+  \item[Its gates fail closed.] Bad batch, red pull request, unsigned image, model below tolerance - all blocked
+  \item[It rolls back by itself.] The analysis aborts the canary; the prompt and adapter rehearse the same
+  \item[Its dashboards answer four questions.] Is it up, is it fast, is it right, is it cheap
+  \item[Its documents are honest.] Two pages with three real limitations beat a template with blanks
+\end{description}
+\end{frame}
+
+% Relocated from extensions/topics/capstone/advanced.tex; original capstone frame 38.
+\mlopsFrameContext{v7-capstone-restored-038}
+\begin{frame}[label=v7-capstone-restored-038]{Demonstrating Capstone Acceptance Evidence}
+\begin{keypoint}
+Make the system prove things. A team that describes its gates has not built them.
+\end{keypoint}
+\begin{itemize}
+  \item Show a blocked batch, a failed pull request, and an aborted canary.
+  \item Show a drift alert that started a retraining run.
+  \item Produce this evidence during the milestones and retain it for the final demonstration.
+\end{itemize}
+\end{frame}
+
+% Relocated from extensions/topics/capstone/advanced.tex; original capstone frame 40.
+\mlopsFrameContext{v7-capstone-restored-040}
+\begin{frame}[label=v7-capstone-restored-040]{Presenting the Live Capstone Demonstration}
+\begingroup
+\begin{coursevisual}[dense]{2}
+\visualnode{demo0}{(0,0)}{Time allocation}{M7 is the final Day 10 lab: a 10-minute live demo and 10-minute defense per team; allocate tracks to cohort size}
+\visualnode{demo1}{([xshift=\mlopsVisualTwoStep]demo0.north west)}{Freeze}{\emphk{Freeze} 30 minutes before: nothing reaches the cluster except a rollback}
+\visualanchor{demorow1}{(demo0)(demo1)}
+\visualnode{demo2}{([yshift=-\mlopsVisualRowGap]demorow1.south west)}{Presenter}{The demo is driven by the person who did \emph{not} build that component}
+\visualnode{demo3}{([xshift=\mlopsVisualTwoStep]demo2.north west)}{Evidence}{Every number on a slide must be openable; ``we lost the CSV'' scores as absent}
+\visualanchor{demorow2}{(demo2)(demo3)}
+\visualanchor{demoall}{(demo0)(demo1)(demo2)(demo3)}
+\visualbar{coverage}{([yshift=-\mlopsVisualRowGap]demoall.south west)}{Slide coverage}{Twelve slides frame the demo: problem, architecture, data, CI/CD, serving, numbers, optimization, observability, drift, rollout, governance and cost, cuts}
+\visualcaption{([yshift=-\mlopsVisualRowGap]coverage.south west)}{Live path}
+\begin{scope}
+\def\mlopsVisualWidth{\mlopsVisualFourWidth}
+\visualnode{live0}{([xshift=0*\mlopsVisualFourStep,yshift=-0.72cm]coverage.south west)}{Spine: send one request,}{}
+\visualnode{live1}{([xshift=1*\mlopsVisualFourStep,yshift=-0.72cm]coverage.south west)}{follow its trace id,}{}
+\visualnode{live2}{([xshift=2*\mlopsVisualFourStep,yshift=-0.72cm]coverage.south west)}{show a gate refusing,}{}
+\visualnode{live3}{([xshift=3*\mlopsVisualFourStep,yshift=-0.72cm]coverage.south west)}{show the abort - then stop}{}
+\end{scope}
+\visualedge{live0.east}{live1.west}{}
+\visualedge{live1.east}{live2.west}{}
+\visualedge{live2.east}{live3.west}{}
+\end{coursevisual}
+\endgroup
+\source{Demo script: \file{capstone/demo/demo\_script.md}; use parallel tracks for larger cohorts.}
+\end{frame}
+
+% Relocated from extensions/topics/capstone/gpu.tex; original capstone frame 41.
+%

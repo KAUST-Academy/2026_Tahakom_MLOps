@@ -1,0 +1,255 @@
+\subsection{LLM Serving Platforms}
+
+\mlopsFrameContext{v35-topic-d07-t03}
+
+\begin{frame}[plain,label=v35-topic-d07-t03]
+\topiccover{LLM Serving Platforms}{vLLM, TensorRT-LLM and TGI}
+\end{frame}
+
+\mlopsFrameContext{v30-intro-tensorrt-llm}
+
+\begin{frame}[label=v30-intro-tensorrt-llm]{TensorRT LLM Inference Optimization}
+\begin{referencecanvas}
+\toolLead{TensorRT-LLM specializes LLM execution for supported NVIDIA hardware and model architectures.}
+\toolNode{n0}{0}{1.18}{8.6}{0.98}{refSkyPale}{Serving interface}{Accept generation requests behind the application or gateway}
+\toolNode{n1}{0}{2.41}{8.6}{0.98}{refPurplePale}{LLM execution runtime}{Schedule supported batching, cache and distributed execution paths}
+\toolNode{n2}{0}{3.6399999999999997}{8.6}{0.98}{refGreenPale}{NVIDIA kernels and precision}{Execute hardware-aware attention and matrix operations}
+\draw[tool arrow] (n0.south) -- (n1.north);
+\draw[tool arrow] (n1.south) -- (n2.north);
+\toolNote{9.25}{1.2}{5.25}{Optimization choices}{Select supported precision and parallelism for the model, hardware and workload. Deployment paths vary by backend and release.}
+\toolNote{9.25}{3.12}{5.25}{Quality and portability}{Validate tokenizer behavior, output quality and artifact compatibility alongside token latency and throughput.}
+\toolTakeaway{Choose TensorRT-LLM when NVIDIA-specific execution gains justify its supported deployment and validation requirements.}
+\toolSource{\href{https://nvidia.github.io/TensorRT-LLM/overview.html}{Source: official TensorRT LLM Inference Optimization documentation}}
+\end{referencecanvas}
+
+\end{frame}
+
+\mlopsFrameContext{v7-day07-restored-028}
+
+\begin{frame}[fragile,label=v7-day07-restored-028]{Operating TensorRT LLM Inference}
+\begingroup
+\overviewstyle
+\overviewlead{TensorRT-LLM deployment ties a pinned model and runtime to hardware-specific token and memory limits verified under representative traffic.}
+\small
+\begin{columns}[T,onlytextwidth]
+\column{0.317\textwidth}
+\begin{conceptcard}
+\conceptheading{Pin model and runtime}Pin the serving runtime and select an approved model artifact.
+\end{conceptcard}
+\column{0.317\textwidth}
+\begin{conceptcard}
+\conceptheading{Set hardware-aware limits}Set batch, token, and KV-memory limits for the actual hardware.
+\end{conceptcard}
+\column{0.317\textwidth}
+\begin{conceptcard}
+\conceptheading{Warm and measure serving}Warm the engine, verify health, and measure the intended request distribution.
+\end{conceptcard}
+\end{columns}
+\begin{conceptcheck}
+\textbf{Check:} Which workload change could invalidate an engine's previously acceptable memory budget?
+\end{conceptcheck}
+\source{TensorRT-LLM 1.2 release notes and backend-removal announcement (Mar 12, 2026).}
+
+\endgroup
+\end{frame}
+
+\mlopsFrameContext{v10-day07-tgi-1}
+
+\begin{frame}[label=v10-day07-tgi-1]{Understanding TGI Serving Architecture}
+\overviewlead{Hugging Face TGI packages queued, batched and streamed text generation behind a gateway for existing validated deployments.}
+\begin{mlfigure}
+\begin{tikzpicture}[font=\sffamily\small]
+  \node[svc, text width=29mm, minimum height=15mm] (gateway) at (0,0)
+    {Gateway\\TLS + identity\\access + budgets};
+  \node[box=blue, text width=31mm, minimum height=15mm] (router) at (4.3,0)
+    {Rust router\\validate, queue,\\continuous batching};
+  \node[box=purple, text width=33mm, minimum height=15mm] (model) at (8.8,0)
+    {GPU model server\\prefill, decode, KV\\NCCL across shards};
+  \node[box=amber, text width=36mm, minimum height=10mm] (launcher) at (6.55,1.9)
+    {Launcher\\starts and configures};
+  \draw[flow both] (gateway) -- node[edge label, above]{HTTP / SSE} (router);
+  \draw[flow both] (router) -- node[edge label, above]{gRPC} (model);
+  \draw[flow dashed] (launcher.south west) -- (router.north);
+  \draw[flow dashed] (launcher.south east) -- (model.north);
+\end{tikzpicture}
+\end{mlfigure}
+{\small \textbf{APIs:} \inlinecode{/generate}, \inlinecode{/generate\_stream}; chat: \inlinecode{/v1/chat/completions}.\par}
+\vspace{\mlopsGapLead}
+{\small \textbf{Scope:} TGI is archived. Retain a validated service with a migration plan; evaluate vLLM or SGLang for new deployments. Prometheus metrics and tracing support operations.}
+\source{\href{https://huggingface.co/docs/text-generation-inference/en/architecture}{Hugging Face TGI architecture}; \href{https://huggingface.co/docs/text-generation-inference/en/reference/api_reference}{HTTP API}; \href{https://github.com/huggingface/text-generation-inference}{repository status}.}
+
+\end{frame}
+
+\mlopsFrameContext{v7-day07-restored-030}
+
+\begin{frame}[label=v7-day07-restored-030]{Selecting LLM Engines and Platforms}
+\slidetablesmall
+\begin{center}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.2cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}\toprule
+\headrow \colhead{Criterion} & \colhead{vLLM 0.27} & \colhead{SGLang 0.5.17} & \colhead{TRT-LLM 1.2}\\ \midrule
+Prefix reuse & hash-block prefix cache & RadixAttention tree + sessions & KV block reuse\\
+\lightrow P/D disaggregation & KV connectors (experimental) & NIXL / Mooncake & yes, + service discovery\\
+MoE / wide-EP & DeepEP, EPLB, DP attention & strong (DeepSeek-first) & strong (NVIDIA-tuned)\\
+\lightrow Quantized formats & compressed-tensors, GPTQ/AWQ, FP8, NVFP4 & same major formats & ModelOpt FP8 / NVFP4 / W4A16\\
+Hardware & NVIDIA, AMD, Intel, TPU, CPU & NVIDIA, AMD & NVIDIA only\\
+\lightrow K8s ecosystem & llm-d, KServe, Dynamo, Ray, NIM & Dynamo, NIM (partial) & Dynamo, Triton, NIM\\
+\bottomrule
+\end{tabularx}
+\end{center}
+\source{Engine release notes and documentation, August 2026 (chapter 7, Table ``engine selection criteria'').}
+\end{frame}
+
+\mlopsFrameContext{v30-intro-llm-d}
+
+\begin{frame}[label=v30-intro-llm-d]{Distributed LLM Serving Foundations}
+\begin{referencecanvas}
+\toolLead{llm-d organizes model servers into Kubernetes inference pools with model-aware request placement.}
+\toolNode{n0}{0}{1.18}{8.6}{0.98}{refSkyPale}{Router and endpoint picker}{Score eligible endpoints using load, cache and policy signals}
+\toolNode{n1}{0}{2.41}{8.6}{0.98}{refPurplePale}{InferencePool}{Discover related model-server Pods and configured variants}
+\toolNode{n2}{0}{3.6399999999999997}{8.6}{0.98}{refGreenPale}{Model servers}{Engines such as vLLM or SGLang execute generation}
+\draw[tool arrow] (n0.south) -- (n1.north);
+\draw[tool arrow] (n1.south) -- (n2.north);
+\toolNote{9.25}{1.2}{5.25}{Optional scale-out}{Add prefix-cache-aware routing or prefill/decode disaggregation when a measured bottleneck warrants it.}
+\toolNote{9.25}{3.12}{5.25}{System trade-off}{Distributed serving adds KV movement, placement constraints and recovery coordination around the engine.}
+\toolTakeaway{Choose llm-d when coordinated Kubernetes inference pools improve the service objective over a simpler deployment.}
+\toolSource{\href{https://llm-d.ai/docs/architecture}{Source: official Distributed LLM Serving Foundations documentation}}
+\end{referencecanvas}
+
+\end{frame}
+
+\mlopsFrameContext{v30-intro-dynamo}
+
+\begin{frame}[label=v30-intro-dynamo]{NVIDIA Dynamo Distributed Serving}
+\begin{referencecanvas}
+\toolLead{NVIDIA Dynamo coordinates the serving system around supported engines, including separate prefill and decode workers.}
+\toolNode{n1}{0}{1.12}{4.2}{1.15}{refSkyPale}{Frontend and router}{Accept the request and place work using available serving signals}
+\toolNode{n2}{0}{2.65}{4.2}{1.15}{refPurplePale}{Prefill workers}{Process prompt tokens and create KV state}
+\toolNode{n4}{5.15}{2.65}{4.3}{1.15}{refGreenPale}{Cache and transfer layer}{Move or reuse compatible attention state across workers}
+\toolNode{n3}{10.4}{2.65}{4.2}{1.15}{refPale}{Decode workers}{Consume KV state and generate output tokens}
+\draw[tool arrow] (n1.south) -- (n2.north);
+\draw[tool arrow] (n2.east) -- (n4.west);
+\draw[tool arrow] (n4.east) -- (n3.west);
+\draw[tool control] (n1.east) -- (12.5,1.695) -- (n3.north);
+\toolNote{0}{3.9}{7.0}{Engine interoperability}{Supported backends include vLLM, SGLang and TensorRT-LLM. Dynamo adds system-level coordination around them.}
+\toolNote{7.6}{3.9}{7.0}{Disaggregation decision}{Separate pools can address different compute and memory needs, but KV transfer and coordination add cost.}
+\toolTakeaway{Choose Dynamo when measured pool coordination and cache reuse outweigh distributed-serving overhead.}
+\toolSource{\href{https://docs.nvidia.com/dynamo/latest/index.html}{Source: official NVIDIA Dynamo Distributed Serving documentation}}
+\end{referencecanvas}
+
+\end{frame}
+
+\mlopsFrameContext{v30-intro-inference-extension}
+
+\begin{frame}[label=v30-intro-inference-extension]{Gateway API Inference Extension}
+\begin{referencecanvas}
+\toolLead{Gateway API Inference Extension adds a standard boundary for inference-aware endpoint selection.}
+\toolNode{n0}{0}{1.65}{3.65}{1.4}{refSkyPale}{Compatible gateway}{Accept a routed inference request}
+\toolNode{n1}{4.5}{1.65}{4.35}{1.4}{refPurplePale}{Endpoint picker}{Use serving metrics and policy to score pool members}
+\toolNode{n2}{9.75}{1.05}{4.85}{1.15}{refGreenPale}{Selected model server}{Receive the request on the eligible engine endpoint}
+\toolNode{n3}{9.75}{2.55}{4.85}{1.15}{refRosePale}{Failure policy}{Apply configured behavior if endpoint selection is unavailable}
+\draw[tool arrow] (n0.east) -- (n1.west);
+\draw[tool arrow] (n1.east) -- (n2.west);
+\draw[tool arrow] (n1.east) -- (n3.west);
+\toolNote{0}{3.9}{7.0}{Resource model}{InferencePool identifies serving endpoints. The gateway implementation integrates the picker into request placement.}
+\toolNote{7.6}{3.9}{7.0}{Engine boundary}{The picker chooses a server. That server still owns token batching, KV allocation and model execution.}
+\toolTakeaway{Choose the extension when a compatible gateway needs model-aware routing across an inference pool.}
+\toolSource{\href{https://gateway-api-inference-extension.sigs.k8s.io/}{Source: official Gateway API Inference Extension documentation}}
+\end{referencecanvas}
+
+\end{frame}
+
+\mlopsFrameContext{v30-intro-lmcache}
+
+\begin{frame}[label=v30-intro-lmcache]{LMCache Attention State Management}
+\begin{referencecanvas}
+\toolLead{LMCache reuses compatible KV state to avoid repeated prefill and extend attention-cache capacity beyond GPU memory.}
+\toolNode{n0}{0}{1.2}{4.1}{1.1}{refSkyPale}{Inference engine}{Request or produce attention-state blocks}
+\toolNode{n1}{5.0}{1.2}{4.2}{1.1}{refPurplePale}{GPU KV working set}{Keep immediately needed state close to execution}
+\toolNode{n3}{10.1}{1.2}{4.5}{1.1}{refGreenPale}{Reuse or recompute}{Use a compatible cache hit or execute prefill again}
+\toolNode{n2}{5.0}{2.9}{9.6}{0.95}{refPale}{CPU or storage tiers}{Store and retrieve eligible blocks through supported backends}
+\draw[tool arrow] (n0.east) -- (n1.west);
+\draw[tool arrow] (n1.east) -- (n3.west);
+\draw[tool exchange] (n1.south) -- ([xshift=-2.7cm]n2.north);
+\toolNote{0}{3.9}{7.0}{Reuse boundary}{KV cache stores model execution state, rather than a completed answer. Model, tokenization and cache compatibility must match.}
+\toolNote{7.6}{3.9}{7.0}{Economic test}{Compare saved prefill computation against transfer time, storage cost and cache-management overhead.}
+\toolTakeaway{Choose tiered KV reuse for measured repeated-prefix or long-context workloads, with tenant-safe cache boundaries.}
+\toolSource{\href{https://docs.lmcache.ai/}{Source: official LMCache Attention State Management documentation}}
+\end{referencecanvas}
+
+\end{frame}
+
+\mlopsFrameContext{v30-intro-leaderworkerset}
+
+\begin{frame}[label=v30-intro-leaderworkerset]{LeaderWorkerSet Grouped Serving}
+\begin{referencecanvas}
+\toolLead{LeaderWorkerSet treats a cooperating set of serving Pods as one logical replica.}
+\path[fill=refSkyPale,rounded corners=3pt] (0.0,1.15) rectangle (7.0,3.20);
+\node[ref text,font=\toolHeadFont,text=brandprimary] at (0.25,1.35) {Group A};
+\toolNode{n0l}{0.25}{1.93}{2.1}{1.05}{white}{Leader}{Coordinates the replica}
+\toolNode{n0w}{3.1}{1.93}{3.65}{1.05}{white}{Worker Pods}{Participate in one distributed replica}
+\draw[tool arrow] (n0l.east) -- (n0w.west);
+\path[fill=refPurplePale,rounded corners=3pt] (7.6,1.15) rectangle (14.6,3.20);
+\node[ref text,font=\toolHeadFont,text=brandprimary] at (7.85,1.35) {Group B};
+\toolNode{n1l}{7.85}{1.93}{2.1}{1.05}{white}{Leader}{Coordinates the replica}
+\toolNode{n1w}{10.7}{1.93}{3.65}{1.05}{white}{Worker Pods}{Participate in one distributed replica}
+\draw[tool arrow] (n1l.east) -- (n1w.west);
+\node[ref text,font=\toolBodyFont,text=brandaccent,text width=14.5cm] at (0,3.35) {\textbf{Group lifecycle}\quad Scale, update and recover according to group policy};
+\toolNote{0}{3.9}{7.0}{Kubernetes boundary}{The controller manages related Pods around a distributed engine. The engine still owns model parallelism and communication.}
+\toolNote{7.6}{3.9}{7.0}{Failure semantics}{A worker failure may require group recovery. Select and test the supported restart policy rather than assuming Pod independence.}
+\toolTakeaway{Choose grouped lifecycle control when one inference replica spans multiple cooperating Pods.}
+\toolSource{\href{https://lws.sigs.k8s.io/docs/concepts/leaderworkerset/}{Source: official LeaderWorkerSet Grouped Serving documentation}}
+\end{referencecanvas}
+
+\end{frame}
+
+\mlopsFrameContext{v7-day07-restored-031}
+
+\begin{frame}[label=v7-day07-restored-031]{Assembling the Kubernetes LLM Stack}
+\begin{referencecanvas}
+\refineLead{The gateway forwards requests to serving engines. The Endpoint Picker advises endpoint selection through a separate control call.}
+\refineBox{client}{0}{1.1}{2.6}{1.12}{refPale}{Client}{Sends an inference request.}
+\refineBox{gateway}{3.35}{1.1}{4.45}{1.12}{refSkyPale}{Gateway and HTTPRoute}{Authenticate and route to the selected engine endpoint.}
+\refineBox{engine}{10.1}{1.1}{4.5}{1.12}{refGreenPale}{Serving engine pool}{vLLM replicas. Use LWS groups for supported multi-node execution.}
+\draw[refine arrow] (client.east) -- (gateway.west);
+\draw[refine arrow] (gateway.east) -- (engine.west);
+\refineBox{pool}{0}{2.95}{2.6}{1.5}{refPale}{InferencePool}{Configures membership and picker.}
+\refineBox{epp}{3.35}{2.95}{4.45}{1.5}{refPurplePale}{Endpoint Picker}{Scores queue depth, prefix-cache ownership and LoRA affinity. Returns a selected endpoint.}
+\refineBox{prefill}{10.1}{2.95}{4.5}{1.5}{refSkyPale}{Optional prefill pool}{A configured P/D design moves KV to the decode worker, for example through NIXL.}
+\draw[refine control] (pool.east) -- (epp.west);
+\draw[refine control] ([xshift=-.9cm]gateway.south) -- node[left,font=\refineSmallFont] {selection call} ([xshift=-.9cm]epp.north);
+\draw[refine control] ([xshift=.9cm]epp.north) -- node[right,font=\refineSmallFont] {endpoint reply} ([xshift=.9cm]gateway.south);
+\draw[refine arrow,draw=mlPurple] (prefill.north) -- node[right,font=\refineSmallFont] {KV transfer} (engine.south);
+\refineText{0}{4.85}{7.8}{Reconciliation and scaling}{KServe LLMInferenceService, llm-d or Dynamo configure supported components. KEDA or another controller scales ready groups from validated metrics.}
+\refineText{10.1}{4.85}{4.5}{Separate storage roles}{KV tier: LMCache / KVBM / HiCache. Model cache: PVC / FSx. Neither is the HTTP proxy.}
+\node[ref text,font=\toolSmallFont,text=refSlate,text width=14.6cm] at (0,6.4) {\href{https://gateway-api-inference-extension.sigs.k8s.io/guides/implementers/}{Gateway API Inference Extension}};
+\end{referencecanvas}
+\end{frame}
+
+% >>> generated code frame (gen_codeframes.py)
+\mlopsFrameContext{v64-code-04-d07-t03}
+\begin{frame}[fragile,label=v64-code-04-d07-t03]{In Code: Choosing a Layout and Precision}
+\renewcommand{\mlopscodesize}{\fontsize{6.3bp}{7.5bp}\selectfont}
+\begin{code}[title={\file{labs/C07.1-llm-serving/plan/placement.py}}]{python}
+def recommend(m: Model, hw: Hardware, opts: list[dict]) -> dict | None:
+    if not opts:
+        return None
+    if m.moe_active_b and hw.nodes > 1:
+        return {"layout": f"DP{hw.gpus_per_node * hw.nodes} attention + EP{hw.gpus_per_node * hw.nodes} experts",
+                "why": "MLA KV is tiny and replicated, so TP buys little; expert parallelism spreads the MoE weights, "
+                       "data-parallel attention keeps every rank serving. Never TP across the inter-node fabric.",
+                "precision": "fp8"}
+    # prefer the lowest-bit precision the hardware runs natively that still leaves KV room, then the smallest TP
+    order = ["fp8", "int8-w8a8", "bf16", "int4-awq"]
+    best = sorted(opts, key=lambda o: (order.index(o["precision"]), o["tp"]))[0]
+    return {"layout": f"TP{best['tp']} x DP{best['dp']}", "precision": best["precision"],
+            "why": "smallest TP that fits leaves the most replicas: TP lowers per-user latency, DP raises "
+                   "aggregate throughput and KV capacity (and a replica failure loses only 1/DP of capacity)."}
+\end{code}
+\vspace{3pt}
+\begin{columns}[T,onlytextwidth]
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Prefer the fewest GPUs per replica, then the highest precision that fits.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Hardware capability decides precision: no FP8 math on A100.\par}
+\end{columns}
+\source{Course repository, Lab C07.1. Tested on the CPU route; see the lab README for the GPU route.}
+\end{frame}
+% <<< generated code frame

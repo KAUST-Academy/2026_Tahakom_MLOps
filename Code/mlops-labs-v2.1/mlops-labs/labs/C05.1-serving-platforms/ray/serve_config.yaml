@@ -1,0 +1,11 @@
+# For a KubeRay RayService (cluster route): spec.serveConfigV2 takes this document.
+applications:
+  - name: icop-intent
+    route_prefix: /
+    import_path: app:app             # the course image has the code; PYTHONPATH points at this folder
+    runtime_env:
+      env_vars: {MODEL_PATH: /models/model.onnx, RAY_REPLICAS: "2", PYTHONPATH: /course/labs/C05.1-serving-platforms/ray}
+    deployments:
+      - name: IntentClassifier
+        num_replicas: 2
+        max_ongoing_requests: 64

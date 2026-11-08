@@ -1,0 +1,37 @@
+# Autoscale the intent model server on concurrency per replica (Little's law signal),
+# not CPU. Bounded: 2..10 replicas. If Prometheus cannot be queried 3 times in a row,
+# KEDA holds a *safe* replica count (fallback) instead of guessing.
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: intent-model
+  namespace: team-a-staging
+spec:
+  scaleTargetRef:
+    name: team-a-intent-staging-intent
+  minReplicaCount: 2              # availability floor: one replica per zone
+  maxReplicaCount: 10             # cost ceiling, and the GPU/CPU quota you hold
+  pollingInterval: 10
+  cooldownPeriod: 120
+  fallback:
+    failureThreshold: 3
+    replicas: 6                   # safe capacity for peak traffic while blind
+    behavior: currentReplicasIfHigher
+  advanced:
+    horizontalPodAutoscalerConfig:
+      behavior:
+        scaleUp:
+          stabilizationWindowSeconds: 0
+          policies: [{type: Percent, value: 100, periodSeconds: 30}]
+        scaleDown:
+          stabilizationWindowSeconds: 300
+          policies: [{type: Pods, value: 1, periodSeconds: 60}]
+  triggers:
+    - type: prometheus
+      name: inflight-per-replica
+      metadata:
+        serverAddress: http://kps-kube-prometheus-stack-prometheus.monitoring.svc:9090
+        query: sum(intent_inflight_requests{namespace="team-a-staging"}) + sum(intent_queue_depth{namespace="team-a-staging"})
+        threshold: "8"            # target in-flight + queued texts per replica (from the C05.2 knee)
+        activationThreshold: "1"
+        ignoreNullValues: "false" # an empty result is an error, so fallback applies

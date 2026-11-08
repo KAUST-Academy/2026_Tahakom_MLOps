@@ -1,0 +1,27 @@
+% Generated from labdata.py; edit there, not here.
+\mlopsFrameContext{v9-day08-lab-3-worksheet}
+\begin{frame}[label=v9-day08-lab-3-worksheet]{Lab X1 Measurements}
+\slidetablesmall
+\begin{tabularx}{\linewidth}{@{}lYp{0.30\linewidth}@{}}\toprule
+\headrow \colhead{Record} & \colhead{Write down} & \colhead{Your value}\\ \midrule
+\inlinecode{bundle\_load} & files verified, mismatches, images pushed, digest preserved per image & \\[1.2em]
+\lightrow \inlinecode{inventory} & what is still missing from \inlinecode{list{-}images.sh} for your capstone & \\[1.2em]
+cadence decision & bundle frequency, signer, scanner database route, rollback bundle & \\[1.2em]
+\bottomrule
+\end{tabularx}
+\vspace{\mlopsGapBlock}
+{\scriptsize Label every number with its route (\inlinecode{measured}, \inlinecode{demonstrated}, \inlinecode{analyzed}). A CPU-route number is never a GPU result.}
+\end{frame}
+
+\mlopsFrameContext{v9-day08-lab-3-questions}
+\begin{frame}[label=v9-day08-lab-3-questions]{Lab X1 Questions}
+\compactlists
+\begin{enumerate}
+  \item Why must the internal registry preserve upstream digests, and what breaks if it does not?
+  \item A hash list inside the bundle does not stop a deliberate attacker. What closes the gap?
+  \item Which parts of the online platform silently depend on the internet (judges, embeddings, scanners, time, certificates)?
+  \item How old may the vulnerability database in the enclave be before a release is blocked?
+\end{enumerate}
+\vspace{\mlopsGapBlock}
+\trainingband{Capstone link}{Add an on-premises delivery section to the architecture document: bundle contents, cadence, signer, internal registry per upstream.}
+\end{frame}

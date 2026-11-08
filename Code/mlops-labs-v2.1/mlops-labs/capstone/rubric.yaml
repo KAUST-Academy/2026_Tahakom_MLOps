@@ -1,0 +1,32 @@
+# Capstone rubric: weights (points out of 100) and the evidence each area is scored from.
+# points = band x weight / 5; pass at 70, distinction at 85; two graders reconcile.
+# Caps at band 2 for: a bypassed gate, credentials in git, a served version with no card,
+# an Arabic RAG slice below its gate presented as passing on the overall number, or a soak
+# shorter than 30 minutes reported as an availability result.
+areas:
+  infrastructure: {weight: 10, evidence: [C01.1/placement, C01.1/denials, C01.2/remediation, C04.2/iac_plan]}
+  data_pipelines:
+    weight: 15
+    evidence:
+      - C02.1/run_manifest
+      - C02.1/repeatability
+      - C02.1/stream_ingest
+      - C02.1/feature_parity
+      - C02.2/quarantine
+      - C02.2/dataset_version
+      - C02.2/publish_decision
+  tracking_registry: {weight: 10, evidence: [C03.1/candidates, C03.2/gate_decision, C03.2/active_learning, C04.1/registration]}
+  cicd_ct: {weight: 15, evidence: [C04.1/ci_runs, C04.2/gitops, C04.2/admission, C10.1/canary]}
+  serving_performance:
+    weight: 20
+    evidence:
+      - C05.1/platforms
+      - C05.2/security_matrix
+      - C06.1/quantization_gate
+      - C07.1/prefix_cache
+      - C08.1/edge_node
+      - C08.2/demand_trace
+      - capstone/rag_eval
+  observability_drift: {weight: 15, evidence: [C09.1/slis, C09.1/correlated_trace, C09.1/drift_report, C09.2/incident, capstone/soak]}
+  governance_security: {weight: 10, evidence: [C05.2/security_matrix, C07.2/permissions, C10.1/governance_gate, capstone/governance_pack]}
+  presentation: {weight: 5, evidence: [capstone/demo]}

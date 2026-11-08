@@ -1,0 +1,63 @@
+# MLflow tracking server with PostgreSQL metadata and a PVC artifact store served
+# through the tracking server (--serve-artifacts), so clients need no bucket creds.
+apiVersion: v1
+kind: Service
+metadata:
+  name: mlflow
+spec:
+  selector: {app: mlflow}
+  ports:
+    - port: 5000
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: mlflow-artifacts
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 20Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mlflow
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app: mlflow}
+  template:
+    metadata:
+      labels: {app: mlflow}
+    spec:
+      containers:
+        - name: mlflow
+          image: ghcr.io/mlflow/mlflow:v3.15.0
+          command: ["/bin/sh", "-c"]
+          args:
+            - pip install --no-cache-dir psycopg2-binary &&
+              mlflow server --host 0.0.0.0 --port 5000
+              --backend-store-uri postgresql://mlops:$(PGPASSWORD)@postgres:5432/mlflow
+              --artifacts-destination /artifacts --serve-artifacts
+              --allowed-hosts "mlflow,mlflow.mlops,mlflow.mlops.svc,localhost:*"
+          env:
+            - name: PGPASSWORD
+              valueFrom:
+                secretKeyRef: {name: postgres-auth, key: password}
+          ports:
+            - containerPort: 5000
+          readinessProbe:
+            httpGet: {path: /health, port: 5000}
+            periodSeconds: 10
+          resources:
+            requests: {cpu: 200m, memory: 512Mi}
+            limits: {memory: 2Gi}
+          volumeMounts:
+            - name: artifacts
+              mountPath: /artifacts
+      volumes:
+        - name: artifacts
+          persistentVolumeClaim:
+            claimName: mlflow-artifacts

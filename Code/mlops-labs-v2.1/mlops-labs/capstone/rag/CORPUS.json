@@ -1,0 +1,267 @@
+{
+  "snapshot": "sha256:c7e497ba1ec4726f4e3dd70a7a35e899c0d1b6f41a3a2937126b7061ad0a92a6",
+  "documents": 52,
+  "approx_tokens": 32873,
+  "docs": {
+    "en-card_replacement_fee-faq.md": {
+      "fact": "card_replacement_fee",
+      "lang": "en",
+      "kind": "faq"
+    },
+    "en-card_replacement_fee-procedure.md": {
+      "fact": "card_replacement_fee",
+      "lang": "en",
+      "kind": "procedure"
+    },
+    "en-card_replacement_fee-exceptions.md": {
+      "fact": "card_replacement_fee",
+      "lang": "en",
+      "kind": "exceptions"
+    },
+    "ar-card_replacement_fee.md": {
+      "fact": "card_replacement_fee",
+      "lang": "ar",
+      "kind": "policy"
+    },
+    "en-card_block-faq.md": {
+      "fact": "card_block",
+      "lang": "en",
+      "kind": "faq"
+    },
+    "en-card_block-procedure.md": {
+      "fact": "card_block",
+      "lang": "en",
+      "kind": "procedure"
+    },
+    "en-card_block-exceptions.md": {
+      "fact": "card_block",
+      "lang": "en",
+      "kind": "exceptions"
+    },
+    "ar-card_block.md": {
+      "fact": "card_block",
+      "lang": "ar",
+      "kind": "policy"
+    },
+    "en-intl_transfer_fee-faq.md": {
+      "fact": "intl_transfer_fee",
+      "lang": "en",
+      "kind": "faq"
+    },
+    "en-intl_transfer_fee-procedure.md": {
+      "fact": "intl_transfer_fee",
+      "lang": "en",
+      "kind": "procedure"
+    },
+    "en-intl_transfer_fee-exceptions.md": {
+      "fact": "intl_transfer_fee",
+      "lang": "en",
+      "kind": "exceptions"
+    },
+    "ar-intl_transfer_fee.md": {
+      "fact": "intl_transfer_fee",
+      "lang": "ar",
+      "kind": "policy"
+    },
+    "en-transfer_pending-faq.md": {
+      "fact": "transfer_pending",
+      "lang": "en",
+      "kind": "faq"
+    },
+    "en-transfer_pending-procedure.md": {
+      "fact": "transfer_pending",
+      "lang": "en",
+      "kind": "procedure"
+    },
+    "en-transfer_pending-exceptions.md": {
+      "fact": "transfer_pending",
+      "lang": "en",
+      "kind": "exceptions"
+    },
+    "ar-transfer_pending.md": {
+      "fact": "transfer_pending",
+      "lang": "ar",
+      "kind": "policy"
+    },
+    "en-refund_time-faq.md": {
+      "fact": "refund_time",
+      "lang": "en",
+      "kind": "faq"
+    },
+    "en-refund_time-procedure.md": {
+      "fact": "refund_time",
+      "lang": "en",
+      "kind": "procedure"
+    },
+    "en-refund_time-exceptions.md": {
+      "fact": "refund_time",
+      "lang": "en",
+      "kind": "exceptions"
+    },
+    "ar-refund_time.md": {
+      "fact": "refund_time",
+      "lang": "ar",
+      "kind": "policy"
+    },
+    "en-bill_dispute_window-faq.md": {
+      "fact": "bill_dispute_window",
+      "lang": "en",
+      "kind": "faq"
+    },
+    "en-bill_dispute_window-procedure.md": {
+      "fact": "bill_dispute_window",
+      "lang": "en",
+      "kind": "procedure"
+    },
+    "en-bill_dispute_window-exceptions.md": {
+      "fact": "bill_dispute_window",
+      "lang": "en",
+      "kind": "exceptions"
+    },
+    "ar-bill_dispute_window.md": {
+      "fact": "bill_dispute_window",
+      "lang": "ar",
+      "kind": "policy"
+    },
+    "en-roaming_daily-faq.md": {
+      "fact": "roaming_daily",
+      "lang": "en",
+      "kind": "faq"
+    },
+    "en-roaming_daily-procedure.md": {
+      "fact": "roaming_daily",
+      "lang": "en",
+      "kind": "procedure"
+    },
+    "en-roaming_daily-exceptions.md": {
+      "fact": "roaming_daily",
+      "lang": "en",
+      "kind": "exceptions"
+    },
+    "ar-roaming_daily.md": {
+      "fact": "roaming_daily",
+      "lang": "ar",
+      "kind": "policy"
+    },
+    "en-sim_activation_time-faq.md": {
+      "fact": "sim_activation_time",
+      "lang": "en",
+      "kind": "faq"
+    },
+    "en-sim_activation_time-procedure.md": {
+      "fact": "sim_activation_time",
+      "lang": "en",
+      "kind": "procedure"
+    },
+    "en-sim_activation_time-exceptions.md": {
+      "fact": "sim_activation_time",
+      "lang": "en",
+      "kind": "exceptions"
+    },
+    "ar-sim_activation_time.md": {
+      "fact": "sim_activation_time",
+      "lang": "ar",
+      "kind": "policy"
+    },
+    "en-password_reset-faq.md": {
+      "fact": "password_reset",
+      "lang": "en",
+      "kind": "faq"
+    },
+    "en-password_reset-procedure.md": {
+      "fact": "password_reset",
+      "lang": "en",
+      "kind": "procedure"
+    },
+    "en-password_reset-exceptions.md": {
+      "fact": "password_reset",
+      "lang": "en",
+      "kind": "exceptions"
+    },
+    "ar-password_reset.md": {
+      "fact": "password_reset",
+      "lang": "ar",
+      "kind": "policy"
+    },
+    "en-outage_credit-faq.md": {
+      "fact": "outage_credit",
+      "lang": "en",
+      "kind": "faq"
+    },
+    "en-outage_credit-procedure.md": {
+      "fact": "outage_credit",
+      "lang": "en",
+      "kind": "procedure"
+    },
+    "en-outage_credit-exceptions.md": {
+      "fact": "outage_credit",
+      "lang": "en",
+      "kind": "exceptions"
+    },
+    "ar-outage_credit.md": {
+      "fact": "outage_credit",
+      "lang": "ar",
+      "kind": "policy"
+    },
+    "en-closure_notice-faq.md": {
+      "fact": "closure_notice",
+      "lang": "en",
+      "kind": "faq"
+    },
+    "en-closure_notice-procedure.md": {
+      "fact": "closure_notice",
+      "lang": "en",
+      "kind": "procedure"
+    },
+    "en-closure_notice-exceptions.md": {
+      "fact": "closure_notice",
+      "lang": "en",
+      "kind": "exceptions"
+    },
+    "ar-closure_notice.md": {
+      "fact": "closure_notice",
+      "lang": "ar",
+      "kind": "policy"
+    },
+    "en-plan_upgrade-faq.md": {
+      "fact": "plan_upgrade",
+      "lang": "en",
+      "kind": "faq"
+    },
+    "en-plan_upgrade-procedure.md": {
+      "fact": "plan_upgrade",
+      "lang": "en",
+      "kind": "procedure"
+    },
+    "en-plan_upgrade-exceptions.md": {
+      "fact": "plan_upgrade",
+      "lang": "en",
+      "kind": "exceptions"
+    },
+    "ar-plan_upgrade.md": {
+      "fact": "plan_upgrade",
+      "lang": "ar",
+      "kind": "policy"
+    },
+    "en-data_retention-faq.md": {
+      "fact": "data_retention",
+      "lang": "en",
+      "kind": "faq"
+    },
+    "en-data_retention-procedure.md": {
+      "fact": "data_retention",
+      "lang": "en",
+      "kind": "procedure"
+    },
+    "en-data_retention-exceptions.md": {
+      "fact": "data_retention",
+      "lang": "en",
+      "kind": "exceptions"
+    },
+    "ar-data_retention.md": {
+      "fact": "data_retention",
+      "lang": "ar",
+      "kind": "policy"
+    }
+  }
+}

@@ -1,0 +1,22 @@
+\mlopsFrameContext{v54-day04-architecture}
+\begin{frame}[label=v54-day04-architecture]{ML Delivery Control Flow}
+\begin{referencecanvas}
+\dayMapLead{Independent infrastructure and model changes converge on release gates before controlled deployment or a verified rollback.}
+\dayMapKey
+
+\dayMapBox{iac}{0}{1.35}{4.3}{1.95}{refSkyPale}{Infrastructure as Code}{Terraform / OpenTofu and Helm version infrastructure intent. Review the final commit and saved plan.}
+\dayMapBox{ci}{0}{4.05}{4.3}{1.75}{refGreenPale}{Model and software CI}{Build pinned artifacts and run unit, behavioral, property, data and target-hardware tests.}
+\dayMapBox{gate}{5.15}{2.05}{4.3}{2.05}{refPurplePale}{Release quality gates}{Require model quality, slice safety, latency, provenance and approval evidence for the exact release tuple.}
+\dayMapBox{ct}{5.15}{4.60}{4.3}{1.50}{refPale}{Continuous training}{Approved data or drift triggers create a new candidate that re-enters CI.}
+\dayMapBox{deploy}{10.3}{1.35}{4.3}{1.95}{refSkyPale}{Automated delivery}{Argo CD / Flux reconcile approved state. Argo Rollouts controls progressive traffic release.}
+\dayMapBox{rollback}{10.3}{4.05}{4.3}{1.75}{refRosePale}{Compatible rollback}{Restore the pinned image, model, configuration and feature contract; warm and verify recovery.}
+\draw[day map data] (iac.east)--(gate.north west);
+\draw[day map data] (ci.east)--(gate.south west);
+\draw[day map data] (gate.north east)--(deploy.west);
+\draw[day map feedback] (deploy.south)--(rollback.north);
+\draw[day map feedback] (rollback.west)--(gate.south east);
+\draw[day map control] (ct.west)--(ci.east);
+
+\dayMapHandoff{Reviewed infrastructure, software, model and data changes}{A tested, approved release with a rehearsed recovery path}
+\end{referencecanvas}
+\end{frame}

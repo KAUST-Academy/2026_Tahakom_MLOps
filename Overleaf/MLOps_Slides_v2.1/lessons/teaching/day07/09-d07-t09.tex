@@ -1,0 +1,252 @@
+\subsection{AgentOps and Stateful Execution}
+
+\mlopsFrameContext{v35-topic-d07-t09}
+
+\begin{frame}[plain,label=v35-topic-d07-t09]
+\topiccover{AgentOps and Stateful Execution}{Agent deployment, orchestration, memory stores and observability}
+\end{frame}
+
+\mlopsFrameContext{v7-day07-core-266}
+
+\begin{frame}[label=v7-day07-core-266]{Understanding Agent Workload Requirements}
+\begin{itemize}
+  \item The unit of cost and latency is the \emphk{task}, not the call - a distribution over steps with a long tail
+  \item Side effects flow through tools, so safety is \emphk{permissioning}, not output filtering
+  \item State outlives the request: pauses for approval and pod restarts need a checkpoint
+  \item Correctness is \emphk{task success} judged over the trajectory, not string similarity on an answer
+\end{itemize}
+\begin{keypoint}
+Day 7 topics LLM Deployment through LLM Performance are the substrate that serves each call. AgentOps is the control plane for the loop's behavior.
+\end{keypoint}
+\end{frame}
+
+\mlopsFrameContext{v30-intro-mcp}
+
+\begin{frame}[label=v30-intro-mcp]{MCP External Tool Integration}
+\begin{referencecanvas}
+\toolLead{MCP standardizes how an AI application discovers and invokes capabilities exposed by external servers.}
+\toolNode{n0}{0}{1.18}{8.6}{0.98}{refSkyPale}{Agent host and MCP client}{Discover tools, resources and prompts through a common protocol}
+\toolNode{n1}{0}{2.41}{8.6}{0.98}{refPurplePale}{MCP server boundary}{Expose approved capabilities with a defined transport and identity model}
+\toolNode{n2}{0}{3.6399999999999997}{8.6}{0.98}{refGreenPale}{External system}{Execute the authorized operation and return validated results}
+\draw[tool control] (n0.south) -- (n1.north);
+\draw[tool control] (n1.south) -- (n2.north);
+\toolNote{9.25}{1.2}{5.25}{Reusable integration}{Compatible clients can use the same capability interface instead of a bespoke connector for each application.}
+\toolNote{9.25}{3.12}{5.25}{Trust boundary}{The protocol does not grant permission by itself. Enforce authorization, input validation and action audit on the server side.}
+\node[ref text,font=\toolSmallFont,text=brandaccent] at (0,4.80) {Dashed arrows show control or integration relationships};
+\toolTakeaway{Choose MCP for reusable capability integration, with explicit host consent and least-privilege server access.}
+\toolSource{\href{https://modelcontextprotocol.io/docs/getting-started/intro}{Source: official MCP External Tool Integration documentation}}
+\end{referencecanvas}
+
+\end{frame}
+
+\mlopsFrameContext{v7-day07-core-267}
+
+\begin{frame}[label=v7-day07-core-267]{Separating Agent Workers from State}
+\begin{mlfigure}% --- inlined from figures/day07/agent-runtime.tikz ---
+\begin{tikzpicture}[node distance=5mm and 7mm, font=\sffamily\scriptsize]
+  % - request path: gateway -> agent worker (graph) -> tools behind an MCP gateway
+  \node[actor, align=center] (client) {\faUser\ client\\task request};
+  \node[svc, right=of client, align=center, minimum width=25mm] (gw) {AI gateway / job API\\\texttt{202 + task\_id}, webhook,\\tenant budget, model alias};
+  \node[box=blue, right=14mm of gw, align=center, minimum width=13mm] (plan) {plan};
+  \node[llm, right=of plan, align=center, minimum width=16mm] (llmcall) {LLM call\\(via gateway)};
+  \node[box=blue, right=of llmcall, align=center, minimum width=15mm] (tool) {tool call};
+  \node[box=amber, right=of tool, align=center, minimum width=18mm] (hitl) {\texttt{interrupt()}\\human approval};
+  \node[box=teal, right=of hitl, align=center, minimum width=13mm] (done) {respond};
+  \draw[flow] (plan) -- (llmcall);
+  \draw[flow] (llmcall) -- (tool);
+  \draw[flow] (tool) -- (hitl);
+  \draw[flow] (hitl) -- (done);
+  \draw[flow, dashed] (tool.north) -- ++(0,4mm) -| node[edge label, pos=0.3]{loop while step $\leq$ max} (llmcall.north);
+  \begin{scope}[on background layer]
+    \node[group filled, fit=(plan)(llmcall)(tool)(hitl)(done), inner sep=8pt,
+          label={[group label]north west:agent worker: stateless pod, restartable mid-task}] (worker) {};
+  \end{scope}
+  \draw[flow] (client) -- (gw);
+  \draw[flow] (gw) -- node[edge label, pos=0.5, align=center]{\texttt{thread\_id}} (worker.west |- gw);
+  % - externalized state below the worker
+  \node[db, below=12mm of llmcall, align=center] (ckpt) {checkpointer\\Postgres / Redis\\state after every step};
+  \node[db, below=12mm of done, align=center] (mem) {memory store\\Mem0 / Graphiti / Letta\\cross-session facts};
+  \draw[flow both, thin] (llmcall.south) -- node[edge label, pos=0.5, align=center]{save /\\resume} (ckpt.north);
+  \draw[flow both, thin] (done.south) -- node[edge label, pos=0.5, align=center]{recall /\\write facts} (mem.north);
+  \draw[flow red, dashed] (hitl.south) -- ++(0,-4mm) -| node[edge label, pos=0.25, align=center]{approval persisted} (ckpt.north east);
+  % - tools behind an MCP gateway (right column)
+  \node[svc, right=12mm of done, align=center, minimum width=25mm] (mcpgw) {MCP gateway\\OAuth 2.1, tool allowlist,\\argument checks, action audit};
+  \node[external, below=6mm of mcpgw, align=center, minimum width=25mm] (crm) {CRM read (MCP server)};
+  \node[external, below=4mm of crm, align=center, minimum width=25mm] (refund) {refund $\leq$ \$200\\(approval-gated)};
+  \node[external, below=4mm of refund, align=center, minimum width=25mm] (sbx) {code sandbox\\(container / microVM)};
+  \draw[flow] (tool.north east) -- ++(0,9mm) -| node[edge label, pos=0.25]{every tool call} (mcpgw.north);
+  \draw[flow] (mcpgw) -- (crm);
+  \draw[flow] (crm) -- (refund);
+  \draw[flow] (refund) -- (sbx);
+  % - AgentOps plane spanning the width
+  \node[layer, minimum width=200mm, align=center, anchor=north]
+        (obs) at ($(client.west |- sbx.south)!0.5!(sbx.east |- sbx.south) + (0,-8mm)$)
+        {AgentOps plane: policy-scoped full or sampled traces (\texttt{invoke\_agent} $\to$ LLM $\to$ \texttt{execute\_tool} spans) \(\cdot\) budgets per task (steps, tokens, wall clock, \$) with a kill switch \(\cdot\) task-level metrics\\(success, steps/task, \$/task, tool-error, loop/abort, human-takeover rate) \(\cdot\) eval loop: failed traces $\to$ dataset $\to$ CI gate $\to$ canary of prompt, graph and model version};
+  \draw[flow gray, thin] (ckpt.south) -- (obs.north -| ckpt.south);
+  \draw[flow gray, thin] (mem.south) -- (obs.north -| mem.south);
+  \draw[flow gray, thin] (sbx.south) -- (obs.north -| sbx.south);
+  \draw[flow gray, thin] (gw.south) -- (obs.north -| gw.south);
+\end{tikzpicture}
+% --- end figures/day07/agent-runtime.tikz ---
+\end{mlfigure}
+
+\end{frame}
+
+\mlopsFrameContext{v30-intro-langgraph}
+
+\begin{frame}[label=v30-intro-langgraph]{LangGraph Stateful Agent Execution}
+\begin{referencecanvas}
+\toolLead{LangGraph represents an agent as state transitions that can pause, persist and resume.}
+\toolNode{n0}{0}{1.15}{3.95}{1.35}{refSkyPale}{Read current state}{Resume the workflow from the configured checkpoint store}
+\toolNode{n1}{4.8}{1.15}{3.95}{1.35}{refPurplePale}{Run a node}{Call a model, tool or deterministic function}
+\toolNode{n2}{4.8}{3.35}{3.95}{1.35}{refGreenPale}{Route the next step}{Choose a branch from explicit transition logic}
+\toolNode{n3}{0}{3.35}{3.95}{1.35}{refPale}{Checkpoint or interrupt}{Persist progress and pause for approval when required}
+\draw[tool arrow] (n0.east) -- (n1.west);
+\draw[tool arrow] (n1.south) -- (n2.north);
+\draw[tool arrow] (n2.west) -- (n3.east);
+\draw[tool arrow] (n3.north) -- (n0.south);
+\toolNote{9.35}{1.18}{5.15}{Durable orchestration}{A configured checkpointer supports resuming long-running work without treating every restart as a new conversation.}
+\toolNote{9.35}{3.22}{5.15}{Side-effect discipline}{Retries can revisit work. Make external actions idempotent or explicitly guarded, and version graph and state schemas.}
+\toolTakeaway{Choose LangGraph for branching, persisted workflows that need controlled recovery or human intervention.}
+\toolSource{\href{https://docs.langchain.com/oss/python/langgraph/overview}{Source: official LangGraph Stateful Agent Execution documentation}}
+\end{referencecanvas}
+
+\end{frame}
+
+\mlopsFrameContext{v19-tool-bridge-33}
+
+\begin{frame}[label=v19-tool-bridge-33]{Agent Approval Recovery Scenario}
+\begin{referencecanvas}
+\refineLead{A restarted worker must resume the authorized task state without duplicating the external action.}
+\refineBox{pause}{0}{1.08}{4.3}{2.05}{refSkyPale}{Persist before approval}{LangGraph thread T42 reaches a refund interrupt. Save the checkpoint, graph/state schema, proposed action and release identity.}
+\refineBox{stop}{5.15}{1.08}{4.3}{2.05}{refRosePale}{Worker stops}{The Pod disappears while approval is pending. The durable checkpointer retains execution state outside the process.}
+\refineBox{resume}{10.3}{1.08}{4.3}{2.05}{refPurplePale}{Resume the same task}{Authenticate the reviewer and bind approval to T42 and the proposed action. Load the compatible checkpoint and continue.}
+\draw[refine arrow] (pause.east)--(stop.west);\draw[refine arrow] (stop.east)--(resume.west);
+\refineBox{effect}{0}{3.6}{7.0}{1.4}{refGreenPale}{Guard the side effect}{The refund API enforces a stable operation key. A retried node returns the stored outcome or follows its concurrency contract.}
+\refineBox{evidence}{7.6}{3.6}{7.0}{1.4}{refPale}{Record the completed action}{Persist the tool result and audit identity, then checkpoint progress. Define recovery for the gap between API completion and checkpoint persistence.}
+\refineBand{5.32}{Durable graph state enables recovery. Authorization, schema compatibility and idempotent tool effects make the resumed action safe. T42 is an illustrative thread.}
+\refineSource{Source: LangGraph durable execution, interrupts and persistence; Day 5 idempotency contract.}
+\end{referencecanvas}
+\end{frame}
+
+\mlopsFrameContext{v7-day07-core-272}
+
+\begin{frame}[label=v7-day07-core-272]{Authorizing MCP Tool Integrations}
+\begin{referencecanvas}
+\refineLead{MCP integration treats tools as governed capabilities whose identity, permissions, transport, and execution records must be explicit.}
+\refineBox{mcp-protocol}{0}{1.25}{3.3}{3.20}{refPurplePale}{\mlopsCompactNumberBadge{1}\mlopsCardBreak Protocol}{MCP exposes tools, resources, and prompts through a client-server protocol.}
+\refineBox{mcp-trust}{3.75}{1.25}{3.3}{3.20}{refSkyPale}{\mlopsCompactNumberBadge{2}\mlopsCardBreak Trust boundary}{Local and remote transports have different trust and authorization boundaries.}
+\refineBox{mcp-token}{7.50}{1.25}{3.3}{3.20}{refPale}{\mlopsCompactNumberBadge{3}\mlopsCardBreak Token validation}{Validate tokens for the intended resource when using authenticated remote transport.}
+\refineBox{mcp-permissions}{11.25}{1.25}{3.3}{3.20}{refGreenPale}{\mlopsCompactNumberBadge{4}\mlopsCardBreak Permissions}{Apply tool permissions and input validation in the server.}
+\draw[tool guide] (mcp-protocol.east) -- (mcp-trust.west);
+\draw[refine control] (mcp-trust.east) -- (mcp-token.west);
+\end{referencecanvas}
+\end{frame}
+
+\mlopsFrameContext{v7-day07-core-275}
+
+\begin{frame}[label=v7-day07-core-275]{Separating Agent Memory from Checkpoints}
+\slidetablesmall
+\begin{center}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}\toprule
+\headrow \colhead{System} & \colhead{Architecture} & \colhead{Strength} & \colhead{Operational note}\\ \midrule
+Mem0 & LLM-gated extraction on write; vector (+ graph) & lightest bolt-on; Apache 2.0 & extraction cost per write; tune the write gate\\
+\lightrow Zep / Graphiti & bi-temporal knowledge graph with validity intervals & auditability; contradictions invalidated & Neo4j or FalkorDB to operate; graph growth\\
+Letta (MemGPT) & core / recall / archival tiers managed by the agent & self-managed context; long personas & the runtime is the framework\\
+\lightrow Checkpointer & exact graph state per step & resume, replay, audit & \emphk{not memory} - do not query it for facts\\
+\bottomrule
+\end{tabularx}
+\end{center}
+\source{Mem0, Graphiti and Letta documentation; published LongMemEval scores use differing methodologies - verify.}
+\end{frame}
+
+\mlopsFrameContext{v7-day07-core-276}
+
+\begin{frame}[label=v7-day07-core-276]{Tracing Agent Tasks and Operations}
+\begin{mlfigurefit}[0.86]% --- inlined from figures/day07/agent-trace-tree.tikz ---
+\begin{tikzpicture}[node distance=2.5mm and 6mm, font=\sffamily\scriptsize]
+  % - left: one task = one trace tree
+  \node[box=navy, align=left, minimum width=62mm, anchor=west] (root) at (0,0) {\texttt{invoke\_agent} support-agent \hfill 4.8\,s \(\cdot\) 11.2k tok \(\cdot\) \$0.031};
+  \node[llm, align=left, minimum width=56mm, anchor=west, below right=2.5mm and 6mm of root.south west] (s1) {\texttt{chat} chat-default (plan) \hfill 0.6\,s \(\cdot\) 1.9k in / 120 out};
+  \node[box=blue, align=left, minimum width=56mm, anchor=west, below=of s1.south west, xshift=0mm] (s2) {\texttt{execute\_tool} crm.lookup \hfill 0.3\,s \(\cdot\) ok};
+  \node[llm, align=left, minimum width=56mm, anchor=west, below=of s2.south west] (s3) {\texttt{chat} chat-default (decide) \hfill 0.9\,s \(\cdot\) 3.4k in / 210 out};
+  \node[box=amber, align=left, minimum width=56mm, anchor=west, below=of s3.south west] (s4) {\texttt{execute\_tool} refund \hfill interrupt: approval 1.7\,s};
+  \node[box=red, align=left, minimum width=56mm, anchor=west, below=of s4.south west] (s5) {\texttt{execute\_tool} crm.update \hfill error 503 $\to$ retry ok};
+  \node[llm, align=left, minimum width=56mm, anchor=west, below=of s5.south west] (s6) {\texttt{chat} chat-default (final) \hfill 0.7\,s \(\cdot\) 4.1k in / 160 out};
+  \foreach \s in {s1,s2,s3,s4,s5,s6}{\draw[link] (root.south west) ++(3mm,0) |- (\s.west);}
+  \node[lbl, below=3mm of s6.south west, anchor=north west, align=left] {attributes per span (OTel GenAI, Development status): \texttt{gen\_ai.operation.name}, \texttt{gen\_ai.request.model},\\\texttt{gen\_ai.usage.input\_tokens} / \texttt{output\_tokens}, \texttt{gen\_ai.tool.name}, session and user id, prompt name + version, policy version};
+  % - right: task-level metrics panel
+  \node[box=gray, align=left, minimum width=50mm, anchor=north west, right=10mm of root.north east, yshift=0mm] (m) {\textbf{task-level metrics (per version, per tenant)}\\[1pt]
+    task success rate \hfill 91.4\,\%\\
+    steps per task (p50 / p95) \hfill 6 / 14\\
+    tokens and \$ per task (p50 / p95) \hfill \$0.03 / \$0.11\\
+    tool-error rate \hfill 2.1\,\%\\
+    loop / budget-kill rate \hfill 0.4\,\%\\
+    human-takeover rate \hfill 5.2\,\%\\
+    task duration p95 \hfill 12.8\,s\\
+    guardrail block rate \hfill 0.9\,\%};
+  \node[box=teal, align=left, minimum width=50mm, anchor=north west, below=4mm of m.south west] (ev) {\textbf{evaluation loop}\\[1pt]
+    offline: task dataset + programmatic checks\\+ calibrated judge over trajectories\\
+    online: A/B on task success and block rate\\
+    weekly: failed traces $\to$ regression cases};
+  \draw[flow gray, thin] (root.east) -- (m.west |- root.east);
+  \draw[flow gray, thin, dashed] (s5.east) -- ++(4mm,0) |- (ev.west);
+\end{tikzpicture}
+% --- end figures/day07/agent-trace-tree.tikz ---
+\end{mlfigurefit}
+\begin{itemize}
+  \item Metrics off this tree: task success, steps, tokens and dollars per task, tool-error and budget-kill rate, p95 duration - sliced by prompt, graph and model version, and tenant
+  \item Use bounded full tracing for selected workloads or validated tail sampling for rare failures, with explicit privacy, retention and capacity limits
+\end{itemize}
+\source{OpenTelemetry GenAI semantic conventions; nothing \inlinecode{gen\_ai.*} is Stable as of August 2026.}
+
+
+\end{frame}
+
+\mlopsFrameContext{v7-day07-core-277}
+
+\begin{frame}[label=v7-day07-core-277]{Evaluating Agent Execution Trajectories}
+\begingroup
+\overviewstyle
+\overviewlead{Agent evaluation must assess both the final outcome and the execution path so tool permissions and failure recovery remain reviewable.}
+\begin{traininggrid}{2}
+\trainingcard[\mlopsCardGridHeight]{Outcome and actions}{Evaluate the final outcome and the sequence of actions that produced it.}
+\trainingcard[\mlopsCardGridHeight]{Tool control}{Check tool choice, argument validity, permissions, and budget use.}
+\trainingcard[\mlopsCardGridHeight]{Failure replay}{Retain traces for failed tasks and replay them against proposed changes.}
+\trainingcard[\mlopsCardGridHeight]{Owner review}{Review recurring failures with the task owner.}
+\end{traininggrid}
+\endgroup
+\end{frame}
+
+% >>> generated code frame (gen_codeframes.py)
+\mlopsFrameContext{v64-code-09-d07-t09}
+\begin{frame}[fragile,label=v64-code-09-d07-t09]{In Code: Idempotent Tools, Human Approval}
+\renewcommand{\mlopscodesize}{\fontsize{6.3bp}{7.5bp}\selectfont}
+\begin{code}[title={\file{labs/C07.2-agent-operations/agent/agent.py}}]{python}
+    def approve(state: State, config) -> dict:
+        last = state["messages"][-1]
+        pending = [json.loads(tc["function"]["arguments"]) for tc in last["tool_calls"]
+                   if tc["function"]["name"] == "create_refund"]
+        decision = interrupt({"type": "refund_approval", "refunds": pending, "threshold_sar": APPROVAL_SAR})
+        return {"approval": decision}
+
+    def tools(state: State, config) -> dict:
+        tid = config["configurable"]["thread_id"]
+        last = state["messages"][-1]
+        out = []
+        for tc in last["tool_calls"]:
+            name, args = tc["function"]["name"], json.loads(tc["function"]["arguments"])
+            with TR.start_as_current_span(f"tool.{name}", attributes={"thread_id": tid, "tool": name,
+                                                                      "call_id": tc["id"]}) as span:
+                if name == "create_refund" and float(args.get("amount_sar", 0)) > APPROVAL_SAR \
+                        and not state.get("approval", {}).get("approved"):
+                    content = {"error": "refund rejected by human reviewer"}
+\end{code}
+\vspace{3pt}
+\begin{columns}[T,onlytextwidth]
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace interrupt() pauses the graph; any process can resume the thread later.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace The idempotency key comes from checkpointed state, so a replay cannot double-refund.\par}
+\end{columns}
+\source{Course repository, Lab C07.2. Tested on the CPU route; see the lab README for the GPU route.}
+\end{frame}
+% <<< generated code frame

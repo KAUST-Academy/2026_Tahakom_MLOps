@@ -1,0 +1,31 @@
+# ONNX intent classifier. Token ids in, logits out (same contract as DistilBERT).
+name: "icop_intent_onnx"
+backend: "onnxruntime"
+max_batch_size: 32
+input [
+  { name: "input_ids"      data_type: TYPE_INT64 dims: [ 64 ] },
+  { name: "attention_mask" data_type: TYPE_INT64 dims: [ 64 ] }
+]
+output [
+  { name: "logits" data_type: TYPE_FP32 dims: [ 12 ] }
+]
+version_policy: { specific: { versions: [ 1 ] } }   # serve exactly the reviewed version
+dynamic_batching {
+  preferred_batch_size: [ 8, 16, 32 ]
+  max_queue_delay_microseconds: 2000
+}
+instance_group [ { count: 2, kind: KIND_CPU } ]      # build_repository.py --device gpu writes KIND_GPU
+model_warmup [
+  {
+    name: "warmup_batch8"
+    batch_size: 8
+    inputs: {
+      key: "input_ids"
+      value: { data_type: TYPE_INT64 dims: [ 64 ] random_data: true }
+    }
+    inputs: {
+      key: "attention_mask"
+      value: { data_type: TYPE_INT64 dims: [ 64 ] random_data: true }
+    }
+  }
+]

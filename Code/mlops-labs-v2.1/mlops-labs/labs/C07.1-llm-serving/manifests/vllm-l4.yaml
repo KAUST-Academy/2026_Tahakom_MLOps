@@ -1,0 +1,62 @@
+# vLLM on one L4 for Qwen3-0.6B with prefix caching and three LoRA adapters.
+# Weights and adapters come from the course assets PVC (no internet at pod start).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: vllm-qwen3
+  namespace: team-a
+  labels: {app: vllm-qwen3, app.kubernetes.io/component: model-server, model.mlops/name: qwen3-0.6b, model.mlops/version: "1"}
+  annotations:
+    model.mlops/card-url: https://huggingface.co/Qwen/Qwen3-0.6B
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: vllm-qwen3}}
+  template:
+    metadata:
+      labels: {app: vllm-qwen3, app.kubernetes.io/component: model-server, model.mlops/name: qwen3-0.6b, model.mlops/version: "1"}
+    spec:
+      nodeSelector: {course.mlops/pool: gpu}
+      tolerations: [{key: nvidia.com/gpu, operator: Exists, effect: NoSchedule}]
+      containers:
+        - name: vllm
+          image: VLLM_IMAGE_DIGEST         # vllm/vllm-openai@sha256:... for the VLLM pin in platform/versions.env
+          args:
+            - --model=/assets/qwen3-0.6b
+            - --served-model-name=Qwen/Qwen3-0.6B
+            - --max-model-len=8192
+            - --gpu-memory-utilization=0.90
+            - --enable-prefix-caching        # remove for the OFF runs in Step 2
+            - --enable-lora
+            - --max-loras=4                  # set to 1 for the second LoRA run
+            - --max-lora-rank=8
+            - --lora-modules
+            - tone-formal=/adapters/tone-formal
+            - tone-arabic=/adapters/tone-arabic
+            - tone-brief=/adapters/tone-brief
+          env:
+            - {name: HF_HUB_OFFLINE, value: "1"}
+            - {name: VLLM_NO_USAGE_STATS, value: "1"}
+          ports: [{name: http, containerPort: 8000}]
+          readinessProbe: {httpGet: {path: /health, port: http}, periodSeconds: 5, failureThreshold: 60}
+          resources:
+            requests: {cpu: "4", memory: 16Gi, nvidia.com/gpu: 1}
+            limits: {memory: 24Gi, nvidia.com/gpu: 1}
+          volumeMounts:
+            - {name: assets, mountPath: /assets, readOnly: true}
+            - {name: adapters, mountPath: /adapters, readOnly: true}
+            - {name: shm, mountPath: /dev/shm}
+      volumes:
+        - {name: assets, persistentVolumeClaim: {claimName: course-assets}}
+        - {name: adapters, persistentVolumeClaim: {claimName: c071-adapters}}
+        - {name: shm, emptyDir: {medium: Memory, sizeLimit: 2Gi}}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: vllm-qwen3
+  namespace: team-a
+  labels: {app: vllm-qwen3}
+spec:
+  selector: {app: vllm-qwen3}
+  ports: [{name: http, port: 8000, targetPort: http}]

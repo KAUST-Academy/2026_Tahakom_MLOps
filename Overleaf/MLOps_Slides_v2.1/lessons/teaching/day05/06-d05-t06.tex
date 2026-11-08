@@ -1,0 +1,209 @@
+\subsection{Inference Batching and Request Scheduling}
+
+\mlopsFrameContext{v35-topic-d05-t06}
+
+\begin{frame}[plain,label=v35-topic-d05-t06]
+\topiccover{Inference Batching and Request Scheduling}{Dynamic batching and request scheduling}
+\end{frame}
+
+\mlopsFrameContext{v7-day05-restored-064}
+
+\begin{frame}[label=v7-day05-restored-064]{Increasing Throughput with Dynamic Batching}
+\begin{mlfigure}[0.92]
+% --- inlined from figures/day05/dynamic-batching-timeline.tikz ---
+\begin{tikzpicture}[font=\sffamily\scriptsize,
+  numcircle/.style={circle, fill=mlBlue, text=white, font=\sffamily\bfseries\tiny, inner sep=1.5pt, minimum size=4mm}]
+  % time axis
+  \draw[timeline, -{Stealth[length=2.4mm,width=1.8mm]}] (0,0) -- (11.6,0) node[right, lbl dark]{time};
+  \foreach \x in {0,2,4,6,8,10} {\draw[mlNavy!60] (\x,0.08) -- (\x,-0.08) node[below, lbl]{\x\,ms};}
+  % request arrivals
+  \foreach \x/\n in {0.3/1,0.7/2,1.1/3,1.6/4,2.4/5,2.9/6,4.1/7,4.5/8,4.9/9,5.6/10,7.0/11,7.3/12}
+    {\node[numcircle, minimum size=3.2mm] at (\x,0.55) {\n};}
+  \node[lbl dark, anchor=east] at (-0.2,0.55) {arrivals};
+  % queue-delay windows
+  \draw[mlAmber!85!black, line width=0.8pt, {Bar}-{Bar}] (0.3,1.15) -- (2.3,1.15)
+    node[midway, above=1pt, lbl dark]{max\_queue\_delay 2 ms};
+  \draw[mlAmber!85!black, line width=0.8pt, {Bar}-{Bar}] (4.1,1.15) -- (6.1,1.15)
+    node[midway, above=1pt, lbl dark]{delay expires: batch of 4};
+  \draw[mlAmber!85!black, line width=0.8pt, {Bar}-{Bar}] (7.0,1.15) -- (7.4,1.15)
+    node[above right=1pt and 0pt, lbl dark]{full batch: no wait};
+  % one instance
+  \node[lbl dark, anchor=east] at (-0.2,2.05) {1 instance};
+  \node[gpu, anchor=west, minimum width=28mm, minimum height=5mm] at (2.3,2.05) {batch 4 (reqs 1-4), 3 ms};
+  \node[gpu, anchor=west, minimum width=17mm, minimum height=5mm] at (5.3,2.05) {batch 2 (5,6)};
+  \node[gpu, anchor=west, minimum width=28mm, minimum height=5mm] at (7.1,2.05) {batch 4 (7-10), 3 ms};
+  % two instances
+  \node[lbl dark, anchor=east, align=right] at (-0.2,3.15) {2 instances\\(CUDA streams)};
+  \node[gpu, anchor=west, minimum width=28mm, minimum height=5mm] at (2.3,2.85) {inst 0: batch 4, 3 ms};
+  \node[gpu, anchor=west, minimum width=17mm, minimum height=5mm] at (2.9,3.45) {inst 1: batch 2};
+  \node[gpu, anchor=west, minimum width=28mm, minimum height=5mm] at (6.1,2.85) {inst 0: batch 4 (7-10)};
+  \node[note, anchor=south west, align=left] at (7.6,3.55)
+    {latency = pre-execution waiting + compute + copies;\\formation delay is only one part of waiting.\\Busy instances can add further queueing.};
+\end{tikzpicture}
+% --- end figures/day05/dynamic-batching-timeline.tikz ---
+
+\end{mlfigure}
+\source{NVIDIA Triton batcher and model-execution documentation (26.07); chapter day05, Fig.\ 5.12.}
+\end{frame}
+
+\mlopsFrameContext{v7-day05-restored-067}
+
+\begin{frame}[label=v7-day05-restored-067]{Configuring Inference Instances and Shapes}
+\begingroup
+\overviewstyle
+\overviewlead{Inference concurrency depends on execution instances and tensor shapes, so tuning must account for overlapping work and resource limits together.}
+
+\begingroup
+\trainingcompactcode
+\begin{traininggrid}{3}
+\trainingcard[\mlopsCardTallHeight]{Overlapping execution}{\inlinecode{instance\_group.count > 1} overlaps copies and kernels on separate CUDA streams}
+\trainingcard[\mlopsCardTallHeight]{Instance count limits}{Returns diminish beyond roughly two to four instances per GPU - measure, do not assume}
+\trainingcard[\mlopsCardTallHeight]{Variable length shapes}{Variable-length inputs waste compute on padding: bucket by length or use \inlinecode{allow\_ragged\_batch}}
+\end{traininggrid}
+\endgroup
+\source{Triton model-execution documentation; Anyscale continuous-batching benchmarks (2023).}
+
+\endgroup
+\end{frame}
+
+\mlopsFrameContext{v7-day05-core-194}
+
+\begin{frame}[label=v7-day05-core-194]{Serving Stateful Prediction Sequences}
+\begingroup
+\overviewstyle
+\overviewlead{Stateful serving must preserve sequence identity and lifetime across requests while preventing unrelated callers from sharing retained model state.}
+\begin{trainingflowrow}[standard]
+\trainingflowcard{1 Identify sequence}{A sequence identity links requests that share model state.}
+\trainingflowcard{2 Define lifecycle}{Define start, continue, end, and timeout behavior.}
+\trainingflowcard{3 Locate state owner}{Keep requests on a compatible state owner or externalize the state.}
+\trainingflowcard{4 Test recovery}{Test interrupted sequences and recovery after a replica replacement.}
+\end{trainingflowrow}
+\endgroup
+\end{frame}
+
+\mlopsFrameContext{v7-day05-core-195}
+
+\begin{frame}[label=v7-day05-core-195]{Aligning State and Batching Contracts}
+\begingroup
+\overviewstyle
+\overviewlead{Batching stateful inference is safe only when sequence identity, compatible requests, retained state, and output attribution remain explicit.}
+\begin{traininggrid}{2}
+\trainingcard[\mlopsCardGridHeight]{Sequence isolation}{Keep the state belonging to each sequence separate.}
+\trainingcard[\mlopsCardGridHeight]{Safe batches}{Batch only requests the runtime can execute without mixing sequence state.}
+\trainingcard[\mlopsCardGridHeight]{Retention bounds}{Bound idle sequence retention and concurrent active sequences.}
+\trainingcard[\mlopsCardGridHeight]{Output verification}{Verify that the batching policy preserves the expected outputs.}
+\end{traininggrid}
+\endgroup
+\end{frame}
+
+\mlopsFrameContext{v7-day05-restored-069}
+
+\begin{frame}[fragile,label=v7-day05-restored-069]{Configuring Stateful Sequence Batching}
+\begingroup
+\overviewstyle
+\overviewlead{Sequence batching preserves request state through explicit lifetime controls and correlation identity while bounding retained server resources.}
+\small
+\begin{columns}[T,onlytextwidth]
+\column{0.317\textwidth}
+\begin{conceptcard}
+\conceptheading{Define sequence lifetime}Start and end controls define the lifetime of a sequence.
+\end{conceptcard}
+\column{0.317\textwidth}
+\begin{conceptcard}
+\conceptheading{Correlate sequence state}A correlation identity associates each request with its sequence state.
+\end{conceptcard}
+\column{0.317\textwidth}
+\begin{conceptcard}
+\conceptheading{Bound retained resources}Idle timeout and candidate limits bound the state the server retains.
+\end{conceptcard}
+\end{columns}
+\begin{conceptcheck}
+\textbf{Check:} What breaks if two users accidentally share the same sequence identity?
+\end{conceptcheck}
+\source{NVIDIA Triton ``Batchers'' documentation (26.07).}
+
+\endgroup
+\end{frame}
+
+\mlopsFrameContext{v7-day05-restored-070}
+
+\begin{frame}[label=v7-day05-restored-070]{Prioritizing Requests and Shedding Overload}
+\begingroup
+\overviewstyle
+\overviewlead{Request priorities and overload rejection protect finite serving capacity only when queue and deadline behavior remain explicit.}
+\trainingledger[dense]{
+\rowcolor{mlBg}
+\trainingrowlabel{Priority} & \inlinecode{priority\_levels} plus a per-request \inlinecode{priority}: tier-1 traffic jumps the shared queue\\[\mlopsLedgerGap]
+\trainingrowlabel{Deadline} & \inlinecode{timeout\_action: REJECT} rejects expired queued work; it does not cancel already running inference or enforce the full client deadline\\[\mlopsLedgerGap]
+\rowcolor{mlBg}
+\trainingrowlabel{Queue size} & \inlinecode{max\_queue\_size} sheds load instead of letting the queue grow without bound\\[\mlopsLedgerGap]
+\trainingrowlabel{Timeout budget} & Budget queue, compute and network time inside the propagated deadline; use bounded retries and explicit cancellation behavior\\[\mlopsLedgerGap]
+\rowcolor{mlBg}
+\trainingrowlabel{Coalescing} & Singleflight coalesces identical in-flight work. Triton\textquotesingle s response cache reuses completed results; they solve different duplication cases\\[\mlopsLedgerGap]
+\trainingrowlabel{Ray batching} & Ray Serve equivalent: \inlinecode{@serve.batch(max\_batch\_size=10, batch\_wait\_timeout\_s=0.01)}\\[\mlopsLedgerGap]
+}
+\endgroup
+\source{Triton batcher queue-policy documentation; Ray Serve batching defaults (10 and 0.01\,s).}
+\end{frame}
+
+\mlopsFrameContext{v7-day05-core-196}
+
+\begin{frame}[fragile,label=v7-day05-core-196]{Validating Serving Tuning with Benchmarks}
+\begingroup
+\overviewstyle
+\overviewlead{A serving benchmark tests each tuning hypothesis under both concurrency and offered-rate load, then retains enough evidence to reproduce the result.}
+\small
+\begin{columns}[T,onlytextwidth]
+\column{0.317\textwidth}
+\begin{conceptcard}
+\conceptheading{Sweep concurrency}Sweep concurrency to find the latency-throughput tradeoff.
+\end{conceptcard}
+\column{0.317\textwidth}
+\begin{conceptcard}
+\conceptheading{Expose queue growth}Use a fixed offered-rate test to expose production queue growth.
+\end{conceptcard}
+\column{0.317\textwidth}
+\begin{conceptcard}
+\conceptheading{Record the test contract}Record the runtime configuration, hardware, and success criteria with each result.
+\end{conceptcard}
+\end{columns}
+\begin{conceptcheck}
+\textbf{Check:} Why can a closed-loop concurrency test hide an overloaded request queue?
+\end{conceptcheck}
+\source{Triton \cmd{perf\_analyzer} and Model Analyzer documentation; AIPerf (ai-dynamo/aiperf), Aug 2026.}
+
+\endgroup
+\end{frame}
+
+% >>> generated code frame (gen_codeframes.py)
+\mlopsFrameContext{v64-code-06-d05-t06}
+\begin{frame}[fragile,label=v64-code-06-d05-t06]{In Code: A Deadline-Aware Batcher}
+\renewcommand{\mlopscodesize}{\fontsize{6.3bp}{7.5bp}\selectfont}
+\begin{code}[title={\file{src/mlopslab/serve.py}}]{python}
+    async def run(self):
+        while True:
+            items = [await self.q.get()]
+            size = len(items[0][0])
+            t_end = time.perf_counter() + cfg["max_wait_ms"] / 1000
+            while size < cfg["max_batch"]:
+                timeout = t_end - time.perf_counter()
+                if timeout <= 0:
+                    break
+                try:
+                    nxt = await asyncio.wait_for(self.q.get(), timeout)
+                except asyncio.TimeoutError:
+                    break
+                items.append(nxt)
+                size += len(nxt[0])
+            now = time.perf_counter()
+            live = []
+            for texts, deadline, fut in items:
+\end{code}
+\vspace{3pt}
+\begin{columns}[T,onlytextwidth]
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace The batch closes on size or on the wait budget, whichever comes first.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Expired requests are dropped before inference, not after.\par}
+\end{columns}
+\source{Course repository, Lab C05.2. Tested on the CPU route; see the lab README for the GPU route.}
+\end{frame}
+% <<< generated code frame

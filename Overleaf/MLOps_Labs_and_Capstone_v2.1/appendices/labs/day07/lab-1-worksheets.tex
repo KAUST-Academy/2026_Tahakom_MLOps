@@ -1,0 +1,27 @@
+% Generated from labdata.py; edit there, not here.
+\mlopsFrameContext{v9-day07-lab-1-worksheet}
+\begin{frame}[label=v9-day07-lab-1-worksheet]{Lab C07.1 Measurements}
+\slidetablesmall
+\begin{tabularx}{\linewidth}{@{}lYp{0.30\linewidth}@{}}\toprule
+\headrow \colhead{Record} & \colhead{Write down} & \colhead{Your value}\\ \midrule
+\inlinecode{placement\_plan} & per model x hardware: precision, layout, weights/GPU, KV per token, max sequences & \\[1.2em]
+\lightrow \inlinecode{prefix\_cache} & TTFT p50/p95 shared and unique, on and off; prefix hit rate; engine and hardware & \\[1.2em]
+\inlinecode{lora\_mix} & per adapter TTFT p95 with max-loras 4 and 1 & \\[1.2em]
+\bottomrule
+\end{tabularx}
+\vspace{\mlopsGapBlock}
+{\scriptsize Label every number with its route (\inlinecode{measured}, \inlinecode{demonstrated}, \inlinecode{analyzed}). A CPU-route number is never a GPU result.}
+\end{frame}
+
+\mlopsFrameContext{v9-day07-lab-1-questions}
+\begin{frame}[label=v9-day07-lab-1-questions]{Lab C07.1 Questions}
+\compactlists
+\begin{enumerate}
+  \item Why does the A100 line choose INT8 W8A8 and the DeepSeek line data-parallel attention with expert parallelism?
+  \item Why does ALLaM-7B fit so few long sequences on one L4?
+  \item Why does the OFF run's TTFT scale with the system-prompt length, not the question length? What is the unique-prompt run for?
+  \item Which two flags bound the GPU memory reserved for adapters?
+\end{enumerate}
+\vspace{\mlopsGapBlock}
+\trainingband{Capstone thread (30 min)}{Put the policy system prompt in the MLflow prompt registry and return the prompt version in every response header (M4).}
+\end{frame}

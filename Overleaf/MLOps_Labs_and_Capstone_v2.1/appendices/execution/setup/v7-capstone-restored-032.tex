@@ -1,0 +1,13 @@
+\mlopsFrameContext{v7-capstone-restored-032}
+\begin{frame}[label=v7-capstone-restored-032]{Choosing Capstone Execution Environments}
+\slidetablesmall
+\begin{tabularx}{\linewidth}{@{}lYl@{}}\toprule
+\headrow \colhead{Option} & \colhead{Setup and trade-off} & \colhead{Two-week estimate}\\ \midrule
+Local & kind or k3d plus one consumer GPU; no autoscaling realism, MIG and DRA limited & about \$0 (hardware owned)\\
+\lightrow Cloud sandbox & managed Kubernetes, two CPU nodes and one L4 node pool per team; realistic cost signals & \$150 parked nightly, \$550 always on\\
+Shared instructor cluster & 4-8 GPUs, \inlinecode{ClusterQueue} per team with borrowing; best for scheduling labs, single point of failure & \$1,500-4,000 total\\
+\lightrow On-premises or enterprise & the customer's cluster with GPU Operator and secret manager; approvals take weeks & internal chargeback\\
+\bottomrule
+\end{tabularx}
+\source{Indicative list prices; check the provider calculators for your region before the cohort.}
+\end{frame}

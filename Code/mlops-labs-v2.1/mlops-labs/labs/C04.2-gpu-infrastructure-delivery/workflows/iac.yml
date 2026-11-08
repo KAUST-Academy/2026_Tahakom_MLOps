@@ -1,0 +1,112 @@
+# Copy to .github/workflows/iac.yml in the team fork.
+# PR: fmt, validate, scan and plan; the plan is posted on the PR. Apply is not
+# possible from a PR: it runs only on main, behind the "infra" environment, with
+# a fresh plan, using short-lived OIDC credentials (no static cloud keys).
+name: iac
+
+on:
+  pull_request:
+    paths: ["platform/terraform/**", "labs/C04.2-gpu-infrastructure-delivery/solution/terraform/**"]
+  push:
+    branches: [main]
+    paths: ["platform/terraform/**", "labs/C04.2-gpu-infrastructure-delivery/solution/terraform/**"]
+  schedule:
+    - cron: "23 4 * * *"        # nightly drift detection (plan only, read-only role)
+
+permissions:
+  contents: read
+
+concurrency:
+  group: iac-sandbox            # one plan/apply at a time; state locking is the second line of defence
+  cancel-in-progress: false
+
+env:
+  TF_DIR: platform/terraform/sandbox
+  TF_IN_AUTOMATION: "1"
+
+jobs:
+  plan:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write           # OIDC to the cloud role
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: hashicorp/setup-terraform@v3
+        with: {terraform_version: "1.13.0"}
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.TF_PLAN_ROLE_ARN }}      # read-only role
+          aws-region: ${{ vars.AWS_REGION }}
+      - run: terraform -chdir=$TF_DIR fmt -check -recursive
+      - run: terraform -chdir=$TF_DIR init -input=false
+      - run: terraform -chdir=$TF_DIR validate
+      - name: misconfiguration scan
+        uses: aquasecurity/trivy-action@0.33.1
+        with:
+          scan-type: config
+          scan-ref: platform/terraform
+          severity: HIGH,CRITICAL
+          exit-code: "1"
+      - name: plan
+        run: terraform -chdir=$TF_DIR plan -input=false -no-color -var-file=team.tfvars -out=plan.bin | tee plan.txt
+      - name: post plan on the PR
+        if: github.event_name == 'pull_request'
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          { echo '### terraform plan'; echo '```'; grep -E '^(Plan:|  # |No changes)' plan.txt | head -60; echo '```'; } > plan.md
+          gh pr comment ${{ github.event.pull_request.number }} --body-file plan.md --edit-last --create-if-none
+
+  drift:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write
+      issues: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: hashicorp/setup-terraform@v3
+        with: {terraform_version: "1.13.0"}
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.TF_PLAN_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - run: terraform -chdir=$TF_DIR init -input=false
+      - name: plan with detailed exit code (0 clean, 1 error, 2 drift)
+        id: drift
+        run: |
+          set +e
+          terraform -chdir=$TF_DIR plan -input=false -no-color -detailed-exitcode -var-file=team.tfvars > drift.txt
+          echo "code=$?" >> "$GITHUB_OUTPUT"
+      - name: open an issue on drift
+        if: steps.drift.outputs.code == '2'
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          { echo 'Nightly plan found changes made outside Terraform:'; echo '```';
+            grep -E '^(Plan:|  # )' drift.txt | head -40; echo '```'; } > drift.md
+          gh issue create --title "Infrastructure drift $(date -u +%F)" --body-file drift.md --label drift
+      - if: steps.drift.outputs.code == '1'
+        run: exit 1
+
+  apply:
+    needs: plan
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    environment: infra             # required reviewer approves the apply
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: hashicorp/setup-terraform@v3
+        with: {terraform_version: "1.13.0"}
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.TF_APPLY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - run: terraform -chdir=$TF_DIR init -input=false
+      - run: terraform -chdir=$TF_DIR plan -input=false -var-file=team.tfvars -out=plan.bin
+      - run: terraform -chdir=$TF_DIR apply -input=false plan.bin

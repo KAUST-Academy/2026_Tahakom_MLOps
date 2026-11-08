@@ -1,0 +1,41 @@
+% Generated from labdata.py; edit there, not here.
+\mlopsFrameContext{v9-day06-lab-2-details}
+\begin{frame}[label=v9-day06-lab-2-details]{Lab C06.2 Multi-Camera Inference Capacity}
+\noindent{\footnotesize\textbf{Folder} \file{labs/C06.2-multicamera-capacity}\quad\textbf{Time} 120 min + 30 min capstone thread}\par\smallskip
+\slidetablesmall
+\begin{tabularx}{\linewidth}{@{}rlrY@{}}\toprule
+\headrow \colhead{\#} & \colhead{Step} & \colhead{Min} & \colhead{What you prove}\\ \midrule
+1 & Read the pipeline & 10 & mux batch and push timeout, inference interval, tracker\\
+\lightrow 2 & Scale and find the binding ceiling & 40 & 4 and 16 streams, FP16 vs INT8, interval 0 vs 1\\
+3 & Events and the privacy contract & 25 & ids, class, box, time, camera; no pixels\\
+\lightrow 4 & Drop a camera & 25 & camera 1 keeps its rate, camera 2 reconnects on its own\\
+5 & Capacity plan discussion & 20 & declared headroom, next change that helps\\
+\bottomrule
+\end{tabularx}
+\vspace{\mlopsGapBlock}
+\trainingband{Evidence}{Records \inlinecode{capacity}, \inlinecode{recovery} in \file{evidence/C06.2/}; finish with \inlinecode{make evidence-check LAB=C06.2}.}
+\end{frame}
+
+\mlopsFrameContext{v9-day06-lab-2-routes}
+\begin{frame}[fragile,label=v9-day06-lab-2-routes]{Lab C06.2 Routes and Key Commands}
+\slidetablesmall
+\begin{tabularx}{\linewidth}{@{}lY@{}}\toprule
+\headrow \colhead{Route} & \colhead{What runs}\\ \midrule
+\textbf{GPU} & DeepStream container on the L4 with PeopleNet from NGC; RTSP sources from a local MediaMTX.\\
+\lightrow \textbf{CPU} & Capacity from \inlinecode{fixtures/worksheet\_inputs.json} (illustrative, labelled as such), event checker on \inlinecode{fixtures/sample\_events.jsonl}; read the configs; drill marked not run.\\
+\bottomrule
+\end{tabularx}
+\renewcommand{\mlopscodesize}{\fontsize{6.4bp}{7.6bp}\selectfont}
+\begin{shell}
+cd labs/C06.2-multicamera-capacity
+tools/scale.sh 4 fp16 0 && tools/scale.sh 16 fp16 0 && tools/scale.sh 16 int8 1
+python tools/capacity.py --runs results/run-*.json --target-fps 30 --headroom 0.2
+python tools/capacity.py --runs fixtures/worksheet_inputs.json --target-fps 30 \
+  --headroom 0.2                                                    # CPU route
+python tools/check_events.py --events fixtures/sample_events.jsonl   # fails: thumbnail
+docker compose -f rtsp/docker-compose.yaml up -d && tools/reconnect_test.sh | tee recovery.json
+python tools/record_recovery.py --drill recovery.json --reconnect-seconds "$RECONNECT_S" \
+  --events events.jsonl
+\end{shell}
+{\scriptsize Every command, expected output and troubleshooting: \file{labs/C06.2-multicamera-capacity/README.md}.}
+\end{frame}

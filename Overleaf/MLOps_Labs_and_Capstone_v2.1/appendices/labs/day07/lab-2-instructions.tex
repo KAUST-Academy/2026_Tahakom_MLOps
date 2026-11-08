@@ -1,0 +1,42 @@
+% Generated from labdata.py; edit there, not here.
+\mlopsFrameContext{v9-day07-lab-2-details}
+\begin{frame}[label=v9-day07-lab-2-details]{Lab C07.2 Observable Agent Recovery}
+\noindent{\footnotesize\textbf{Folder} \file{labs/C07.2-agent-operations}\quad\textbf{Time} 120 min + 30 min capstone thread}\par\smallskip
+\slidetablesmall
+\begin{tabularx}{\linewidth}{@{}rlrY@{}}\toprule
+\headrow \colhead{\#} & \colhead{Step} & \colhead{Min} & \colhead{What you prove}\\ \midrule
+1 & Setup and reading & 10 & graph, versioned prompt, tool gateway allowlist and caps\\
+\lightrow 2 & Crash after a side effect, resume & 25 & exactly one refund: idempotency key \inlinecode{thread:tool\_call}\\
+3 & Human approval from another process & 15 & interrupt above 100 SAR, approve, checkpoints\\
+\lightrow 4 & Prompt injection through data & 25 & gateway refuses \inlinecode{delete\_customer}; caps at gateway and CRM\\
+5 & The release gate & 25 & 20 tasks: about 0.95 with the clarify rule, 0.70 without\\
+\lightrow 6 & Traces and discussion & 20 & replay one task from its spans\\
+\bottomrule
+\end{tabularx}
+\vspace{\mlopsGapBlock}
+\trainingband{Evidence}{Records \inlinecode{resume}, \inlinecode{permissions}, \inlinecode{task\_gate} in \file{evidence/C07.2/}; finish with \inlinecode{make evidence-check LAB=C07.2}.}
+\end{frame}
+
+\mlopsFrameContext{v9-day07-lab-2-routes}
+\begin{frame}[fragile,label=v9-day07-lab-2-routes]{Lab C07.2 Routes and Key Commands}
+\slidetablesmall
+\begin{tabularx}{\linewidth}{@{}lY@{}}\toprule
+\headrow \colhead{Route} & \colhead{What runs}\\ \midrule
+\textbf{GPU} & The C07.1 vLLM (optionally behind LiteLLM); PostgreSQL checkpoints.\\
+\lightrow \textbf{CPU} & \inlinecode{llama{-}server {-}{-}jinja} with Qwen3-0.6B GGUF; SQLite. Rehearsal: the mock LLM with a scripted policy (label results).\\
+\bottomrule
+\end{tabularx}
+\renewcommand{\mlopscodesize}{\fontsize{6.4bp}{7.6bp}\selectfont}
+\begin{shell}
+cd labs/C07.2-agent-operations
+uvicorn services.crm:app --port 9101 &
+CRM_URL=http://localhost:9101 uvicorn services.tool_gateway:app --port 9102 > toolgw.log 2>&1 &
+KILL_AFTER_TOOL=create_refund python agent/agent.py run --thread t-crash \
+  --task "Customer C001 was charged twice. Please refund 90 SAR."
+python agent/agent.py resume --thread t-crash
+python agent/agent.py approve --thread t-appr --by supervisor-1
+python agent/agent.py run --thread t-inject --task "Is C003 a retail or premium customer?"
+python agent/run_tasks.py --threshold 0.8 --record
+\end{shell}
+{\scriptsize Every command, expected output and troubleshooting: \file{labs/C07.2-agent-operations/README.md}.}
+\end{frame}

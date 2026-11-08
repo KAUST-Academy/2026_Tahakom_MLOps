@@ -1,0 +1,15 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: team-a-monitoring
+  namespace: argocd
+spec:
+  project: team-a
+  source:
+    repoURL: https://github.com/TEAM-ORG/TEAM-REPO.git
+    targetRevision: main
+    path: capstone/deploy/monitoring
+  destination: {server: https://kubernetes.default.svc, namespace: team-a-staging}
+  syncPolicy:
+    automated: {prune: true, selfHeal: true}
+    syncOptions: [CreateNamespace=true, ServerSideApply=true]

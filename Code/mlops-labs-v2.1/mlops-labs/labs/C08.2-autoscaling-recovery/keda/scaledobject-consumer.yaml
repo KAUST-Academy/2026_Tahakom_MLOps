@@ -1,0 +1,19 @@
+# Capstone event path: scale the Kafka consumer on lag (partitions bound the useful maximum).
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: support-consumer
+  namespace: team-a
+spec:
+  scaleTargetRef: {name: support-consumer}
+  minReplicaCount: 1
+  maxReplicaCount: 6              # = partitions of support.requests
+  fallback: {failureThreshold: 3, replicas: 3}
+  triggers:
+    - type: kafka
+      metadata:
+        bootstrapServers: course-kafka-kafka-bootstrap.kafka.svc:9092
+        consumerGroup: intent-consumer
+        topic: support.requests
+        lagThreshold: "200"
+        offsetResetPolicy: latest

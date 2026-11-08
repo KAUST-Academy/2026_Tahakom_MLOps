@@ -1,0 +1,48 @@
+% Generated from labdata.py; edit there, not here.
+\mlopsFrameContext{v9-day08-lab-1-details}
+\begin{frame}[label=v9-day08-lab-1-details]{Lab C08.1 Tiered Architecture and Caching}
+\noindent{\footnotesize\textbf{Folder} \file{labs/C08.1-tiers-and-caching}\quad\textbf{Time} 120 min + 30 min capstone thread}\par\smallskip
+\slidetablesmall
+\begin{tabularx}{\linewidth}{@{}rlrY@{}}\toprule
+\headrow \colhead{\#} & \colhead{Step} & \colhead{Min} & \colhead{What you prove}\\ \midrule
+1 & Contracts & 15 & what each tier owns, promises and must never do\\
+\lightrow 2 & Run the tiers and measure the cache & 25 & hit rate about 3/4 on a Zipf workload, upstream calls saved\\
+3 & Change the model version & 15 & every response carries v2; first requests miss\\
+\lightrow 4 & Stop the prediction tier & 20 & cached answers marked degraded, 503 + Retry-After, breaker opens\\
+5 & Replace the prediction tier & 10 & Triton behind the same ingress, configuration only\\
+\lightrow 6 & Hybrid placement: an edge node & 25 & local inference, store-and-forward outage, digest-verified updates\\
+7 & Discussion: degraded-mode rules & 10 & intent routing vs fraud scoring; what stays at the edge\\
+\bottomrule
+\end{tabularx}
+\vspace{\mlopsGapBlock}
+\trainingband{Evidence}{Records \inlinecode{tier\_contracts}, \inlinecode{cache\_benchmark}, \inlinecode{tier\_replacement}, \inlinecode{edge\_node} in \file{evidence/C08.1/}; finish with \inlinecode{make evidence-check LAB=C08.1}.}
+\end{frame}
+
+\mlopsFrameContext{v9-day08-lab-1-routes}
+\begin{frame}[fragile,label=v9-day08-lab-1-routes]{Lab C08.1 Routes and Key Commands}
+\slidetablesmall
+\begin{tabularx}{\linewidth}{@{}lY@{}}\toprule
+\headrow \colhead{Route} & \colhead{What runs}\\ \midrule
+\textbf{Cluster} & The C04.2 release as prediction tier, KServe/Triton for the replacement, Redis for the cache.\\
+\lightrow \textbf{CPU} & Reference server and Triton in Docker; in-memory LRU with the same interface; the edge node runs on the laptop.\\
+\bottomrule
+\end{tabularx}
+\renewcommand{\mlopscodesize}{\fontsize{6.4bp}{7.6bp}\selectfont}
+\begin{shell}
+cd labs/C08.1-tiers-and-caching
+python bench/cache_bench.py contracts
+uvicorn tiers.results:app --port 9301 &
+PREDICTOR_URL=http://localhost:8080 RESULTS_URL=http://localhost:9301 \
+  uvicorn tiers.ingress:app --port 9300 &
+python bench/cache_bench.py cache --requests 3000
+python bench/cache_bench.py version --ingress http://localhost:9300 \
+  --predictor http://localhost:8080
+python bench/cache_bench.py failure --ingress http://localhost:9300   # stop the predictor
+M=../../artifacts/candidates/baseline/model.onnx
+python edge/edge_node.py publish --model "$M" --version 1
+python edge/edge_node.py run --requests 600 --outage 150:400 --update-at 250   # uplink cut
+python edge/edge_node.py publish --model "$M" --version 3 --tamper            # digest mismatch
+python edge/edge_node.py run --requests 50 --update-at 1 --record             # rejected
+\end{shell}
+{\scriptsize Every command, expected output and troubleshooting: \file{labs/C08.1-tiers-and-caching/README.md}.}
+\end{frame}

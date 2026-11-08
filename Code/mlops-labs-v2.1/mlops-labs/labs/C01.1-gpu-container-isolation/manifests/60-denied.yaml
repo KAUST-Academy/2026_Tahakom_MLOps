@@ -1,0 +1,71 @@
+# Each object here must be REJECTED or stay UNSCHEDULED. scripts/verify.sh applies
+# them one at a time and records the exact refusal.
+#
+# D1: quota - team-a asks for 2 GPUs with a quota of 1 (plain Pod, admitted by the API server only)
+apiVersion: v1
+kind: Pod
+metadata:
+  name: deny-over-quota
+  namespace: team-a
+spec:
+  restartPolicy: Never
+  securityContext: {runAsNonRoot: true, runAsUser: 10001, seccompProfile: {type: RuntimeDefault}}
+  tolerations: [{key: nvidia.com/gpu, operator: Exists, effect: NoSchedule}]
+  containers:
+    - name: c
+      image: IMAGE_DIGEST
+      resources:
+        requests: {nvidia.com/gpu: 2}
+        limits: {nvidia.com/gpu: 2}
+      securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+---
+# D2: placement - no toleration for the GPU taint: stays Pending (untolerated taint)
+apiVersion: v1
+kind: Pod
+metadata:
+  name: deny-no-toleration
+  namespace: team-b
+spec:
+  restartPolicy: Never
+  nodeSelector: {course.mlops/pool: gpu}
+  securityContext: {runAsNonRoot: true, runAsUser: 10001, seccompProfile: {type: RuntimeDefault}}
+  containers:
+    - name: c
+      image: IMAGE_DIGEST
+      resources:
+        requests: {nvidia.com/gpu: 1}
+        limits: {nvidia.com/gpu: 1}
+      securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+---
+# D3: admission - Job pointing at a LocalQueue that does not exist in team-b: stays suspended
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: deny-wrong-queue
+  namespace: team-b
+  labels:
+    kueue.x-k8s.io/queue-name: team-a-gpu
+spec:
+  suspend: true
+  template:
+    spec:
+      restartPolicy: Never
+      securityContext: {runAsNonRoot: true, runAsUser: 10001, seccompProfile: {type: RuntimeDefault}}
+      tolerations: [{key: nvidia.com/gpu, operator: Exists, effect: NoSchedule}]
+      containers:
+        - name: c
+          image: IMAGE_DIGEST
+          resources:
+            requests: {nvidia.com/gpu: 1}
+            limits: {nvidia.com/gpu: 1}
+          securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+---
+# D4: invalid quota - extended resources cannot be quota'd on limits
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: deny-limits-quota
+  namespace: team-b
+spec:
+  hard:
+    limits.nvidia.com/gpu: "1"

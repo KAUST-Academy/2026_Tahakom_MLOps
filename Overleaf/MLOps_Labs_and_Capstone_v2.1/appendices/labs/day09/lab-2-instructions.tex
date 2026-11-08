@@ -1,0 +1,41 @@
+% Generated from labdata.py; edit there, not here.
+\mlopsFrameContext{v9-day09-lab-2-details}
+\begin{frame}[label=v9-day09-lab-2-details]{Lab C09.2 SLO Incident Response}
+\noindent{\footnotesize\textbf{Folder} \file{labs/C09.2-incident-response}\quad\textbf{Time} 120 min + 30 min capstone thread}\par\smallskip
+\slidetablesmall
+\begin{tabularx}{\linewidth}{@{}rlrY@{}}\toprule
+\headrow \colhead{\#} & \colhead{Step} & \colhead{Min} & \colhead{What you prove}\\ \midrule
+1 & Predict before you inject & 20 & 10 \%/20 min does not page; 50 \%/15 min pages around minute 8\\
+\lightrow 2 & Wire the alerts & 15 & rules, incident log, drift route to the CT webhook\\
+3 & The incident & 45 & declare, mitigate with pre-approved switches, verify, resolve\\
+\lightrow 4 & Postmortem and debrief & 35 & root cause vs contributing factors, MTTD/MTTM across teams\\
+5 & Evidence & 5 & \inlinecode{make evidence{-}check LAB=C09.2}\\
+\bottomrule
+\end{tabularx}
+\vspace{\mlopsGapBlock}
+\trainingband{Evidence}{Records \inlinecode{incident}, \inlinecode{postmortem} in \file{evidence/C09.2/}; finish with \inlinecode{make evidence-check LAB=C09.2}.}
+\end{frame}
+
+\mlopsFrameContext{v9-day09-lab-2-routes}
+\begin{frame}[fragile,label=v9-day09-lab-2-routes]{Lab C09.2 Routes and Key Commands}
+\slidetablesmall
+\begin{tabularx}{\linewidth}{@{}lY@{}}\toprule
+\headrow \colhead{Route} & \colhead{What runs}\\ \midrule
+\textbf{Cluster} & kube-prometheus-stack with \inlinecode{alerts/slo{-}alerts.yaml}, Alertmanager to \inlinecode{incident{-}log}; injection via Helm values.\\
+\lightrow \textbf{CPU / tabletop} & The predictor and timeline tool; scenario cards played as a tabletop exercise.\\
+\bottomrule
+\end{tabularx}
+\renewcommand{\mlopscodesize}{\fontsize{6.4bp}{7.6bp}\selectfont}
+\begin{shell}
+cd labs/C09.2-incident-response
+python incident/predict_alert.py --error-rate 0.10 --duration-min 20
+python incident/predict_alert.py --error-rate 0.50 --duration-min 15
+kubectl apply -f alerts/slo-alerts.yaml
+export INCIDENT_LOG=incident.jsonl
+python incident/timeline.py declare --sev 2 --by "$IC"
+python incident/timeline.py mitigate --action "$ACTION" --by "$SME"
+python incident/timeline.py resolve --by "$IC" && python incident/timeline.py summary --record
+python incident/record_postmortem.py --file postmortem.md
+\end{shell}
+{\scriptsize Every command, expected output and troubleshooting: \file{labs/C09.2-incident-response/README.md}.}
+\end{frame}

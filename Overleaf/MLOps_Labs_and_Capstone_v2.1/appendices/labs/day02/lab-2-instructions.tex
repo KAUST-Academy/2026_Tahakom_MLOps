@@ -1,0 +1,46 @@
+% Generated from labdata.py; edit there, not here.
+\mlopsFrameContext{v9-day02-lab-2-details}
+\begin{frame}[label=v9-day02-lab-2-details]{Lab C02.2 Invalid Data Quarantine}
+\noindent{\footnotesize\textbf{Folder} \file{labs/C02.2-data-quarantine}\quad\textbf{Time} 105 min + 30 min capstone thread}\par\smallskip
+\slidetablesmall
+\begin{tabularx}{\linewidth}{@{}rlrY@{}}\toprule
+\headrow \colhead{\#} & \colhead{Step} & \colhead{Min} & \colhead{What you prove}\\ \midrule
+1 & Read the contract & 10 & published manifest, staging + rename, freshness rule, what a record may copy\\
+\lightrow 2 & Inject and gate & 20 & 01/03/06 published; 02 schema, 04 range, 05 stale quarantined\\
+3 & Make a rule earn its place & 15 & one new rule, suite v2, a partition it catches or why it is noise\\
+\lightrow 4 & Snapshot v1, repair, rerun & 25 & \inlinecode{dvc add} + tag v1 first; rename, drop-invalid (kept), reject\\
+5 & Version and restore with DVC & 20 & v2 pushed; check out v1, files match, remote complete\\
+\lightrow 6 & Reviewed publish decision & 15 & reviewer, decision, rationale citing the version tag\\
+\bottomrule
+\end{tabularx}
+\vspace{\mlopsGapBlock}
+\trainingband{Evidence}{Records \inlinecode{validation\_rules}, \inlinecode{quarantine}, \inlinecode{dataset\_version}, \inlinecode{publish\_decision} in \file{evidence/C02.2/}; finish with \inlinecode{make evidence-check LAB=C02.2}.}
+\end{frame}
+
+\mlopsFrameContext{v9-day02-lab-2-routes}
+\begin{frame}[fragile,label=v9-day02-lab-2-routes]{Lab C02.2 Routes and Key Commands}
+\slidetablesmall
+\begin{tabularx}{\linewidth}{@{}lY@{}}\toprule
+\headrow \colhead{Route} & \colhead{What runs}\\ \midrule
+\textbf{All routes} & Identical on CPU and GPU (pure data work); under a minute per run on a laptop.\\
+\bottomrule
+\end{tabularx}
+\renewcommand{\mlopscodesize}{\fontsize{6.4bp}{7.6bp}\selectfont}
+\begin{shell}
+cd labs/C02.2-data-quarantine && W=../../data/work/c022
+python gate/make_landing.py --root $W && python gate/run_gate.py --root $W
+(cd $W && git init -q && git config user.email "$(whoami)@course.local" \
+  && git config user.name "$(whoami)" && dvc init -q && dvc remote add -d local ../dvc-remote \
+  && dvc add published && git add published.dvc .gitignore .dvc/config \
+  && git commit -qm v1 && git tag v1 && dvc push)                    # v1: what consumers see now
+python gate/repair.py --root $W --partition 2026-04-02 --fix rename:message=text
+python gate/repair.py --root $W --partition 2026-04-04 --fix drop-invalid
+python gate/run_gate.py --root $W
+(cd $W && dvc add published && git commit -qam v2 && git tag v2 && dvc push)
+(cd $W && git checkout v1 -- published.dvc && dvc checkout published)   # restore v1
+python gate/dataset_version.py --root $W --record
+(cd $W && git checkout v2 -- published.dvc && dvc checkout published)   # back to v2
+python gate/review.py --root $W --reviewer "$(whoami)" --decision approve --rationale "v2"
+\end{shell}
+{\scriptsize Every command, expected output and troubleshooting: \file{labs/C02.2-data-quarantine/README.md}.}
+\end{frame}

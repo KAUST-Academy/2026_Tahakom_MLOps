@@ -1,0 +1,44 @@
+% Generated from labdata.py; edit there, not here.
+\mlopsFrameContext{v9-day10-lab-1-details}
+\begin{frame}[label=v9-day10-lab-1-details]{Lab C10.1 Verified Canary Rollback}
+\noindent{\footnotesize\textbf{Folder} \file{labs/C10.1-canary-rollback}\quad\textbf{Time} 120 min + 30 min capstone thread}\par\smallskip
+\slidetablesmall
+\begin{tabularx}{\linewidth}{@{}rlrY@{}}\toprule
+\headrow \colhead{\#} & \colhead{Step} & \colhead{Min} & \colhead{What you prove}\\ \midrule
+1 & Read the release & 15 & 10 \% / 50 \% / 100 \%, analysis every 30 s, failure limit 1\\
+\lightrow 2 & A clean release & 20 & weights move 10, 50, 100\\
+3 & A slow canary aborts & 25 & abort on p95 at 10 \%, weights back within seconds\\
+\lightrow 4 & Fast, error-free and wrong & 25 & passes on service metrics; aborts with the golden set\\
+5 & The rollback is a tuple & 15 & image, model version, config, feature schema together\\
+\lightrow 6 & Privacy and governance gate & 20 & RoPA vs deployment, DSR access drill, model card; break retention, BLOCK\\
+7 & Stretch: blue-green (optional) & opt. & preview Service, pre-promotion analysis, if time remains\\
+\bottomrule
+\end{tabularx}
+\vspace{\mlopsGapBlock}
+\trainingband{Evidence}{Records \inlinecode{canary}, \inlinecode{release\_tuple}, \inlinecode{governance\_gate} in \file{evidence/C10.1/}; finish with \inlinecode{make evidence-check LAB=C10.1}.}
+\end{frame}
+
+\mlopsFrameContext{v9-day10-lab-1-routes}
+\begin{frame}[fragile,label=v9-day10-lab-1-routes]{Lab C10.1 Routes and Key Commands}
+\slidetablesmall
+\begin{tabularx}{\linewidth}{@{}lY@{}}\toprule
+\headrow \colhead{Route} & \colhead{What runs}\\ \midrule
+\textbf{Cluster} & Argo Rollouts with the Gateway API plugin, Envoy Gateway, Prometheus analysis, k6 at 50 rps.\\
+\lightrow \textbf{CPU} & \inlinecode{tools/canary\_local.py}: two real servers, the same steps, conditions and failure limit.\\
+\bottomrule
+\end{tabularx}
+\renewcommand{\mlopscodesize}{\fontsize{6.4bp}{7.6bp}\selectfont}
+\begin{shell}
+cd labs/C10.1-canary-rollback
+kubectl apply -f rollouts/plugin-config.yaml
+sed "s#COURSE_IMAGE_DIGEST#$COURSE_IMAGE#g" rollouts/rollout.yaml | kubectl apply -f - \
+  -f rollouts/services-route.yaml -f rollouts/analysis-template.yaml
+tools/ship.sh 2                      # clean
+tools/ship.sh 2 200 0.2              # slow on 20 % of requests: aborts
+python tools/canary_local.py --fault latency                          # CPU route
+python tools/canary_local.py --fault wrong            # promoted
+python tools/canary_local.py --fault wrong --golden   # aborted
+make -C ../../capstone label-queue && python tools/governance_gate.py --record   # PROMOTE or BLOCK
+\end{shell}
+{\scriptsize Every command, expected output and troubleshooting: \file{labs/C10.1-canary-rollback/README.md}.}
+\end{frame}

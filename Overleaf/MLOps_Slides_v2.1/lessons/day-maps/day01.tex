@@ -1,0 +1,19 @@
+\mlopsFrameContext{v54-day01-architecture}
+\begin{frame}[label=v54-day01-architecture]{GPU Platform Architecture}
+\begin{referencecanvas}
+
+\begin{scope}[shift={(0,-.80)}]
+\dayMapLayer{work}{0}{1.20}{10.2}{.85}{refPurplePale}{AI workloads}{Notebooks, distributed training and model-serving services.}
+\dayMapLayer{k8s}{0}{2.20}{10.2}{.85}{refSkyPale}{Kubernetes}{Control plane, controllers, node capabilities and network services.}
+\dayMapLayer{place}{0}{3.20}{10.2}{.85}{refGreenPale}{Admission}{Queues, quotas, topology and GPU sharing; a selected scheduler owns placement.}
+\dayMapLayer{runtime}{0}{4.20}{10.2}{.85}{refSkyPale}{GPU runtime}{containerd, NVIDIA Container Toolkit, compatible host drivers and container images.}
+\dayMapLayer{fabric}{0}{5.20}{10.2}{.85}{refPale}{GPU and data plane}{GPU nodes, NCCL fabric, AI storage and high-performance networking.}
+\dayMapBox{ops}{10.85}{1.20}{3.75}{4.85}{refPurplePale}{Platform operations}{GitOps reconciliation, node maintenance and recovery.\par\smallskip DCGM health, telemetry and cost evidence.\par\smallskip Identity, admission policy, signing and confidential-computing boundaries.}
+\foreach \a/\b in {work/k8s,k8s/place,place/runtime,runtime/fabric}{\draw[day map data] (\a.south)--(\b.north);}
+\draw[day map control] (ops.west)--(k8s.east);
+\draw[day map feedback] (fabric.east)--(ops.south west);
+
+\dayMapHandoff{Model workload and service requirements}{An operable GPU platform with explicit resource and ownership boundaries}
+\end{scope}
+\end{referencecanvas}
+\end{frame}

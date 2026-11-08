@@ -1,0 +1,114 @@
+% Phase 3 topic (Saudi delivery context). Generated code frame appended by gen_codeframes.py.
+\subsection{On-Premises and Air-Gapped Operations}
+
+\mlopsFrameContext{v65-op-cover}
+\begin{frame}[plain,label=v65-op-cover]
+\topiccover{On-Premises and Air-Gapped Operations}{Sovereign hosting options, verified bundles and digest-preserving mirrors}
+\end{frame}
+
+\mlopsFrameContext{v65-op-why}
+\begin{frame}[label=v65-op-why]{From Public Cloud to Air-Gapped}
+\slidetablesmall
+\begin{tabularx}{\linewidth}{@{}lYY@{}}\toprule
+\headrow \colhead{Option} & \colhead{When it fits} & \colhead{What the platform team now owns}\\ \midrule
+Public cloud, in-Kingdom region & data may leave the premises but should stay in the Kingdom & provider registration for the data classification; region choice per store\\
+\lightrow Dedicated or sovereign cloud & regulated workloads that still want managed services & contract terms, operator access, key ownership\\
+On premises, connected & steady GPU utilization, data that must stay on site & hardware lifecycle, drivers, capacity planning, upgrades\\
+\lightrow On premises, air-gapped & classified or critical workloads & everything arrives as a verified bundle; no live pulls, no SaaS telemetry\\
+\bottomrule
+\end{tabularx}
+\vspace{\mlopsGapBlock}
+\trainingband{Decision inputs}{Data classification (NDMO), NCA controls in scope, PDPL transfer rules, GPU utilization over a year (C01.2 showback), and who supports the platform at 3 a.m.}
+\end{frame}
+
+\mlopsFrameContext{v65-op-bundle}
+\begin{frame}[label=v65-op-bundle]{What Has to Cross the Gap}
+\begingroup
+\begin{trainingflowrow}[standard]
+\trainingflowcard{1 Inventory}{Images, charts, wheels, model weights, scanner databases, Terraform providers, OS and driver packages.}
+\trainingflowcard{2 Bundle and sign}{One manifest with SHA-256 per file and the upstream digest per image; sign the manifest.}
+\trainingflowcard{3 Verify}{In the enclave: check the signature, then every hash; a single mismatch stops the load.}
+\trainingflowcard{4 Load and promote}{Push to the internal registry with digests preserved; promote through the same gates as online.}
+\end{trainingflowrow}
+\vspace{\mlopsGapBlock}
+\begin{traininggrid}{2}
+\trainingcard[2.0cm]{Digests are the contract}{Manifests keep upstream names and digests; containerd resolves them through the mirror. Kyverno digest and signature policies keep working.}
+\trainingcard[2.0cm]{Size and cadence}{LLM serving images and weights are tens of GB: schedule monthly bundles plus emergency CVE bundles; keep the previous bundle for rollback.}
+\end{traininggrid}
+\endgroup
+\source{Course repository: \file{platform/airgap/bundle.py}, \file{platform/airgap/load.py}, \file{platform/AIRGAP.md}; Lab X1.}
+\end{frame}
+
+\mlopsFrameContext{v65-op-mirror}
+\begin{frame}[fragile,label=v65-op-mirror]{Mirrors Without Changing Manifests}
+\begin{columns}[T,onlytextwidth]
+\column{0.50\textwidth}
+\renewcommand{\mlopscodesize}{\fontsize{6.4bp}{7.6bp}\selectfont}
+\begin{code}[title={/etc/containerd/certs.d/nvcr.io/hosts.toml}]{toml}
+server = "https://nvcr.io"
+
+[host."https://registry.internal:5000"]
+  capabilities = ["pull", "resolve"]
+\end{code}
+\begin{code}[title={unchanged workload manifest}]{yaml}
+image: nvcr.io/nvidia/tritonserver@sha256:...
+\end{code}
+\column{0.46\textwidth}
+\footnotesize
+\begin{itemize}
+  \item Every node is told where to resolve each upstream registry; the pod spec keeps the original name and digest.
+  \item The same manifests pass review online and offline: no environment-specific image names to drift.
+  \item Python: \inlinecode{pip install --no-index --find-links wheels/}. Models: \inlinecode{HF\_HUB\_OFFLINE=1} with weights on a volume.
+  \item Kind rehearsal: \file{platform/kind/airgap-registry.sh}.
+\end{itemize}
+\end{columns}
+\source{containerd registry host configuration (\inlinecode{hosts.toml}); kind local registry guide.}
+\end{frame}
+
+\mlopsFrameContext{v65-op-operate}
+\begin{frame}[label=v65-op-operate]{Operating a Disconnected ML Platform}
+\slidetablesmall
+\begin{tabularx}{\linewidth}{@{}lYY@{}}\toprule
+\headrow \colhead{Concern} & \colhead{Online habit that breaks} & \colhead{Disconnected practice}\\ \midrule
+Vulnerabilities & scanner downloads its database at run time & bring the scanner database in each bundle; rescan stored images in the enclave\\
+\lightrow Models & pull weights from a hub at pod start & weights on a volume, registered and gated like any artifact\\
+LLM APIs & call a hosted model for a judge or embeddings & self-host the judge and the embedding model; budget their GPUs\\
+\lightrow Telemetry & send traces and errors to a SaaS & collector, storage and dashboards inside; same SLOs\\
+Time and certificates & public NTP and ACME & internal time source and certificate authority\\
+\lightrow Support & vendor logs in remotely & documented break-glass access, recorded and time-limited\\
+\bottomrule
+\end{tabularx}
+\end{frame}
+
+% >>> generated code frame (gen_codeframes.py)
+\mlopsFrameContext{v64-code-09-d08-onprem}
+\begin{frame}[fragile,label=v64-code-09-d08-onprem]{In Code: Digest-Preserving Load}
+\renewcommand{\mlopscodesize}{\fontsize{6.3bp}{7.5bp}\selectfont}
+\begin{code}[title={\file{platform/airgap/load.py}}]{python}
+    bad = [f for f, h in man["files"].items() if not (b / f).exists() or sha256(b / f) != h]
+    print(f"verify: {len(man['files'])} files, {len(bad)} mismatched or missing")
+    for f in bad[:10]:
+        print("  MISMATCH", f)
+    result = {"files": len(man["files"]), "mismatched": bad, "images": []}
+    if bad or a.verify_only or not a.registry:
+        ok = not bad
+    else:
+        ins = ["--insecure"] if a.insecure else []
+        for img in man["images"]:
+            dst = internal_ref(a.registry, img["ref"])
+            subprocess.run(["crane", "push", *ins, str(b / img["file"]), f"{dst}:loaded"], check=True,
+                           capture_output=True)
+            got = subprocess.check_output(["crane", "digest", *ins, f"{dst}:loaded"], text=True).strip()
+            same = got == img["digest"]
+            result["images"].append({"ref": img["ref"], "internal": f"{dst}@{got}", "digest_preserved": same})
+            print(f"{'OK ' if same else 'BAD'} {img['ref']} -> {dst}@{got[:19]}")
+        ok = all(i["digest_preserved"] for i in result["images"])
+\end{code}
+\vspace{3pt}
+\begin{columns}[T,onlytextwidth]
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Any hash mismatch stops the load before anything is pushed.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace The pushed digest must equal the upstream digest, so pins and signatures still hold.\par}
+\end{columns}
+\source{Course repository, X1. Tested on the CPU route; see the lab README for the GPU route.}
+\end{frame}
+% <<< generated code frame

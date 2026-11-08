@@ -1,0 +1,106 @@
+# Required evidence per lab: record name -> keys that must be present and non-empty
+# in its "data". `make evidence-check LAB=<id>` enforces this; graders use the same file.
+C01.1:
+  runtime: [probe, compat_check, kernel_ok]
+  placement: [node, image_digest, requests, kueue_workloads]
+  denials: [tests, all_denied]
+  restart: [before, after, restart_detected]
+  manifests: [files]
+C01.2:
+  utilization: [workloads, gpu_util_vs_sm_active, interpretation]
+  remediation: [steps, node, final_state]
+  io_benchmark: [method, results, dataset_bytes]
+  stall_budget: [checkpoint_bytes, write_bw_mbps, stall_s, stall_pct]
+  showback: [query, rows]
+C02.1:
+  run_manifest: [run_id, steps, output_digests, input_digest]
+  repeatability: [first_run, second_run, identical]
+  retry: [step, attempts, final_status]
+  orchestrator: [engine, artifact, trigger]
+  stream_ingest: [produced_events, lost, duplicates_written, dlq_matches_invalid, resumed_from_offset]
+  feature_parity: [entities, mismatches, parity, materialized_until]
+C02.2:
+  validation_rules: [suite, rules, version]
+  quarantine: [partitions]
+  dataset_version: [versions, restored_tag, restored_matches, remote_in_sync]
+  publish_decision: [published, quarantined, reviewer, decision]
+C03.1:
+  training_comparison: [strategies, metrics]
+  hpo_study: [study_name, n_trials, best_params, confirmation_runs]
+  recovery: [checkpoint_id, resumed_step, baseline_metric, resumed_metric]
+  candidates: [baseline, selected]
+C03.2:
+  evaluation_report: [candidates, overall, slices, calibration, robustness]
+  gate_decision: [rule, verdict, candidate]
+  judge_agreement: [kappa, n_items, position_swap_consistency]
+  active_learning: [budget, picks, results, verdict]
+C04.1:
+  ci_runs: [failed_run, passed_run]
+  registration: [model_name, version, alias, run_id, approval]
+C04.2:
+  iac_plan: [plan_summary, scanner_findings]
+  admission: [denials]
+  gitops: [app, self_heal_seconds, rollback]
+  chart: [lint_pass, schema_failure]
+  supply_chain: [image, scan, sbom, signature, tamper_rejected]
+C05.1:
+  platforms: [results, model_digest]
+  contracts: [online, batch, async]
+C05.2:
+  batching_sweep: [configs, chosen]
+  overload: [policy, accepted, rejected, recovery_ok]
+  security_matrix: [tests, all_passed]
+C06.1:
+  ep_ladder: [rows, cold_start_s, warm_start_s]
+  quantization_gate: [recipes, verdicts]
+C06.2:
+  capacity: [streams, fps_per_stream, bottleneck, headroom_pct]
+  recovery: [event, reconnect_seconds]
+C07.1:
+  placement_plan: [models]
+  prefix_cache: [shared_on, shared_off, unique_on, unique_off]
+  lora_mix: [max_loras_4, max_loras_1]
+C07.2:
+  resume: [thread_id, checkpoint_id, resumed, duplicate_side_effects]
+  permissions: [denied_calls, injection_blocked]
+  task_gate: [score, threshold, verdict]
+C08.1:
+  tier_contracts: [tiers]
+  cache_benchmark: [hit_rate, p50_ms_cached, p50_ms_uncached, invalidation_ok]
+  tier_replacement: [replaced, failure_observation]
+  edge_node: [local_p95_ms, outage, spool, delivery_complete, updates]
+C08.2:
+  scaling_policy: [signal, min_replicas, max_replicas]
+  demand_trace: [rows]
+  missing_metric: [behavior, recovered]
+C09.1:
+  slis: [recording_rules, dashboard]
+  correlated_trace: [trace_id, spans, redaction_ok]
+  drift_report: [method, threshold, features, response]
+C09.2:
+  incident: [scenario, timeline, mttd_min, mttm_min]
+  postmortem: [impact, root_cause, actions]
+C10.1:
+  canary: [steps, analysis, aborted, rollback_seconds]
+  release_tuple: [image, model, config, features]
+  governance_gate: [checks, decision]
+C10.2:
+  feature_parity: [entities, mismatches, parity, materialized_until]
+# Capstone records (make -C capstone ...); graders read them through capstone/EVIDENCE.md
+capstone:
+  rag_eval: [n_ar, policies, hit@3, hit@3_ar, uncertainty_by_policy, arabic_policies_covered, gate]
+  soak: [slo, soak_minutes, error_ratio, p95_ms, worst_minute_p95_ms, disruption, passed]
+  governance_pack: [files, complete]
+  demo: [trace_id, model_version, prompt_version, corpus_snapshot, deck]
+# Extension labs (Saudi delivery context)
+X1:
+  bundle_load: [files, images, ok]
+X2:
+  fertility: [rows]
+  arabic_robustness: [questions, policies, results]
+  arabic_llm_eval: [results, label]
+X3:
+  pdpl_check: [checks, all_passed, readiness]
+  dsr_access: [customer, respond_by, stores]
+  dsr_erasure: [customer, stores, verified_absent, model_decision]
+  breach_clock: [aware_at, sdaia_notify_by]

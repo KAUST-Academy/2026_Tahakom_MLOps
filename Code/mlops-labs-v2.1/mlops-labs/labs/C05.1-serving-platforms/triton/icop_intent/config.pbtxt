@@ -1,0 +1,24 @@
+# Ensemble: TEXT -> icop_tokenizer -> icop_intent_onnx -> logits. One request, two models.
+name: "icop_intent"
+platform: "ensemble"
+max_batch_size: 32
+input [ { name: "TEXT" data_type: TYPE_STRING dims: [ 1 ] } ]
+output [ { name: "logits" data_type: TYPE_FP32 dims: [ 12 ] } ]
+ensemble_scheduling {
+  step [
+    {
+      model_name: "icop_tokenizer"
+      model_version: -1
+      input_map { key: "TEXT" value: "TEXT" }
+      output_map { key: "input_ids" value: "ids" }
+      output_map { key: "attention_mask" value: "mask" }
+    },
+    {
+      model_name: "icop_intent_onnx"
+      model_version: 1
+      input_map { key: "input_ids" value: "ids" }
+      input_map { key: "attention_mask" value: "mask" }
+      output_map { key: "logits" value: "logits" }
+    }
+  ]
+}

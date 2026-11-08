@@ -1,0 +1,41 @@
+# Step 2 (GPU route): benchmark the storage a training pod on the GPU pool really
+# gets. Run once per storage class you might use (gp3 EBS, EFS/FSx, local NVMe).
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: bench-data
+  namespace: team-a
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: gp3            # change per run; record it with --storage-class
+  resources:
+    requests:
+      storage: 20Gi
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: io-bench
+  namespace: team-a
+spec:
+  backoffLimit: 0
+  template:
+    spec:
+      restartPolicy: Never
+      nodeSelector: {course.mlops/pool: gpu}
+      tolerations: [{key: nvidia.com/gpu, operator: Exists, effect: NoSchedule}]
+      securityContext: {runAsNonRoot: true, runAsUser: 10001, fsGroup: 10001, seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: bench
+          image: COURSE_IMAGE          # the course tools image: registry/mlops-labs:<digest>
+          command: ["python", "labs/C01.2-gpu-platform-evidence/tools/io_bench.py",
+                    "--dir", "/data/bench", "--shards", "16", "--shard-mb", "256",
+                    "--ckpt-mb", "2048", "--storage-class", "gp3"]
+          env:
+            - {name: MLOPS_EVIDENCE_DIR, value: /data/evidence}
+          resources:
+            requests: {cpu: "2", memory: 2Gi}
+            limits: {memory: 4Gi}
+          securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+          volumeMounts: [{name: data, mountPath: /data}]
+      volumes: [{name: data, persistentVolumeClaim: {claimName: bench-data}}]

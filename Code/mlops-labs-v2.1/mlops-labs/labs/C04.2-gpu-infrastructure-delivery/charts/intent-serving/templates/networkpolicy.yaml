@@ -1,0 +1,21 @@
+{{- if .Values.networkPolicy.enabled }}
+# Only the gateway and monitoring may reach the model server (C05.2 relies on it).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "intent.fullname" . }}
+  labels: {{- include "intent.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels: {{- include "intent.selector" . | nindent 6 }}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        {{- range .Values.networkPolicy.allowFromNamespaces }}
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ . }}
+        {{- end }}
+      ports:
+        - {port: 8080}
+{{- end }}

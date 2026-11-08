@@ -1,0 +1,40 @@
+% Generated from labdata.py; edit there, not here.
+\mlopsFrameContext{v9-day08-lab-2-details}
+\begin{frame}[label=v9-day08-lab-2-details]{Lab C08.2 Autoscaling and Failure Recovery}
+\noindent{\footnotesize\textbf{Folder} \file{labs/C08.2-autoscaling-recovery}\quad\textbf{Time} 120 min + 30 min capstone thread}\par\smallskip
+\slidetablesmall
+\begin{tabularx}{\linewidth}{@{}rlrY@{}}\toprule
+\headrow \colhead{\#} & \colhead{Step} & \colhead{Min} & \colhead{What you prove}\\ \midrule
+1 & Choose the signal and the bounds & 20 & in-flight per replica, threshold from the C05.2 knee, floor and ceiling\\
+\lightrow 2 & Demand and capacity trace & 35 & replicas vs ready vs p95; the startup gap\\
+3 & Take the metric away & 25 & Fallback condition, at least 6 replicas held, recovery\\
+\lightrow 4 & Compare policies & 20 & freeze, missing-as-zero, fallback in the simulator\\
+5 & Discussion: the price of being blind & 20 & replica-minutes vs SLO seconds\\
+\bottomrule
+\end{tabularx}
+\vspace{\mlopsGapBlock}
+\trainingband{Evidence}{Records \inlinecode{scaling\_policy}, \inlinecode{demand\_trace}, \inlinecode{missing\_metric} in \file{evidence/C08.2/}; finish with \inlinecode{make evidence-check LAB=C08.2}.}
+\end{frame}
+
+\mlopsFrameContext{v9-day08-lab-2-routes}
+\begin{frame}[fragile,label=v9-day08-lab-2-routes]{Lab C08.2 Routes and Key Commands}
+\slidetablesmall
+\begin{tabularx}{\linewidth}{@{}lY@{}}\toprule
+\headrow \colhead{Route} & \colhead{What runs}\\ \midrule
+\textbf{Cluster} & KEDA ScaledObjects on Prometheus, \inlinecode{tools/step\_load.py} against the C04.2 release.\\
+\lightrow \textbf{CPU} & \inlinecode{sim/autoscale\_sim.py} (same policy: bounded, fast up, slow down, fallback); \inlinecode{missing\_metric} labelled analyzed.\\
+\bottomrule
+\end{tabularx}
+\renewcommand{\mlopscodesize}{\fontsize{6.4bp}{7.6bp}\selectfont}
+\begin{shell}
+cd labs/C08.2-autoscaling-recovery
+kubectl apply -f keda/scaledobject-intent.yaml
+python tools/trace_replicas.py --minutes 13 --out results/trace.csv &
+python tools/step_load.py --url http://localhost:8080 \
+  --steps 20:120 120:240 300:120 20:240 --out results/load.csv
+tools/break_metric.sh team-a-staging intent-model | tee break.log
+python tools/record_missing.py --log break.log
+python sim/autoscale_sim.py --compare --out results/sim.csv          # every route
+\end{shell}
+{\scriptsize Every command, expected output and troubleshooting: \file{labs/C08.2-autoscaling-recovery/README.md}.}
+\end{frame}

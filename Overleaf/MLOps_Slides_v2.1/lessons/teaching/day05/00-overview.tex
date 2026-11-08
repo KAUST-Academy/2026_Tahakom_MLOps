@@ -1,0 +1,45 @@
+% Day introduction: separator followed by 3 teaching slides.
+\mlopsFrameContext{v7-day05-cover}
+
+\begin{frame}[plain,label=v7-day05-cover]\daycover{Production Model Serving}{}\end{frame}
+
+\input{lessons/day-maps/day05.tex}
+
+\mlopsFrameContext{v21-day05-part-1-intro}
+
+\begin{frame}[label=v21-day05-part-1-intro]{Designing the Model Serving Path}
+\begingroup
+\overviewstyle
+\overviewlead{A serving architecture starts with caller requirements and ends with a runtime, deployment model, and interface that meet an explicit service objective.}
+\begin{traininggrid}{3}
+\trainingcard[\mlopsPartIntroCardHeight]{1 Select the execution pattern}{Match batch, online, streaming, or asynchronous inference to delivery guarantees, deadlines, and the caller's completion contract.}
+\trainingcard[\mlopsPartIntroCardHeight]{2 Place serving responsibilities}{Distinguish model execution and scheduling from service orchestration, replication, and request routing across Triton, KServe, and Ray Serve.}
+\trainingcard[\mlopsPartIntroCardHeight]{3 Define the request contract}{Specify model identity, tensor or application schemas, transport behavior, timeouts, and reproducible performance measurements.}
+\end{traininggrid}
+\vspace{\mlopsGapBlock}
+\trainingband{Learning outcome}{Justify a serving pattern and platform choice, then describe the request contract and the evidence used to validate it.}
+\endgroup
+\end{frame}
+
+\mlopsFrameContext{v34-day05-inference-gateway-selection}
+
+\begin{frame}[label=v34-day05-inference-gateway-selection]{Inference Gateway Selection}
+\toolcontextstyle
+\overviewlead{An inference gateway governs shared endpoints before execution. Select gateway policies and the serving runtime together.}
+\begin{coursevisual}[compact]{2}
+  \visualbar{gateway}{(0,0)}{Agent Router (formerly Envoy AI Gateway)}{Identity, authorization and model routing; token metering, quotas and failover through AI and Envoy Gateway policies.}
+  \visualnode{vllm}{(0,-1.37)}{vLLM runtime}{High-throughput LLM execution with continuous batching, PagedAttention and concurrent streaming.}
+  \visualnode{triton}{(7.35,-1.37)}{Triton server}{Multi-framework serving; optional OpenAI frontend over a supported vLLM or TensorRT-LLM backend.}
+  \visualanchor{backends}{(vllm)(triton)}
+  \visualbar{resources}{(0,-3.02)}{Execution resources}{Supported weights, KV cache, kernels and CPU/GPU memory.}
+  \visualedge{gateway.south}{backends.north}{Routes admitted requests}
+  \visualedge{backends.south}{resources.north}{Schedules and executes model work}
+\end{coursevisual}
+\vspace{\mlopsGapSmall}
+\trainingband{API adapter boundary}{The OpenAI frontend adapts the API; its selected backend owns token scheduling and paged attention.}
+\vspace{\mlopsGapSmall}
+{\trainingfont\textbf{Selection rule}\quad Choose policies for tenant governance and a runtime for the model, hardware and measured serving objective.\par}
+\source{\href{https://theagentrouter.ai/docs/capabilities/}{Agent Router capabilities}; \href{https://docs.vllm.ai/en/latest/}{vLLM}; \href{https://docs.nvidia.com/deeplearning/triton-inference-server/user-guide/docs/client_guide/openai_readme.html}{Triton OpenAI frontend}.}
+
+\end{frame}
+

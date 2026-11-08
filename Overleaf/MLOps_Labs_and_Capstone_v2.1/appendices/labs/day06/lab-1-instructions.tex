@@ -1,0 +1,41 @@
+% Generated from labdata.py; edit there, not here.
+\mlopsFrameContext{v9-day06-lab-1-details}
+\begin{frame}[label=v9-day06-lab-1-details]{Lab C06.1 Optimization Gates}
+\noindent{\footnotesize\textbf{Folder} \file{labs/C06.1-optimization-gates}\quad\textbf{Time} 120 min + 30 min capstone thread}\par\smallskip
+\slidetablesmall
+\begin{tabularx}{\linewidth}{@{}rlrY@{}}\toprule
+\headrow \colhead{\#} & \colhead{Step} & \colhead{Min} & \colhead{What you prove}\\ \midrule
+1 & The EP ladder & 30 & cold start with and without the engine cache, latency and throughput by batch\\
+\lightrow 2 & Quantize with two calibration sets & 30 & indomain, indomain\_all, mismatched; recipe.json\\
+3 & The gate & 20 & mismatched has the best F1 and fails on disagreement and KL\\
+\lightrow 4 & Serve the accepted artifact & 15 & rebuild the C05.1 repository, rerun the sweep\\
+5 & Discussion: PTQ vs QAT, size vs speed & 25 & when INT8 is smaller but not faster\\
+\bottomrule
+\end{tabularx}
+\vspace{\mlopsGapBlock}
+\trainingband{Evidence}{Records \inlinecode{ep\_ladder}, \inlinecode{quantization\_gate} in \file{evidence/C06.1/}; finish with \inlinecode{make evidence-check LAB=C06.1}.}
+\end{frame}
+
+\mlopsFrameContext{v9-day06-lab-1-routes}
+\begin{frame}[fragile,label=v9-day06-lab-1-routes]{Lab C06.1 Routes and Key Commands}
+\slidetablesmall
+\begin{tabularx}{\linewidth}{@{}lY@{}}\toprule
+\headrow \colhead{Route} & \colhead{What runs}\\ \midrule
+\textbf{GPU} & CPU, CUDA and TensorRT EPs; \inlinecode{gpu/trt\_lane.sh} with trtexec FP16/INT8, ModelOpt and Polygraphy.\\
+\lightrow \textbf{CPU} & CPU EP and ORT static INT8; the gate is identical.\\
+\bottomrule
+\end{tabularx}
+\renewcommand{\mlopscodesize}{\fontsize{6.4bp}{7.6bp}\selectfont}
+\begin{shell}
+cd labs/C06.1-optimization-gates
+M=../../artifacts/candidates/baseline/model.onnx
+python opt/ep_ladder.py --model $M --providers CPU CUDA TensorRT \
+  --trt-cache /tmp/trt-cache --out results/ladder.json             # CPU: --providers CPU
+gpu/trt_lane.sh $M results/calib_indomain.npz                       # GPU route
+python opt/quantize.py --model $M --out results/quant
+python opt/ep_ladder.py --model results/quant/indomain_all/model.int8.onnx \
+  --out results/ladder_int8.json
+python opt/gate.py --quant results/quant --ladder results/ladder.json results/ladder_int8.json
+\end{shell}
+{\scriptsize Every command, expected output and troubleshooting: \file{labs/C06.1-optimization-gates/README.md}.}
+\end{frame}

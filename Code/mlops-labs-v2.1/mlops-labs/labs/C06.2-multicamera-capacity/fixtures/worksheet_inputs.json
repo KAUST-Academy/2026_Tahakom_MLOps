@@ -1,0 +1,8 @@
+{
+  "note": "Illustrative worksheet inputs for the CPU route, shaped like an L4 run of this pipeline. NOT a measurement: evidence produced from it is labelled analyzed-recorded-trace.",
+  "runs": [
+    {"evidence_label": "analyzed-recorded-trace", "sources": 4,  "precision": "fp16", "interval": 0, "fps_per_stream_mean": 30.0, "sm_active": 0.21, "tensor_active": 0.12, "dec_util_pct": 14},
+    {"evidence_label": "analyzed-recorded-trace", "sources": 16, "precision": "fp16", "interval": 0, "fps_per_stream_mean": 22.4, "sm_active": 0.97, "tensor_active": 0.58, "dec_util_pct": 41},
+    {"evidence_label": "analyzed-recorded-trace", "sources": 16, "precision": "int8", "interval": 1, "fps_per_stream_mean": 30.0, "sm_active": 0.55, "tensor_active": 0.31, "dec_util_pct": 55}
+  ]
+}

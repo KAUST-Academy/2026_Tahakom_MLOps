@@ -1,0 +1,27 @@
+# Gateway policy: versioned, reviewed, and named in every audit event.
+version: "2026.11-1"
+issuer: https://idp.course.local
+audience: icop-inference
+upstreams:
+  icop-intent: http://localhost:8080          # in cluster: http://team-a-intent-staging-intent.team-a-staging
+  icop-intent-canary: http://localhost:8081
+limits:
+  max_body_bytes: 32768
+  max_texts: 32
+  max_chars: 512
+  max_deadline_ms: 2000
+  default_deadline_ms: 800
+tenants:
+  tenant-a:
+    tier: 1                                  # tier 1 keeps reserved capacity under overload
+    models: [icop-intent]
+    rate_per_s: 200
+    burst: 400
+  tenant-b:
+    tier: 2
+    models: [icop-intent, icop-intent-canary]
+    rate_per_s: 100
+    burst: 200
+admission:
+  max_inflight: 64                           # total requests in flight to upstreams
+  reserved_for_tier1: 16                     # tier 2 is shed once inflight > max - reserved

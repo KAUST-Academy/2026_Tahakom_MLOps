@@ -1,0 +1,43 @@
+% Day introduction: separator followed by 3 teaching slides.
+\mlopsFrameContext{v7-day09-cover}
+
+\begin{frame}[plain,label=v7-day09-cover]\daycover{AI Observability and Production Reliability}{}\end{frame}
+
+\input{lessons/day-maps/day09.tex}
+
+\mlopsFrameContext{v21-day09-part-1-intro}
+
+\begin{frame}[label=v21-day09-part-1-intro]{Connecting AI Signals to Operations}
+\begingroup
+\overviewstyle
+\overviewlead{AI observability must connect user symptoms, model behavior, and GPU execution so operators can identify which layer needs action.}
+\begin{traininggrid}{3}
+\trainingcard[\mlopsPartIntroCardHeight]{1 Correlate service telemetry}{Instrument metrics, logs, traces, and profiles with shared identities, bounded cardinality, and useful request-level context.}
+\trainingcard[\mlopsPartIntroCardHeight]{2 Observe models and hardware}{Monitor prediction behavior, data paths, infrastructure health, and useful GPU activity rather than relying on utilization alone.}
+\trainingcard[\mlopsPartIntroCardHeight]{3 Route evidence to action}{Assign signal ownership, retain diagnostic context, and connect actionable alerts to a clear investigation or remediation path.}
+\end{traininggrid}
+\vspace{\mlopsGapBlock}
+\trainingband{Learning outcome}{Trace an observed service problem across application, model, and GPU signals to the responsible operational team.}
+\endgroup
+\end{frame}
+
+\mlopsFrameContext{v39-observability-stack-overview}
+
+\begin{frame}[label=v39-observability-stack-overview]{Observability and Telemetry Stack}
+\begin{referencecanvas}
+
+\fill[refPaper] (-0.08,-0.10) rectangle (14.68,6.02);
+\fill[refSkyPale,rounded corners=4pt] (0,0.10) rectangle (14.60,4.02);
+\node[ref text,font=\refLabel,text=refPurpleInk] at (0.45,0.50) {INFRASTRUCTURE ARCHITECTURE};
+\node[ref text,font=\sffamily\bfseries\fontsize{17bp}{20bp}\selectfont,text=refInk,text width=12.7cm] at (0.45,1.12) {Unified Signals for AI Infrastructure};
+\node[ref text,font=\fontsize{10bp}{13bp}\selectfont,text=refMuted,text width=12.2cm] at (0.45,2.15) {Connect GPU health, node conditions, metrics, logs, traces, and cost allocation across Kubernetes training and serving workloads.};
+\node[ref text,font=\refBody,text=refPurpleInk,text width=12.5cm] at (0.45,3.20) {Collect trustworthy evidence, retain it in the right backend, and correlate it with workload and ownership metadata.};
+\obsNode{2.34}{4.87}{4.40}{1.08}{refPurplePale}{Health and Runtime Evidence}{DCGM and Node Problem Detector}
+\obsNode{7.30}{4.87}{4.40}{1.08}{refSkyPale}{Operational Diagnosis}{Prometheus, Thanos, Loki and OpenTelemetry}
+\obsNode{12.25}{4.87}{4.40}{1.08}{refGreenPale}{Financial Accountability}{OpenCost allocation and ownership views}
+\obsSource{Architecture preview: detection, storage, remediation, and cost policy remain distinct responsibilities.}
+
+\end{referencecanvas}
+
+\end{frame}
+

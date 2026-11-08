@@ -1,0 +1,246 @@
+%% beamerthememlops.sty - professional 16:9 Beamer theme for the MLOps course
+%% XeLaTeX with bundled Liberation Sans and DejaVu Mono fonts; typography and dimensions: mlops-settings.sty.
+%%
+%% Deck metadata (set before \begin{document}):
+%%   \coursetitle{Machine Learning Operations (MLOps)}   \courseshort{MLOps}
+%%   \daynumber{1}  \daytitle{AI Infrastructure and GPU Platforms}
+%%   \title{...} \subtitle{...} \author{...} \institute{...} \date{...}
+%% Helpers:
+%%   Counted teaching separators and footer navigation: mlops-navigation.sty.
+%%   Shared cards, grids, tables, and conceptual leads: mlops-layouts.sty.
+%%   \source{Attribution text}   (small grey source line at bottom-left of the current frame)
+%%   \todo{...} for authoring notes (hidden in final builds when \finalversion is defined)
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{common/beamerthememlops}[2026/08/15 v1.0 MLOps course beamer theme]
+
+\mode<presentation>
+
+\RequirePackage{mlops-colors}
+\RequirePackage{etoolbox}
+\RequirePackage{tikz}
+\RequirePackage{booktabs}
+\RequirePackage{array}
+\RequirePackage{tabularx}
+\RequirePackage{mlops-icons}
+\RequirePackage{mlops-tikz}
+\RequirePackage{mlops-code}
+\RequirePackage{mlops-boxes}
+
+% - fonts
+\usefonttheme{professionalfonts}
+\RequirePackage{mlops-fonts}
+
+% Dedicated learner checkpoint frames opt into a shared badge and safe body offset.
+\newif\ifmlopsCheckpoint
+\define@key{beamerframe}{checkpoint}[true]{%
+  \ifstrequal{#1}{true}{\mlopsCheckpointtrue}{\mlopsCheckpointfalse}}
+\BeforeBeginEnvironment{frame}{\mlopsCheckpointfalse}
+
+% - metadata macros
+\newcommand{\mlops@coursetitle}{\brandcoursetitle}
+\newcommand{\mlops@courseshort}{\brandcourseshort}
+\newcommand{\mlops@daynumber}{}
+\newcommand{\mlops@daytitle}{}
+\newcommand{\mlops@organization}{\brandorganization}
+\newcommand{\coursetitle}[1]{\renewcommand{\mlops@coursetitle}{#1}}
+\newcommand{\courseshort}[1]{\renewcommand{\mlops@courseshort}{#1}}
+\newcommand{\daynumber}[1]{\renewcommand{\mlops@daynumber}{#1}\ifblank{#1}{}{\gdef\mlopsFooterDay{#1}}}
+\newcommand{\daytitle}[1]{\renewcommand{\mlops@daytitle}{#1}}
+\newcommand{\organization}[1]{\renewcommand{\mlops@organization}{#1}}
+\newcommand{\daylabel}{\ifdefempty{\mlops@daynumber}{}{Day \mlops@daynumber}}
+
+% - colours
+\setbeamercolor{normal text}{fg=mlInk,bg=white}
+\setbeamercolor{structure}{fg=mlNavy}
+\setbeamercolor{alerted text}{fg=mlRed}
+\setbeamercolor{example text}{fg=mlTeal!75!black}
+\setbeamercolor{title}{fg=mlNavy}
+\setbeamercolor{subtitle}{fg=brandprimarylight}
+\setbeamercolor{author}{fg=mlInk}
+\setbeamercolor{institute}{fg=mlGray}
+\setbeamercolor{date}{fg=mlGray}
+\setbeamercolor{frametitle}{fg=mlNavy,bg=white}
+\setbeamercolor{framesubtitle}{fg=mlGray}
+\setbeamercolor{section in toc}{fg=mlNavy}
+\setbeamercolor{subsection in toc}{fg=mlGray}
+\setbeamercolor{section in head/foot}{fg=mlGray}
+\setbeamercolor{itemize item}{fg=mlBlue}
+\setbeamercolor{itemize subitem}{fg=mlTeal}
+\setbeamercolor{itemize subsubitem}{fg=mlGray}
+\setbeamercolor{enumerate item}{fg=mlBlue}
+\setbeamercolor{enumerate subitem}{fg=mlTeal}
+\setbeamercolor{description item}{fg=mlNavy}
+\setbeamercolor{caption name}{fg=mlGray}
+\setbeamercolor{caption}{fg=mlGray}
+\setbeamercolor{block title}{fg=mlNavy,bg=mlHeaderBg}
+\setbeamercolor{block body}{fg=mlInk,bg=mlBg}
+\setbeamercolor{block title alerted}{fg=mlRed,bg=mlRed!10}
+\setbeamercolor{block body alerted}{fg=mlInk,bg=mlRed!6}
+\setbeamercolor{block title example}{fg=mlTeal!75!black,bg=mlTeal!10}
+\setbeamercolor{block body example}{fg=mlInk,bg=mlTeal!6}
+\setbeamercolor{footline}{fg=mlGray}
+\setbeamercolor{page number in head/foot}{fg=mlGray}
+\setbeamercolor{button}{fg=white,bg=mlBlue}
+\setbeamercolor{abstract title}{fg=mlNavy}
+\setbeamercolor{bibliography entry author}{fg=mlInk}
+\setbeamercolor{bibliography entry title}{fg=mlNavy}
+\setbeamercolor{bibliography entry note}{fg=mlGray}
+\setbeamercolor{footnote}{fg=mlGray}
+\setbeamercolor{footnote mark}{fg=mlBlue}
+\hypersetup{colorlinks=true,linkcolor=mlNavy,urlcolor=mlBlue,citecolor=mlBlue}
+
+% - inner theme
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{blocks}[rounded][shadow=false]
+\setbeamertemplate{caption}{{\usebeamerfont{caption}\usebeamercolor[fg]{caption}\insertcaption\par}}
+\setbeamertemplate{itemize item}{\raisebox{0.28ex}{\color{mlBlue}\rule{0.75ex}{0.75ex}}}
+\setbeamertemplate{itemize subitem}{\raisebox{0.35ex}{\tikz\fill[mlTeal] (0,0) circle (0.32ex);}}
+\setbeamertemplate{itemize subsubitem}{\raisebox{0.35ex}{\tikz\draw[mlGray,line width=0.5pt] (0,0) circle (0.3ex);}}
+\setbeamertemplate{enumerate item}{\textcolor{mlBlue}{\bfseries\insertenumlabel.}}
+\setbeamertemplate{enumerate subitem}{\textcolor{mlTeal}{\insertenumlabel.\insertsubenumlabel}}
+\setbeamertemplate{section in toc}{%
+  \leavevmode\tikz[baseline=-0.6ex]\node[circle,fill=mlBlue,text=white,font=\sffamily\bfseries\tiny,inner sep=1.4pt,minimum size=1.5em]{\inserttocsectionnumber};%
+  \hspace{0.5em}\inserttocsection\par\vspace{\mlopsItemGap}}
+\setbeamertemplate{subsection in toc}{\hspace{2.2em}{\color{mlGray}-}\ \inserttocsubsection\par\vspace{0.15em}}
+\setbeamertemplate{bibliography item}{\textcolor{mlBlue}{\faBook}}
+\setbeamertemplate{footnote}{\parindent 0em\noindent\raggedright\usebeamercolor{footnote}\hbox to 0.8em{\hfil\insertfootnotemark}\insertfootnotetext\par}
+\setlength{\leftmargini}{\mlopsListMargin}
+\setlength{\leftmarginii}{\mlopsSubListMargin}
+\setlength{\leftmarginiii}{1.2em}
+\setbeamersize{text margin left=\mlopsMargin,text margin right=\mlopsMargin}
+% Tight but airy lists (beamer templates keep the optional [<+->] syntax intact)
+\setbeamertemplate{itemize/enumerate body begin}{\setlength{\itemsep}{\mlopsItemGap}}
+\setbeamertemplate{itemize/enumerate subbody begin}{\setlength{\itemsep}{\mlopsSubItemGap}}
+\setbeamertemplate{itemize/enumerate subsubbody begin}{\setlength{\itemsep}{\mlopsSubItemGap}}
+
+\newsavebox{\mlopsTitleBox}
+\newcommand{\mlopsFittedTitle}[1]{%
+  \sbox{\mlopsTitleBox}{\parbox{\mlopsTitleWidth}{\usebeamerfont{frametitle}\raggedright #1}}%
+  \ifdim\dimexpr\ht\mlopsTitleBox+\dp\mlopsTitleBox\relax>29bp
+    {\mlopsfont{title-min}\bfseries\raggedright #1\par}%
+  \else\usebox{\mlopsTitleBox}\fi}
+\newcommand{\mlopsSeparatorFont}{\ifnum\insertframenumber=1\usebeamerfont{title}\else\mlopsfont{separator-title}\bfseries\fi}
+\newcommand{\mlopsSeparatorMinFont}{\ifnum\insertframenumber=1\mlopsfont{cover-min}\else\mlopsfont{separator-title-min}\fi}
+\newcommand{\mlopsTitleTop}{\ifnum\insertframenumber=1\mlopsCoverTitleTop\else\mlopsSeparatorTitleTop\fi}
+\newcommand{\mlopsSubtitleTop}{\ifnum\insertframenumber=1\mlopsCoverSubtitleTop\else\mlopsSeparatorSubtitleTop\fi}
+\newsavebox{\mlopsCoverBox}
+\newcommand{\mlopsFittedCover}[1]{%
+  \sbox{\mlopsCoverBox}{\parbox{\mlopsCoverTitleWidth}{\mlopsSeparatorFont\spaceskip=0pt\xspaceskip=0pt\raggedright #1}}%
+  \ifdim\dimexpr\ht\mlopsCoverBox+\dp\mlopsCoverBox\relax>61bp
+    {\mlopsSeparatorMinFont\bfseries\spaceskip=0pt\xspaceskip=0pt\raggedright #1\par}%
+  \else\usebox{\mlopsCoverBox}\fi}
+
+% Single aligned header row: smaller plum title, supplied full-color logos,
+% and a continuous Tahakom turquoise rule. Long headings wrap within the
+% reserved left column; the title and logos share the same vertical center.
+\defbeamertemplate*{frametitle}{mlops}{%
+  \nointerlineskip
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=west,inner sep=0pt,text width=\mlopsTitleWidth,align=left,
+      text=mlNavy,font=\usebeamerfont{frametitle}] at
+      ([xshift=\mlopsMargin,yshift=-\mlopsHeaderCenter]current page.north west)
+      {\hyphenpenalty=10000\exhyphenpenalty=10000\raggedright\mlopsFittedTitle{\insertframetitle}\par};
+    \node[anchor=east,inner sep=0pt] at
+      ([xshift=-\mlopsMargin,yshift=-\mlopsHeaderCenter]current page.north east)
+      {\brandlogos{\mlopsHeaderLogoHeight}};
+    \ifmlopsCheckpoint
+      \node[anchor=north east,inner sep=\mlopsCheckpointTagPadding,
+        rounded corners=\mlopsCardRadius,fill=mlSky!8,text=mlBlue,
+        font=\sffamily\bfseries\mlopsfont{checkpoint-label}] at
+        ([xshift=-\mlopsMargin,yshift=-\mlopsCheckpointTagTop]current page.north east)
+        {Checkpoint};
+    \fi
+    \draw[mlSky,line width=0.7pt]
+      ([xshift=\mlopsMargin,yshift=-\mlopsHeaderRule]current page.north west) --
+      ([xshift=-\mlopsMargin,yshift=-\mlopsHeaderRule]current page.north east);
+  \end{tikzpicture}%
+  \vspace*{\mlopsHeaderReserve}%
+  \ifmlopsCheckpoint\vspace*{\mlopsCheckpointHeaderReserve}\fi%
+  \ifx\insertframesubtitle\@empty\else
+    {\usebeamerfont{framesubtitle}\usebeamercolor[fg]{framesubtitle}\insertframesubtitle\par}%
+  \fi
+}
+
+% Note-page metadata; the classroom footer is defined once in mlops-navigation.sty.
+\newcommand{\mlops@footleft}{\mlops@courseshort\ifdefempty{\mlops@daynumber}{}{\ \textcolor{mlGrayLight}{|}\ Day \mlops@daynumber}\ifdefempty{\mlops@daytitle}{}{\ \textcolor{mlGrayLight}{|}\ \mlops@daytitle}}
+
+% Course title pages; teaching separators use one shared canvas.
+\defbeamertemplate*{title page}{mlops}[1][]{%
+  \begin{tikzpicture}[remember picture,overlay]
+    \fill[white] (current page.south west) rectangle (current page.north east);
+    \node[anchor=east,inner sep=0pt] at
+      ([xshift=-\mlopsCoverRight,yshift=-\mlopsCoverHeader]current page.north east)
+      {\brandlogos{\mlopsCoverLogoHeight}};
+    \node[anchor=west,inner sep=0pt,text=mlNavy,
+      font=\sffamily\bfseries\mlopsfont{day-label}] at
+      ([xshift=\mlopsCoverLeft,yshift=-\mlopsCoverHeader]current page.north west)
+      {\brandwordmark};
+    \ifdefempty{\mlops@daynumber}{}{%
+      \node[anchor=north west,inner sep=0pt,text=mlSeparatorLabel,
+        font=\sffamily\bfseries\mlopsfont{day-label}] at
+        ([xshift=\mlopsCoverLeft,yshift=-\mlopsSeparatorDayTop]current page.north west)
+        {DAY \mlops@daynumber};
+}
+    \node[anchor=north west,inner sep=0pt,text width=\mlopsCoverTitleWidth,align=left] at
+      ([xshift=\mlopsCoverLeft,yshift=-\mlopsTitleTop]current page.north west)
+      {\hyphenpenalty=10000\exhyphenpenalty=10000\ifnum\insertframenumber=1\usebeamercolor[fg]{title}\else\color{mlSeparatorTitle}\fi\mlopsFittedCover{\inserttitle}\par};
+    \node[anchor=north west,text width=\mlopsCoverSubtitleWidth,align=left,inner sep=0pt] at
+      ([xshift=\mlopsCoverLeft,yshift=-\mlopsSubtitleTop]current page.north west)
+      {\usebeamerfont{subtitle}\color{mlSeparatorSubtitle}\ifdefstring{\insertsubtitle}{Machine Learning Operations}{}{\insertsubtitle}\par};
+    \node[anchor=south west,inner sep=0pt,text width=\mlopsCoverAuthorWidth,align=left] at
+      ([xshift=\mlopsCoverLeft,yshift=\mlopsCoverBottom]current page.south west)
+      {\usebeamerfont{author}\usebeamercolor[fg]{author}\insertauthor\par
+       \vspace{2pt}{\usebeamerfont{institute}\usebeamercolor[fg]{institute}\insertinstitute\par}%
+       \vspace{2pt}{\usebeamerfont{date}\usebeamercolor[fg]{date}\insertdate\par}};
+    \node[anchor=south east,text=mlGray,font=\sffamily\scriptsize] at
+      ([xshift=-\mlopsCoverLeft,yshift=\mlopsCoverBottom]current page.south east)
+      {\ifdefempty{\mlops@organization}{}{\mlops@organization}};
+  \end{tikzpicture}%
+}
+
+% Source line at bottom-left of the frame (overlay, does not affect layout)
+\newcommand{\source}[1]{%
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=south west, font=\sffamily\tiny, text=mlGray, text width=\mlopsCoverTitleWidth, align=left] at ([xshift=\mlopsMargin,yshift=\mlopsSourceOffset]current page.south west) {Source: #1};
+  \end{tikzpicture}}
+% Frame-local speaker cue (visible only in notes builds)
+\newcommand{\cue}[1]{\note{#1}}
+% Authoring TODO (visible unless \finalversion defined)
+\ifdefined\finalversion\newcommand{\todo}[1]{}\else\newcommand{\todo}[1]{\textcolor{mlRed}{\bfseries [TODO: #1]}}\fi
+% Two-column helper: \twocol[ratio]{left}{right}
+% NOTE: arguments are ordinary macro arguments, so verbatim material (code/shell/
+% outputbox listings) cannot appear inside them; use \begin{columns} directly then.
+\newcommand{\twocol}[3][0.5]{%
+  \begin{columns}[T,onlytextwidth]
+    \column{#1\textwidth}#2
+    \column{\dimexpr0.98\textwidth-#1\textwidth\relax}#3
+  \end{columns}}
+% Compact table font on slides
+\newcommand{\slidetable}{\small\renewcommand{\arraystretch}{\mlopsTableStretch}}
+\newcommand{\slidetablesmall}{\footnotesize\renewcommand{\arraystretch}{\mlopsTableStretch}}
+% Notes styling
+% Long notes shrink to fit the page instead of running off it (tcolorbox fitting).
+\tcbuselibrary{fitting}
+\newsavebox\mlops@notebox
+\newlength\mlops@notemax
+\setbeamertemplate{note page}{%
+  \vspace{0.4cm}{\sffamily\bfseries\large\color{mlNavy}Speaker notes - frame \insertframenumber: \insertframetitle}\par\vspace{0.2cm}
+  \setlength\mlops@notemax{\dimexpr\textheight-2.6cm\relax}%
+  \sbox\mlops@notebox{\parbox{\dimexpr\linewidth-8mm\relax}{\small\insertnote}}%
+  \ifdim\dimexpr\ht\mlops@notebox+\dp\mlops@notebox\relax>\dimexpr\mlops@notemax-6mm\relax
+    \begin{tcolorbox}[enhanced,colback=mlBg,colframe=mlBg,arc=2pt,boxrule=0pt,fit to height=\mlops@notemax,
+      fit fontsize macros]\insertnote\end{tcolorbox}%
+  \else
+    \begin{tcolorbox}[enhanced,colback=mlBg,colframe=mlBg,arc=2pt,boxrule=0pt]\small\insertnote\end{tcolorbox}%
+  \fi
+  \vfill{\tiny\color{mlGray}\mlops@footleft}}
+\setbeamerfont{note page}{size=\small}
+\setbeamercolor{note page}{bg=white}
+
+% - misc
+\setbeamertemplate{frametitle continuation}{\textcolor{mlGray}{\small(cont.)}}
+\setbeamercovered{transparent=18}
+\AtBeginDocument{\frenchspacing}
+\RequirePackage{mlops-layouts}
+\mode<all>
+\endinput

@@ -1,0 +1,94 @@
+# Node Problem Detector with a GPU Xid rule. A fatal Xid sets the permanent node
+# condition GPUXidError=True; recoverable ones emit a Warning event only.
+# Xid meanings: https://docs.nvidia.com/deploy/xid-errors/ (48 DBE, 63/64 row remap,
+# 74 NVLink, 79 fallen off the bus, 92-95 ECC/containment, 119/120 GSP).
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: node-problem-detector
+  namespace: kube-system
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: node-problem-detector
+rules:
+  - apiGroups: [""]
+    resources: [nodes]
+    verbs: [get]
+  - apiGroups: [""]
+    resources: [nodes/status]
+    verbs: [patch]
+  - apiGroups: ["", events.k8s.io]
+    resources: [events]
+    verbs: [create, patch, update]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: node-problem-detector
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: node-problem-detector}
+subjects: [{kind: ServiceAccount, name: node-problem-detector, namespace: kube-system}]
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: npd-gpu-config
+  namespace: kube-system
+data:
+  gpu-xid-monitor.json: |
+    {
+      "plugin": "kmsg",
+      "logPath": "/dev/kmsg",
+      "lookback": "30s",
+      "bufferSize": 10,
+      "source": "gpu-xid-monitor",
+      "metricsReporting": true,
+      "conditions": [
+        {"type": "GPUXidError", "reason": "NoGPUXidError", "message": "no fatal GPU Xid seen"}
+      ],
+      "rules": [
+        {"type": "temporary", "reason": "GPUXidRecoverable",
+         "pattern": "NVRM: Xid \\(.*\\): (13|31|43|45),.*"},
+        {"type": "permanent", "condition": "GPUXidError", "reason": "GPUXidFatal",
+         "pattern": "NVRM: Xid \\(.*\\): (48|63|64|74|79|92|94|95|119|120),.*"}
+      ]
+    }
+---
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: node-problem-detector
+  namespace: kube-system
+spec:
+  selector:
+    matchLabels: {app: node-problem-detector}
+  template:
+    metadata:
+      labels: {app: node-problem-detector}
+    spec:
+      serviceAccountName: node-problem-detector
+      tolerations: [{operator: Exists}]
+      containers:
+        - name: npd
+          image: registry.k8s.io/node-problem-detector/node-problem-detector:v0.8.21
+          command:
+            - /node-problem-detector
+            - --logtostderr
+            - --config.system-log-monitor=/config/gpu-xid-monitor.json
+          env:
+            - name: NODE_NAME
+              valueFrom: {fieldRef: {fieldPath: spec.nodeName}}
+          securityContext:
+            privileged: true          # read /dev/kmsg; kube-system is a privileged namespace
+          resources:
+            requests: {cpu: 10m, memory: 40Mi}
+            limits: {memory: 120Mi}
+          volumeMounts:
+            - {name: kmsg, mountPath: /dev/kmsg, readOnly: true}
+            - {name: config, mountPath: /config, readOnly: true}
+            - {name: localtime, mountPath: /etc/localtime, readOnly: true}
+      volumes:
+        - {name: kmsg, hostPath: {path: /dev/kmsg}}
+        - {name: config, configMap: {name: npd-gpu-config}}
+        - {name: localtime, hostPath: {path: /etc/localtime, type: FileOrCreate}}

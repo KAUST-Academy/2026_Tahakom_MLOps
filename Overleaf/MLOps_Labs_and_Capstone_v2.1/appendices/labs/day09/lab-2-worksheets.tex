@@ -1,0 +1,26 @@
+% Generated from labdata.py; edit there, not here.
+\mlopsFrameContext{v9-day09-lab-2-worksheet}
+\begin{frame}[label=v9-day09-lab-2-worksheet]{Lab C09.2 Measurements}
+\slidetablesmall
+\begin{tabularx}{\linewidth}{@{}lYp{0.30\linewidth}@{}}\toprule
+\headrow \colhead{Record} & \colhead{Write down} & \colhead{Your value}\\ \midrule
+\inlinecode{incident} & scenario, declare / mitigate / resolve times, MTTD, MTTM, actions; predicted vs actual alert time & \\[1.2em]
+\lightrow \inlinecode{postmortem} & summary, impact, root cause, contributing factors, action items with owners & \\[1.2em]
+\bottomrule
+\end{tabularx}
+\vspace{\mlopsGapBlock}
+{\scriptsize Label every number with its route (\inlinecode{measured}, \inlinecode{demonstrated}, \inlinecode{analyzed}). A CPU-route number is never a GPU result.}
+\end{frame}
+
+\mlopsFrameContext{v9-day09-lab-2-questions}
+\begin{frame}[label=v9-day09-lab-2-questions]{Lab C09.2 Questions}
+\compactlists
+\begin{enumerate}
+  \item A 20-minute outage at 10 \% errors does not page. Is that the right behaviour?
+  \item At 50 \% errors, when did the page fire and when did it clear? Compare with your prediction.
+  \item Which mitigation would have failed if N-1 had not been kept warm?
+  \item What is the difference between the root cause and the contributing factors in your scenario?
+\end{enumerate}
+\vspace{\mlopsGapBlock}
+\trainingband{Capstone thread (30 min)}{M5: run S3 against the capstone release; keep the timeline and the Alertmanager history (the alert fires and clears).}
+\end{frame}

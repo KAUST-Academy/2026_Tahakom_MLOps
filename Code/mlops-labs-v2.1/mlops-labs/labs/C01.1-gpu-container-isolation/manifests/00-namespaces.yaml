@@ -1,0 +1,16 @@
+# Two tenants share the GPU pool. Labels drive NetworkPolicy and Kueue selection.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: team-a
+  labels:
+    course.mlops/tenant: team-a
+    pod-security.kubernetes.io/enforce: restricted
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: team-b
+  labels:
+    course.mlops/tenant: team-b
+    pod-security.kubernetes.io/enforce: restricted

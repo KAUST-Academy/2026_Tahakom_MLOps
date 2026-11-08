@@ -1,0 +1,202 @@
+\subsection{Centralized Logging and Distributed Tracing}
+
+\mlopsFrameContext{v35-topic-d09-t02}
+
+\begin{frame}[plain,label=v35-topic-d09-t02]
+\topiccover{Centralized Logging and Distributed Tracing}{}
+\end{frame}
+
+\mlopsFrameContext{v30-intro-loki}
+
+\begin{frame}[label=v30-intro-loki]{Loki Log Storage}
+\begin{referencecanvas}
+
+\obsBackdrop{LOGGING LAYER}{Retained service events explain the request path or release behind a metric symptom.}
+\evidenceIntro{Loki separates a selective label index from compressed log-message chunks.}
+\evidenceText{0}{1.80}{2.70}{Index labels}{Stable namespace, service and environment fields.}
+\evidenceText{3.15}{1.80}{2.70}{Message content}{Diagnostic events and detailed request identifiers.}
+\evidenceCell{0}{3.12}{2.60}{.78}{refPurplePale}{\textbf{Select streams}\par Match bounded labels}{select-streams}
+\evidenceCell{3.20}{3.12}{2.70}{.78}{refGreenPale}{\textbf{Inspect messages}\par Parse and filter in LogQL}{inspect-messages}
+\draw[ref arrow] (select-streams.east) -- (inspect-messages.west);
+\evidenceText{0}{4.18}{5.80}{Controlled retention}{Define retention, tenant access and payload redaction. Keep request IDs in log fields instead of high-cardinality index labels.}
+\obsPanel{LABEL INDEX AND COMPRESSED CONTENT}
+\obsNode{10.36}{1.93}{6.80}{0.72}{refPurplePale}{Application stdout and stderr}{Container events and structured diagnostic records}
+\obsNode{10.36}{2.94}{6.80}{0.72}{refSkyPale}{Grafana Alloy or Fluent Bit}{Attach consistent, low-cardinality Kubernetes labels}
+\obsNode{10.36}{3.94}{6.80}{0.72}{refGreenPale}{Grafana Loki}{LogQL queries and a selective metadata label index}
+\obsNode{10.36}{4.93}{6.80}{0.72}{refPale}{Object Storage}{Compressed log chunks and index data}
+\obsEdge{10.36}{1.93}{south}{10.36}{2.94}{north}
+\obsEdge{10.36}{2.94}{south}{10.36}{3.94}{north}
+\obsEdge{10.36}{3.94}{south}{10.36}{4.93}{north}
+\obsSource{Source: Grafana Loki overview; Promtail migration and end-of-life notice}
+
+\end{referencecanvas}
+
+
+\end{frame}
+
+\mlopsFrameContext{v30-intro-tempo}
+
+\begin{frame}[label=v30-intro-tempo]{Tempo Distributed Trace Storage}
+\begin{referencecanvas}
+\toolLead{Tempo stores distributed traces that connect a prediction request across application and model-service boundaries.}
+\toolNode{n0}{0.0}{1.35}{4.467}{1.65}{refSkyPale}{Instrumented services}{Emit correlated spans and propagate trace context}
+\toolNode{n1}{5.067}{1.35}{4.467}{1.65}{refPurplePale}{Collector and Tempo}{Ingest and retain distributed trace data}
+\toolNode{n2}{10.133}{1.35}{4.467}{1.65}{refGreenPale}{Trace investigation}{Inspect the critical path in a compatible analysis interface}
+\draw[tool arrow] (n0.east) -- (n1.west);
+\draw[tool arrow] (n1.east) -- (n2.west);
+\toolNote{0}{3.8}{7.0}{Latency attribution}{Separate gateway, retrieval, queueing and model execution time when the instrumentation exposes those spans.}
+\toolNote{7.6}{3.8}{7.0}{Data contract}{Sampling determines which requests are retained. Set retention and safe span attributes before collecting sensitive workloads.}
+\toolTakeaway{Choose Tempo for a dedicated tracing backend, with validated propagation and correlation into other signals.}
+\toolSource{\href{https://grafana.com/docs/tempo/latest/}{Source: official Tempo Distributed Trace Storage documentation}}
+\end{referencecanvas}
+
+\end{frame}
+
+\mlopsFrameContext{v7-day09-core-331}
+
+\begin{frame}[label=v7-day09-core-331]{Logging Structured Service Events}
+\begin{itemize}
+  \item Fixed JSON keys everywhere: \inlinecode{ts}, \inlinecode{level}, \inlinecode{service}, \inlinecode{model}, \inlinecode{model\_version}, \inlinecode{request\_id}
+  \item Plus \inlinecode{trace\_id}, \inlinecode{span\_id}, \inlinecode{tenant}, \inlinecode{latency\_ms}, \inlinecode{outcome} - the join keys and the outcome
+  \item Levels carry meaning: WARN means a degraded path was taken (fallback, retry, cache storm)
+  \item DEBUG is off in production; INFO records lifecycle events and \emph{sampled} requests
+  \item \emphk{Metrics count, logs explain}: computing error rates from log lines builds a slow, expensive metrics store
+\end{itemize}
+\begin{keypoint}
+The \inlinecode{trace\_id} field is not optional - it is the join key from a log line to the trace waterfall and back.
+\end{keypoint}
+\end{frame}
+
+\mlopsFrameContext{v7-day09-core-332}
+
+\begin{frame}[label=v7-day09-core-332]{Capturing Payloads for Production Evaluation}
+\begin{itemize}
+  \item Captures what the model saw and said: features or prompt, prediction, score, version, trace ID
+  \item \emphk{Sampling}: 100\,\% of errors and canary traffic, 1-10\,\% of successes, rate as a runtime knob
+  \item \emphk{Redaction at the edge}: NER plus regexes; collector \inlinecode{redaction}/\inlinecode{transform} is the backstop, not the plan
+  \item \emphk{Sinks}: Parquet in object storage, partitioned by model and date, versioned schema
+\end{itemize}
+\begin{securitynote}
+Logging full prompts and completions by default is a PII, cost, and legal exposure - and their \emph{absence} slows diagnosis. Design the redacted log and the access-controlled replay path before the incident that needs them (Day 10 owns the policy side).
+\end{securitynote}
+\end{frame}
+
+\mlopsFrameContext{v7-day09-core-333}
+
+\begin{frame}[label=v7-day09-core-333]{Tracing a Prediction Request}
+\begingroup
+\overviewstyle
+\overviewlead{A prediction trace links service boundaries and safe model metadata under one request identity so operators can explain latency across dependencies.}
+\begin{traininggrid}{3}
+\trainingcard[\mlopsCardChainHeight]{Span coverage}{Link gateway, feature access, preprocessing, prediction, and response spans.}
+\trainingcard[\mlopsCardChainHeight]{Request correlation}{Carry the same request identity across service boundaries.}
+\trainingcard[\mlopsCardChainHeight]{Safe model metadata}{Record model version and status without exposing sensitive payloads.}
+\end{traininggrid}
+\vspace{\mlopsGapBlock}
+\trainingband{Delay diagnosis}{Use the trace to locate queueing and dependency delays.}
+\endgroup
+\end{frame}
+
+\mlopsFrameContext{v7-day09-core-337}
+
+\begin{frame}[label=v7-day09-core-337]{Tracing Typed Agent Operations}
+\begin{mlfigure}\begin{adjustbox}{max totalheight=0.68\textheight}%
+% --- inlined from figures/day09/genai-trace.tikz ---
+\begin{tikzpicture}[font=\sffamily\scriptsize]
+  \node[llm, minimum width=52mm, anchor=west] (root) at (0,0)
+    {root span \texttt{invoke\_agent support-bot}\\gen\_ai.operation.name=invoke\_agent, gen\_ai.agent.name,\\gen\_ai.conversation.id, error.type};
+  \draw[link] (0.35,-0.55) -- (0.35,-6.4);
+  \node[llm, small, minimum width=50mm, anchor=west] (chat1) at (0.9,-1.7)
+    {child span \texttt{chat gpt-4.1}\\gen\_ai.provider.name=openai, gen\_ai.request.model,\\gen\_ai.usage.input\_tokens=812, output\_tokens=143,\\gen\_ai.response.finish\_reasons=[tool\_calls]};
+  \node[comp, small, minimum width=44mm, anchor=west] (tool) at (0.9,-3.4)
+    {child span \texttt{execute\_tool lookup\_order}\\gen\_ai.tool.name, gen\_ai.tool.call.id, error.type};
+  \node[storage, small, minimum width=44mm, anchor=west] (ret) at (0.9,-4.75)
+    {child span \texttt{retrieval kb-policies}\\documents returned, top-k, index version};
+  \node[llm, small, minimum width=50mm, anchor=west] (chat2) at (0.9,-6.3)
+    {child span \texttt{chat gpt-4.1}\\input\_tokens=1,940, output\_tokens=210,\\finish\_reasons=[stop], server.address};
+  \foreach \y in {-1.7,-3.4,-4.75,-6.3}{\draw[flow] (0.35,\y) -- (0.9,\y);}
+  \node[box=blue, small, minimum width=50mm, anchor=west] (met) at (6.9,-1.7)
+    {metrics emitted per call\\\texttt{gen\_ai.client.token.usage} (histogram by\\input / output token type) and\\\texttt{gen\_ai.client.operation.duration}};
+  \node[note, align=left, anchor=west] (n) at (6.9,-4.1)
+    {opt-in only: gen\_ai.input.messages, gen\_ai.output.messages,\\gen\_ai.system\_instructions - content capture is a\\PII, cost and legal decision, off by default};
+  \node[box=teal, small, minimum width=50mm, anchor=west] (ev) at (6.9,-6.3)
+    {event \texttt{gen\_ai.evaluation.result}\\name=faithfulness, score=0.92, label=pass,\\judge model + judge prompt hash, explanation};
+  \draw[flow blue] (chat1.east) -- node[edge label]{emitted} (met.west);
+  \draw[flow teal] (chat2.east) -- node[edge label]{attached} (ev.west);
+\end{tikzpicture}
+% --- end figures/day09/genai-trace.tikz ---
+\end{adjustbox}\end{mlfigure}
+\source{OpenTelemetry GenAI span conventions (Development status, August 2026).}
+\end{frame}
+
+\mlopsFrameContext{v7-day09-core-335}
+
+\begin{frame}[label=v7-day09-core-335]{Routing Traces Through Collector Tiers}
+\begin{mlfigure}% --- inlined from figures/day09/collector-topology.tikz ---
+\begin{tikzpicture}[font=\sffamily\scriptsize]
+  \node[pod, minimum width=26mm] (p1) at (0,1.0) {predictor pod\\OTel SDK, /metrics};
+  \node[pod, minimum width=26mm] (p2) at (0,0) {vLLM pod\\OTLP traces, /metrics};
+  \node[pod, minimum width=26mm] (p3) at (0,-1.0) {gateway pod\\OTel SDK, /metrics};
+  \node[box=purple, small, minimum width=34mm] (t1) at (4.2,0)
+    {tier-1 collectors\\(DaemonSet agent)\\memory\_limiter, k8sattributes,\\loadbalancing exporter};
+  \node[box=purple, small, minimum width=34mm] (t2) at (9.8,0)
+    {tier-2 collectors\\(StatefulSet gateway)\\tail\_sampling: errors, slow,\\canary, 2\% baseline; batch};
+  \node[db, font=\sffamily\scriptsize] (tempo) at (13.5,1.6) {Tempo\\traces};
+  \node[db, font=\sffamily\scriptsize] (loki) at (13.5,0) {Loki\\logs (OTLP)};
+  \node[db, font=\sffamily\scriptsize] (prom) at (13.5,-1.6) {Prometheus\\OTLP + scrape};
+  \node[box=navy, small, minimum width=22mm] (graf) at (16.8,0.8) {Grafana};
+  \node[bad, small, minimum width=26mm] (am) at (16.8,-1.6) {Alertmanager\\route by severity, team};
+  \node[comp, small, minimum width=34mm] (op) at (4.2,-3.4)
+    {Prometheus Operator\\ServiceMonitor, PodMonitor,\\PrometheusRule CRDs};
+  \draw[flow] (p1.east) -- node[edge label, pos=0.6]{OTLP} (t1.west);
+  \draw[flow] (p2.east) -- (t1.west);
+  \draw[flow] (p3.east) -- (t1.west);
+  \draw[flow purple] (t1) -- node[edge label]{by trace ID} (t2);
+  \draw[flow purple] (t2.east) -- (tempo.west);
+  \draw[flow purple] (t2.east) -- (loki.west);
+  \draw[flow purple] (t2.east) -- (prom.west);
+  \draw[flow blue] (prom.south) -- ++(0,-0.4) -| node[edge label, pos=0.3]{scrape /metrics every 15 s} ([xshift=6mm]p3.south);
+  \draw[flow dashed] (op.east) -| node[edge label, pos=0.35]{generates scrape config + alert rules} ([xshift=5mm]prom.south);
+  \draw[flow red] (prom.east) -- node[edge label]{alerts} (am.west);
+  \draw[flow] (tempo.east) -- (graf.west);
+  \draw[flow] (loki.east) -- (graf.west);
+  \draw[flow] (prom.north east) -- (graf.south west);
+\end{tikzpicture}
+% --- end figures/day09/collector-topology.tikz ---
+\end{mlfigure}
+\source{OpenTelemetry Collector 0.158.0; Prometheus 3.x OTLP receiver; Prometheus Operator v0.93.0.}
+
+\end{frame}
+
+% >>> generated code frame (gen_codeframes.py)
+\mlopsFrameContext{v64-code-02-d09-t02}
+\begin{frame}[fragile,label=v64-code-02-d09-t02]{In Code: Redacting at the Collector}
+\renewcommand{\mlopscodesize}{\fontsize{6.3bp}{7.5bp}\selectfont}
+\begin{code}[title={\file{labs/C09.1-telemetry-drift-eval/monitoring/otel-collector.yaml}}]{yaml}
+    processors:
+      batch: {}
+      attributes/redact:              # second line of defence: drop attributes that must never leave the pod
+        actions:
+          - {key: http.request.body, action: delete}
+          - {key: user.text, action: delete}
+          - {key: authorization, action: delete}
+    exporters:
+      otlp/tempo:
+        endpoint: tempo.observability.svc:4317
+        tls: {insecure: true}
+      debug: {verbosity: basic}
+    service:
+      pipelines:
+        traces:
+          receivers: [otlp]
+          processors: [attributes/redact, batch]
+          exporters: [otlp/tempo, debug]
+\end{code}
+\vspace{3pt}
+\begin{columns}[T,onlytextwidth]
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace The collector is a second line of defence after application-side redaction.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Traces carry the model version, so one request maps to one release.\par}
+\end{columns}
+\source{Course repository, Lab C09.1. Tested on the CPU route; see the lab README for the GPU route.}
+\end{frame}
+% <<< generated code frame

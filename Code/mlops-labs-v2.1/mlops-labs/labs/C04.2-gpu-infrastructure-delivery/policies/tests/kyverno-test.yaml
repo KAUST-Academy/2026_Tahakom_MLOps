@@ -1,0 +1,18 @@
+# Offline policy tests:  kyverno test policies/tests
+apiVersion: cli.kyverno.io/v1alpha1
+kind: Test
+metadata:
+  name: c042-admission
+policies:
+  - ../require-image-digest.yaml
+  - ../require-model-card.yaml
+resources:
+  - resources.yaml
+variables: values.yaml
+results:
+  - {policy: require-image-digest, rule: pods-use-digests, resources: [good-pod], kind: Pod, result: pass}
+  - {policy: require-image-digest, rule: pods-use-digests, resources: [tag-pod], kind: Pod, result: fail}
+  - {policy: require-model-card, rule: inferenceservice-metadata, resources: [good-server], kind: Deployment, result: pass}
+  - {policy: require-model-card, rule: inferenceservice-metadata, resources: [no-card-server], kind: Deployment, result: fail}
+  - {policy: require-model-card, rule: no-latest-model-reference, resources: [good-server], kind: Deployment, result: pass}
+  - {policy: require-model-card, rule: no-latest-model-reference, resources: [no-card-server], kind: Deployment, result: fail}

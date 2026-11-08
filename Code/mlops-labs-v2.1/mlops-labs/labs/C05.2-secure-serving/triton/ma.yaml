@@ -1,0 +1,20 @@
+# Triton Model Analyzer: search instance count, batching and concurrency under a p99 objective.
+#   model-analyzer profile -f triton/ma.yaml          (inside the tritonserver -sdk image)
+#   model-analyzer report  -f triton/ma.yaml
+model_repository: /models
+output_model_repository_path: /tmp/ma-output
+override_output_model_repository: true
+run_config_search_mode: quick
+triton_launch_mode: local
+profile_models:
+  - icop_intent_onnx
+objectives:
+  - perf_throughput
+constraints:
+  perf_latency_p99:
+    max: 50
+perf_analyzer_flags:
+  shape:
+    - input_ids:64
+    - attention_mask:64
+export_path: /tmp/ma-results

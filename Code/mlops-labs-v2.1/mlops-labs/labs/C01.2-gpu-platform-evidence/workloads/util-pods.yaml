@@ -1,0 +1,64 @@
+# Step 1.2 (GPU route): run both workloads on the same node type, one at a time
+# (or two GPUs), for 5 minutes each, then compare DCGM metrics per pod.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: gpu-load
+  namespace: team-a
+data:
+  gpu_load.py: |
+    # replaced by: kubectl -n team-a create configmap gpu-load --from-file=workloads/gpu_load.py --dry-run=client -o yaml | kubectl apply -f -
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: load-matmul
+  namespace: team-a
+  labels: {kueue.x-k8s.io/queue-name: gpu}
+spec:
+  suspend: true
+  template:
+    metadata:
+      labels: {app: gpu-load, mode: matmul}
+    spec:
+      restartPolicy: Never
+      nodeSelector: {course.mlops/pool: gpu}
+      tolerations: [{key: nvidia.com/gpu, operator: Exists, effect: NoSchedule}]
+      securityContext: {runAsNonRoot: true, runAsUser: 10001, seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: load
+          image: pytorch/pytorch:2.7.1-cuda12.8-cudnn9-runtime
+          command: ["python", "/w/gpu_load.py", "matmul", "--seconds", "300"]
+          resources:
+            requests: {cpu: "1", memory: 4Gi, nvidia.com/gpu: 1}
+            limits: {memory: 8Gi, nvidia.com/gpu: 1}
+          securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+          volumeMounts: [{name: w, mountPath: /w}]
+      volumes: [{name: w, configMap: {name: gpu-load}}]
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: load-tiny
+  namespace: team-a
+  labels: {kueue.x-k8s.io/queue-name: gpu}
+spec:
+  suspend: true
+  template:
+    metadata:
+      labels: {app: gpu-load, mode: tiny}
+    spec:
+      restartPolicy: Never
+      nodeSelector: {course.mlops/pool: gpu}
+      tolerations: [{key: nvidia.com/gpu, operator: Exists, effect: NoSchedule}]
+      securityContext: {runAsNonRoot: true, runAsUser: 10001, seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: load
+          image: pytorch/pytorch:2.7.1-cuda12.8-cudnn9-runtime
+          command: ["python", "/w/gpu_load.py", "tiny", "--seconds", "300"]
+          resources:
+            requests: {cpu: "1", memory: 4Gi, nvidia.com/gpu: 1}
+            limits: {memory: 8Gi, nvidia.com/gpu: 1}
+          securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+          volumeMounts: [{name: w, mountPath: /w}]
+      volumes: [{name: w, configMap: {name: gpu-load}}]

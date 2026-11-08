@@ -1,0 +1,30 @@
+% Generated from labdata.py; edit there, not here.
+\mlopsFrameContext{v9-day03-lab-2-worksheet}
+\begin{frame}[label=v9-day03-lab-2-worksheet]{Lab C03.2 Measurements}
+\slidetablesmall
+\begin{tabularx}{\linewidth}{@{}lYp{0.30\linewidth}@{}}\toprule
+\headrow \colhead{Record} & \colhead{Write down} & \colhead{Your value}\\ \midrule
+\inlinecode{evaluation\_report} & per candidate: macro F1 + CI, Arabic and transcript slices, ECE before/after, flip rates; paired delta CI & \\[1.2em]
+\lightrow \inlinecode{gate\_decision} & decision, the failing check, rule version & \\[1.2em]
+\inlinecode{judge\_agreement} & position-swap consistency, kappa, accuracy by flaw type & \\[1.2em]
+\lightrow \inlinecode{active\_learning} & errors found per arm, F1 per seed for no labels / active / random, paired delta, verdict & \\[1.2em]
+model card & path of the filled card; the three limitations & \\[1.2em]
+\bottomrule
+\end{tabularx}
+\vspace{\mlopsGapBlock}
+{\scriptsize Label every number with its route (\inlinecode{measured}, \inlinecode{demonstrated}, \inlinecode{analyzed}). A CPU-route number is never a GPU result.}
+\end{frame}
+
+\mlopsFrameContext{v9-day03-lab-2-questions}
+\begin{frame}[label=v9-day03-lab-2-questions]{Lab C03.2 Questions}
+\compactlists
+\begin{enumerate}
+  \item Why could you not compute the paired CI if C03.1 had stored only aggregate metrics?
+  \item \inlinecode{mlflow.validate\_evaluation\_results} passed and the written rule failed. Which gate goes into CI on Day 4, and why both?
+  \item The Arabic slice CI is about twice as wide as English. What would you change before trusting a slice-level decision?
+  \item Is this judge good enough to gate LLM replies on its own? One sentence.
+  \item Active selection found three times as many model errors but barely beat random after retraining. Why both can be true, and what would you change first?
+\end{enumerate}
+\vspace{\mlopsGapBlock}
+\trainingband{Capstone thread (30 min)}{Commit the acceptance rule and your model card. C04.1 turns \inlinecode{apply\_gate.py} into the CI gate in front of the registry.}
+\end{frame}

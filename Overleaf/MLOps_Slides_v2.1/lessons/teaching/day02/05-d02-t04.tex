@@ -1,0 +1,169 @@
+\subsection{Data Validation and Quality Assurance}
+
+\mlopsFrameContext{v35-topic-d02-t04}
+
+\begin{frame}[plain,label=v35-topic-d02-t04]
+\topiccover{Data Validation and Quality Assurance}{}
+\end{frame}
+
+\mlopsFrameContext{v7-day02-core-063}
+
+\begin{frame}[label=v7-day02-core-063]{Validating Data at Pipeline Boundaries}
+\begingroup
+\overviewstyle
+\overviewlead{Data validation checks the contract at pipeline boundaries before invalid inputs can contaminate downstream features, training, or releases.}
+\begin{coursevisual}[standard]{3}
+\visualnode{r1}{(0,0)}{1 Incoming data}{Check incoming schema and data-quality rules before transformation.}
+\visualnode{r2}{(4.95,0)}{2 Transformed features}{Verify transformed features before training or publication.}
+\visualnode{r3}{(9.9,0)}{3 Online checks}{Check freshness and training-serving consistency before online use.}
+\visualanchor{stages}{(r1)(r2)(r3)}
+\visualbar{r4}{([yshift=-\mlopsVisualRowGap]stages.south west)}{4 Failure actions}{Map each failed rule to a logged, warned, quarantined, or blocked action.}
+\visualedge{r1.east}{r2.west}{}
+\visualedge{r2.east}{r3.west}{}
+\draw[course dependency] (r1.south) -- (r1.south |- r4.north);
+\draw[course dependency] (r2.south) -- (r2.south |- r4.north);
+\draw[course dependency] (r3.south) -- (r3.south |- r4.north);
+\end{coursevisual}
+\endgroup
+\end{frame}
+
+\mlopsFrameContext{v7-day02-core-064}
+
+\begin{frame}[label=v7-day02-core-064]{Applying Five Data Validation Classes}
+\begin{itemize}
+  \item \emphk{Schema}: column presence, types, nullability, enums; evolution policy (additive-only by default)
+  \item \emphk{Row/value}: ranges, regex, uniqueness, foreign keys, freshness (\inlinecode{max(event\_ts)} recency)
+  \item \emphk{Volume}: row count vs trailing average \(\pm N\sigma\) - catches the silent 60\% drop
+  \item \emphk{Distributional}: quantiles, category frequencies, drift distances (PSI/KS) vs a pinned baseline
+  \item \emphk{Cross-dataset}: source-vs-target reconciliation counts after every CDC/copy hop - the \#1 silent-corruption catcher
+\end{itemize}
+\begin{keypoint}
+Rows can all be individually valid while the dataset is garbage. Dataset-level checks (volume, distributions, reconciliation) catch what row checks cannot.
+\end{keypoint}
+\end{frame}
+
+\mlopsFrameContext{v19-tool-bridge-11}
+
+\begin{frame}[label=v19-tool-bridge-11]{Enforcing Data Contracts Before Training}
+\begingroup
+\overviewstyle
+\overviewlead{A successful pipeline run can still produce unusable data, so quality rules must become executable gates.}
+\begin{traininggrid}{3}
+\trainingcard[\mlopsBridgeCardHeight]{Declare expectations}{Great Expectations is a data-validation framework for expressing and organizing checks against data batches.}
+\trainingcard[\mlopsBridgeCardHeight]{Evaluate a batch}{A validation run produces results for the selected batch and versioned rules.}
+\trainingcard[\mlopsBridgeCardHeight]{Attach an action}{Pipeline policy decides whether failure blocks training, quarantines data, or creates an investigation.}
+\end{traininggrid}
+\par\vspace{\mlopsBridgeGap}\noindent
+% --- inlined stack diagram v19-tool-bridge-11 ---
+% Validation outcomes are alternatives after the recorded verdict.
+\begin{stackplacementcanvas}
+\stacknode{input}{0}{.42}{3.15}{.72}{1}{Ingestion or feature output}
+\stacknode{suite}{3.65}{.42}{2.85}{.72}{2}{validation suite}
+\stacknode{verdict}{7}{.42}{2.7}{.72}{3}{recorded verdict}
+\stacknode{proceed}{10.65}{0}{3.9}{.4}{4}{proceed}
+\stacknode{quarantine}{10.65}{.5}{3.9}{.4}{1}{quarantine}
+\stacknode{stop}{10.65}{1}{3.9}{.4}{3}{stop}
+\draw[stack edge] (input.east) -- (suite.west);
+\draw[stack edge] (suite.east) -- (verdict.west);
+\coordinate (verdictfork) at ([xshift=.45cm]verdict.east);
+\draw[draw=mlBlue,line width=.7pt] (verdict.east) -- (verdictfork);
+\draw[stack edge] (verdictfork) |- (proceed.west);
+\draw[stack edge] (verdictfork) |- (quarantine.west);
+\draw[stack edge] (verdictfork) |- (stop.west);
+\end{stackplacementcanvas}
+\par
+\endgroup
+\end{frame}
+
+\mlopsFrameContext{v34-day02-continuous-data-observability}
+
+\begin{frame}[label=v34-day02-continuous-data-observability]{Continuous Data Observability}
+\begingroup
+\toolcontextstyle
+\overviewlead{Validation gates decide whether a batch may proceed; recurring observability reveals how data health changes over time.}
+\begin{traininggrid}{2}
+\trainingcard[1.8cm]{Static contract gate}{Does this batch satisfy the versioned rules?\par\vspace{\mlopsGapSmall}
+Pass, stop or quarantine with evidence.}
+\trainingcard[1.8cm]{Continuous health view}{Track freshness, volume, schema and distribution drift across windows.\par\vspace{\mlopsGapSmall}
+Compare a baseline; route alerts to an owner.}
+\end{traininggrid}
+\vspace{\mlopsGapSmall}
+\begin{traininggrid}{2}
+\trainingcard[1.25cm]{Evidently}{Scheduled or triggered drift/performance reports, tests and dashboards.}
+\trainingcard[1.25cm]{whylogs}{Lightweight edge/cloud statistical profiles for downstream analysis.}
+\end{traininggrid}
+\vspace{\mlopsGapSmall}
+\trainingband{Profile responsibly}{Profiles reduce raw-data movement; review collected values, configuration and access. Summaries do not automatically guarantee privacy.}
+\endgroup
+\source{\href{https://docs.evidentlyai.com/docs/platform/monitoring_overview}{Evidently}; \href{https://docs.whylabs.ai/docs/security/privacy/}{whylogs privacy}; \href{https://docs.whylabs.ai/docs/data-security/}{sensitive statistics}}
+
+\end{frame}
+
+\mlopsFrameContext{v7-day02-core-067}
+
+\begin{frame}[label=v7-day02-core-067]{Enforcing Producer Data Contracts}
+\twocol[0.54]{%
+\begin{itemize}
+  \item A contract = producer-owned, versioned schema + semantics + SLA document
+  \item Enforced twice: in CI (contract tests fail the producer's deploy) and at runtime (registry compatibility, suites)
+  \item Evolution policy: additive-only by default; deprecate-then-remove with notice windows
+  \item The point: producers fail their own deploy instead of consumers failing at 3 a.m.
+\end{itemize}
+}{%
+\begin{casestudy}[War story]
+An upstream team changed a currency column from ISO code to symbol. Every check passed - strings, non-null - but the model's currency one-hots silently zeroed. The missing check was \inlinecode{accepted\_values}: the cheapest one to write.
+\end{casestudy}
+}
+\end{frame}
+
+\mlopsFrameContext{v7-day02-core-068}
+
+\begin{frame}[label=v7-day02-core-068]{Quarantining and Reconciling Invalid Data}
+\begingroup
+\overviewstyle
+\overviewlead{Quarantine preserves failed data and decision evidence while reconciliation determines whether a corrected record can safely re-enter the pipeline.}
+\begin{coursevisual}[standard]{2}
+\visualbar{r1}{(0,0)}{1 Version rules}{Version validation rules with the pipeline.}
+\visualnode{r2}{([yshift=-\mlopsVisualRowGap]r1.south west)}{2 Quarantine failures}{Quarantine a failing partition with its input identity and failure reason.}
+\visualnode{r4}{([xshift=\mlopsVisualTwoStep,yshift=-\mlopsVisualRowGap]r1.south west)}{4 Reconcile and publish}{Reconcile record counts and publish only after the required checks pass.}
+\visualanchor{process}{(r2)(r4)}
+\visualbar{r3}{([yshift=-\mlopsVisualRowGap]process.south west)}{3 Block consumers}{Keep consumers from seeing unvalidated outputs.}
+\visualedge{r1.south}{r2.north}{}
+\visualedge{r2.east}{r4.west}{}
+\draw[course connector] (r3.north west) -- ++(0,0.12) -| (r3.north east);
+\end{coursevisual}
+\endgroup
+\end{frame}
+
+% >>> generated code frame (gen_codeframes.py)
+\mlopsFrameContext{v64-code-05-d02-t04}
+\begin{frame}[fragile,label=v64-code-05-d02-t04]{In Code: A Versioned Expectation Suite}
+\renewcommand{\mlopscodesize}{\fontsize{6.3bp}{7.5bp}\selectfont}
+\begin{code}[title={\file{labs/C02.2-data-quarantine/gate/suite.py}}]{python}
+def build_suite(partition_date: pd.Timestamp) -> gx.ExpectationSuite:
+    e = gx.expectations
+    s = gx.ExpectationSuite(name=f"support_messages_{SUITE_VERSION}",
+                            meta={"version": SUITE_VERSION, "owner": "data-platform", "freshness_days": FRESHNESS_DAYS})
+    # schema
+    s.add_expectation(e.ExpectTableColumnsToMatchSet(column_set=COLUMNS, exact_match=True))
+    s.add_expectation(e.ExpectTableRowCountToBeBetween(min_value=MIN_ROWS))
+    # completeness and identity
+    for c in ["message_id", "text", "intent", "lang", "event_ts"]:
+        s.add_expectation(e.ExpectColumnValuesToNotBeNull(column=c))
+    s.add_expectation(e.ExpectColumnProportionOfUniqueValuesToBeBetween(column="message_id", min_value=1.0))
+    # domain and range
+    s.add_expectation(e.ExpectColumnValuesToBeInSet(column="intent", value_set=INTENTS))
+    s.add_expectation(e.ExpectColumnValuesToBeInSet(column="lang", value_set=["en", "ar"]))
+    s.add_expectation(e.ExpectColumnValuesToBeInSet(column="channel", value_set=["app", "web", "call_transcript"]))
+    s.add_expectation(e.ExpectColumnValueLengthsToBeBetween(column="text", min_value=2, max_value=512))
+    # freshness and time sanity (event_ts is the parsed event_time)
+    s.add_expectation(e.ExpectColumnMaxToBeBetween(
+\end{code}
+\vspace{3pt}
+\begin{columns}[T,onlytextwidth]
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Schema, range and freshness rules: the three ways upstreams usually break.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace The suite has a version; a rule change is a reviewed change.\par}
+\end{columns}
+\source{Course repository, Lab C02.2. Tested on the CPU route; see the lab README for the GPU route.}
+\end{frame}
+% <<< generated code frame
