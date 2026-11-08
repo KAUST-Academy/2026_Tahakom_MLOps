@@ -1,0 +1,175 @@
+\subsection{Production Inference Patterns}
+
+\mlopsFrameContext{v35-topic-d05-t01}
+
+\begin{frame}[plain,label=v35-topic-d05-t01]
+\topiccover{Production Inference Patterns}{Batch, online/real-time, streaming and asynchronous processing}
+\end{frame}
+
+\mlopsFrameContext{v7-day05-core-164}
+
+\begin{frame}[label=v7-day05-core-164]{Matching Serving Patterns to Callers}
+\begingroup
+\overviewstyle
+\overviewlead{The caller's timing and delivery requirements determine whether predictions belong in a batch, online, streaming, or asynchronous execution path.}
+\begin{traininggrid}{2}
+\trainingcard[\mlopsCardGridHeight]{Batch}{Batch scoring processes a bounded dataset and publishes results.}
+\trainingcard[\mlopsCardGridHeight]{Online}{Online serving responds within a request deadline.}
+\trainingcard[\mlopsCardGridHeight]{Streaming}{Streaming serving processes an ongoing event flow.}
+\trainingcard[\mlopsCardGridHeight]{Asynchronous}{Asynchronous serving separates submission from result completion.}
+\end{traininggrid}
+\endgroup
+\end{frame}
+
+\mlopsFrameContext{v7-day05-core-170}
+
+\begin{frame}[label=v7-day05-core-170]{Defining SLOs Before Serving Patterns}
+\begin{bestpractice}
+Batch: idempotent, partitioned, versioned outputs. Streaming: bounded per-event latency, late-event handling, exactly-once sinks where money moves. Async: durable job id first, no caller blocked on a socket beyond \(\sim\)30\,s, signed webhooks, TTL, dead-letter queue.
+\end{bestpractice}
+\begin{itemize}
+  \item Know when \emph{not} to serve online: all entities need scores anyway; features unavailable at request time; regulators want a reproducible scoring run; inputs arrive as files; no on-call staffing for a tier-1 service
+  \item Uber's online prediction service: \(>\)5{,}000 production models, peak 10 million real-time predictions per second
+\end{itemize}
+\source{Uber engineering, ``From predictive to generative AI'' (2024).}
+\end{frame}
+
+\mlopsFrameContext{v7-day05-core-165}
+
+\begin{frame}[label=v7-day05-core-165]{Comparing Serving Pattern Cost Profiles}
+\slidetablesmall
+\begin{tabularx}{\linewidth}{@{}lYYY@{}}\toprule
+\headrow \colhead{Pattern} & \colhead{Trigger / latency} & \colhead{Freshness} & \colhead{Cost profile}\\ \midrule
+Batch & schedule or data arrival; minutes-hours & stale until next run & cheapest per prediction; pays for unused scores\\
+\lightrow Online & synchronous; 5-500 ms p99 & request-time features & pays for idle capacity and tail headroom\\
+Streaming & event on a topic; sub-second to seconds & continuous & throughput-optimized; backpressure, not timeouts\\
+\lightrow Async & returns a job id; seconds-hours & on completion & scale-to-zero friendly; large payloads\\
+\bottomrule
+\end{tabularx}
+\begin{itemize}
+  \item Infrastructure follows the contract: Spark/Ray Data, Triton/KServe/Ray Serve, Kafka+Flink, queue+workers
+\end{itemize}
+\source{Vertex AI, SageMaker, Azure ML endpoint documentation (2026).}
+\end{frame}
+
+\mlopsFrameContext{v7-day05-core-166}
+
+\begin{frame}[label=v7-day05-core-166]{Controlling Tail Latency Across Dependencies}
+\begingroup
+\overviewstyle
+\overviewlead{A request that depends on several downstream calls can miss its deadline even when each dependency usually responds quickly.}
+\trainingband{Slowest branch}{A caller that waits for every branch is exposed to the slowest branch.}
+\vspace{\mlopsGapBlock}
+\begin{traininggrid}{3}
+\trainingcard[\mlopsCardFocusHeight]{Fan out probability}{With independent slow-event probability p across n calls, the chance of at least one slow branch is 1 - (1 - p) to the power n.}
+\trainingcard[\mlopsCardFocusHeight]{Worked probability}{For 100 independent calls with p = 0.01, that chance is approximately 63 percent.}
+\trainingcard[\mlopsCardFocusHeight]{Deadline protection}{Reduce unnecessary fan-out and bound downstream deadlines.}
+\end{traininggrid}
+\endgroup
+\end{frame}
+
+\mlopsFrameContext{v30-intro-knative-eventing}
+
+\begin{frame}[label=v30-intro-knative-eventing]{Knative Eventing Inference Routing}
+\begin{referencecanvas}
+\toolLead{Knative Eventing routes CloudEvents to inference adapters without coupling every producer to every consumer.}
+\toolNode{n0}{0}{1.65}{3.8}{1.45}{refSkyPale}{Event source}{Send a CloudEvent over HTTP}
+\toolNode{n1}{4.65}{1.65}{4.5}{1.45}{refPurplePale}{Broker}{Accept events through the configured broker implementation}
+\toolNode{n2}{10}{1.05}{4.6}{1.18}{refGreenPale}{Inference trigger}{Filter relevant event attributes and deliver to a sink}
+\toolNode{n3}{10}{2.55}{4.6}{1.18}{refPale}{Other trigger}{Route a different event class to another consumer}
+\draw[tool arrow] (n0.east) -- (n1.west);
+\draw[tool arrow] (n1.east) -- (n2.west);
+\draw[tool arrow] (n1.east) -- (n3.west);
+\toolNote{0}{3.9}{7.0}{Model boundary}{The sink or adapter invokes the model runtime and translates its request and response contract.}
+\toolNote{7.6}{3.9}{7.0}{Delivery discipline}{Validate broker guarantees, retry limits and dead-letter handling. Make downstream side effects idempotent.}
+\toolTakeaway{Choose Eventing for reusable Kubernetes event integration, with an explicit delivery contract.}
+\toolSource{\href{https://knative.dev/docs/eventing/}{Source: official Knative Eventing Inference Routing documentation}}
+\end{referencecanvas}
+
+\end{frame}
+
+\mlopsFrameContext{v7-day05-core-168}
+
+\begin{frame}[label=v7-day05-core-168]{Placing Models in Streaming Pipelines}
+\begin{mlfigure}% --- inlined from figures/day05/event-driven-inference.tikz ---
+\begin{tikzpicture}[node distance=4mm and 14mm, font=\sffamily\scriptsize]
+  % (a) RPC from the stream processor
+  \node[queue, minimum width=20mm] (a1) {topic: transactions};
+  \node[comp, minimum width=24mm, right=of a1] (a2) {Flink / Kafka Streams\\job (ML\_PREDICT)};
+  \node[svc, minimum width=22mm, right=of a2] (a3) {model server\\Triton / KServe};
+  \node[queue, minimum width=20mm, right=of a3] (a4) {topic: scores};
+  \draw[flow] (a1) -- (a2);
+  \draw[flow both] (a2) -- node[edge label, above=3pt]{RPC + timeout} (a3);
+  \draw[flow] (a2.south) -- ++(0,-3mm) -| node[edge label, pos=0.25]{scored events} ([xshift=-2mm]a4.south);
+  % (b) embedded model
+  \node[queue, minimum width=20mm, below=16mm of a1] (b1) {topic: telemetry};
+  \node[box=purple, minimum width=46mm, right=of b1] (b2) {stream task with embedded model\\(ONNX Runtime inside the operator)};
+  \node[queue, minimum width=20mm, right=of b2] (b4) {topic: alerts};
+  \draw[flow] (b1) -- (b2);
+  \draw[flow] (b2) -- (b4);
+  % (c) eventing / Kafka-native
+  \node[queue, minimum width=20mm, below=16mm of b1] (c1) {topic: events};
+  \node[comp, minimum width=24mm, right=of c1] (c2) {KafkaSource\\(Knative Eventing)};
+  \node[svc, minimum width=24mm, right=of c2] (c3) {InferenceService\\sink /v2/models/m/infer};
+  \node[db, right=of c3] (c4) {sink: topic,\\object store};
+  \draw[flow] (c1) -- (c2);
+  \draw[flow] (c2) -- node[edge label]{CloudEvents} (c3);
+  \draw[flow] (c3) -- (c4);
+  \begin{scope}[on background layer]
+    \node[group filled, fit=(a1)(a4), inner sep=5pt, label={[group label]north west:(a) RPC to a model server: simple; couples latency and availability}] {};
+    \node[group filled, fit=(b1)(b4), inner sep=5pt, label={[group label]north west:(b) embedded model: lowest latency; model management is yours}] {};
+    \node[group filled, fit=(c1)(c4), inner sep=5pt, label={[group label]north west:(c) Kafka-native / eventing: server-side model lifecycle, at-least-once delivery}] {};
+  \end{scope}
+\end{tikzpicture}
+% --- end figures/day05/event-driven-inference.tikz ---
+\end{mlfigure}
+\source{Waehner, Kafka and machine learning architectures; KServe Kafka sample (2026).}
+\end{frame}
+
+\mlopsFrameContext{v7-day05-core-171}
+
+\begin{frame}[label=v7-day05-core-171]{Separating Serving Process Responsibilities}
+\begingroup
+\overviewstyle
+\overviewlead{A serving process must load a valid model, schedule bounded work, expose operating evidence, and replace versions safely.}
+\begin{traininggrid}{2}
+\trainingcard[\mlopsCardGridHeight]{Load and validate}{Load a reviewed model version and validate its input contract.}
+\trainingcard[\mlopsCardGridHeight]{Schedule requests}{Schedule requests within explicit resource and deadline limits.}
+\trainingcard[\mlopsCardGridHeight]{Expose telemetry}{Expose readiness, prediction metrics, and model identity.}
+\trainingcard[\mlopsCardGridHeight]{Replace models safely}{Manage model loading and replacement without changing the caller contract.}
+\end{traininggrid}
+\endgroup
+\end{frame}
+
+% >>> generated code frame (gen_codeframes.py)
+\mlopsFrameContext{v64-code-01-d05-t01}
+\begin{frame}[fragile,label=v64-code-01-d05-t01]{In Code: An Idempotent Async Contract}
+\renewcommand{\mlopscodesize}{\fontsize{6.7bp}{7.6bp}\selectfont}
+\begin{code}[title={\file{labs/C05.1-serving-platforms/contracts/async\_jobs.py}}]{python}
+@app.post("/v1/jobs", status_code=202)
+async def submit(body: JobIn, response: Response, idempotency_key: str | None = Header(default=None)):
+    if idempotency_key:
+        fingerprint = hashlib.sha256(json.dumps(body.texts).encode()).hexdigest()
+        if idempotency_key in by_key:
+            existing = jobs[by_key[idempotency_key]]
+            if existing["fingerprint"] != fingerprint:
+                raise HTTPException(422, "Idempotency-Key reused with a different payload")
+            response.headers["Location"] = f"/v1/jobs/{existing['id']}"
+            return {"id": existing["id"], "status": existing["status"], "duplicate": True}
+    if queue.qsize() >= MAX_PENDING:
+        raise HTTPException(429, "too many pending jobs", headers={"Retry-After": "5"})
+    job_id = uuid.uuid4().hex
+    jobs[job_id] = {"id": job_id, "status": "queued", "texts": body.texts, "submitted_at": time.time(),
+                    "fingerprint": hashlib.sha256(json.dumps(body.texts).encode()).hexdigest()}
+    if idempotency_key:
+        by_key[idempotency_key] = job_id
+    await queue.put(job_id)
+\end{code}
+\vspace{3pt}
+\begin{columns}[T,onlytextwidth]
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace 202 plus Location: the client polls instead of holding a connection.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace A retried submit with the same key returns the same job, never a duplicate.\par}
+\end{columns}
+\source{Course repository, Lab C05.1. Tested on the CPU route; see the lab README for the GPU route.}
+\end{frame}
+% <<< generated code frame

@@ -1,0 +1,172 @@
+\subsection{Multi-Model and Ensemble Serving}
+
+\mlopsFrameContext{v35-topic-d05-t04}
+
+\begin{frame}[plain,label=v35-topic-d05-t04]
+\topiccover{Multi-Model and Ensemble Serving}{}
+\end{frame}
+
+\mlopsFrameContext{v7-day05-core-185}
+
+\begin{frame}[label=v7-day05-core-185]{Routing Requests Across Multiple Models}
+\begingroup
+\overviewstyle
+\overviewlead{Multi-model serving resolves the requested artifact under tenant authorization, then records which version actually processed the request.}
+\begin{trainingflowrow}[standard]
+\trainingflowcard{1 Resolve model}{Resolve the requested model identity to a reviewed version.}
+\trainingflowcard{2 Authorize tenant}{Check tenant access before loading or invoking the model.}
+\trainingflowcard{3 Load or reuse artifact}{Load the needed artifact and reuse a cached copy with a versioned key.}
+\trainingflowcard{4 Record serving evidence}{Record cold-start time, cache behavior, and the model used for the prediction.}
+\end{trainingflowrow}
+\endgroup
+\end{frame}
+
+\mlopsFrameContext{v7-day05-core-187}
+
+\begin{frame}[label=v7-day05-core-187]{Choosing Model Composition Patterns}
+\begingroup
+\overviewstyle
+\overviewlead{Model composition places orchestration at different boundaries; choose the boundary whose latency, failure, and capacity behavior you can operate.}
+\begin{traininggrid}{3}
+\trainingcard[\mlopsCardCompositionHeight]{Caller orchestration}{A caller can orchestrate several independent model services.}
+\trainingcard[\mlopsCardCompositionHeight]{Internal composition}{A service can compose preprocessing, prediction, and postprocessing internally.}
+\trainingcard[\mlopsCardCompositionHeight]{Workflow routing}{A workflow can route or combine results from several models.}
+\end{traininggrid}
+\vspace{\mlopsGapBlock}
+\trainingband{Boundary criteria}{Choose the boundary from ownership, latency, and failure-isolation requirements.}
+\endgroup
+\end{frame}
+
+\mlopsFrameContext{v7-day05-restored-048}
+
+\begin{frame}[label=v7-day05-restored-048]{Comparing Model Composition Execution Paths}
+\begin{mlfigure}[0.9]
+% --- inlined from figures/day05/composition-options.tikz ---
+\begin{tikzpicture}[node distance=4mm and 16mm, font=\sffamily\scriptsize]
+  % (A) Triton ensemble
+  \node[pod] (a1) at (0,0) {preprocess\\(Python)};
+  \node[pod, right=8mm of a1] (a2) {model A\\(TensorRT)};
+  \node[pod, right=8mm of a2] (a3) {postprocess};
+  \draw[flow] (a1) -- (a2);
+  \draw[flow] (a2) -- (a3);
+  % (B) BLS
+  \node[box=purple, small, minimum width=20mm] (b1) at (8.2,0) {Python backend\\if / loop / retry};
+  \node[pod, right=of b1, yshift=5mm] (b2) {model A};
+  \node[pod, right=of b1, yshift=-5mm] (b3) {model B};
+  \draw[flow] (b1) -- node[edge label, above, sloped]{exec()} (b2);
+  \draw[flow dashed] (b1) -- node[edge label, below, sloped]{if score > t} (b3);
+  % (C) KServe InferenceGraph
+  \node[comp, small, minimum width=20mm] (c1) at (0,-3.2) {router pod\\Switch / Splitter};
+  \node[svc, small, right=of c1, yshift=5mm] (c2) {isvc fraud-xgb};
+  \node[svc, small, right=of c1, yshift=-5mm] (c3) {isvc fraud-dnn};
+  \draw[flow] (c1) -- node[edge label, above, sloped]{HTTP, 80\%} (c2);
+  \draw[flow] (c1) -- node[edge label, below, sloped]{HTTP, 20\%} (c3);
+  % (D) Ray Serve DAG
+  \node[comp, small, minimum width=20mm] (d1) at (8.2,-3.2) {Ingress deployment\\(handles)};
+  \node[gpu, right=of d1, yshift=5mm] (d2) {Embedder\\GPU node};
+  \node[cpu, right=of d1, yshift=-5mm] (d3) {Ranker\\CPU node};
+  \draw[flow] (d1) -- node[edge label, above, sloped]{.remote()} (d2);
+  \draw[flow] (d1) -- node[edge label, below, sloped]{.remote()} (d3);
+  \begin{scope}[on background layer]
+    \node[group filled, fit=(a1)(a3), inner sep=6pt, label={[group label]north west:(A) Triton ensemble: static DAG, in-process tensors}] {};
+    \node[group filled, fit=(b1)(b2)(b3), inner sep=6pt, label={[group label]north west:(B) BLS: imperative branching inside the server}] {};
+    \node[group filled, fit=(c1)(c2)(c3), inner sep=6pt, label={[group label]north west:(C) InferenceGraph: one network hop per step}] {};
+    \node[group filled, fit=(d1)(d2)(d3), inner sep=6pt, label={[group label]north west:(D) Ray Serve DAG: actors, possibly on different nodes}] {};
+  \end{scope}
+\end{tikzpicture}
+% --- end figures/day05/composition-options.tikz ---
+
+\end{mlfigure}
+\source{Triton ensembles and BLS; KServe \inlinecode{InferenceGraph}; Ray Serve composition (Aug 2026).}
+\end{frame}
+
+\mlopsFrameContext{v7-day05-restored-049}
+
+\begin{frame}[fragile,label=v7-day05-restored-049]{Building Triton Inference Ensembles}
+\begingroup
+\overviewstyle
+\overviewlead{A Triton ensemble joins named tensor interfaces inside the server so preprocessing and prediction execute without another client round trip.}
+\small
+\begin{columns}[T,onlytextwidth]
+\column{0.317\textwidth}
+\begin{conceptcard}
+\conceptheading{Transform the input}The preprocessing stage transforms input bytes into the expected tensor.
+\end{conceptcard}
+\column{0.317\textwidth}
+\begin{conceptcard}
+\conceptheading{Execute the model}The model stage consumes that tensor and produces named outputs.
+\end{conceptcard}
+\column{0.317\textwidth}
+\begin{conceptcard}
+\conceptheading{Connect tensor stages}The server connects those stages without another client round trip.
+\end{conceptcard}
+\end{columns}
+\begin{conceptcheck}
+\textbf{Check:} Why must each edge agree on tensor names, types, and shapes?
+\end{conceptcheck}
+\source{NVIDIA Triton ``Ensemble Models'' documentation (26.07).}
+
+\endgroup
+\end{frame}
+
+\mlopsFrameContext{v7-day05-core-188}
+
+\begin{frame}[fragile,label=v7-day05-core-188]{Branching and Routing with InferenceGraph}
+\begingroup
+\overviewstyle
+\overviewlead{InferenceGraph routing and traffic splitting make different decisions, and every resulting branch needs an explicit operating budget.}
+\small
+\begin{columns}[T,onlytextwidth]
+\column{0.317\textwidth}
+\begin{conceptcard}
+\conceptheading{Route by request attributes}A switch routes requests according to their payload or attributes.
+\end{conceptcard}
+\column{0.317\textwidth}
+\begin{conceptcard}
+\conceptheading{Split eligible traffic}A splitter distributes traffic between eligible model services.
+\end{conceptcard}
+\column{0.317\textwidth}
+\begin{conceptcard}
+\conceptheading{Budget each branch}Each branch needs its own capacity and failure behavior.
+\end{conceptcard}
+\end{columns}
+\begin{conceptcheck}
+\textbf{Check:} How does a business rule differ from a canary traffic weight?
+\end{conceptcheck}
+\source{KServe \inlinecode{InferenceGraph} documentation (v1alpha1).}
+
+\endgroup
+\end{frame}
+
+% >>> generated code frame (gen_codeframes.py)
+\mlopsFrameContext{v64-code-04-d05-t04}
+\begin{frame}[fragile,label=v64-code-04-d05-t04]{In Code: A Tokenizer and Model Ensemble}
+\renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
+\begin{code}[title={\file{labs/C05.1-serving-platforms/triton/icop\_intent/config.pbtxt}}]{pbtxt}
+# Ensemble: TEXT -> icop_tokenizer -> icop_intent_onnx -> logits. One request, two models.
+name: "icop_intent"
+platform: "ensemble"
+max_batch_size: 32
+input [ { name: "TEXT" data_type: TYPE_STRING dims: [ 1 ] } ]
+output [ { name: "logits" data_type: TYPE_FP32 dims: [ 12 ] } ]
+ensemble_scheduling {
+  step [
+    {
+      model_name: "icop_tokenizer"
+      model_version: -1
+      input_map { key: "TEXT" value: "TEXT" }
+      output_map { key: "input_ids" value: "ids" }
+      output_map { key: "attention_mask" value: "mask" }
+    },
+    {
+      model_name: "icop_intent_onnx"
+      model_version: 1
+\end{code}
+\vspace{3pt}
+\begin{columns}[T,onlytextwidth]
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Clients send text; tokenization is versioned with the model inside the server.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Each step maps named tensors, so either stage can be replaced independently.\par}
+\end{columns}
+\source{Course repository, Lab C05.1. Tested on the CPU route; see the lab README for the GPU route.}
+\end{frame}
+% <<< generated code frame

@@ -1,0 +1,158 @@
+\subsection{Data Quality and Drift Detection}
+
+\mlopsFrameContext{v35-topic-d09-t05}
+
+\begin{frame}[plain,label=v35-topic-d09-t05]
+\topiccover{Data Quality and Drift Detection}{}
+\end{frame}
+
+\mlopsFrameContext{v7-day09-core-351}
+
+\begin{frame}[label=v7-day09-core-351]{Understanding Distribution Changes Behind Drift}
+\begin{mlfigure}\begin{adjustbox}{max totalheight=0.66\textheight}%
+% --- inlined from figures/day09/drift-taxonomy.tikz ---
+\begin{tikzpicture}[node distance=6mm and 10mm, font=\sffamily\scriptsize]
+  \node[box=navy, minimum width=40mm] (joint) {joint $P(X,Y) = P(Y\mid X)\,P(X) = P(X\mid Y)\,P(Y)$};
+  \node[box=blue, small, minimum width=36mm, below left=8mm and 4mm of joint] (cov) {covariate / data drift\\$P(X)$ changes, $P(Y\mid X)$ stable\\new market, campaign mix\\detectable without labels};
+  \node[box=amber, small, minimum width=36mm, below=8mm of joint] (prior) {prior / label shift\\$P(Y)$ changes, $P(X\mid Y)$ stable\\fraud base rate doubles\\needs labels or validated BBSE assumptions};
+  \node[bad, small, minimum width=36mm, below right=8mm and 4mm of joint] (con) {concept drift\\$P(Y\mid X)$ changes\\sudden, gradual, incremental,\\recurring; needs labels or estimators};
+  \node[box=gray, small, minimum width=30mm, below=11mm of cov] (pred) {prediction drift $P(\hat{y})$\\score histogram, class share};
+  \node[box=gray, small, minimum width=30mm, right=6mm of pred] (attr) {feature-attribution drift\\SHAP importance shifts};
+  \node[box=gray, small, minimum width=30mm, right=6mm of attr] (emb) {embedding drift\\text, image, prompts};
+  \node[box=gray, small, minimum width=30mm, right=6mm of emb] (skew) {training-serving skew\\same $X$, different code};
+  \draw[flow] (joint) -- (cov);
+  \draw[flow] (joint) -- (prior);
+  \draw[flow] (joint) -- (con);
+  \begin{scope}[on background layer]
+    \node[group, fit=(pred)(attr)(emb)(skew), inner sep=4pt,
+      label={[group label]north west:also monitored: symptoms and mechanisms rather than distribution classes}] (g) {};
+  \end{scope}
+  \node[lbl dark, below=3mm of g, align=center] {drift is a \emph{diagnostic}; the alertable quantity is performance (realized, estimated) or a KPI guardrail};
+\end{tikzpicture}
+% --- end figures/day09/drift-taxonomy.tikz ---
+\end{adjustbox}\end{mlfigure}
+\source{Evidently and Alibi Detect documentation (August 2026).}
+
+\end{frame}
+
+\mlopsFrameContext{v7-day09-core-352}
+
+\begin{frame}[label=v7-day09-core-352]{Matching Drift Statistics to Data}
+\slidetablesmall
+\begin{tabularx}{\linewidth}{@{}lYY@{}}\toprule
+\headrow \colhead{Statistic} & \colhead{Regime and default} & \colhead{Caveat}\\ \midrule
+PSI & binned numeric or categorical, any $N$; bands 0.10 / 0.25 & bin choice; smooth empty bins\\
+\lightrow KS & continuous, $\le$ 1{,}000 rows, $p < 0.05$ & rejects trivially at large $N$\\
+Wasserstein-1 & numeric, $>$ 1{,}000 rows, threshold 0.1 & normalize by reference std\\
+\lightrow JS distance & categorical or binned, $>$ 1{,}000 rows, 0.1 & keep the log base consistent\\
+MMD (RBF, permutation) & multivariate and embeddings, $p < 0.05$ & kernel bandwidth; compute cost\\
+\lightrow Domain classifier & tabular, text, embeddings; ROC-AUC $> 0.55$ & needs rows to train; explains \emph{where}\\
+\bottomrule
+\end{tabularx}
+\source{Evidently drift-detection defaults; Alibi Detect; ``Failing Loudly'' (NeurIPS 2019).}
+\end{frame}
+
+\mlopsFrameContext{v7-day09-core-353}
+
+\begin{frame}[label=v7-day09-core-353]{Choosing Drift Windows and Thresholds}
+\begingroup
+\overviewstyle
+\overviewlead{A drift alert needs a defined comparison population, statistically appropriate windows, and a response policy before it can justify retraining.}
+\begin{trainingflowrow}[standard]
+\trainingflowcard{1 Choose populations}{Choose a reference population and a comparison window.}
+\trainingflowcard{2 Account for statistics}{Account for sample size, seasonality, and the number of simultaneous tests.}
+\trainingflowcard{3 Set versioned thresholds}{Use an explicit threshold and retain the method and data identities.}
+\trainingflowcard{4 Follow response playbook}{Route a detected change through a playbook before deciding to retrain.}
+\end{trainingflowrow}
+\endgroup
+\end{frame}
+
+\mlopsFrameContext{v7-day09-core-354}
+
+\begin{frame}[label=v7-day09-core-354]{Turning Drift Scores into Decisions}
+\begin{mlfigure}\begin{adjustbox}{max totalheight=0.66\textheight}%
+% --- inlined from figures/day09/drift-playbook.tikz ---
+\begin{tikzpicture}[font=\sffamily\scriptsize]
+  \node[storage, small, minimum width=30mm] (ref) at (0,0.8) {reference window\\training set or golden\\production period, versioned};
+  \node[storage, small, minimum width=30mm] (cur) at (0,-0.8) {current window\\daily / hourly, min $N$,\\seasonality-aligned};
+  \node[comp, small, minimum width=32mm] (tests) at (3.9,0) {per-feature tests\\KS / $\chi^2$ if $\le$ 1k rows;\\$W_1$, JS $\ge 0.1$ if large $N$;\\PSI on top features};
+  \node[comp, small, minimum width=32mm] (mt) at (7.7,0) {control multiplicity\\BH / Bonferroni, share of\\drifted columns, importance\\weights $\rightarrow$ dataset score};
+  \node[box=amber, small, minimum width=32mm] (dec) at (11.5,0) {does it hurt?\\estimated / realized\\performance, KPI guardrail,\\plausible mechanism};
+  \node[bad, small, minimum width=30mm] (act) at (15.3,0) {mitigate first\\rollback model, disable\\feature, fallback scorer};
+  \node[llm, small, minimum width=30mm] (retrain) at (18.9,0) {retrain + validate\\new data, eval gates,\\canary; then reset reference};
+  \node[box=gray, small, minimum width=32mm] (tick) at (11.5,-2.1) {no: ticket, investigate\\upstream schema / unit /\\segment mix; keep observing};
+  \node[bad, small, minimum width=34mm] (dq) at (3.9,-2.1) {hard data-quality checks\\schema hash, nulls, freshness,\\volume $\rightarrow$ page + block};
+  \draw[flow] (ref) -- (tests);
+  \draw[flow] (cur) -- (tests);
+  \draw[flow] (tests) -- (mt);
+  \draw[flow] (mt) -- (dec);
+  \draw[flow red] (dec) -- node[edge label]{yes} (act);
+  \draw[flow] (act) -- (retrain);
+  \draw[flow gray] (dec) -- (tick);
+  \draw[flow red] (cur.south) |- (dq.west);
+  \draw[flow red, dashed] (dq.south) -- ++(0,-0.4) -| node[edge label, pos=0.5]{fast path: page and mitigate without a drift verdict} (act.south);
+  \draw[flow dashed] (retrain.north) -- ++(0,1.15) -| node[edge label, pos=0.3]{new reference after validation} (ref.north);
+\end{tikzpicture}
+% --- end figures/day09/drift-playbook.tikz ---
+\end{adjustbox}\end{mlfigure}
+\end{frame}
+
+\mlopsFrameContext{v7-day09-core-355}
+
+\begin{frame}[label=v7-day09-core-355]{Alerting on Actionable Data Quality}
+\begin{itemize}
+  \item Schema and type, nulls and unseen categories, ranges, freshness, volume, uniqueness
+  \item Run them at ingestion, at feature materialization, and at serving as request validation
+  \item Route by severity and user impact: critical invalid inputs may block/page; optional features can default, quarantine or ticket
+  \item Checklist of upstream patterns: renamed column, unit change, duplicated backfill rows, timezone shift, partial partition, one customer's bad data
+\end{itemize}
+\begin{bestpractice}
+Versioned reference; seasonality-aligned windows with a minimum $N$; importance-weighted verdicts; per-bin decomposition in every report; named decision owners; severity-based ticket/page routing; scoped blocking, quarantine or approved degradation.
+\end{bestpractice}
+
+\end{frame}
+
+\mlopsFrameContext{v56-drift-diagnostic-scenario}
+
+\begin{frame}[label=v56-drift-diagnostic-scenario]{Drift Diagnosis Scenarios}
+\begin{referencecanvas}
+\refineLead{A distribution alert identifies a change to investigate. Labeled outcomes and pipeline evidence establish whether the service has degraded.}
+\refineBox{shift}{0}{1.25}{7.0}{2.3}{refSkyPale}{Input distribution changes}{A new tenant changes feature frequencies, but representative labeled quality remains within the agreed gates. Diagnose data drift and inspect slices before retraining.}
+\refineBox{quality}{7.55}{1.25}{7.05}{2.3}{refPurplePale}{Labeled quality deteriorates}{Feature histograms look stable, but a mature cohort shows worse errors. Investigate conditional behavior, label integrity, transformations and release changes.}
+\refineText{0}{4.1}{7.0}{Separate the hypotheses}{Data drift concerns P(X). Concept drift concerns a change in P(Y given X), which an unlabeled feature test alone cannot establish.}
+\refineText{7.55}{4.1}{7.05}{Choose an evidence-driven response}{Validate the measurement, localize affected cohorts, assess impact, and then repair, recalibrate or retrain as appropriate.}
+\refineBand{5.65}{A drift score is neither a retraining command nor a direct measure of model accuracy.}
+\end{referencecanvas}
+\end{frame}
+
+% >>> generated code frame (gen_codeframes.py)
+\mlopsFrameContext{v64-code-06-d09-t05}
+\begin{frame}[fragile,label=v64-code-06-d09-t05]{In Code: PSI and Jensen-Shannon in Code}
+\renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
+\begin{code}[title={\file{src/mlopslab/metrics.py}}]{python}
+def psi(expected: np.ndarray, actual: np.ndarray, eps: float = 1e-4) -> float:
+    """Population stability index between two frequency vectors over the same bins."""
+    e = np.asarray(expected, dtype=float)
+    a = np.asarray(actual, dtype=float)
+    e = e / e.sum()
+    a = a / a.sum()
+    e = np.clip(e, eps, None)
+    a = np.clip(a, eps, None)
+    return float(np.sum((a - e) * np.log(a / e)))
+
+
+def js_distance(p: np.ndarray, q: np.ndarray) -> float:
+    from scipy.spatial.distance import jensenshannon
+
+    p = np.asarray(p, dtype=float)
+    q = np.asarray(q, dtype=float)
+    return float(jensenshannon(p / p.sum(), q / q.sum(), base=2))
+\end{code}
+\vspace{3pt}
+\begin{columns}[T,onlytextwidth]
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace A small epsilon keeps empty bins from producing infinities.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Both are effect sizes: stable thresholds, unlike p-values on large samples.\par}
+\end{columns}
+\source{Course repository, Lab C09.1. Tested on the CPU route; see the lab README for the GPU route.}
+\end{frame}
+% <<< generated code frame

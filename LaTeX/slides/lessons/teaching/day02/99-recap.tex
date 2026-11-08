@@ -1,0 +1,17 @@
+% >>> phase2 content
+\mlopsFrameContext{v64-d02-recap}
+\begin{frame}[label=v64-d02-recap]{Day 2 Recap}
+\begin{itemize}
+  \item Pipelines are content-addressed steps: same inputs, same digests, safe retries.
+  \item Retry what is transient; never retry bad data. Quarantine it with evidence.
+  \item Training and serving must read the same feature definitions: test offline/online parity.
+  \item Streams land at least once with an idempotent sink; every published dataset is a restorable version.
+\end{itemize}
+\vspace{\mlopsGapBlock}
+\begin{traininggrid}{3}
+\trainingcard[1.45cm]{Labs today}{C02.1, C02.2; finish with \inlinecode{make evidence-check}.}
+\trainingcard[1.45cm]{Capstone}{M2 (part): run manifest, stream landed through a crash, quarantined batch, dataset v1/v2.}
+\trainingcard[1.45cm]{Next}{Day 3: Training, tracking and model management.}
+\end{traininggrid}
+\end{frame}
+% <<< phase2 content

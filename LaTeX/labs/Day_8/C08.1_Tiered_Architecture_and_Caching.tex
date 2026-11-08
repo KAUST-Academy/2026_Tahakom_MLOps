@@ -1,0 +1,30 @@
+% Day 8, Lab C08.1: Tiered Architecture and Caching
+% LaTeX/build.sh builds this deck into Labs/Day_8/C08.1_Tiered_Architecture_and_Caching.pdf
+% !TeX program = xelatex
+\PassOptionsToPackage{pdfversion=1.4}{hyperref}
+\documentclass[handout,aspectratio=169,11pt,t,usepdftitle=false]{beamer}
+\input{preamble.tex}
+\hypersetup{pdftitle={Machine Learning Operations - Lab C08.1: Tiered Architecture and Caching}}
+% Each lab is its own PDF, so the appendix's "Lab index" link would point at nothing:
+% keep only "Lab brief".
+\renewcommand{\labappendixnav}[2]{\gdef\labnavlinks{\hyperlink{#1}{\textcolor{mlBlue}{Lab brief}}}}
+% Not an appendix here: the brief's page reference reads "Page N".
+\renewcommand{\labpageword}{Page}
+\begin{document}
+\clearlabnav
+\daynumber{8}\daytitle{Scalable AI Systems}
+\subsection{Day 8 required labs}
+\begingroup
+\title{Practicing Scalable Serving}\subtitle{Scalable AI Systems}
+\def\insertauthor{}\def\insertinstitute{}\def\insertdate{}
+\mlopsFrameContext{v9-appendix-day08-cover}
+\begin{frame}[plain,label=v9-appendix-day08-cover]\titlepage\end{frame}
+\endgroup
+
+\subsection{C08.1: Tiered Architecture and Caching}
+\labappendixnav{v7-day08-lab-1}{v9-appendix-index-2}
+\input{appendices/execution/briefings/v7-day08-lab-1.tex}
+\input{appendices/labs/day08/lab-1-instructions.tex}
+\input{appendices/labs/day08/lab-1-worksheets.tex}
+\clearlabnav
+\end{document}

@@ -1,0 +1,231 @@
+\subsection{Model Runtime Optimization}
+
+\mlopsFrameContext{v35-topic-d06-t01}
+
+\begin{frame}[plain,label=v35-topic-d06-t01]
+\topiccover{Model Runtime Optimization}{ONNX Runtime and TensorRT}
+\end{frame}
+
+\mlopsFrameContext{v7-day06-core-205}
+
+\begin{frame}[label=v7-day06-core-205]{Defining Exported Model Contracts}
+\begingroup
+\overviewstyle
+\overviewlead{An exported model is deployable only when its schema, shapes, numerical behavior, and artifact identity match the serving contract.}
+\begin{traininggrid}{2}
+\trainingcard[\mlopsCardGridHeight]{Input and output contract}{Record input names, shapes, dtypes, and output meaning.}
+\trainingcard[\mlopsCardGridHeight]{Baseline parity}{Compare the exported model with the training-framework baseline.}
+\trainingcard[\mlopsCardGridHeight]{Shape coverage}{Test the range of shapes used by real callers.}
+\trainingcard[\mlopsCardGridHeight]{Export identity}{Version the export configuration with the model artifact.}
+\end{traininggrid}
+\endgroup
+\end{frame}
+
+\mlopsFrameContext{v19-tool-bridge-26}
+
+\begin{frame}[label=v19-tool-bridge-26]{Separating Model Formats from Execution}
+\begingroup
+\overviewstyle
+\overviewlead{Training-framework artifacts need a supported execution path with explicit input contracts and hardware selection.}
+\begin{traininggrid}{3}
+\trainingcard[\mlopsBridgeCardHeight]{Represent with ONNX}{Open Neural Network Exchange represents model graphs, operators, and associated parameters in a standardized format.}
+\trainingcard[\mlopsBridgeCardHeight]{Execute with ONNX Runtime}{ONNX Runtime loads supported models and executes their graphs.}
+\trainingcard[\mlopsBridgeCardHeight]{Select execution providers}{Providers assign supported graph operations to CPU or accelerator implementations; configured provider order governs available fallback paths.}
+\end{traininggrid}
+\par\vspace{\mlopsBridgeGap}\noindent
+% --- inlined stack diagram v19-tool-bridge-26 ---
+% Editable stack placement; all original concepts retained.
+\begin{stackplacementcanvas}
+\stackrow{0}{1.1}{Trained model|validated ONNX export|ONNX Runtime and execution providers|CPU or accelerator kernels}
+\end{stackplacementcanvas}
+\par
+\endgroup
+\end{frame}
+
+\mlopsFrameContext{v30-intro-onnx-runtime}
+
+\begin{frame}[label=v30-intro-onnx-runtime]{ONNX Runtime Model Execution}
+\begin{referencecanvas}
+\toolLead{ONNX Runtime loads a supported model graph and delegates execution to configured hardware providers.}
+\toolNode{n0}{0.0}{1.35}{3.2375}{1.65}{refSkyPale}{Validated ONNX artifact}{Export the model and verify graph semantics}
+\toolNode{n1}{3.7874999999999996}{1.35}{3.2375}{1.65}{refPurplePale}{Graph optimization}{Optimize supported graph operations}
+\toolNode{n2}{7.574999999999999}{1.35}{3.2375}{1.65}{refGreenPale}{Execution providers}{Assign supported operations to CPU or accelerator implementations}
+\toolNode{n3}{11.362499999999999}{1.35}{3.2375}{1.65}{refPale}{Application result}{Return predictions through the host application}
+\draw[tool arrow] (n0.east) -- (n1.west);
+\draw[tool arrow] (n1.east) -- (n2.west);
+\draw[tool arrow] (n2.east) -- (n3.west);
+\toolNote{0}{3.8}{7.0}{Portable integration}{The runtime sits inside the inference process. It separates model execution from the application API and training framework.}
+\toolNote{7.6}{3.8}{7.0}{Provider coverage}{Unsupported operations can trigger fallback or fail. Inspect graph assignment, transfers and end-to-end latency.}
+\toolTakeaway{Choose ONNX Runtime when export fidelity and provider coverage match the intended deployment.}
+\toolSource{\href{https://onnxruntime.ai/docs/}{Source: official ONNX Runtime Model Execution documentation}}
+\end{referencecanvas}
+
+\end{frame}
+
+\mlopsFrameContext{v7-day06-restored-006}
+
+\begin{frame}[label=v7-day06-restored-006]{Assigning ONNX Subgraphs to Providers}
+\begin{referencecanvas}
+\refineLead{ONNX Runtime simplifies the graph, assigns supported subgraphs by provider priority, then applies eligible provider-specific optimizations.}
+\refineBox{model}{0}{1.1}{3.0}{1.35}{refPale}{ONNX input}{Model and external tensor data.}
+\refineBox{basic}{3.7}{1.1}{4.35}{1.4}{refSkyPale}{Basic optimization}{Constant folding, redundant-node removal and Conv+BN run before partitioning.}
+\refineBox{partition}{8.75}{1.1}{5.85}{1.35}{refPurplePale}{Provider assignment}{Partition supported subgraphs using the configured EP priority order.}
+\draw[refine arrow] (model.east) -- (basic.west);
+\draw[refine arrow] (basic.east) -- (partition.west);
+\refineBox{trt}{0}{3.05}{4.45}{1.7}{refGreenPale}{TensorRT EP}{Compile supported regions. Reuse compatible engine, timing and EPContext caches.}
+\refineBox{cuda}{5.075}{3.05}{4.45}{1.7}{refSkyPale}{CUDA / ROCm EP}{Eligible extended fusions follow partitioning. CUDA uses cuDNN/cuBLAS, TF32 and supported CUDA graphs.}
+\refineBox{cpu}{10.15}{3.05}{4.45}{1.7}{refPale}{CPU EP}{Eligible extended and NCHWc layout optimizations follow partitioning. CPU kernels include MLAS/KleidiAI.}
+\draw[refine arrow] (partition.south) -- (11.675,2.85) -- (2.225,2.85) -- (trt.north);
+\draw[refine arrow] (7.3,2.85) -- (cuda.north);\draw[refine arrow] (12.375,2.85) -- (cpu.north);
+\refineText{0}{5.12}{7.0}{Verify actual placement}{get\_providers() lists EPs. Profile actual node assignment, fallback, copies and fragmentation.}
+\refineText{7.55}{5.12}{7.05}{Reuse only compatible artifacts}{Pin options, EPs and hardware. Historical cold-start example: 384 s to 1.9 s, workload-specific.}
+\node[ref text,font=\toolSmallFont,text=refSlate,text width=14.6cm] at (0,6.34) {\href{https://onnxruntime.ai/docs/performance/model-optimizations/graph-optimizations.html}{ORT graph optimization order}; \href{https://onnxruntime.ai/docs/api/python/api_summary.html}{Python API}};
+\end{referencecanvas}
+\end{frame}
+
+\mlopsFrameContext{v19-tool-bridge-27}
+
+\begin{frame}[label=v19-tool-bridge-27]{Compiling Models for NVIDIA GPUs}
+\begingroup
+\overviewstyle
+\overviewlead{Latency-sensitive GPU inference can benefit from compiling a validated model for the intended hardware, precision, and input shapes.}
+\begin{traininggrid}{3}
+\trainingcard[\mlopsBridgeCardHeight]{Optimize with TensorRT}{NVIDIA TensorRT is an inference optimization and execution SDK that builds optimized engines for supported deployments.}
+\trainingcard[\mlopsBridgeCardHeight]{Build an engine artifact}{The build selects optimized implementations under shape and precision constraints; compatibility requirements travel with the artifact.}
+\trainingcard[\mlopsBridgeCardHeight]{Choose the integration path}{Run an engine directly, through Triton, or through ONNX Runtime’s TensorRT execution provider for supported subgraphs.}
+\end{traininggrid}
+\par\vspace{\mlopsBridgeGap}\noindent
+% --- inlined stack diagram v19-tool-bridge-27 ---
+% Editable stack placement; all original concepts retained.
+\begin{stackplacementcanvas}
+\stackrow{0}{1.1}{Validated graph|TensorRT build|compatible engine|runtime execution inside the serving system}
+\end{stackplacementcanvas}
+\par
+\endgroup
+\end{frame}
+
+\mlopsFrameContext{v7-day06-restored-012}
+
+\begin{frame}[label=v7-day06-restored-012]{Building Hardware Specific TensorRT Plans}
+\begin{mlfigure}% --- inlined from figures/day06/trt-build-flow.tikz ---
+\begin{tikzpicture}[node distance=5mm and 7mm, font=\sffamily\scriptsize]
+  % build time
+  \node[box=amber, wide] (mo) {Model Optimizer\\autocast / Q/DQ insertion};
+  \node[storage, wide, right=of mo] (onnx) {ONNX: typed dtypes\\+ explicit Q/DQ};
+  \node[comp, wide, right=of onnx] (parser) {\texttt{OnnxParser}\\strongly typed network};
+  \node[comp, wide, right=of parser] (cfg) {\texttt{IBuilderConfig}: profiles\\min/opt/max, timing cache,\\opt level 0-5, compat flags};
+  \node[storage, wide, below=of cfg] (plan) {\texttt{.plan} engine\\+ timing cache};
+  \node[note, left=8mm of plan, align=left] (keys) {valid by default for:\\TRT version $\times$ compute\\capability $\times$ OS/arch\\$\rightarrow$ registry keys};
+  % runtime
+  \node[comp, wide, below=of plan] (rt) {\texttt{IRuntime}\\\texttt{deserialize\_cuda\_engine}};
+  \node[box=teal, wide, left=of rt] (ctx) {\texttt{IExecutionContext}\\one per stream/thread};
+  \node[gpu, wide, left=of ctx] (exec) {\texttt{execute\_async\_v3}\\app captures/replays graphs};
+  \draw[flow] (mo) -- (onnx);
+  \draw[flow] (onnx) -- (parser);
+  \draw[flow] (parser) -- (cfg);
+  \draw[flow] (cfg) -- node[edge label]{\texttt{build\_serialized\_network}} (plan);
+  \draw[flow] (plan) -- (rt);
+  \draw[flow] (rt) -- (ctx);
+  \draw[flow] (ctx) -- (exec);
+  \draw[flow dashed] (plan) -- (keys);
+  \begin{scope}[on background layer]
+    \node[group, fit=(mo)(onnx)(parser)(cfg)(plan)(keys), label={[group label]north west:build (CI, per GPU SKU)}] {};
+    \node[group, fit=(rt)(ctx)(exec), label={[group label]south west:run time}] {};
+  \end{scope}
+\end{tikzpicture}
+% --- end figures/day06/trt-build-flow.tikz ---
+\end{mlfigure}
+\source{TensorRT best practices and engine compatibility documentation (Aug 2026).}
+
+\end{frame}
+
+\mlopsFrameContext{v7-day06-restored-013}
+
+\begin{frame}[label=v7-day06-restored-013]{Identifying Compatible TensorRT Engine Artifacts}
+\slidetablesmall
+\begin{center}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{4.2cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}\toprule
+\headrow \colhead{Setting} & \colhead{Runs on} & \colhead{Cost / caveat}\\ \midrule
+Default & same TRT version, same GPU model and CC, same OS/arch & none; fastest tactics\\
+\lightrow \inlinecode{AMPERE\_PLUS} & any Ampere-or-newer GPU & excludes non-portable tactics\\
+\inlinecode{SAME\_COMPUTE\_\allowbreak CAPABILITY} & other SKUs of the same SM & keeps FP8/FP4 tactics\\
+\lightrow \inlinecode{VERSION\_\allowbreak COMPATIBLE} & newer TensorRT runtimes only, never older & embeds a lean runtime\\
+JetPack / DriveOS & - & hardware compatibility unsupported\\
+\bottomrule\end{tabularx}
+\end{center}
+\source{TensorRT engine compatibility documentation; TensorRT 11.0 release notes (Aug 2026).}
+\end{frame}
+
+\mlopsFrameContext{v7-day06-core-207}
+
+\begin{frame}[label=v7-day06-core-207]{Optimizing Model Computation Graphs}
+\begingroup
+\overviewstyle
+\overviewlead{Graph optimization removes unnecessary work under explicit shape and compatibility assumptions that must hold in the deployed runtime.}
+\begin{traininggrid}{2}
+\trainingcard[\mlopsCardGridHeight]{Reduced graph work}{Constant folding and operator fusion can reduce runtime work.}
+\trainingcard[\mlopsCardGridHeight]{Shape information}{Shape information influences which optimizations are available.}
+\trainingcard[\mlopsCardGridHeight]{Startup versus steady state}{Measure startup and steady-state execution separately.}
+\trainingcard[\mlopsCardGridHeight]{Artifact compatibility}{Keep the optimized artifact tied to its runtime and export configuration.}
+\end{traininggrid}
+\endgroup
+\end{frame}
+
+\mlopsFrameContext{v7-day06-core-204}
+
+\begin{frame}[label=v7-day06-core-204]{Optimizing CPU Inference Systematically}
+\begingroup
+\overviewstyle
+\overviewlead{CPU optimization uses a controlled measurement loop so each change has an attributable effect on quality and service performance.}
+\begin{trainingflowrow}[standard]
+\trainingflowcard{1 Establish baseline}{Start with a correct baseline and a stated service objective.}
+\trainingflowcard{2 Measure segments}{Measure preprocessing, runtime execution, and response handling separately.}
+\trainingflowcard{3 Change one factor}{Change one factor at a time and keep the workload comparable.}
+\trainingflowcard{4 Apply acceptance gates}{Accept an optimization only when quality and service gates pass.}
+\end{trainingflowrow}
+\endgroup
+\end{frame}
+
+\mlopsFrameContext{v7-day06-core-209}
+
+\begin{frame}[label=v7-day06-core-209]{CPU Thread and Worker Budgets}
+\begin{referencecanvas}
+\refineLead{Server workers and runtime thread pools consume the same CPU budget. Tune both under representative request concurrency.}
+\refineBox{workers}{0}{1.15}{6.9}{0.84}{refPurplePale}{Server workers}{Four processes can execute requests concurrently.}
+\refineBox{pools}{0}{2.45}{6.9}{0.84}{refSkyPale}{Runtime thread pools}{Each worker allows four computation threads.}
+\refineBox{quota}{0}{3.75}{6.9}{0.84}{refGreenPale}{Shared CPU quota}{All workers compete for a container budget of four CPUs.}
+\draw[refine arrow] (workers.south) -- (pools.north);
+\draw[refine arrow] (pools.south) -- (quota.north);
+\refineText{7.55}{1.15}{7.05}{Illustrative oversubscription}{4 workers x 4 runtime threads create up to 16 potential computation threads against 4 CPUs. Contention can worsen tail latency. This is a budget worksheet, not a benchmark.}
+\refineText{7.55}{3.1}{7.05}{Parallelism controls}{Intra-op parallelism splits one operator. Inter-op parallelism runs independent operators when enabled. Pool sharing, affinity and NUMA placement can change contention.}
+\refineText{0}{5.05}{14.6}{Controlled tuning}{Hold CPU limits, placement and the arrival pattern fixed. Sweep runtime threads under expected request concurrency, then adjust worker count. Compare goodput, p95/p99 latency and CPU throttling.}
+\refineSource{\href{https://onnxruntime.ai/docs/performance/tune-performance/threading.html}{ONNX Runtime thread management}}
+\end{referencecanvas}
+\end{frame}
+
+% >>> generated code frame (gen_codeframes.py)
+\mlopsFrameContext{v64-code-02-d06-t01}
+\begin{frame}[fragile,label=v64-code-02-d06-t01]{In Code: Providers and Engine Cache}
+\renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
+\begin{code}[title={\file{labs/C06.1-optimization-gates/opt/ep\_ladder.py}}]{bash}
+PROVIDERS = {
+    "CPU": ("CPUExecutionProvider", {}),
+    "CUDA": ("CUDAExecutionProvider", {}),
+    "TensorRT": ("TensorrtExecutionProvider", {"trt_fp16_enable": True, "trt_engine_cache_enable": True,
+                                               "trt_timing_cache_enable": True}),
+}
+    # ...
+    providers = [(name, opts)] + ([("CUDAExecutionProvider", {})] if ep == "TensorRT" else []) + ["CPUExecutionProvider"]
+    t0 = time.perf_counter()
+    sess = ort.InferenceSession(model, providers=providers)
+    sess.run(["logits"], feeds(1))
+    cold = time.perf_counter() - t0
+\end{code}
+\vspace{3pt}
+\begin{columns}[T,onlytextwidth]
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace The engine is built once per GPU model and TensorRT version, then reused.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace FP16 and INT8 builds are separate artifacts with separate gate results.\par}
+\end{columns}
+\source{Course repository, Lab C06.1. Tested on the CPU route; see the lab README for the GPU route.}
+\end{frame}
+% <<< generated code frame

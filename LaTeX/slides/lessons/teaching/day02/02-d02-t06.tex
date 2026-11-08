@@ -1,0 +1,120 @@
+\subsection{Pipeline Automation and Scheduling}
+
+\mlopsFrameContext{v35-topic-d02-t06}
+
+\begin{frame}[plain,label=v35-topic-d02-t06]
+\topiccover{Pipeline Automation and Scheduling}{}
+\end{frame}
+
+\mlopsFrameContext{v7-day02-core-050}
+
+\begin{frame}[label=v7-day02-core-050]{Scheduling Workflows from Data Events}
+\begingroup
+\overviewstyle
+\overviewlead{Event-driven scheduling converts a data update into a declared dependency while preserving the identity of the data that triggered execution.}
+\begin{trainingflowrow}[standard]
+\trainingflowcard{1 Observe asset update}{An upstream asset update can trigger downstream work.}
+\trainingflowcard{2 Declare dependency}{Represent the data dependency explicitly rather than guessing its arrival time.}
+\trainingflowcard{3 Link data identity}{Keep scheduling events linked to the relevant data identity.}
+\trainingflowcard{4 Test event failures}{Test late, repeated, and missing events.}
+\end{trainingflowrow}
+\endgroup
+\end{frame}
+
+\mlopsFrameContext{v7-day01-core-014}
+
+\begin{frame}[label=v7-day01-core-014]{Running Jobs on Schedules}
+\begingroup
+\overviewstyle
+\overviewlead{Scheduled execution combines a bounded Job with a recurring trigger and explicit controls for failure and overlap.}
+\begin{traininggrid}{2}
+\trainingcard[\mlopsCardGridHeight]{Job}{A Job records completion for a bounded unit of work.}
+\trainingcard[\mlopsCardGridHeight]{CronJob}{A CronJob starts Jobs on a schedule.}
+\end{traininggrid}
+\vspace{\mlopsGapBlock}
+\trainingledger[standard]{
+\rowcolor{mlBg}
+\trainingrowlabel{Execution controls} & Set timeouts, retry limits, and cleanup policies explicitly.\\[\mlopsLedgerGap]
+\trainingrowlabel{Overlapping runs} & Check how overlapping runs behave before scheduling state-changing work.\\[\mlopsLedgerGap]
+}
+\endgroup
+\end{frame}
+
+\mlopsFrameContext{v8-day02-restored-065}
+
+\begin{frame}[label=v8-day02-restored-065]{Deferring Airflow Tasks Efficiently}
+\begin{itemize}
+  \item \inlinecode{schedule=} accepts time schedules or assets; retain the logical date, data interval, and input version.
+  \item Set \inlinecode{catchup=False} explicitly; approve historical backfills with a bounded range.
+  \item Partition-aware asset scheduling scopes downstream work to the changed slice.
+  \item \inlinecode{FanOutMapper} and \inlinecode{RollupMapper} map partition events; \inlinecode{wait\_policy} controls readiness.
+  \item Deferrable operators release worker slots while a triggerer waits; pools and priority weights bound concurrency.
+\end{itemize}
+\begin{keypoint}
+Test late, repeated, and missing events. A completed run records the partition, DAG version, retries, and validation verdict.
+\end{keypoint}
+\source{Apache Airflow asset definitions and deferrable-operator documentation (3.3.x).}
+\end{frame}
+
+\mlopsFrameContext{v7-day02-core-051}
+
+\begin{frame}[label=v7-day02-core-051]{Choosing the Authoritative Orchestrator}
+\begingroup
+\overviewstyle
+\overviewlead{One authoritative orchestrator must own execution state and retry decisions even when several tools participate in the pipeline.}
+\trainingledger[standard]{
+\rowcolor{mlBg}
+\trainingrowlabel{Scheduling authority} & Choose one authority for scheduling and run state.\\[\mlopsLedgerGap]
+\trainingrowlabel{Integration boundaries} & Integrate other systems through controlled operators or task boundaries.\\[\mlopsLedgerGap]
+\rowcolor{mlBg}
+\trainingrowlabel{Recovery ownership} & Define which component owns retries and cancellation.\\[\mlopsLedgerGap]
+\trainingrowlabel{Workflow identity} & Retain one traceable run identity across the workflow.\\[\mlopsLedgerGap]
+}
+\endgroup
+\end{frame}
+
+\mlopsFrameContext{v56-pipeline-backfill-contract}
+
+\begin{frame}[label=v56-pipeline-backfill-contract]{Backfill Publication Workflow}
+\begin{referencecanvas}
+\refineLead{A backfill reprocesses an explicit historical interval while protecting the accepted dataset and current production workload.}
+\refineBox{flow0}{0.0}{1.2}{4.45}{2.55}{refPurplePale}{\mlopsCompactNumberBadge{1}\mlopsCardBreak Bound the replay}{Choose logical intervals, pin input and transformation versions, and cap parallel work.}
+\refineBox{flow1}{5.075}{1.2}{4.45}{2.55}{refSkyPale}{\mlopsCompactNumberBadge{2}\mlopsCardBreak Write isolated outputs}{Use interval-aware idempotency and staging. Validate completeness and feature-time semantics.}
+\refineBox{flow2}{10.15}{1.2}{4.45}{2.55}{refGreenPale}{\mlopsCompactNumberBadge{3}\mlopsCardBreak Publish accepted result}{Promote an immutable manifest after checks pass. Retain evidence linking superseded and replacement outputs.}
+\draw[refine arrow] (flow0.east) -- (flow1.west);
+\draw[refine arrow] (flow1.east) -- (flow2.west);
+\refineText{0}{4.18}{7.0}{Catchup and backfill}{Catchup creates missing scheduled intervals. A backfill is a deliberate historical reprocessing request.}
+\refineText{7.55}{4.18}{7.05}{Failure behavior}{Resume only incomplete work. Repeated scheduler delivery must not create duplicate business effects.}
+\refineBand{5.65}{A scheduled trigger is not an exactly-once execution guarantee. The sink and publication contract must tolerate retries.}
+\end{referencecanvas}
+\end{frame}
+
+% >>> generated code frame (gen_codeframes.py)
+\mlopsFrameContext{v64-code-02-d02-t06}
+\begin{frame}[fragile,label=v64-code-02-d02-t06]{In Code: The Pipeline in KFP v2}
+\renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
+\begin{code}[title={\file{labs/C02.1-reproducible-pipeline/orchestrators/kfp/pipeline.py}}]{python}
+def _harden(task, cpu: str = "1", memory: str = "2Gi"):
+    task.set_retry(num_retries=2, backoff_duration="30s", backoff_factor=2.0)
+    task.set_cpu_request(cpu).set_memory_request(memory).set_memory_limit(memory)
+    task.set_caching_options(enable_caching=True)
+    kubernetes.mount_pvc(task, pvc_name="c021-work", mount_path=WORK)
+    return task
+# ...
+@dsl.pipeline(name="c021-intent-pipeline", description="validate -> transform -> train -> evaluate")
+def intent_pipeline(raw: str = "/course/data/fixtures/train.parquet", epochs: int = 3, lr: float = 3e-3,
+                    seed: int = 0, fail_once: str = ""):
+    v = _harden(validate_op(raw=raw, fail_once=fail_once))
+    t = _harden(transform_op(validated=v.outputs["validated"], fail_once=fail_once, seed=seed))
+    m = _harden(train_op(features=t.outputs["features"], fail_once=fail_once, epochs=epochs, lr=lr, seed=seed),
+                cpu="2", memory="4Gi")
+    _harden(evaluate_op(features=t.outputs["features"], model=m.outputs["model"], fail_once=fail_once))
+\end{code}
+\vspace{3pt}
+\begin{columns}[T,onlytextwidth]
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Each component runs in the course image, pinned by digest.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace set\_retry and caching are per task; the PVC carries the work directory.\par}
+\end{columns}
+\source{Course repository, Lab C02.1. Tested on the CPU route; see the lab README for the GPU route.}
+\end{frame}
+% <<< generated code frame

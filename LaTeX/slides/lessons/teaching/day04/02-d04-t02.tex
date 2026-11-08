@@ -1,0 +1,301 @@
+\subsection{Infrastructure as Code}
+
+\mlopsFrameContext{v35-topic-d04-t02}
+
+\begin{frame}[plain,label=v35-topic-d04-t02]
+\topiccover{Infrastructure as Code}{Terraform and Helm}
+\end{frame}
+
+\mlopsFrameContext{v30-intro-terraform}
+
+\begin{frame}[label=v30-intro-terraform]{Terraform Infrastructure Provisioning}
+\begin{referencecanvas}
+\toolLead{Terraform converts reviewed infrastructure configuration into provider API changes tracked in shared state.}
+\toolNode{n0}{0.0}{1.35}{4.467}{1.65}{refSkyPale}{Declare resources}{Modules describe network, identity, storage and compute}
+\toolNode{n1}{5.067}{1.35}{4.467}{1.65}{refPurplePale}{Review the plan}{Inspect dependency-ordered creates, updates and deletions}
+\toolNode{n2}{10.133}{1.35}{4.467}{1.65}{refGreenPale}{Apply approved changes}{Providers call infrastructure APIs and update state}
+\draw[tool arrow] (n0.east) -- (n1.west);
+\draw[tool arrow] (n1.east) -- (n2.west);
+\toolNote{0}{3.8}{7.0}{Platform layer}{Provision the foundation beneath Kubernetes and ML services. Application rollout remains a separate delivery concern.}
+\toolNote{7.6}{3.8}{7.0}{Shared-state controls}{Protect state and credentials, coordinate concurrent changes and review destructive operations.}
+\toolTakeaway{Choose Terraform when provider coverage and reusable modules fit the platform operating model.}
+\toolSource{\href{https://developer.hashicorp.com/terraform/intro}{Source: official Terraform Infrastructure Provisioning documentation}}
+\end{referencecanvas}
+
+\end{frame}
+
+\mlopsFrameContext{v7-day04-restored-021}
+
+\begin{frame}[label=v7-day04-restored-021]{Infrastructure Plan Validation and Application}
+\begin{mlfigure}% --- inlined from figures/day04/iac-loop.tikz ---
+\begin{tikzpicture}[font=\sffamily\scriptsize]
+  \node[comp, small] (pr) at (0mm,0mm) {pull request\\(HCL change)};
+  \node[comp, small] (plan) at (38mm,0mm) {terraform plan\\-out=plan.bin};
+  \node[box=purple, small] (pol) at (76mm,0mm) {policy on plan JSON\\Trivy / Checkov / OPA};
+  \node[box=sky, small] (comment) at (114mm,0mm) {redacted plan summary\\+ policy verdicts};
+  \node[box=teal, small] (merge) at (152mm,0mm) {review final commit\\and saved plan};
+  \node[svc, font=\sffamily\scriptsize, minimum width=26mm] (apply) at (152mm,-24mm) {apply reviewed plan\\env gate, OIDC role};
+  \node[db, font=\sffamily\scriptsize] (state) at (114mm,-24mm) {remote state\\S3 + .tflock + KMS};
+  \node[shape=cloud, cloud puffs=13, cloud ignores aspect, draw=mlGray, fill=mlBg, minimum width=26mm, minimum height=13mm, align=center, font=\sffamily\scriptsize] (cloud) at (76mm,-24mm) {GPU pools,\\buckets, registries};
+  \node[box=amber, small] (drift) at (38mm,-24mm) {nightly plan\\-detailed-exitcode};
+  \node[bad, small] (alert) at (0mm,-24mm) {drift: exit code 2\\ticket / page};
+  \draw[flow] (pr) -- (plan); \draw[flow] (plan) -- (pol); \draw[flow] (pol) -- (comment); \draw[flow] (comment) -- (merge);
+  \draw[flow] (merge) -- (apply);
+  \draw[flow both] (apply) -- node[edge label, align=center]{lock,\\read / write} (state);
+  \draw[flow] (state) -- node[edge label]{converge} (cloud);
+  \draw[flow amber] (cloud) -- node[edge label]{compare} (drift);
+  \draw[flow red] (drift) -- (alert);
+  \draw[flow gray, dashed] (alert) -- node[edge label, align=center]{remediation =\\a reviewed PR} (pr);
+\end{tikzpicture}
+% --- end figures/day04/iac-loop.tikz ---
+\end{mlfigure}
+\begin{itemize}
+  \item Declarative desired state plus a state file: \cmd{plan} diffs, \cmd{apply} converges
+  \item Use a locked encrypted state backend; protect saved plans and redact sensitive plan output
+  \item Bind approval to the final commit and exact saved plan; re-plan/re-approve after changes. Drift exit code 2 means changes
+\end{itemize}
+\source{Terraform and OpenTofu docs; HCP Terraform health assessments (Standard/Premium tiers), 2026.}
+
+\end{frame}
+
+% >>> phase2 content
+\mlopsFrameContext{v64-d04-tf-state}
+\begin{frame}[label=v64-d04-tf-state]{Terraform State, Locking and Isolation}
+\slidetablesmall
+\begin{tabularx}{\linewidth}{@{}lYY@{}}\toprule
+\headrow \colhead{Decision} & \colhead{Course default} & \colhead{Why}\\ \midrule
+Where state lives & S3 bucket, versioned and encrypted, one key per team & state is the source of truth for what Terraform owns; a laptop copy diverges\\
+\lightrow Locking & \inlinecode{use\_lockfile = true} (S3-native lock, Terraform 1.10+) & two applies at once corrupt state; the lock makes the second one wait or fail\\
+Blast radius & separate state per environment and per team, not one big state & a bad plan can only touch what that state owns\\
+\lightrow Secrets in state & state readable only by the apply role & resource attributes (passwords, keys) are stored in plain text in state\\
+Workspaces & avoid for environments; use separate directories or keys & workspaces share code and backend, so prod and dev differ only by a variable\\
+\bottomrule
+\end{tabularx}
+\vspace{\mlopsGapBlock}
+\trainingband{Lab C04.2}{\file{platform/terraform/sandbox/backend.tf}: one bucket per cohort, \inlinecode{key = sandbox/<team>/terraform.tfstate}, native locking, no local state.}
+\end{frame}
+
+\mlopsFrameContext{v64-d04-tf-modules}
+\begin{frame}[fragile,label=v64-d04-tf-modules]{Modules, Pins and Policy Checks}
+\begin{columns}[T,onlytextwidth]
+\column{0.53\textwidth}
+\renewcommand{\mlopscodesize}{\fontsize{6.5bp}{7.5bp}\selectfont}
+\begin{code}[title={\file{modules/gpu-node-pool/variables.tf}}]{hcl}
+variable "instance_types" {
+  type = list(string)
+  validation {
+    condition = alltrue([for t in var.instance_types :
+      can(regex("^(g4dn|g5|g6|g6e|p4d|p5)\\.", t))])
+    error_message = "instance_types must be GPU families"
+  }
+}
+variable "sharing_mode" {
+  type    = string
+  default = "exclusive"
+  validation {
+    condition = contains(["exclusive", "time-sliced-4"],
+                         var.sharing_mode)
+    error_message = "unknown GPU sharing mode"
+  }
+}
+\end{code}
+\column{0.44\textwidth}
+\footnotesize
+\begin{itemize}
+  \item \textbf{Interface}: a module exposes typed variables with validation and documented outputs; callers cannot pass a CPU instance to a GPU pool.
+  \item \textbf{Pins}: \inlinecode{required\_providers} with \inlinecode{\textasciitilde>} constraints, registry modules by exact version, \file{.terraform.lock.hcl} committed.
+  \item \textbf{Static checks}: \cmd{fmt -check}, \cmd{validate}, \cmd{tflint}, \cmd{trivy config} (or Checkov) on every pull request.
+  \item \textbf{Policy as code}: Conftest/OPA on \inlinecode{terraform show -json} for rules the scanner does not know (allowed regions, GPU quota per team).
+\end{itemize}
+\end{columns}
+\source{Course repository, Lab C04.2 starter and solution modules.}
+\end{frame}
+
+\mlopsFrameContext{v64-d04-tf-workflow}
+\begin{frame}[label=v64-d04-tf-workflow]{Plan in Review, Apply from Main}
+\begingroup
+\begin{trainingflowrow}[standard]
+\trainingflowcard{1 Pull request}{fmt, validate, scan, then \cmd{plan} with a read-only OIDC role; the plan is posted on the PR.}
+\trainingflowcard{2 Review}{Reviewers read the plan, not the diff: what is created, changed, destroyed.}
+\trainingflowcard{3 Apply on main}{A fresh plan and \cmd{apply} behind the \inlinecode{infra} environment approval, with the apply role.}
+\trainingflowcard{4 Nightly drift}{\cmd{plan -detailed-exitcode}: exit 2 means someone changed the cloud by hand; open an issue.}
+\end{trainingflowrow}
+\vspace{\mlopsGapBlock}
+\begin{traininggrid}{2}
+\trainingcard[2.0cm]{Never apply from a PR}{A PR branch is unreviewed code with cloud credentials; fork PRs get no secrets at all.}
+\trainingcard[2.0cm]{GPU specifics}{Ignore autoscaled \inlinecode{desired\_size}; roll new GPU AMIs with \inlinecode{update\_config.max\_unavailable = 1} and Kueue draining.}
+\end{traininggrid}
+\endgroup
+\source{Course repository: \file{labs/C04.2-gpu-infrastructure-delivery/workflows/iac.yml} (plan, drift, apply jobs).}
+\end{frame}
+% <<< phase2 content
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+\mlopsFrameContext{v19-tool-bridge-18}
+
+\begin{frame}[label=v19-tool-bridge-18]{Packaging Kubernetes Applications with Helm}
+\begingroup
+\overviewstyle
+\overviewlead{A serving application contains related Kubernetes resources that must be configured and delivered consistently across environments.}
+\begin{traininggrid}{3}
+\trainingcard[\mlopsBridgeCardHeight]{Package the application}{Helm packages templates and metadata into a chart.}
+\trainingcard[\mlopsBridgeCardHeight]{Supply environment values}{Reviewed values render the required manifests for development, staging, or production.}
+\trainingcard[\mlopsBridgeCardHeight]{Apply through delivery}{Helm can manage a release directly; a GitOps controller can instead render the chart and reconcile the resources.}
+\end{traininggrid}
+\par\vspace{\mlopsBridgeGap}\noindent
+% --- inlined stack diagram v19-tool-bridge-18 ---
+% Editable stack placement; all original concepts retained.
+\begin{stackplacementcanvas}
+\stackrow{0}{1.1}{Chart + versioned values|rendered Kubernetes manifests|delivery controller or Helm release|running service}
+\end{stackplacementcanvas}
+\par
+\endgroup
+\end{frame}
+
+\mlopsFrameContext{v7-day04-core-130}
+
+\begin{frame}[label=v7-day04-core-130]{Packaging Serving Infrastructure with Helm}
+\begin{referencecanvas}
+\refineLead{Helm packages Kubernetes resources so reviewed values and immutable release identities can be installed and tested consistently.}
+\refineBox{flow0}{0.0}{1.2}{4.45}{2.55}{refPurplePale}{\mlopsCompactNumberBadge{1}\mlopsCardBreak Package the service}{Chart.yaml, values.yaml and templates define the resources. Include required CRDs and test hooks where applicable.}
+\refineBox{flow1}{5.075}{1.2}{4.45}{2.55}{refSkyPale}{\mlopsCompactNumberBadge{2}\mlopsCardBreak Resolve environment values}{Apply reviewed environment settings. Validate values.schema.json and pin model/image identities with resource and routing policy.}
+\refineBox{flow2}{10.15}{1.2}{4.45}{2.55}{refGreenPale}{\mlopsCompactNumberBadge{3}\mlopsCardBreak Test the installed contract}{Lint/render, install in an isolated target environment, then submit a golden prediction and enforce response correctness.}
+\draw[refine arrow] (flow0.east) -- (flow1.west);
+\draw[refine arrow] (flow1.east) -- (flow2.west);
+\refineText{0}{4.18}{7.0}{Delivery integration}{GitOps controllers can render Helm charts and reconcile approved intent. Packaging and production traffic control are different responsibilities.}
+\refineText{7.55}{4.18}{7.05}{Failure example}{A chart can pass YAML linting while the runtime cannot load the model or produces an incompatible response.}
+\refineBand{5.65}{Promote the reviewed values and artifact tuple. Helm test hooks complement static checks with executable service evidence.}
+\end{referencecanvas}
+\end{frame}
+
+\mlopsFrameContext{v30-intro-argo-cd}
+
+\begin{frame}[label=v30-intro-argo-cd]{Argo CD Application Delivery}
+\begin{referencecanvas}
+\toolLead{Argo CD continuously compares an approved application definition with the resources running in Kubernetes.}
+\toolNode{n0}{0}{1.15}{3.95}{1.35}{refSkyPale}{Git revision}{Reviewed manifests, Helm values or Kustomize configuration}
+\toolNode{n1}{4.8}{1.15}{3.95}{1.35}{refPurplePale}{Render and compare}{Application controller detects desired versus live differences}
+\toolNode{n2}{4.8}{3.35}{3.95}{1.35}{refGreenPale}{Synchronize}{Manual or automatic policy applies the authorized change}
+\toolNode{n3}{0}{3.35}{3.95}{1.35}{refPale}{Observe health}{Sync and resource health expose delivery status}
+\draw[tool arrow] (n0.east) -- (n1.west);
+\draw[tool arrow] (n1.south) -- (n2.north);
+\draw[tool arrow] (n2.west) -- (n3.east);
+\draw[tool arrow] (n3.north) -- (n0.south);
+\toolNote{9.35}{1.18}{5.15}{Release record}{Pin the application configuration and artifact digest so the deployed candidate is traceable.}
+\toolNote{9.35}{3.22}{5.15}{Control ownership}{CI builds and tests artifacts. Argo CD reconciles application resources across configured clusters.}
+\toolTakeaway{Choose application-oriented GitOps when teams need visible drift and controlled reconciliation.}
+\toolSource{\href{https://argo-cd.readthedocs.io/en/stable/}{Source: official Argo CD Application Delivery documentation}}
+\end{referencecanvas}
+
+\end{frame}
+
+\mlopsFrameContext{v30-intro-flux}
+
+\begin{frame}[label=v30-intro-flux]{Flux GitOps Reconciliation}
+\begin{referencecanvas}
+\toolLead{Flux composes Kubernetes controllers into a pull-based delivery system for declared configuration.}
+\toolNode{n0}{0}{1.65}{3.6}{1.45}{refSkyPale}{Source controller}{Fetch Git, OCI or chart sources}
+\toolNode{n1}{4.55}{1.05}{4.3}{1.15}{refPurplePale}{Kustomize controller}{Build and reconcile declared manifests}
+\toolNode{n2}{4.55}{2.55}{4.3}{1.15}{refGreenPale}{Helm controller}{Reconcile HelmRelease resources}
+\toolNode{n3}{9.8}{1.65}{4.8}{1.45}{refPale}{Cluster resources}{Controllers converge workloads toward the declared state}
+\draw[tool arrow] (n0.east) -- (n1.west);
+\draw[tool arrow] (n0.east) -- (n2.west);
+\draw[tool arrow] (n1.east) -- (n3.west);
+\draw[tool arrow] (n2.east) -- (n3.west);
+\toolNote{0}{3.9}{7.0}{Controller composition}{Separate source acquisition from manifest application and chart release management. Define dependencies explicitly.}
+\toolNote{7.6}{3.9}{7.0}{Repository boundaries}{Scope credentials and reconciliation privileges to the teams and namespaces they govern.}
+\toolTakeaway{Choose Flux when Kubernetes-native controller composition fits Helm and Kustomize delivery.}
+\toolSource{\href{https://fluxcd.io/flux/}{Source: official Flux GitOps Reconciliation documentation}}
+\end{referencecanvas}
+
+\end{frame}
+
+\mlopsFrameContext{v7-day04-core-133}
+
+\begin{frame}[label=v7-day04-core-133]{GitOps Synchronization Policy}
+\begin{referencecanvas}
+\refineLead{Git reconciliation, automated synchronization and self-healing use different triggers and explicit operating policies.}
+\refineBox{argo}{0}{1.0}{7.0}{1.62}{refSkyPale}{Argo CD reference}{v3.5.1: ApplicationSets, sync waves, Helm 4 and commit-signature verification. Source Hydrator beta exposes rendered manifests for review.}
+\refineBox{flux}{7.6}{1.0}{7.0}{1.62}{refPurplePale}{Flux reference}{v2.9.4: GitRepository / OCIRepository feed Kustomization and HelmRelease controllers. Review each controller's dependency and reconciliation policy.}
+\refineBox{poll}{0}{3.0}{4.3}{1.7}{refPale}{Detect revisions}{Default reconciliation polling is 120 s plus up to 60 s jitter. Webhooks can notify changes.}
+\refineBox{sync}{5.15}{3.0}{4.3}{1.7}{refSkyPale}{Apply approved state}{Auto-sync evaluates the commit SHA and application parameters. Configure retry policy explicitly.}
+\refineBox{heal}{10.3}{3.0}{4.3}{1.7}{refGreenPale}{Repair live drift}{Enabled selfHeal can sync the same revision again. Its default timeout is 5 s, separately configured.}
+\draw[refine arrow] (poll.east)--(sync.west);\draw[refine arrow] (sync.east)--(heal.west);
+\refineBand{5.2}{Keep secrets in an external authority or reviewed encrypted bootstrap. Use workload identity. A live hotfix needs Git reconciliation or an audited pause and resume.}
+\refineSource{Source: Argo CD automated sync semantics; Flux sources and reconciliation. Version references retained from the course baseline.}
+\end{referencecanvas}
+\end{frame}
+
+\mlopsFrameContext{v19-tool-bridge-19}
+
+\begin{frame}[label=v19-tool-bridge-19]{Enforcing Policy at Kubernetes Admission}
+\begingroup
+\overviewstyle
+\overviewlead{CI evidence cannot protect the cluster if another path can submit an unsafe deployment directly.}
+\begin{traininggrid}{3}
+\trainingcard[\mlopsBridgeCardHeight]{Intercept resource changes}{Kubernetes admission evaluates create and update requests before accepted resources are persisted.}
+\trainingcard[\mlopsBridgeCardHeight]{Apply policy with Kyverno}{Kyverno expresses Kubernetes policy, including validation and artifact-verification controls supported by the selected policy type.}
+\trainingcard[\mlopsBridgeCardHeight]{Connect policy to evidence}{Check required release identities and reviewed evidence, then reject resources that violate the enforced policy.}
+\end{traininggrid}
+\par\vspace{\mlopsBridgeGap}\noindent
+% --- inlined stack diagram v19-tool-bridge-19 ---
+% Only the accepted branch proceeds to reconciliation and scheduling.
+\begin{stackplacementcanvas}
+\stacknode{request}{0}{.42}{2.6}{.75}{1}{API request}
+\stacknode{policy}{3.15}{.42}{4.0}{.75}{2}{admission policy evaluation}
+\stacknode{accept}{8.2}{0}{6.35}{.65}{4}{accept: normal reconciliation and scheduling}
+\stacknode{deny}{8.2}{.87}{6.35}{.65}{3}{deny}
+\draw[stack edge] (request.east) -- (policy.west);
+\coordinate (policyfork) at ([xshift=.5cm]policy.east);
+\draw[draw=mlBlue,line width=.7pt] (policy.east) -- (policyfork);
+\draw[stack edge] (policyfork) |- (accept.west);
+\draw[stack edge] (policyfork) |- (deny.west);
+\end{stackplacementcanvas}
+\par
+\endgroup
+\end{frame}
+
+% >>> generated code frame (gen_codeframes.py)
+\mlopsFrameContext{v64-code-02-d04-t02}
+\begin{frame}[fragile,label=v64-code-02-d04-t02]{In Code: A GPU Node Pool Module}
+\renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
+\begin{code}[title={\file{labs/C04.2-gpu-infrastructure-delivery/solution/terraform/modules/gpu-node-pool/main.tf}}]{hcl}
+resource "aws_eks_node_group" "gpu" {
+  cluster_name           = var.cluster_name
+  node_group_name_prefix = "gpu-"
+  node_role_arn          = aws_iam_role.node.arn
+  subnet_ids             = var.subnet_ids
+  ami_type               = "AL2023_x86_64_NVIDIA" # driver + container toolkit preinstalled
+  instance_types         = var.instance_types
+  capacity_type          = var.capacity_type
+  disk_size              = var.disk_gb
+
+  scaling_config {
+    desired_size = var.desired_size
+    min_size     = 0
+    max_size     = var.max_size
+  }
+
+  update_config {
+    max_unavailable = 1
+\end{code}
+\vspace{3pt}
+\begin{columns}[T,onlytextwidth]
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace The taint keeps CPU work off GPU nodes; labels feed node selectors and Kueue flavors.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace desired\_size is ignored after creation: the autoscaler or parking owns it.\par}
+\end{columns}
+\source{Course repository, Lab C04.2. Tested on the CPU route; see the lab README for the GPU route.}
+\end{frame}
+% <<< generated code frame

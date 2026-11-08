@@ -1,0 +1,198 @@
+\subsection{Edge Cloud and Hybrid Deployment}
+
+\mlopsFrameContext{v35-topic-d08-t03}
+
+\begin{frame}[plain,label=v35-topic-d08-t03]
+\topiccover{Edge Cloud and Hybrid Deployment}{}
+\end{frame}
+
+\mlopsFrameContext{v7-day08-core-293}
+
+\begin{frame}[label=v7-day08-core-293]{Dividing Edge and Cloud Responsibilities}
+\begingroup
+\overviewstyle
+\overviewlead{Edge and cloud divide local continuity from centralized fleet management while distributing verified artifacts and reconciling operating state.}
+\begin{traininggrid}{2}
+\trainingcard[\mlopsCardGridHeight]{Local continuity}{Keep local work available when a connection is interrupted.}
+\trainingcard[\mlopsCardGridHeight]{Central telemetry}{Send versioned results and approved telemetry to central services.}
+\trainingcard[\mlopsCardGridHeight]{Artifact distribution}{Distribute reviewed model artifacts and configuration to the edge.}
+\trainingcard[\mlopsCardGridHeight]{Fleet reconciliation}{Reconcile desired versions and record the version running on each device.}
+\end{traininggrid}
+\endgroup
+\end{frame}
+
+\mlopsFrameContext{v7-day08-core-294}
+
+\begin{frame}[label=v7-day08-core-294]{Packaging Artifacts for Target Runtimes}
+\begingroup
+\overviewstyle
+\overviewlead{A deployable edge artifact must match the target runtime, pass evaluation in that form, and retain a compatible rollback version.}
+\begin{trainingflowrow}[standard]
+\trainingflowcard{1 Build for the target}{Build and test the artifact for the intended runtime and architecture.}
+\trainingflowcard{2 Record compatibility}{Record runtime compatibility in the release manifest.}
+\trainingflowcard{3 Evaluate delivered artifact}{Evaluate the same artifact that will be delivered to the device or service.}
+\trainingflowcard{4 Retain rollback version}{Retain a compatible previous version for rollback.}
+\end{trainingflowrow}
+\endgroup
+\end{frame}
+
+\mlopsFrameContext{v30-intro-greengrass}
+
+\begin{frame}[label=v30-intro-greengrass]{Greengrass Edge Application Runtime}
+\begin{referencecanvas}
+\toolLead{AWS IoT Greengrass V2 separates managed fleet deployment from local application execution.}
+\toolNode{n0}{0}{1.18}{8.6}{0.98}{refSkyPale}{Cloud deployment control}{Approve component versions and target device groups}
+\toolNode{n1}{0}{2.41}{8.6}{0.98}{refPurplePale}{Greengrass core runtime}{Resolve and manage supported software components on the device}
+\toolNode{n2}{0}{3.6399999999999997}{8.6}{0.98}{refGreenPale}{Local inference application}{Process nearby data and react without a cloud round trip}
+\draw[tool control] (n0.south) -- (n1.north);
+\draw[tool control] (n1.south) -- (n2.north);
+\toolNote{9.25}{1.2}{5.25}{Fleet operations}{Deliver application components, manage dependencies and observe device status through supported AWS integrations.}
+\toolNote{9.25}{3.12}{5.25}{Offline contract}{Verify local inputs, model availability and buffering behavior when disconnected. Cloud delivery still needs connectivity.}
+\node[ref text,font=\toolSmallFont,text=brandaccent] at (0,4.80) {Dashed arrows show control or integration relationships};
+\toolTakeaway{Choose Greengrass V2 for compatible AWS-integrated fleets that need managed delivery and local execution.}
+\toolSource{\href{https://docs.aws.amazon.com/greengrass/v2/developerguide/what-is-iot-greengrass.html}{Source: official Greengrass Edge Application Runtime documentation}}
+\end{referencecanvas}
+
+\end{frame}
+
+\mlopsFrameContext{v7-day08-core-295}
+
+\begin{frame}[fragile,label=v7-day08-core-295]{Reconciling Desired State Across Fleets}
+\begingroup
+\overviewstyle
+\overviewlead{Fleet reconciliation connects a versioned deployment ring to verified local artifacts and health-based decisions about regional escalation.}
+\small
+\begin{columns}[T,onlytextwidth]
+\column{0.317\textwidth}
+\begin{conceptcard}
+\conceptheading{Declare the desired ring}A deployment ring identifies the approved model and configuration version.
+\end{conceptcard}
+\column{0.317\textwidth}
+\begin{conceptcard}
+\conceptheading{Verify edge artifacts}The edge runtime retrieves and verifies the required artifacts.
+\end{conceptcard}
+\column{0.317\textwidth}
+\begin{conceptcard}
+\conceptheading{Evaluate health and escalation}Health and escalation rules decide when local inference needs regional support.
+\end{conceptcard}
+\end{columns}
+\begin{conceptcheck}
+\textbf{Check:} How can operators distinguish a device that is current from one that merely received a deployment command?
+\end{conceptcheck}
+\source{AWS IoT Greengrass v2 component recipe reference (2026).}
+
+\endgroup
+\end{frame}
+
+\mlopsFrameContext{v7-day08-core-296}
+
+\begin{frame}[label=v7-day08-core-296]{Serving Offline with Confidence Cascades}
+\begin{itemize}
+  \item An edge tier that fails when the link fails is not an edge tier
+  \item Offline means local decisioning, store-and-forward telemetry, a local registry mirror
+  \item Time-bounded licenses and keys must survive a week without connectivity
+  \item \emphk{Confidence cascade}: small on-device model handles the common case, escalates uncertain inputs
+  \item Compare cascades with split inference against connectivity, accuracy, privacy and fail-safe requirements
+\end{itemize}
+\begin{keypoint}
+When disconnected, an uncertain case must follow an approved policy: abstain, defer, request human intervention or take a safe local action. A local prediction alone does not make the outcome safe.
+\end{keypoint}
+
+\end{frame}
+
+\mlopsFrameContext{v7-day08-core-297}
+
+\begin{frame}[label=v7-day08-core-297]{Protecting Models on Untrusted Hardware}
+\begin{securitynote}
+Design for extraction rather than against it. Secure and measured boot with a TPM 2.0 and PCR-anchored attestation \emph{before} a device may fetch weights; disk and model encryption with keys sealed to the TPM; signed models and containers verified by the agent; least-privilege runtimes and tamper detection.
+\end{securitynote}
+\begin{itemize}
+  \item These controls stop casual theft, not a determined, funded attacker
+  \item For the most valuable models the control is architectural: keep them in the cloud tier of the cascade
+  \item Watermark outputs and license by device identity; governance is Day 10
+\end{itemize}
+\source{TPM 2.0 remote-attestation practice.}
+\end{frame}
+
+\mlopsFrameContext{v7-day08-core-298}
+
+\begin{frame}[label=v7-day08-core-298]{Placing Sovereign and Hybrid Workloads}
+\begingroup
+\overviewstyle
+\overviewlead{Hybrid placement must satisfy data residency and operating requirements across both storage and execution boundaries.}
+\begin{coursevisual}[dense]{3}
+\visualbar{placement}{(0,0)}{Placement}{Pair on-premises or sovereign capacity for the regulated core with cloud burst}
+\visualbar{federation}{([yshift=-\mlopsVisualBarGap]placement.south west)}{Federation}{At Uber's scale, a federation layer across GCP, OCI, AWS and Azure keeps clouds interchangeable}
+\visualbar{control}{([yshift=-\mlopsVisualBarGap]federation.south west)}{Control plane}{Above the providers: Kubernetes, a Karpenter-style provisioner per cloud, Kueue MultiKueue}
+\visualnode{aws}{([yshift=-\mlopsVisualRowGap]control.south west)}{AWS}{\tool{AWS}: second-generation Outposts racks; the AWS European Sovereign Cloud}
+\visualnode{google}{([xshift=\mlopsVisualThreeStep,yshift=-\mlopsVisualRowGap]control.south west)}{Google}{\tool{Google}: Distributed Cloud in connected and air-gapped forms}
+\visualnode{azure}{([xshift=2*\mlopsVisualThreeStep,yshift=-\mlopsVisualRowGap]control.south west)}{Azure}{\tool{Azure}: Azure Local with an Arc control plane, connected or disconnected}
+\draw[course connector] (federation.south) -- (control.north);
+\coordinate (split) at ([yshift=-0.18cm]control.south);
+\draw[course connector] (control.south) -- (split);
+\draw[course dependency] (split) -| (aws.north);
+\draw[course dependency] (split) -- (google.north);
+\draw[course dependency] (split) -| (azure.north);
+\end{coursevisual}
+\endgroup
+\source{AWS Outposts and European Sovereign Cloud, Google Distributed Cloud, Azure Local documentation (2026); Uber via The New Stack.}
+\end{frame}
+
+% >>> generated code frame (gen_codeframes.py)
+\mlopsFrameContext{v64-code-03-d08-t03}
+\begin{frame}[fragile,label=v64-code-03-d08-t03]{In Code: Mirroring for Disconnected Sites}
+\renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
+\begin{code}[title={\file{platform/list-images.sh}}]{bash}
+{
+  grep -rhoE "^\s*image:\s*[\"']?[a-z0-9./_-]+(:[A-Za-z0-9._-]+)?(@sha256:[a-f0-9]+)?" \
+    "$ROOT/labs" "$ROOT/capstone" "$ROOT/platform" | sed -E "s/^\s*image:\s*[\"']?//"
+  grep -rhoE "^FROM\s+[^ ]+" "$ROOT" --include='Dockerfile*' | awk '{print $2}' | grep -v '^\$'
+  echo "nvcr.io/nvidia/tritonserver:${TRITON}-py3"
+  echo "vllm/vllm-openai:${VLLM}"
+  echo "nvcr.io/nvidia/deepstream:${DEEPSTREAM}-triton-multiarch"
+  echo "nvidia/cuda:${CUDA}-cudnn-runtime-ubuntu24.04"
+  echo "nvidia/cuda:${CUDA}-cudnn-devel-ubuntu24.04"
+  echo "${POSTGRES_IMAGE}"
+  echo "${PYTORCH_IMAGE}"
+  echo "${AIRFLOW_IMAGE}"
+  echo "${KIND_NODE_IMAGE}"
+\end{code}
+\vspace{3pt}
+\begin{columns}[T,onlytextwidth]
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Every image the course needs is listed from manifests and the version matrix.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Disconnected and edge sites pull from an internal mirror, by digest.\par}
+\end{columns}
+\source{Course repository, Platform. Tested on the CPU route; see the lab README for the GPU route.}
+\end{frame}
+% <<< generated code frame
+
+% >>> generated code frame (gen_codeframes.py)
+\mlopsFrameContext{v64-code-03-d08-t03-2}
+\begin{frame}[fragile,label=v64-code-03-d08-t03-2]{In Code: Verified Updates at the Edge}
+\renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
+\begin{code}[title={\file{labs/C08.1-tiers-and-caching/edge/edge\_node.py}}]{python}
+    def check_update(self) -> dict:
+        """Pull the channel manifest; install only a newer version whose bytes match its digest."""
+        if not self.uplink_up:
+            return self._update("deferred", None, "uplink down: keep serving the current version")
+        # ...
+        got = sha256(staged)
+        if got != m["digest"]:
+            staged.unlink()
+            note = f"digest mismatch: manifest {m['digest'][:19]}..., file {got[:19]}..."
+        # ...
+        try:
+            candidate = OnnxIntentModel(final, threads=1)
+            smoke = candidate.predict(SMOKE)
+            assert all(p["intent"] for p in smoke)
+        except Exception as e:                         # verified but does not load: not installed
+            return self._update("rejected", m["version"], f"smoke test failed: {e}")
+\end{code}
+\vspace{3pt}
+\begin{columns}[T,onlytextwidth]
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Uplink down: the update is deferred and the node keeps serving; results wait in the outbox.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace A digest mismatch or a failed smoke test leaves the current model in place.\par}
+\end{columns}
+\source{Course repository, Lab C08.1. Tested on the CPU route; see the lab README for the GPU route.}
+\end{frame}
+% <<< generated code frame

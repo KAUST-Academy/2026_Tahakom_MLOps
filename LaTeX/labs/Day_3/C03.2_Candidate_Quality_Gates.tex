@@ -1,0 +1,33 @@
+% Day 3, Lab C03.2: Candidate Quality Gates
+% LaTeX/build.sh builds this deck into Labs/Day_3/C03.2_Candidate_Quality_Gates.pdf
+% !TeX program = xelatex
+\PassOptionsToPackage{pdfversion=1.4}{hyperref}
+\documentclass[handout,aspectratio=169,11pt,t,usepdftitle=false]{beamer}
+\input{preamble.tex}
+\hypersetup{pdftitle={Machine Learning Operations - Lab C03.2: Candidate Quality Gates}}
+% Each lab is its own PDF, so the appendix's "Lab index" link would point at nothing:
+% keep only "Lab brief".
+\renewcommand{\labappendixnav}[2]{\gdef\labnavlinks{\hyperlink{#1}{\textcolor{mlBlue}{Lab brief}}}}
+% Not an appendix here: the brief's page reference reads "Page N".
+\renewcommand{\labpageword}{Page}
+\begin{document}
+\clearlabnav
+\daynumber{3}\daytitle{Training, Experiment Tracking and Model Management}
+\subsection{Day 3 required labs}
+\begingroup
+\title{Practicing Traceable Training and Evaluation}\subtitle{Training, Experiment Tracking and Model Management}
+\def\insertauthor{}\def\insertinstitute{}\def\insertdate{}
+\mlopsFrameContext{v9-appendix-day03-cover}
+\begin{frame}[plain,label=v9-appendix-day03-cover]\titlepage\end{frame}
+\endgroup
+
+\subsection{C03.2: Candidate Quality Gates}
+\labappendixnav{v7-day03-lab-2}{v9-appendix-index-1}
+\input{appendices/execution/briefings/v7-day03-lab-2.tex}
+\input{appendices/labs/day03/lab-2-instructions.tex}
+\input{appendices/labs/day03/lab-2-worksheets.tex}
+\clearlabnav
+% The day's evidence handoff, from Section 3 of the Hands-On Execution Guide.
+\gdef\mlopsGuideContext{}\gdef\mlopsFooterDay{3}
+\input{appendices/execution/evidence/v7-day03-handoff.tex}
+\end{document}

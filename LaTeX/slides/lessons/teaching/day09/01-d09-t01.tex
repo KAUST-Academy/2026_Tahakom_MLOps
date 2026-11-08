@@ -1,0 +1,302 @@
+\subsection{AI Observability and Telemetry}
+
+\mlopsFrameContext{v35-topic-d09-t01}
+
+\begin{frame}[plain,label=v35-topic-d09-t01]
+\topiccover{AI Observability and Telemetry}{Prometheus and Grafana}
+\end{frame}
+
+\mlopsFrameContext{v7-day09-restored-004}
+
+\begin{frame}[label=v7-day09-restored-004]{Correlating the Four Observability Signals}
+\begin{itemize}
+  \item \emphk{Metrics}: numeric series - cheap, aggregatable, aggregatable alert inputs
+  \item \emphk{Logs}: discrete events - high cardinality, expensive, indispensable for context
+  \item \emphk{Traces}: causal request paths across gateway, features, model, post-processing
+  \item \emphk{Profiles}: continuous CPU/memory and other supported runtime profiles in Pyroscope; Nsight/CUPTI provides GPU kernel analysis
+  \item Correlation keys make them one system: \inlinecode{trace\_id} in every log line, exemplars on histograms, OTel resource attributes on everything
+\end{itemize}
+\begin{keypoint}
+ML asks two questions a stateless web tier does not: is the model still \emph{right}, and is the GPU doing \emph{work} or merely running?
+\end{keypoint}
+\source{Grafana Pyroscope releases; OpenTelemetry resource semantic conventions (August 2026).}
+\end{frame}
+
+\mlopsFrameContext{v7-day09-restored-006}
+
+\begin{frame}[label=v7-day09-restored-006]{Monitoring Signal Selection}
+\begin{referencecanvas}
+\refineLead{Choose operational signals from the question an operator must answer, then correlate them with model quality and release identity.}
+\refineBox{red}{0}{1.1}{7.05}{2.25}{refSkyPale}{RED for request services}{\textbf{Rate} requests per second and completed work.\par\vspace{3bp}\textbf{Errors} failed or timed-out fraction.\par\vspace{3bp}\textbf{Duration} latency histograms for comparable outcomes.}
+\refineBox{use}{7.55}{1.1}{7.05}{2.25}{refPurplePale}{USE for infrastructure resources}{\textbf{Utilization} busy share under a stated definition.\par\vspace{3bp}\textbf{Saturation} queue or backlog waiting for a resource.\par\vspace{3bp}\textbf{Errors} device or resource failures.}
+\refineText{0}{3.88}{7.05}{Golden signals and service metrics}{Traffic, errors, latency and saturation anchor the dashboard. Add per-model p50/p95/p99, tokens/s, batching ratio and queue time.}
+\refineText{7.55}{3.88}{7.05}{LLM and model evidence}{Track TTFT, inter-token latency, KV-cache pressure, preemptions and guardrail hits. Add data freshness and model-quality evidence with their own response policy.}
+\refineBand{5.4}{Mark model versions and canary weights on the timeline. Page on actionable service impact with an owner and runbook; use resource evidence to diagnose the limiting layer.}
+\refineSource{\href{https://grafana.com/blog/2018/08/02/the-red-method-how-to-instrument-your-services/}{RED method}; \href{https://www.brendangregg.com/usemethod.html}{USE method}; \href{https://sre.google/sre-book/monitoring-distributed-systems/}{Google SRE golden signals}}
+\end{referencecanvas}
+\end{frame}
+
+\mlopsFrameContext{v7-day09-restored-005}
+
+\begin{frame}[label=v7-day09-restored-005]{Designing ML Platform Observability Architecture}
+\begin{mlfigure}[0.92]% --- inlined from figures/day09/obs-pipeline.tikz ---
+\begin{tikzpicture}[font=\sffamily\scriptsize]
+  % - sources (row 0)
+  \node[svc, small, minimum width=30mm] (gw) at (0,0) {gateway (Envoy)\\RED, tokens, guardrail hits};
+  \node[comp, small, minimum width=30mm] (srv) at (3.4,0) {model servers\\Triton / vLLM / KServe};
+  \node[storage, small, minimum width=30mm] (fs) at (6.8,0) {feature store /\\vector DB};
+  \node[gpu, minimum width=26mm, minimum height=8mm] (gpu) at (10.2,0) {GPU nodes\\DCGM exporter};
+  % - collection (row 1)
+  \node[box=purple, small, minimum width=58mm] (otel) at (1.7,-1.7)
+    {OpenTelemetry Collector tiers\\tier 1: k8sattributes, loadbalance by trace ID\\tier 2: tail sampling, batch};
+  \node[box=blue, small, minimum width=50mm] (scrape) at (8.5,-1.7)
+    {Prometheus scrape (15 s)\\ServiceMonitor / PodMonitor\\via Prometheus Operator};
+  % - backends (row 2)
+  \node[db] (pyro) at (0.2,-3.7) {Pyroscope\\profiles};
+  \node[db] (tempo) at (2.6,-3.7) {Tempo\\traces};
+  \node[db] (loki) at (5.0,-3.7) {Loki\\logs};
+  \node[db] (prom) at (7.6,-3.7) {Prometheus\\or Mimir};
+  % - payload path (right column)
+  \node[storage, small, minimum width=28mm] (pl) at (12.6,-1.7) {payload logs\\Parquet, sampled,\\redacted};
+  \node[comp, small, minimum width=28mm] (jobs) at (12.6,-3.7) {drift + eval jobs\\Evidently, NannyML,\\LLM judges};
+  % - consumption (row 3)
+  \node[box=navy, small, minimum width=64mm] (graf) at (3.9,-5.6) {Grafana 13: dashboards as code, unified alerting, SLO views};
+  \node[bad, small, minimum width=26mm] (am) at (9.6,-5.6) {Alertmanager\\pages / tickets};
+  % - flows
+  \draw[flow] (gw) -- (otel);
+  \draw[flow] (srv) -- (otel);
+  \draw[flow thin] (srv.south) -- (scrape.north west);
+  \draw[flow] (fs) -- (scrape);
+  \draw[flow] (gpu) -- (scrape);
+  \draw[flow gray, dashed] (gw.west) -- ++(-0.4,0) |- node[edge label, pos=0.4, rotate=90, anchor=south]{profiling SDK / eBPF} (pyro.west);
+  \draw[flow purple] (otel) -- (tempo);
+  \draw[flow purple] (otel) -- (loki);
+  \draw[flow purple] (otel.south east) -- node[edge label, pos=0.4]{OTLP} (prom.north west);
+  \draw[flow] (scrape) -- (prom);
+  \draw[flow] (pyro) -- (graf);
+  \draw[flow] (tempo) -- (graf);
+  \draw[flow] (loki) -- (graf);
+  \draw[flow] (prom) -- (graf);
+  \draw[flow red] (prom.south) -- ++(0,-0.35) -| node[edge label, pos=0.3]{alert rules} (am.north);
+  \draw[flow dashed] (srv.north) -- ++(0,0.4) -| node[edge label, pos=0.32]{illustrative: 1-10\% requests; errors if captured} (pl.north);
+  \draw[flow] (pl) -- (jobs);
+  \draw[flow teal] (jobs.west) -- node[edge label]{metrics back} (prom.east);
+\end{tikzpicture}
+% --- end figures/day09/obs-pipeline.tikz ---
+\end{mlfigure}
+\source{Prometheus 3.13.2, Grafana 13.1.3, OTel Collector 0.158.0, Loki 3.7, Tempo 3.0, Alloy 1.18 (August 2026).}
+
+\end{frame}
+
+\mlopsFrameContext{v30-intro-prometheus}
+
+\begin{frame}[label=v30-intro-prometheus]{Prometheus Metrics Collection}
+\begin{referencecanvas}
+
+\obsBackdrop{METRICS LAYER}{Periodic metrics collection makes service behavior, saturation, and alert conditions queryable across the platform.}
+\evidenceIntro{Prometheus stores labeled numeric time series and evaluates PromQL recording and alerting rules.}
+\evidenceRow{1.90}{Counter}{Cumulative requests or errors}{refPurplePale}
+\evidenceRow{2.76}{Gauge}{Current in-flight requests or device activity}{refSkyPale}
+\evidenceRow{3.62}{Histogram}{Latency observations grouped into buckets}{refGreenPale}
+\evidenceBand{4.52}{1.15}{Control label cardinality and collection intervals. Use metrics for operational dashboards and alerts, with transactional records for exact per-request billing.}
+\obsPanel{METRIC COLLECTION AND CONSUMPTION}
+\obsNode{10.36}{1.91}{6.80}{0.72}{refPurplePale}{Node and Application Exporters}{Infrastructure and custom service metrics at /metrics}
+\node[ref text,font=\refSmall] at (10.60,2.37) {periodic pull};
+\obsNode{10.36}{3.03}{6.80}{0.74}{refSkyPale}{Prometheus}{Durable local TSDB, PromQL and rule evaluation}
+\obsNode{8.43}{4.35}{3.15}{0.76}{refGreenPale}{Alertmanager}{Alert routing and grouping}
+\obsNode{12.24}{4.35}{3.15}{0.76}{refPurplePale}{Grafana}{Queries for dashboards}
+\node[ref text,font=\refSmall,text width=7.7cm] at (6.55,5.04) {\textbf{Common metric types}\quad Counter\quad Gauge\quad Histogram};
+\obsEdge{10.36}{1.91}{south}{10.36}{3.03}{north}
+\obsEdge{10.36}{3.03}{south west}{8.43}{4.35}{north}
+\obsEdge{12.24}{4.35}{north}{10.36}{3.03}{south east}
+\obsSource{Source: Prometheus overview and storage documentation}
+
+\end{referencecanvas}
+
+
+\end{frame}
+
+\mlopsFrameContext{v30-intro-thanos}
+
+\begin{frame}[label=v30-intro-thanos]{Thanos Global Metrics Queries}
+\begin{referencecanvas}
+
+\obsBackdrop{SCALABLE METRICS STORAGE}{Unify recent and historical Prometheus data across clusters without confusing query services with object storage.}
+\evidenceIntro{Thanos joins multiple Prometheus instances behind one global query API.}
+\evidenceText{0}{1.85}{5.80}{Recent evidence}{Sidecars expose recent metrics and upload configured TSDB blocks to object storage.}
+\evidenceText{0}{3.15}{5.80}{Historical evidence}{Store Gateways serve historical blocks. Query merges sources and can deduplicate configured high-availability replicas.}
+\evidenceBand{4.70}{.97}{Use for fleet-wide visibility and history. Own retention, compaction, query capacity and object-storage operations.}
+\obsPanel{GLOBAL QUERY TOPOLOGY}
+\obsNode{10.36}{1.93}{6.80}{0.72}{refPurplePale}{Thanos Query}{One query API across recent and historical sources}
+\obsNode{8.47}{3.15}{3.55}{0.90}{refSkyPale}{Prometheus + Sidecar}{Cluster A recent metrics\\Repeat for other clusters}
+\obsNode{12.27}{3.15}{3.55}{0.90}{refGreenPale}{Store Gateway}{Reads and serves\\historical metric blocks}
+\node[ref text,font=\refSmall] at (6.70,4.02) {block uploads};
+\node[ref text,font=\refSmall] at (12.45,4.02) {block reads};
+\obsNode{10.36}{4.87}{6.80}{0.82}{refPale}{S3 or GCS Object Storage}{Configured retention and compaction; years of history if sized and operated accordingly}
+\obsEdge{10.36}{1.93}{south west}{8.47}{3.15}{north}
+\obsEdge{10.36}{1.93}{south east}{12.27}{3.15}{north}
+\obsEdge{8.47}{3.15}{south}{10.36}{4.87}{north}
+\obsEdge{10.36}{4.87}{north}{12.27}{3.15}{south}
+\obsSource{Source: Thanos Sidecar and Store Gateway documentation}
+
+\end{referencecanvas}
+
+
+\end{frame}
+
+\mlopsFrameContext{v30-intro-opentelemetry}
+
+\begin{frame}[label=v30-intro-opentelemetry]{OpenTelemetry Distributed Instrumentation}
+\begin{referencecanvas}
+
+\obsBackdrop{TRACING AND CONTEXT}{Preserve request context across services and export correlated telemetry through a separate diagnostic pipeline.}
+\evidenceIntro{OpenTelemetry supplies vendor-neutral APIs, SDKs, semantic conventions and a Collector for traces, metrics and logs.}
+\evidenceText{0}{2.05}{5.80}{Correlate the request}{Propagate trace identity across service boundaries so exported spans describe one distributed operation.}
+\evidenceCell{0}{3.60}{1.83}{.48}{refPurplePale}{\textbf{Traces}}{otel-traces}
+\evidenceCell{2.03}{3.60}{1.83}{.48}{refSkyPale}{\textbf{Metrics}}{otel-metrics}
+\evidenceCell{4.06}{3.60}{1.83}{.48}{refGreenPale}{\textbf{Logs}}{otel-logs}
+\evidenceText{0}{4.35}{5.80}{Export without lock-in}{Apply privacy and volume controls. Optional Collectors process exports, while compatible backends retain telemetry.}
+\obsPanel{REQUEST CONTEXT AND TELEMETRY EXPORT}
+\node[ref text,font=\refLabel,text=refPurple] at (6.52,1.45) {APPLICATION REQUEST PATH};
+\obsNode{8.24}{2.35}{2.70}{0.84}{refPurplePale}{API Gateway}{Inject or forward\\request context}
+\obsNode{12.10}{2.35}{2.82}{0.84}{refSkyPale}{Application Services}{Extract context\\and emit spans}
+\node[ref text,font=\refSmall] at (8.30,3.24) {span export, not application traffic};
+\obsNode{8.43}{4.37}{3.18}{0.92}{refGreenPale}{OTel Collector}{Receive, process\\and export telemetry}
+\obsNode{12.25}{4.37}{3.18}{0.92}{refPale}{Tempo or Jaeger}{Trace storage and analysis}
+\node[ref text,font=\refSmall,text width=7.70cm] at (6.52,5.00) {\textbf{Architecture boundary}\quad OpenTelemetry instruments and transports telemetry; it is not the storage database.};
+\obsEdge{8.24}{2.35}{east}{12.10}{2.35}{west}
+\draw[ref arrow] (obs-1210-235.south) -- (12.10,3.61) -- (8.43,3.61) -- (obs-843-437.north);
+\obsEdge{8.43}{4.37}{east}{12.25}{4.37}{west}
+\obsSource{Source: OpenTelemetry concepts and context propagation documentation}
+
+\end{referencecanvas}
+
+
+\end{frame}
+
+\mlopsFrameContext{v30-intro-pyroscope}
+
+\begin{frame}[label=v30-intro-pyroscope]{Pyroscope Continuous Application Profiling}
+\begin{referencecanvas}
+\toolLead{Pyroscope retains application profiles so responders can locate the code paths consuming resources over time.}
+\toolNode{n0}{0}{1.65}{3.8}{1.45}{refSkyPale}{Profiling agents}{Sample supported applications with controlled overhead}
+\toolNode{n1}{4.65}{1.65}{4.5}{1.45}{refPurplePale}{Pyroscope backend}{Ingest, store and query time-indexed profiles}
+\toolNode{n2}{10}{1.05}{4.6}{1.18}{refGreenPale}{Flame graph}{Identify expensive call stacks in a selected period}
+\toolNode{n3}{10}{2.55}{4.6}{1.18}{refPale}{Signal correlation}{Relate profiles to trace, log or metric evidence}
+\draw[tool arrow] (n0.east) -- (n1.west);
+\draw[tool arrow] (n1.east) -- (n2.west);
+\draw[tool arrow] (n1.east) -- (n3.west);
+\toolNote{0}{3.9}{7.0}{Diagnostic question}{A service is slow or CPU-heavy. Which functions consumed resources during the affected period?}
+\toolNote{7.6}{3.9}{7.0}{Scope boundary}{CPU and supported memory profiles explain application code. Use specialized GPU profilers for detailed kernel analysis.}
+\toolTakeaway{Choose continuous profiling when supported runtimes and acceptable overhead provide useful production evidence.}
+\toolSource{\href{https://grafana.com/docs/pyroscope/latest/introduction/}{Source: official Pyroscope Continuous Application Profiling documentation}}
+\end{referencecanvas}
+
+\end{frame}
+
+\mlopsFrameContext{v30-intro-grafana}
+
+\begin{frame}[label=v30-intro-grafana]{Grafana Operational Data Analysis}
+\begin{referencecanvas}
+\toolLead{Grafana brings operational signals into a shared investigation interface while each backend keeps its storage role.}
+\toolNode{n0}{0}{1.65}{3.8}{1.45}{refSkyPale}{Signal backends}{Metrics, logs, traces and profiles retain independent storage}
+\toolNode{n1}{4.65}{1.65}{4.5}{1.45}{refPurplePale}{Grafana queries and views}{Dashboards and Explore read configured data sources}
+\toolNode{n2}{10}{1.05}{4.6}{1.18}{refGreenPale}{Shared service view}{Relate endpoint symptoms to model and infrastructure behavior}
+\toolNode{n3}{10}{2.55}{4.6}{1.18}{refPale}{Focused investigation}{Follow correlated evidence toward a specific cause}
+\draw[tool arrow] (n0.east) -- (n1.west);
+\draw[tool arrow] (n1.east) -- (n2.west);
+\draw[tool arrow] (n1.east) -- (n3.west);
+\toolNote{0}{3.9}{7.0}{Useful dashboard}{Show the service objective, traffic and error context with the signals needed to explain a breach.}
+\toolNote{7.6}{3.9}{7.0}{Operational ownership}{Review queries, access controls and dashboard ownership. A visualization cannot repair missing or misleading instrumentation.}
+\toolTakeaway{Choose Grafana when several operational backends need consistent analysis and investigation links.}
+\toolSource{\href{https://grafana.com/docs/grafana/latest/introduction/}{Source: official Grafana Operational Data Analysis documentation}}
+\end{referencecanvas}
+
+\end{frame}
+
+\mlopsFrameContext{v30-intro-alertmanager}
+
+\begin{frame}[label=v30-intro-alertmanager]{Alertmanager Notification Routing}
+\begin{referencecanvas}
+\toolLead{Alertmanager turns evaluated alert events into notifications that reach the responsible responder.}
+\toolNode{n0}{0.0}{1.35}{4.467}{1.65}{refSkyPale}{Rule evaluation}{Prometheus or another supported client sends firing alerts}
+\toolNode{n1}{5.067}{1.35}{4.467}{1.65}{refPurplePale}{Notification policy}{Group, deduplicate, silence, inhibit and route alerts}
+\toolNode{n2}{10.133}{1.35}{4.467}{1.65}{refGreenPale}{Receiver}{Send the actionable notification to the configured destination}
+\draw[tool arrow] (n0.east) -- (n1.west);
+\draw[tool arrow] (n1.east) -- (n2.west);
+\toolNote{0}{3.8}{7.0}{Noise reduction}{Group related symptoms. Inhibit dependent alerts when a known upstream failure already explains them.}
+\toolNote{7.6}{3.8}{7.0}{Ownership contract}{Route labels to a responsible team and runbook. Rule evaluation and measurement collection happen upstream.}
+\toolTakeaway{Choose shared notification policies when independent alert streams would overwhelm incident responders.}
+\toolSource{\href{https://prometheus.io/docs/alerting/latest/alertmanager/}{Source: official Alertmanager Notification Routing documentation}}
+\end{referencecanvas}
+
+\end{frame}
+
+\mlopsFrameContext{v7-day09-core-324}
+
+\begin{frame}[label=v7-day09-core-324]{Measuring Latency with Native Histograms}
+\begingroup
+\overviewstyle
+\overviewlead{A latency histogram must preserve the measurement and aggregation contract needed for reliable service-level queries.}
+\begin{trainingflowrow}[dense]
+\trainingflowcard{Metric types / Latency}{Counters, gauges, histograms and summaries serve different queries. Summary quantiles cannot combine into a fleet percentile. Summary count/sum can aggregate.}
+\trainingflowcard{Prometheus}{Native histograms: stable since Prometheus 3.8; \inlinecode{scrape\_native\_histograms: true} per job}
+\trainingflowcard{Bucket schema / Growth factors}{Sparse exponential buckets from a schema $s \in \{-4,\dots,8\}$; growth factor $2^{(2^{-s})}$\par Schema 0 gives factor 2, schema 3 about 1.09, schema 8 about 1.003}
+\trainingflowcard{Series count}{Aggregate compatible histogram distributions across replicas before calculating quantiles. Resolution and bucket schema still affect approximation.}
+\end{trainingflowrow}
+\endgroup
+\source{Prometheus native histograms specification; Prometheus 3.13.2 release notes (August 2026).}
+
+\end{frame}
+
+\mlopsFrameContext{v7-day09-core-325}
+
+\begin{frame}[label=v7-day09-core-325]{Budgeting Model Service Metric Cardinality}
+\slidetablesmall
+\begin{tabularx}{\linewidth}{@{}YYYY@{}}\toprule
+\headrow \colhead{Configuration} & \colhead{Series per replica} & \colhead{40 replicas} & \colhead{Storage interpretation}\\ \midrule
+Classic,15 bucket series & 900 label tuples x 17 =15,300 & 612,000 & At 15 s,1.5 B/scalar sample,15 d: about 79 GB before other storage costs\\
+\lightrow Native histogram & 900 histogram series & 36,000 & Each sample includes bucket/count/sum data. Measure compressed bytes and overhead\\
+Classic plus 2000 tenants & 30.6 million & 1.224 billion & 2000 x the base. Ingest, memory and query costs become prohibitive\\
+\bottomrule
+\end{tabularx}
+\begin{itemize}
+\item Label tuples:20 models $\times$3 versions $\times$5 routes $\times$3 tiers =900. Bound every dimension and avoid tenant/request IDs.
+\item Separate series count, samples/s, measured bytes and retention. Recording rules add series; source series remain unless ingestion/retention policy changes.
+\item Enforce exporter label policy and scrape limits. Budget WAL, index, head memory, replicas and operational margin separately.
+\end{itemize}
+\source{Prometheus native-histogram specification, storage and recording-rule documentation.}
+\end{frame}
+
+% >>> generated code frame (gen_codeframes.py)
+\mlopsFrameContext{v64-code-01-d09-t01}
+\begin{frame}[fragile,label=v64-code-01-d09-t01]{In Code: SLIs as Recording Rules}
+\renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
+\begin{code}[title={\file{labs/C09.1-telemetry-drift-eval/monitoring/recording-rules.yaml}}]{yaml}
+# Recording rules first, panels second. Quantiles are computed from summed buckets
+# (sum by le), never by averaging per-pod quantiles. No per-user/request labels here:
+# those belong in logs and traces.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: intent-slis
+  namespace: monitoring
+  labels: {release: kps}
+spec:
+  groups:
+    - name: intent.sli
+      interval: 30s
+      rules:
+        - record: intent:requests:rate5m
+          expr: sum by (namespace, model_version) (rate(intent_requests_total[5m]))
+        - record: intent:errors:ratio_rate5m
+          expr: |
+\end{code}
+\vspace{3pt}
+\begin{columns}[T,onlytextwidth]
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace p95 is computed from summed buckets, never by averaging per-pod percentiles.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace No request-id or tenant labels: cardinality stays bounded.\par}
+\end{columns}
+\source{Course repository, Lab C09.1. Tested on the CPU route; see the lab README for the GPU route.}
+\end{frame}
+% <<< generated code frame

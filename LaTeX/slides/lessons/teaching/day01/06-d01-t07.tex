@@ -1,0 +1,194 @@
+\subsection{Production AI Infrastructure Practices}
+
+\mlopsFrameContext{v35-topic-d01-t07}
+
+\begin{frame}[plain,label=v35-topic-d01-t07]
+\topiccover{Production AI Infrastructure Practices}{}
+\end{frame}
+
+\mlopsFrameContext{v7-day01-core-029}
+
+\begin{frame}[label=v7-day01-core-029]{Establishing Platform Security Baselines}
+\begingroup
+\overviewstyle
+\overviewlead{Platform security limits what workloads can do and verifies both authorized access and deliberate denial.}
+\begin{traininggrid}{2}
+\trainingcard[\mlopsCardGridHeight]{Least privilege}{Apply least privilege to service accounts and deployment identities.}
+\trainingcard[\mlopsCardGridHeight]{Runtime isolation}{Restrict container privileges and set a default-deny network posture.}
+\trainingcard[\mlopsCardGridHeight]{Credential handling}{Keep credentials outside images, manifests, and logs.}
+\trainingcard[\mlopsCardGridHeight]{Policy verification}{Verify the policy with an allowed request and a denied request.}
+\end{traininggrid}
+\endgroup
+\end{frame}
+
+\mlopsFrameContext{v7-day01-core-030}
+
+\begin{frame}[label=v7-day01-core-030]{Enforcing Workload Admission Controls}
+\begingroup
+\overviewstyle
+\overviewlead{Workload admission rejects unreviewed or unsafe configurations before execution and retains the policy decision as operating evidence.}
+\begin{coursevisual}[standard]{2}
+\visualbar{r1}{(0,0)}{1 Check admission}{Admission policy checks a workload before it starts.}
+\visualnode{r2}{([yshift=-\mlopsVisualRowGap]r1.south west)}{2 Require reviewed artifacts}{Require approved image sources and reviewed artifact identities.}
+\visualnode{r3}{([xshift=\mlopsVisualTwoStep,yshift=-\mlopsVisualRowGap]r1.south west)}{3 Reject unsafe workloads}{Reject missing resource requests or forbidden privileges.}
+\visualanchor{checks}{(r2)(r3)}
+\visualbar{r4}{([yshift=-\mlopsVisualRowGap]checks.south west)}{4 Retain decisions}{Keep policy versions and decision records available for audit.}
+\visualedge{r1.south}{r2.north}{}
+\visualedge{r1.south}{r3.north}{}
+\visualedge{r2.south}{r4.north}{}
+\visualedge{r3.south}{r4.north}{}
+\end{coursevisual}
+\endgroup
+\end{frame}
+
+\mlopsFrameContext{v34-day01-enterprise-confidential-computing}
+
+\begin{frame}[label=v34-day01-enterprise-confidential-computing]{Enterprise AI Confidential Computing}
+\begingroup
+\toolcontextstyle
+\overviewlead{Confidential computing adds attested isolation for in-use weights, data and prompts, complementing storage and network encryption.}
+\begin{traininggrid}{3}
+\trainingcard[1.0cm]{At rest}{Stored weights and datasets.}
+\trainingcard[1.0cm]{In transit}{Authenticated network encryption.}
+\trainingcard[1.0cm]{In use}{Attested CPU/GPU isolation.}
+\end{traininggrid}
+\vspace{\mlopsGapSmall}
+{\centering
+\begin{tikzpicture}[x=1cm,y=1cm,font=\sffamily\mlopsfont{visual-body-dense},
+    ccnode/.style={draw=none,fill=mlBg,rounded corners=\mlopsCardRadius,
+      inner sep=\mlopsVisualPadding,align=center,text=mlInk},
+    cclabel/.style={draw=none,align=center,text=mlGray,font=\sffamily\mlopsfont{visual-body-dense}}]
+  \node[cclabel,text width=2.3cm] (inputs) at (1.15,-0.3) {Encrypted weights\\+ authorized\\data/prompts};
+  \node[ccnode,text width=3.4cm,minimum height=0.72cm] (vm) at (5.0,-0.3) {\textbf{Confidential VM}\\AMD SEV-SNP or Intel TDX};
+  \node[ccnode,text width=3.9cm,minimum height=0.72cm] (gpu) at (10.15,-0.3) {\textbf{Protected GPU session}\\NVIDIA Confidential Computing};
+  \node[group,draw=mlTeal!75!black,inner xsep=2mm,inner ysep=1mm,fit=(vm)(gpu)] (boundary) {};
+  \node[cclabel,anchor=south,font=\sffamily\mlopsfont{visual-heading-dense}\bfseries,
+    text=mlNavy] at ([yshift=0.04cm]boundary.north) {Attested confidential workload};
+  \node[cclabel,text width=8.6cm] (verify) at (7.55,0.9) {Verifier checks fresh evidence before key release};
+  \draw[flow both,draw=mlTeal!75!black] (verify.south -| gpu.north) -- (gpu.north);
+  \draw[course flow] (inputs.east) -- (boundary.west);
+  \draw[course flow] (vm.east) -- node[course label,text width=1.3cm] {protected\\CPU-GPU path} (gpu.west);
+  \node[cclabel] (host) at (7.55,-1.0) {Host / hypervisor outside the workload trust boundary};
+\end{tikzpicture}
+\par}
+\trainingband{Scoped assurance}{Protect proprietary weights and sensitive inputs from host access within the threat model. Keep application, logging and availability controls.}
+\endgroup
+\source{\href{https://docs.nvidia.com/enterprise-reference-architectures/deploying-proprietary-models-confidential-compute-self-hosted-kubernetes/latest/trust-and-threat-model.html}{NVIDIA threat model}; \href{https://www.amd.com/en/developer/sev.html}{AMD SEV}; \href{https://www.intel.com/content/www/us/en/developer/articles/technical/software-security-guidance/best-practices/trusted-domain-security-guidance-for-developers.html}{Intel TDX}}
+
+\end{frame}
+
+\mlopsFrameContext{v19-tool-bridge-5}
+
+\begin{frame}[label=v19-tool-bridge-5]{GitOps Cluster Reconciliation}
+\begingroup
+\overviewstyle
+\overviewlead{Reviewed configuration must remain aligned with the cluster after deployment and after manual changes.}
+\begin{traininggrid}{3}
+\trainingcard[\mlopsBridgeCardHeight]{Store desired state}{Git records the reviewed Kubernetes configuration for each environment.}
+\trainingcard[\mlopsBridgeCardHeight]{Reconcile with a controller}{Argo CD and Flux are GitOps delivery controllers that compare declared state with the running cluster.}
+\trainingcard[\mlopsBridgeCardHeight]{Order dependencies}{Install APIs and operators before their custom resources; use the selected controller’s dependency mechanisms.}
+\end{traininggrid}
+\par\vspace{\mlopsBridgeGap}\noindent
+% --- inlined stack diagram v19-tool-bridge-5 ---
+% Editable stack placement; all original concepts retained.
+\begin{stackplacementcanvas}
+\stackrow{0}{1.1}{Reviewed Git revision|Argo CD or Flux|Kubernetes resources|health and reconciliation status}
+\end{stackplacementcanvas}
+\par
+\endgroup
+\end{frame}
+
+\mlopsFrameContext{v7-day01-core-031}
+
+\begin{frame}[label=v7-day01-core-031]{GitOps Drift and Emergency Changes}
+\begin{referencecanvas}
+\refineLead{A live repair survives reconciliation only when incident policy and the reviewed source of truth converge.}
+\refineBox{desired}{0}{1.12}{4.3}{1.55}{refSkyPale}{Reviewed revision A}{Git declares the GPU operator configuration. Argo CD or Flux reconciles the cluster.}
+\refineBox{drift}{5.15}{1.12}{4.3}{1.55}{refRosePale}{Unrecorded live edit}{A manual change creates drift. Enabled self-healing can restore revision A.}
+\refineBox{incident}{10.3}{1.12}{4.3}{1.55}{refPurplePale}{Incident decision}{Prefer a reviewed hotfix in Git. Use a recorded, scoped pause only when the runbook requires it.}
+\draw[refine arrow] (desired.east)--(drift.west);\draw[refine arrow] (drift.east)--(incident.west);
+\refineBox{repair}{0}{3.25}{7.0}{1.6}{refGreenPale}{Persist the authorized repair}{Record the incident owner, scope and expiry. Commit the corrected configuration and review the final revision.}
+\refineBox{restore}{7.6}{3.25}{7.0}{1.6}{refSkyPale}{Restore normal control}{Resume the selected controller, reconcile the reviewed revision, verify health and retain the audit record.}
+\draw[refine arrow] (incident.south)--(12.45,2.95)--(3.5,2.95)--(repair.north);\draw[refine arrow] (repair.east)--(restore.west);
+\refineBand{5.28}{Emergency access changes the operating procedure. It still needs an accountable decision, a reviewed source revision and verified recovery.}
+\refineSource{Source: Argo CD automated sync policy; Flux reconciliation documentation.}
+\end{referencecanvas}
+\end{frame}
+
+\mlopsFrameContext{v30-intro-cert-manager}
+
+\begin{frame}[label=v30-intro-cert-manager]{Certificate Lifecycle with Cert Manager}
+\begin{referencecanvas}
+\toolLead{cert-manager keeps workload TLS certificates current through an automated issuance and renewal loop.}
+\toolNode{n0}{0}{1.15}{3.95}{1.35}{refSkyPale}{Declare}{Certificate names the DNS identity and issuer}
+\toolNode{n1}{4.8}{1.15}{3.95}{1.35}{refPurplePale}{Issue}{Issuer or ClusterIssuer contacts the certificate authority}
+\toolNode{n2}{4.8}{3.35}{3.95}{1.35}{refGreenPale}{Deliver}{A Secret supplies the key and certificate to TLS consumers}
+\toolNode{n3}{0}{3.35}{3.95}{1.35}{refPale}{Renew}{The controller requests replacement before expiry}
+\draw[tool arrow] (n0.east) -- (n1.west);
+\draw[tool arrow] (n1.south) -- (n2.north);
+\draw[tool arrow] (n2.west) -- (n3.east);
+\draw[tool arrow] (n3.north) -- (n0.south);
+\toolNote{9.35}{1.18}{5.15}{Service dependency}{Ingress controllers and workloads must pick up renewed material. Monitor renewal failures and expiry.}
+\toolNote{9.35}{3.22}{5.15}{Trust boundary}{Certificate issuance establishes identity material. Applications still need trusted roots and authorization policies.}
+\toolTakeaway{Use issuer-backed certificate automation, with protected private keys and verified reload behavior.}
+\toolSource{\href{https://cert-manager.io/docs/}{Source: official Certificate Lifecycle with Cert Manager documentation}}
+\end{referencecanvas}
+
+\end{frame}
+
+\mlopsFrameContext{v29-platform-identity-admission}
+
+\begin{frame}[label=v29-platform-identity-admission]{Platform Identity and Admission}
+\begingroup
+\toolcontextstyle
+\overviewlead{A shared GPU platform must establish identity, secure its endpoints, and constrain the workload specifications it accepts.}
+\begin{traininggrid}{3}
+\trainingcard[\mlopsBridgeCardHeight]{Authenticate identities}{An identity provider (IdP) authenticates users. OpenID Connect (OIDC) conveys identity claims to a relying application; authorization separately determines permitted platform actions.}
+\trainingcard[\mlopsBridgeCardHeight]{Maintain endpoint certificates}{cert-manager obtains and renews X.509 certificates through a configured issuer. Workloads and gateways use those certificates for TLS; the controller does not grant application permissions.}
+\trainingcard[\mlopsBridgeCardHeight]{Constrain Pod specifications}{Pod Security Admission (PSA) applies namespace-selected Pod Security Standards. enforce rejects violations; audit records them; warn reports them while allowing the request.}
+\end{traininggrid}
+\par\vspace{\mlopsBridgeGap}\noindent
+% --- inlined stack diagram v29-platform-identity-admission ---
+% Editable stack placement; all original concepts retained.
+\begin{stackplacementcanvas}
+\stackrowcompact{0.0}{0.42}{IdP|authenticated identity|authorization}
+\stackrowcompact{0.53}{0.42}{certificate issuer|cert-manager|workload TLS}
+\stackrowcompact{1.06}{0.42}{Pod request|PSA|admitted workload}
+\end{stackplacementcanvas}
+\par
+\endgroup
+\source{OpenID Connect Core; cert-manager documentation; Kubernetes Pod Security Admission.}
+\end{frame}
+
+% >>> generated code frame (gen_codeframes.py)
+\mlopsFrameContext{v64-code-06-d01-t07}
+\begin{frame}[fragile,label=v64-code-06-d01-t07]{In Code: GPU Quota per Namespace}
+\renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
+\begin{code}[title={\file{labs/C01.1-gpu-container-isolation/manifests/10-quota.yaml}}]{yaml}
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: gpu-quota
+  namespace: team-a
+spec:
+  hard:
+    requests.nvidia.com/gpu: "1"
+    requests.cpu: "4"
+    requests.memory: 16Gi
+    pods: "10"
+---
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: gpu-quota
+  namespace: team-b
+spec:
+\end{code}
+\vspace{3pt}
+\begin{columns}[T,onlytextwidth]
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Extended resources are quota'd on requests only; a limits.nvidia.com/gpu quota is invalid.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Quota is the hard cap; Kueue decides admission order under it.\par}
+\end{columns}
+\source{Course repository, Lab C01.1. Tested on the CPU route; see the lab README for the GPU route.}
+\end{frame}
+% <<< generated code frame

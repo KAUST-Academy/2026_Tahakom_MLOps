@@ -1,0 +1,15 @@
+% The enterprise capstone: capstone/section.tex, the last section of the source deck.
+% LaTeX/build.sh builds this deck into Labs/Enterprise_MLOps_Capstone.pdf
+% !TeX program = xelatex
+\PassOptionsToPackage{pdfversion=1.4}{hyperref}
+\documentclass[handout,aspectratio=169,11pt,t,usepdftitle=false]{beamer}
+\input{preamble.tex}
+\hypersetup{pdftitle={Machine Learning Operations - Enterprise MLOps Capstone}}
+% Each lab is its own PDF, so the appendix's "Lab index" link would point at nothing:
+% keep only "Lab brief".
+\renewcommand{\labappendixnav}[2]{\gdef\labnavlinks{\hyperlink{#1}{\textcolor{mlBlue}{Lab brief}}}}
+% Not an appendix here: the brief's page reference reads "Page N".
+\renewcommand{\labpageword}{Page}
+\begin{document}
+\input{capstone/section.tex}
+\end{document}
