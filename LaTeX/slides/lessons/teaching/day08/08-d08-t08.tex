@@ -1,0 +1,147 @@
+\subsection{Performance Tuning at Scale}
+
+\mlopsFrameContext{v35-topic-d08-t08}
+
+\begin{frame}[plain,label=v35-topic-d08-t08]
+\topiccover{Performance Tuning at Scale}{}
+\end{frame}
+
+\mlopsFrameContext{v7-day06-core-235}
+
+\begin{frame}[label=v7-day06-core-235]{Reducing Cost with Caches and Cascades}
+\begingroup
+\overviewstyle
+\overviewlead{Caches and model cascades reduce repeated or expensive computation only when identity and fallback behavior preserve prediction correctness.}
+\begin{coursevisual}[standard]{2}
+\visualnode{a1}{(0,0)}{Cache identity}{A cache key must identify the model, relevant data, and request semantics.\par\medskip\emphk{Cache behavior} Measure hit rate and invalidation behavior under the real workload.}
+\visualnode{a2}{(\mlopsVisualTwoStep,0)}{Cascade routing}{A cascade routes difficult cases to a more expensive stage.\par\medskip\emphk{Complete path evaluation} Evaluate the complete cascade rather than only its cheapest stage.}
+\end{coursevisual}
+\endgroup
+\end{frame}
+
+% >>> phase2 content
+\mlopsFrameContext{v64-d08-fanout}
+\begin{frame}[label=v64-d08-fanout]{Tail Latency Grows with Fan-Out}
+\begin{columns}[T,onlytextwidth]
+\column{0.46\textwidth}
+\slidetablesmall
+\begin{tabularx}{\linewidth}{@{}rY@{}}\toprule
+\headrow \colhead{Backends per request} & \colhead{Requests that hit a 1 \% slow call}\\ \midrule
+1 & 1.0 \%\\
+\lightrow 5 & 4.9 \%\\
+10 & 9.6 \%\\
+\lightrow 100 & 63 \%\\
+\bottomrule
+\end{tabularx}
+\par\smallskip{\footnotesize \(P = 1 - (1-p)^N\), with \(p = 0.01\).}
+\column{0.50\textwidth}
+\footnotesize
+\begin{itemize}
+  \item A request that waits for N calls is as slow as the slowest one: each backend's p99 becomes the user's median at large N.
+  \item \textbf{Reduce N}: batch lookups, co-locate features, cache per-entity results.
+  \item \textbf{Hedge}: send a second copy after the backend's p95; only for idempotent calls, and cap the extra load (about 5 \%).
+  \item \textbf{Degrade}: return a partial answer with a flag rather than wait (C08.1 degraded mode).
+\end{itemize}
+\end{columns}
+\end{frame}
+
+\mlopsFrameContext{v64-d08-routing}
+\begin{frame}[label=v64-d08-routing]{Routing Requests to the Right Replica}
+\slidetablesmall
+\begin{tabularx}{\linewidth}{@{}lYY@{}}\toprule
+\headrow \colhead{Policy} & \colhead{Works when} & \colhead{Fails when}\\ \midrule
+Round robin & requests cost the same & long and short requests mix: some replicas queue, others idle\\
+\lightrow Least outstanding requests & request cost varies; replicas are equal & queue depth is invisible to the balancer (one connection, many requests)\\
+Power of two choices & large fleets; cheap, nearly as good as global least-loaded & stale load information across many balancers\\
+\lightrow Prefix and KV-aware routing & LLMs with shared prompts: send to the replica that already holds the prefix & one hot prefix overloads one replica; needs load as a second signal\\
+\bottomrule
+\end{tabularx}
+\vspace{\mlopsGapBlock}
+\trainingband{For LLMs}{The Gateway API Inference Extension and llm-d route on queue length and KV-cache state reported by the model servers, not on connection counts.}
+\end{frame}
+
+\mlopsFrameContext{v64-d08-packing}
+\begin{frame}[label=v64-d08-packing]{Packing GPUs Without Fragmentation}
+\begingroup
+\overviewstyle
+\overviewlead{At fleet scale the unused GPU is rarely on an empty node: it is one free GPU on each of many partly used nodes, which no two-GPU job can use.}
+\begin{traininggrid}{2}
+\trainingcard[\mlopsCardGridHeight]{Bin-pack, do not spread}{Score nodes by most-allocated for GPU workloads, so whole nodes stay free for large jobs and can be scaled in.}
+\trainingcard[\mlopsCardGridHeight]{Right-size the slice}{Small models on MIG slices or time slicing; large models on whole GPUs. Measure before sharing (C01.1).}
+\trainingcard[\mlopsCardGridHeight]{Consolidate}{Node autoscaler consolidation and the descheduler move movable pods off half-empty nodes during quiet hours.}
+\trainingcard[\mlopsCardGridHeight]{Measure fragmentation}{Track free GPUs per node, not only total free GPUs; alert when total is high but no node has two.}
+\end{traininggrid}
+\endgroup
+\end{frame}
+
+\mlopsFrameContext{v64-d08-noisy}
+\begin{frame}[label=v64-d08-noisy]{Isolating Noisy Neighbours}
+\slidetablesmall
+\begin{tabularx}{\linewidth}{@{}lYY@{}}\toprule
+\headrow \colhead{Shared resource} & \colhead{Symptom} & \colhead{Control}\\ \midrule
+GPU (time-sliced) & latency of one tenant follows another's load & separate pools for online and batch; MIG where available\\
+\lightrow CPU limits & p99 spikes from CFS throttling while CPU looks idle & requests without tight limits for latency pods; watch throttled periods\\
+Model server queue & one tenant's burst queues everyone & per-tenant concurrency limits and priority (C05.2)\\
+\lightrow Network and PCIe & data loading slows inference on the same node & topology-aware placement; keep training and serving apart\\
+Shared dependency & a feature store or cache saturates & per-client rate limits; bulkheads (separate pools per caller)\\
+\bottomrule
+\end{tabularx}
+\end{frame}
+
+\mlopsFrameContext{v64-d08-bottleneck}
+\begin{frame}[label=v64-d08-bottleneck]{Finding the Fleet Bottleneck}
+\begingroup
+\begin{trainingflowrow}[standard]
+\trainingflowcard{1 Per tier, apply USE}{Utilization, saturation (queue), errors for ingress, model, cache, broker.}
+\trainingflowcard{2 Little's law per tier}{In-flight = arrival rate x time in tier; the tier whose in-flight grows is the constraint.}
+\trainingflowcard{3 Change one thing}{Scale or tune only the constraint; re-measure the whole path.}
+\trainingflowcard{4 Watch the move}{The bottleneck moves: the cache shifts load from the model to the cache tier.}
+\end{trainingflowrow}
+\vspace{\mlopsGapBlock}
+\trainingband{Course numbers}{C08.1: a 75 \% hit rate cut model calls to a quarter. C08.2: the replicas-to-ready gap (pod startup) was the latency debt of every scale-up, not the model.}
+\endgroup
+\end{frame}
+
+\mlopsFrameContext{v64-d08-regression}
+\begin{frame}[label=v64-d08-regression]{Performance Regression Gates}
+\begingroup
+\overviewstyle
+\overviewlead{At scale, a 5 \% slowdown in one release is a 5 \% larger fleet. Treat performance like accuracy: a gated, versioned measurement.}
+\begin{traininggrid}{2}
+\trainingcard[\mlopsCardGridHeight]{Fixed workload}{Same request set, arrival pattern and hardware class every run; record versions and the image digest.}
+\trainingcard[\mlopsCardGridHeight]{Baseline with uncertainty}{Repeat runs; compare throughput at the SLO and p95 with intervals, not single numbers.}
+\trainingcard[\mlopsCardGridHeight]{Gate}{Fail the release when goodput at the SLO drops beyond a stated margin; record the run as evidence.}
+\trainingcard[\mlopsCardGridHeight]{Joint report}{Quality, latency, throughput and cost per unit together: a faster model that is wrong is not an optimization.}
+\end{traininggrid}
+\endgroup
+\end{frame}
+% <<< phase2 content
+
+% >>> generated code frame (gen_codeframes.py)
+\mlopsFrameContext{v64-code-08-d08-t08}
+\begin{frame}[fragile,label=v64-code-08-d08-t08]{In Code: A Version-Aware Cache Key}
+\renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
+\begin{code}[title={\file{labs/C08.1-tiers-and-caching/tiers/cache.py}}]{python}
+key = H(model name, model version, tokenizer version, normalized text)
+
+Because the version is part of the key, a new model version can never be
+served a stale answer from the old one: invalidation is structural, not a
+cron job. Normalization is the same function the model uses, so "Hi, I LOST my
+card" and "hi, i lost my card" share an entry, and Arabic diacritics do too.
+"""
+# ...
+TOKENIZER_VERSION = "hash-v1"
+
+
+def cache_key(model: str, version: str, text: str) -> str:
+    h = hashlib.sha256(f"{model}\x1f{version}\x1f{TOKENIZER_VERSION}\x1f{normalize(text)}".encode()).hexdigest()
+    return f"pred:{model}:{version}:{h[:32]}"
+\end{code}
+\vspace{3pt}
+\begin{columns}[T,onlytextwidth]
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Model and tokenizer versions are in the key: invalidation is structural.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Normalization before hashing makes equivalent texts share an entry.\par}
+\end{columns}
+\source{Course repository, Lab C08.1. Tested on the CPU route; see the lab README for the GPU route.}
+\end{frame}
+% <<< generated code frame

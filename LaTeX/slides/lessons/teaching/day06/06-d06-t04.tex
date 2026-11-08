@@ -1,0 +1,206 @@
+\subsection{Video AI Inference Pipelines}
+
+\mlopsFrameContext{v35-topic-d06-t04}
+
+\begin{frame}[plain,label=v35-topic-d06-t04]
+\topiccover{Video AI Inference Pipelines}{DeepStream}
+\end{frame}
+
+\mlopsFrameContext{v30-intro-gstreamer}
+
+\begin{frame}[label=v30-intro-gstreamer]{GStreamer Media Pipeline Composition}
+\begin{referencecanvas}
+\toolLead{GStreamer connects media-processing elements into a pipeline that negotiates formats and manages buffer flow.}
+\toolNode{n0}{0.0}{1.35}{4.467}{1.65}{refSkyPale}{Source and decode}{Read the camera or file and produce decoded frames}
+\toolNode{n1}{5.067}{1.35}{4.467}{1.65}{refPurplePale}{Convert and process}{Connect compatible pads and negotiated media formats}
+\toolNode{n2}{10.133}{1.35}{4.467}{1.65}{refGreenPale}{Sink}{Render, encode or deliver the processed output}
+\draw[tool arrow] (n0.east) -- (n1.west);
+\draw[tool arrow] (n1.east) -- (n2.west);
+\toolNote{0}{3.8}{7.0}{Flow control}{Queues decouple stages. Buffer limits and dropping policies determine backpressure and frame-age behavior.}
+\toolNote{7.6}{3.8}{7.0}{Framework role}{Elements manage timestamps, synchronization and media transport. Inference becomes a pipeline plugin rather than the entire application.}
+\toolTakeaway{Choose GStreamer for composable media workflows with supported sources, codecs and timing requirements.}
+\toolSource{\href{https://gstreamer.freedesktop.org/documentation/application-development/introduction/gstreamer.html}{Source: official GStreamer Media Pipeline Composition documentation}}
+\end{referencecanvas}
+
+\end{frame}
+
+\mlopsFrameContext{v19-tool-bridge-29}
+
+\begin{frame}[label=v19-tool-bridge-29]{Turning Camera Streams into Model Events}
+\begingroup
+\overviewstyle
+\overviewlead{Live video requires sustained decoding, batching, inference, tracking, and event delivery across many camera streams.}
+\begin{traininggrid}{3}
+\trainingcard[\mlopsBridgeCardHeight]{Connect with GStreamer}{GStreamer builds media pipelines from connected processing elements and negotiated buffer formats.}
+\trainingcard[\mlopsBridgeCardHeight]{Accelerate with DeepStream}{NVIDIA DeepStream adds GPU-oriented video analytics, metadata, inference, and tracking components to that pipeline model.}
+\trainingcard[\mlopsBridgeCardHeight]{Execute through a backend}{TensorRT or an integrated model-serving backend runs inference while the video pipeline manages frames, metadata, and downstream delivery.}
+\end{traininggrid}
+\par\vspace{\mlopsBridgeGap}\noindent
+% --- inlined stack diagram v19-tool-bridge-29 ---
+% Editable stack placement; all original concepts retained.
+\begin{stackplacementcanvas}
+\stackrow{0}{1.1}{Camera streams|decode and batch|inference and tracking|identified events and consumers}
+\end{stackplacementcanvas}
+\par
+\endgroup
+\end{frame}
+
+\mlopsFrameContext{v30-intro-deepstream}
+
+\begin{frame}[label=v30-intro-deepstream]{DeepStream Video Analytics Pipelines}
+\begin{referencecanvas}
+\toolLead{DeepStream extends GStreamer with accelerated building blocks for camera-to-event analytics on NVIDIA platforms.}
+\toolNode{n0}{0.0}{1.35}{4.467}{1.65}{refSkyPale}{Ingest and decode}{Normalize frames from supported video sources}
+\toolNode{n1}{5.067}{1.35}{4.467}{1.65}{refPurplePale}{Batch and infer}{Streammux combines inputs for supported inference plugins}
+\toolNode{n2}{10.133}{1.35}{4.467}{1.65}{refGreenPale}{Track and publish}{Attach object metadata and emit downstream events}
+\draw[tool arrow] (n0.east) -- (n1.west);
+\draw[tool arrow] (n1.east) -- (n2.west);
+\toolNote{0}{3.8}{7.0}{Application scope}{The pipeline includes decoding, memory handling and tracking around model execution.}
+\toolNote{7.6}{3.8}{7.0}{Multi-camera budget}{Batch waiting, source jitter and stale frames affect camera-to-event latency even when inference is fast.}
+\toolTakeaway{Choose DeepStream for supported NVIDIA video workloads and benchmark the complete camera-to-event path.}
+\toolSource{\href{https://docs.nvidia.com/metropolis/deepstream/dev-guide/text/DS_Overview.html}{Source: official DeepStream Video Analytics Pipelines documentation}}
+\end{referencecanvas}
+
+\end{frame}
+
+\mlopsFrameContext{v7-day06-restored-043}
+
+\begin{frame}[label=v7-day06-restored-043]{Keeping Video Frames in GPU Memory}
+\begin{mlfigure}[0.92]% --- inlined from figures/day06/deepstream-pipeline.tikz ---
+\begin{tikzpicture}[node distance=4mm and 6mm, font=\sffamily\scriptsize]
+  % sources
+  \node[external, small, minimum width=26mm] (cam1) {cam 1: RTSP};
+  \node[external, small, minimum width=26mm, below=2mm of cam1] (cam2) {cam 2 $\ldots$ N};
+  \node[box=teal, minimum width=26mm, right=of cam1, yshift=-4mm] (dec) {\texttt{nvurisrcbin}\\NVDEC $\rightarrow$ NVMM};
+  \node[comp, minimum width=26mm, right=of dec] (mux) {\texttt{nvstreammux}\\batch=N, timeout 33 ms};
+  \node[gpu, minimum width=26mm, right=of mux] (pgie) {\texttt{nvinfer} PGIE\\TensorRT engine};
+  \node[comp, minimum width=26mm, right=of pgie] (trk) {\texttt{nvtracker}\\NvDCF / MV3DT};
+  \node[comp, minimum width=26mm, right=of trk] (sgie) {SGIE (async)\\+ \texttt{nvdsanalytics}};
+  % branches
+  \node[svc, minimum width=26mm, below=8mm of sgie, xshift=16mm] (msg) {\texttt{nvmsgconv} $\rightarrow$\\\texttt{nvmsgbroker}};
+  \node[queue, minimum width=22mm, right=of msg] (kafka) {Kafka / MQTT};
+  \node[box=gray, minimum width=26mm, below=8mm of trk] (osd) {\texttt{nvdsosd} $\rightarrow$ tiler\\$\rightarrow$ NVENC / display};
+  % control plane and VLM
+  \node[box=purple, minimum width=26mm, below=8mm of dec] (rest) {control: Service Maker,\\REST add/remove/interval};
+  \node[llm, minimum width=26mm, below=8mm of pgie] (vlm) {\texttt{nvvllmvlm} (VLM)\\side branch, $\geq$40 GB};
+  \draw[flow] (cam1) -- (dec);
+  \draw[flow] (cam2) -- (dec);
+  \draw[flow] (dec) -- (mux);
+  \draw[flow] (mux) -- (pgie);
+  \draw[flow] (pgie) -- (trk);
+  \draw[flow] (trk) -- (sgie);
+  \draw[flow] (sgie.south) |- (msg.west);
+  \draw[flow] (msg) -- (kafka);
+  \draw[flow gray] (sgie.south) |- (osd.east);
+  \draw[flow dashed, mlPurple] (rest.north) -- (dec.south);
+  \draw[flow dashed, mlPurple] (rest.east) -- (vlm.west);
+  \draw[flow dashed, mlPurple] (pgie.south) -- (vlm.north);
+  \begin{scope}[on background layer]
+    \node[group filled, fit=(dec)(mux)(pgie)(trk)(sgie)(osd), label={[group label]north west:NVMM device memory: zero-copy}] {};
+  \end{scope}
+\end{tikzpicture}
+% --- end figures/day06/deepstream-pipeline.tikz ---
+\end{mlfigure}
+\source{DeepStream 9.1 release notes and plugin documentation (Aug 2026).}
+\end{frame}
+
+\mlopsFrameContext{v7-day06-restored-044}
+
+\begin{frame}[label=v7-day06-restored-044]{Understanding DeepStream Elements and Metadata}
+\begin{definition}[NVMM memory]
+\inlinecode{memory:NVMM} caps backed by \inlinecode{NvBufSurface} in device or unified memory: can enable GPU-resident processing. Actual copies depend on memory type, plugins, mapping, conversions and synchronization.
+\end{definition}
+\begin{itemize}
+  \item GStreamer model: \emphk{elements} connected through \emphk{pads} that negotiate capabilities; \emphk{buffers} flow downstream carrying metadata
+  \item DeepStream adds the \inlinecode{NvDsBatchMeta} hierarchy: batch \(\rightarrow\) frame \(\rightarrow\) object \(\rightarrow\) classifier and user metadata
+  \item Fixed-function engines do the video work: NVDEC (H.264, HEVC, VP9, AV1), NVENC, NVJPG, optical flow - all off the SMs
+  \item Jetson uses the same plugins with unified memory; AGX Orin decodes 22 \(\times\) 1080p30 HEVC, Orin Nano Super has no NVENC
+\end{itemize}
+\source{DeepStream 9.1 documentation; NVDEC application note; Jetson Orin datasheet (Aug 2026).}
+\end{frame}
+
+\mlopsFrameContext{v7-day06-restored-045}
+
+\begin{frame}[label=v7-day06-restored-045]{Tuning DeepStream Capacity Controls}
+\slidetablesmall
+\begin{coursevisual}[dense]{2}
+\visualcaption{(0,0)}{Element / Role / Knobs - illustrative primary-inference path}
+\visualnode{a1}{(0.0,-0.38)}{\inlinecode{nvurisrcbin}}{\emphk{Role} RTSP/file ingest, NVDEC decode\par\emphk{Knobs} \inlinecode{rtsp-reconnect-interval}, \inlinecode{latency}, \inlinecode{drop-frame-interval}}
+\visualnode{a2}{(7.35,-0.38)}{\inlinecode{nvstreammux}}{\emphk{Role} batch across sources, scale\par\emphk{Knobs} \inlinecode{batch-size}, \inlinecode{batched-push-timeout}, \inlinecode{live-source}}
+\visualanchor{r1}{(a1)(a2)}
+\visualnode{a3}{([xshift=7.35cm,yshift=-\mlopsVisualRowGap]r1.south west)}{\inlinecode{nvinfer}}{\emphk{Role} TensorRT inference, primary or secondary\par\emphk{Knobs} \inlinecode{model-engine-file}, \inlinecode{network-mode}, \inlinecode{interval}}
+\visualnode{a4}{([xshift=0.0cm,yshift=-\mlopsVisualRowGap]r1.south west)}{\inlinecode{nvtracker}}{\emphk{Role} multi-object tracking\par\emphk{Knobs} \inlinecode{ll-config-file}, \inlinecode{tracker-width}, \inlinecode{sub-batches}}
+\visualanchor{r2}{(a3)(a4)}
+\visualnode{a5}{([xshift=0.0cm,yshift=-\mlopsVisualRowGap]r2.south west)}{\inlinecode{nvdsanalytics}}{\emphk{Role} ROI, line crossing, direction\par\emphk{Knobs} per-stream ROI; REST \inlinecode{/roi/update}}
+\visualnode{a6}{([xshift=7.35cm,yshift=-\mlopsVisualRowGap]r2.south west)}{\inlinecode{nvmsgconv} + \inlinecode{nvmsgbroker}}{\emphk{Role} payload and delivery to Kafka, MQTT, Redis\par\emphk{Knobs} \inlinecode{payload-type}, \inlinecode{conn-str}, \inlinecode{topic}, \inlinecode{sync=0}}
+\visualanchor{r3}{(a5)(a6)}
+\visualedge{a1.east}{a2.west}{}
+\visualedge{a2.south}{a3.north}{}
+\visualedge{a3.west}{a4.east}{}
+\visualedge{a4.south}{a5.north}{}
+\visualedge{a5.east}{a6.west}{}
+\end{coursevisual}
+\source{DeepStream 9.1 plugin documentation (Aug 2026).}
+\end{frame}
+
+\mlopsFrameContext{v7-day06-restored-046}
+
+\begin{frame}[fragile,label=v7-day06-restored-046]{Building a Multicamera DeepStream Pipeline}
+\begingroup
+\overviewstyle
+\overviewlead{A multicamera pipeline preserves source and object identity as decoded frames become tracked detections and structured downstream events.}
+\small
+\begin{columns}[T,onlytextwidth]
+\column{0.317\textwidth}
+\begin{conceptcard}
+\conceptheading{Decode camera streams}Capture and decode each camera stream before batching frames.
+\end{conceptcard}
+\column{0.317\textwidth}
+\begin{conceptcard}
+\conceptheading{Detect and track objects}Run detection and tracking while preserving source and object identity.
+\end{conceptcard}
+\column{0.317\textwidth}
+\begin{conceptcard}
+\conceptheading{Publish identified events}Publish structured events to the broker for downstream consumers.
+\end{conceptcard}
+\end{columns}
+\begin{conceptcheck}
+\textbf{Check:} Where would a bottleneck cause latency to grow across every camera?
+\end{conceptcheck}
+\source{DeepStream 9.1 plugin documentation (property spellings: verify per release) (Aug 2026).}
+
+\endgroup
+\end{frame}
+
+% >>> generated code frame (gen_codeframes.py)
+\mlopsFrameContext{v64-code-06-d06-t04}
+\begin{frame}[fragile,label=v64-code-06-d06-t04]{In Code: A DeepStream Pipeline Definition}
+\renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
+\begin{code}[title={\file{labs/C06.2-multicamera-capacity/deepstream/ds\_app.txt.tmpl}}]{ini}
+[streammux]
+gpu-id=0
+batch-size=${NUM_SOURCES}
+# one frame period at 30 fps
+batched-push-timeout=33000
+width=1920
+height=1080
+live-source=0
+enable-padding=0
+
+[primary-gie]
+enable=1
+gpu-id=0
+batch-size=${NUM_SOURCES}
+# 0 = infer every frame, 1 = every 2nd frame (tracker fills the gap)
+interval=${INTERVAL}
+gie-unique-id=1
+config-file=${PRECISION_CONFIG}
+\end{code}
+\vspace{3pt}
+\begin{columns}[T,onlytextwidth]
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Batch size equals the number of sources; the push timeout is one frame period.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace interval skips detector frames; the tracker carries boxes in between.\par}
+\end{columns}
+\source{Course repository, Lab C06.2. Tested on the CPU route; see the lab README for the GPU route.}
+\end{frame}
+% <<< generated code frame

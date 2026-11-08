@@ -1,0 +1,281 @@
+\subsection{Distributed GPU Infrastructure}
+
+\mlopsFrameContext{v35-topic-d01-t04}
+
+\begin{frame}[plain,label=v35-topic-d01-t04]
+\topiccover{Distributed GPU Infrastructure}{}
+\end{frame}
+
+\mlopsFrameContext{v38-kubeflow-jobset-overview}
+
+\begin{frame}[label=v38-kubeflow-jobset-overview]{Kubeflow and JobSet Infrastructure}
+\begingroup
+\trainingintrostyle
+\begin{referencecanvas}
+\fill[white] (0,0) rectangle (14.55,6.00);
+\trainingrefpill{0}{0}{refPurple}{KUBERNETES ORCHESTRATION}
+\node[ref text,font=\refLead,text width=14.45cm] at (0,.48) {Multi-node model execution combines reusable framework launch settings, worker synchronization, and coordinated lifecycle control on Kubernetes.};
+\refineBox{trainer-overview}{0}{1.50}{7.05}{2.50}{refPurplePale}{\mlopsCompactNumberBadge{1}\mlopsCardBreak Kubeflow Trainer}{\textbf{Unified APIs and training runtimes}\\Define a reusable launch contract for distributed training and fine-tuning across supported frameworks.}
+\refineBox{jobset-overview}{7.50}{1.50}{7.05}{2.50}{refSkyPale}{\mlopsCompactNumberBadge{2}\mlopsCardBreak JobSet Controller}{\textbf{Multi-job coordinated workloads}\\Group related Kubernetes Jobs and apply shared startup, completion, and failure policies.}
+\refineText{0}{4.62}{14.55}{Distributed training architecture}{Trainer defines the launch contract; JobSet coordinates Job lifecycles. Admission, Pod placement, framework synchronization, and checkpoint recovery remain distinct responsibilities.}
+\end{referencecanvas}
+\endgroup
+\source{\href{https://trainer.kubeflow.org/en/latest/operator-guides/job-template.html}{Kubeflow Trainer architecture}; \href{https://jobset.sigs.k8s.io/docs/overview/}{JobSet}}
+\end{frame}
+
+\mlopsFrameContext{v30-intro-kubeflow-trainer}
+
+\begin{frame}[label=v30-intro-kubeflow-trainer]{Kubeflow Distributed Training Management}
+\begingroup
+\trainingintrostyle
+\begin{referencecanvas}
+\path[fill=refPaper,rounded corners=4pt] (-.10,-.10) rectangle (14.65,6.08);
+\trainingrefpill{0}{0}{refPurple}{KUBEFLOW TRAINER}
+\trainingrefpill{11.52}{0}{refPurpleInk}{Training Runtime Layer}
+\node[ref text,text width=14.3cm,font=\refLead] at (0,.45) {Distributed training needs a reusable launch contract rather than a collection of individually managed worker Pods.};
+\trainingcontractdiagram
+\node[ref text,font=\evidenceHeading,text=refPurpleInk] at (0,3.13) {One training API, explicit execution responsibilities};
+\trainingEvidenceRow{3.55}{TrainJob intent}{Describe the training or fine-tuning workload and select an approved runtime.}
+\trainingEvidenceRow{4.25}{Reusable runtime}{TrainingRuntime or ClusterTrainingRuntime supplies the reusable framework launch contract.}
+\trainingEvidenceRow{4.95}{Managed execution}{The Trainer creates a JobSet. Framework workers still synchronize the training computation.}
+\trainingEvidenceBand{5.66}{Use Trainer to standardize supported framework launches on Kubernetes. Queue admission and Pod placement remain separate controls.}
+\end{referencecanvas}
+\endgroup
+\source{\href{https://trainer.kubeflow.org/en/latest/operator-guides/job-template.html}{Kubeflow Trainer job template}; \href{https://trainer.kubeflow.org/en/latest/operator-guides/job-scheduling/overview.html}{Scheduling boundaries}}
+
+\end{frame}
+
+\mlopsFrameContext{v30-intro-jobset}
+
+\begin{frame}[label=v30-intro-jobset]{JobSet Distributed Job Coordination}
+\begingroup
+\trainingintrostyle
+\begin{referencecanvas}
+\path[fill=refPaper,rounded corners=4pt] (-.10,-.10) rectangle (14.65,6.08);
+\trainingrefpill{0}{0}{refSky}{JOBSET CONTROLLER}
+\trainingrefpill{10.90}{0}{refSky}{Workload Coordination Layer}
+\node[ref text,text width=14.3cm,font=\refLead] at (0,.45) {Multi-job workloads need shared lifecycle rules when one failed worker group can invalidate the complete computation.};
+\jobsetcomparison
+\evidenceCell{0}{3.62}{8.75}{.60}{refSkyPale}{\textbf{Failure policy}\quad Match the failed Job and configured failure reason}{failure-policy}
+\evidenceCell{0}{4.64}{2.65}{.73}{refRosePale}{\textbf{Fail workload}\par Stop the JobSet}{fail-workload}
+\evidenceCell{3.05}{4.64}{2.65}{.73}{refPurplePale}{\textbf{Restart Job}\par Recreate one Job}{restart-job}
+\evidenceCell{6.10}{4.64}{2.65}{.73}{refGreenPale}{\textbf{Restart JobSet}\par Recreate child Jobs}{restart-set}
+\draw[ref arrow] (failure-policy.south) -- (4.375,4.42) -| (fail-workload.north);
+\draw[ref arrow] (4.375,4.42) -- (restart-job.north);
+\draw[ref arrow] (4.375,4.42) -| (restart-set.north);
+\evidenceText{9.25}{3.70}{5.25}{Recovery contract}{Startup dependencies sequence related Jobs. Completion and restart rules govern the group; application checkpoints restore training progress.}
+\trainingEvidenceBand{5.70}{Use JobSet when related Jobs need coordinated lifecycle rules. It controls Jobs, while Kubernetes schedules their Pods.}
+\end{referencecanvas}
+\endgroup
+\source{\href{https://jobset.sigs.k8s.io/docs/overview/}{JobSet overview}; \href{https://jobset.sigs.k8s.io/docs/tasks/failure_policy/}{Failure policy}}
+
+\end{frame}
+
+\mlopsFrameContext{v38-kubeflow-jobset-integration}
+
+\begin{frame}[label=v38-kubeflow-jobset-integration]{Kubeflow and JobSet Integration}
+\begingroup
+\trainingintrostyle
+\begin{referencecanvas}
+\trainingrefpill{0}{0}{refGreen}{ARCHITECTURE SYNTHESIS}
+\trainingrefpill{12.28}{0}{refGreen}{Stack Integration}
+\node[ref text,text width=14.3cm,font=\refLead] at (0,.45) {Combine framework-level developer abstractions with multi-job lifecycle coordination, then place and run workers on the Kubernetes GPU platform.};
+\trainingstackdiagram
+\trainingrefpanel{0}{5.35}{14.55}{.66}{refPale}
+\node[ref text,text width=13.95cm,font=\refSmall] at (.23,5.48) {\textcolor{refAmber}{\textbf{Key point}}\quad Use Trainer for reusable framework launch contracts and JobSet for coordinated Job lifecycle policies. Scheduling and application recovery remain distinct responsibilities.};
+\end{referencecanvas}
+\endgroup
+\source{\href{https://trainer.kubeflow.org/en/latest/operator-guides/job-template.html}{Trainer/JobSet integration}; \href{https://kueue.sigs.k8s.io/docs/overview/}{Kueue admission}}
+\end{frame}
+
+\mlopsFrameContext{v7-day01-restored-013}
+
+\begin{frame}[fragile,label=v7-day01-restored-013]{Declaring Distributed Training Jobs}
+\begingroup
+\overviewstyle
+\overviewlead{Distributed training starts only when the runtime launch contract, worker allocation, and queue admission requirements agree.}
+\small
+\begin{columns}[T,onlytextwidth]
+\column{0.317\textwidth}
+\begin{conceptcard}
+\conceptheading{Select launch runtime}Choose a runtime that supplies the distributed launch behavior.
+\end{conceptcard}
+\column{0.317\textwidth}
+\begin{conceptcard}
+\conceptheading{Declare worker allocation}Declare the number of nodes and the resources needed on each node.
+\end{conceptcard}
+\column{0.317\textwidth}
+\begin{conceptcard}
+\conceptheading{Admit the workload}Attach the workload to a queue so admission precedes scheduling.
+\end{conceptcard}
+\end{columns}
+\begin{conceptcheck}
+\textbf{Check:} How many GPUs does a two-node job with eight GPUs per node request?
+\end{conceptcheck}
+\source{Kubeflow Trainer v2.2 release blog (Mar 20, 2026); JobSet releases.}
+
+\endgroup
+\end{frame}
+
+\mlopsFrameContext{v7-day01-restored-033}
+
+\begin{frame}[fragile,label=v7-day01-restored-033]{Placing Training Gangs Within Racks}
+\begingroup
+\overviewstyle
+\overviewlead{Topology-aware admission places a complete training gang within the network boundaries required by its communication pattern.}
+\small
+\begin{columns}[T,onlytextwidth]
+\column{0.317\textwidth}
+\begin{conceptcard}
+\conceptheading{Describe topology}Describe topology levels such as block, rack, and host.
+\end{conceptcard}
+\column{0.317\textwidth}
+\begin{conceptcard}
+\conceptheading{Bind the GPU flavor}Tie the GPU flavor to that topology description.
+\end{conceptcard}
+\column{0.317\textwidth}
+\begin{conceptcard}
+\conceptheading{Constrain gang placement}Require a gang to fit the intended topology before admission.
+\end{conceptcard}
+\end{columns}
+\begin{conceptcheck}
+\textbf{Check:} What happens if enough GPUs exist, but they are scattered across racks?
+\end{conceptcheck}
+\source{Kueue topology-aware scheduling documentation; Volcano release notes.}
+
+\endgroup
+\end{frame}
+
+\mlopsFrameContext{v7-day01-restored-034}
+
+\begin{frame}[label=v7-day01-restored-034]{Prioritizing Training and Inference Placement}
+\begin{itemize}
+  \item Training: bin-pack (\inlinecode{MostAllocated} / \inlinecode{RequestedToCapacityRatio} scoring) to keep whole NVLink sets free
+  \item Inference: spread across nodes/zones with \inlinecode{PodTopologySpread} + PDBs; pack \emph{within} MIG/MPS pools for utilization
+  \item Fragmentation KPI: GPUs idle because free-per-node \(<\) smallest job size
+  \item Example PriorityClass policy: \inlinecode{prod-inference} \(>\) \inlinecode{prod-training} \(>\) \inlinecode{dev-interactive} \(>\) \inlinecode{best-effort}
+  \item Kueue adds queue-level preemption and fair sharing (weights, usage-over-time)
+\end{itemize}
+\begin{keypoint}
+Guarantee = configured entitlement; borrowing = opportunistic. Preempt only workloads with an accepted recovery contract: durable checkpoint/resume or safe idempotent restart. Protect non-recoverable work through explicit policy.
+\end{keypoint}
+\end{frame}
+
+\mlopsFrameContext{v7-day01-core-015}
+
+\begin{frame}[label=v7-day01-core-015]{Controlling Queueing and Admission}
+\begingroup
+\overviewstyle
+\overviewlead{Queue admission applies sharing policy before execution so workloads receive usable capacity and operators can distinguish waiting from running.}
+\begin{traininggrid}{2}
+\trainingcard[\mlopsCardGridHeight]{Queue decision}{A queue decides which waiting workload may consume capacity next.}
+\trainingcard[\mlopsCardGridHeight]{Sharing policy}{Quotas and priorities express the policy for sharing a cluster.}
+\trainingcard[\mlopsCardGridHeight]{Whole workload admission}{Admission should account for the whole workload rather than admitting unusable fragments.}
+\trainingcard[\mlopsCardGridHeight]{Queue wait}{Measure queue wait separately from execution time.}
+\end{traininggrid}
+\endgroup
+\end{frame}
+
+\mlopsFrameContext{v7-day01-core-016}
+
+\begin{frame}[label=v7-day01-core-016]{Recovering Through Retries and Checkpoints}
+\begingroup
+\overviewstyle
+\overviewlead{Reliable recovery combines repeatable effects and atomic publication with a checkpoint that survives an interrupted execution test.}
+\begin{coursevisual}[standard]{3}
+\visualnode{r1}{(0,0)}{1 Safe retry}{A retry is safe when repeated work produces a consistent final state.}
+\visualnode{r2}{(4.95,0)}{2 Atomic outputs}{Write intermediate artifacts under a run identity and publish completed outputs atomically.}
+\visualnode{r3}{(9.9,0)}{3 Resumable state}{A checkpoint must include the state needed to resume the work.}
+\visualanchor{inputrow}{(r1)(r2)(r3)}
+\visualbar{r4}{([yshift=-\mlopsVisualRowGap]inputrow.south west)}{4 Recovery verification}{Verify recovery by interrupting a run and checking the resumed result.}
+\coordinate (verificationjoin) at ([yshift=-0.19cm]inputrow.south);
+\draw[course connector] (r1.south) -- (r1.south |- verificationjoin);
+\draw[course connector] (r2.south) -- (r2.south |- verificationjoin);
+\draw[course connector] (r3.south) -- (r3.south |- verificationjoin);
+\draw[course connector] (r1.south |- verificationjoin) -- (r3.south |- verificationjoin);
+\draw[course flow] (verificationjoin) -- (r4.north);
+\end{coursevisual}
+\endgroup
+\end{frame}
+
+\mlopsFrameContext{v30-intro-slurm}
+
+\begin{frame}[label=v30-intro-slurm]{Slurm Cluster Workload Management}
+\begin{referencecanvas}
+\refineLead{Slurm turns queued HPC work into a complete resource allocation, then launches the cooperating training processes.}
+\refineBox{flow0}{0.0}{1.2}{4.45}{2.55}{refPurplePale}{\mlopsCompactNumberBadge{1}\mlopsCardBreak Queue and prioritize}{Apply configured job priorities, fair-share accounting and queue policy.}
+\refineBox{flow1}{5.075}{1.2}{4.45}{2.55}{refSkyPale}{\mlopsCompactNumberBadge{2}\mlopsCardBreak Reserve requested resources}{Allocate the requested CPU/GPU resources across nodes. Partial-node allocation is supported; exclusivity is optional.}
+\refineBox{flow2}{10.15}{1.2}{4.45}{2.55}{refGreenPale}{\mlopsCompactNumberBadge{3}\mlopsCardBreak Launch parallel workers}{Start distributed tasks inside the allocation. The training framework coordinates model state and synchronization.}
+\draw[refine arrow] (flow0.east) -- (flow1.west);
+\draw[refine arrow] (flow1.east) -- (flow2.west);
+\refineText{0}{4.18}{7.0}{Architectural role}{Slurm manages cluster resources and job lifecycles. Allocation, process launch and application-level recovery have distinct responsibilities.}
+\refineText{7.55}{4.18}{7.05}{Selection context}{Choose established HPC operations and batch-dominated training. The following comparison considers mixed training, inference and data services.}
+\refineSource{\href{https://slurm.schedmd.com/overview.html}{SchedMD Slurm overview and resource allocation}}
+\end{referencecanvas}
+
+
+\end{frame}
+
+\mlopsFrameContext{v7-day01-restored-046}
+
+\begin{frame}[fragile,label=v7-day01-restored-046]{Comparing Slurm and Kubernetes Placement}
+\begin{referencecanvas}
+\infraBackdrop{ORCHESTRATION SELECTION}{Matching workload patterns and operating expertise to the orchestration engine}
+\infraPanel{0}{1.00}{14.60}{3.30}{white}
+\fill[refPale] (0,1.00) rectangle (3.25,1.65);
+\fill[refSkyPale] (3.25,1.00) rectangle (8.925,1.65);
+\fill[refPurplePale] (8.925,1.00) rectangle (14.60,1.65);
+\node[ref text,font=\refHeading] at (0.15,1.22) {Dimension};
+\node[ref text,font=\refHeading,text=refSky] at (3.40,1.22) {Slurm};
+\node[ref text,font=\refHeading,text=refPurpleInk] at (9.075,1.22) {Kubernetes};
+\fill[refPale] (3.25,1.65) rectangle (14.60,4.30);
+\node[ref text,font=\refHeading,text width=2.80cm] at (0.15,1.90) {Primary Workload};
+\node[ref text,text width=5.25cm] at (3.40,1.90) {Batch HPC and monolithic model training};
+\node[ref text,text width=5.20cm] at (9.075,1.90) {Microservices, API inference and data pipelines};
+\node[ref text,font=\refHeading,text width=2.80cm] at (0.15,2.68) {Scheduling Strength};
+\node[ref text,text width=5.25cm] at (3.40,2.68) {Coordinated allocation, backfill, fair-share and topology-aware batch scheduling};
+\node[ref text,text width=5.20cm] at (9.075,2.68) {Declarative state, dynamic scaling, operators and multi-tenancy};
+\node[ref text,font=\refHeading,text width=2.80cm] at (0.15,3.57) {Ideal Ecosystem};
+\node[ref text,text width=5.25cm] at (3.40,3.57) {HPC-literate research and supercomputing teams};
+\node[ref text,text width=5.20cm] at (9.075,3.57) {Cloud-native enterprise platform operations};
+\infraPanel{0}{4.60}{14.60}{1.20}{refGreenPale}
+\node[ref text,font=\refHeading,text=refGreenInk] at (0.20,4.76) {Selection Rule of Thumb};
+\node[ref text,font=\refBody,text width=14.20cm] at (0.20,5.19) {Illustrative workload mix: over 80\% of GPU-hours in batch training with HPC-focused teams favors Slurm. Mixed training, continuous inference, data pipelines and web services favors Kubernetes with queueing.};
+\infraSource{Sources: Slurm overview; Kubernetes concepts. The 80\% example is an instructional heuristic.}
+\end{referencecanvas}
+
+
+\end{frame}
+
+% >>> generated code frame (gen_codeframes.py)
+\mlopsFrameContext{v64-code-04-d01-t04}
+\begin{frame}[fragile,label=v64-code-04-d01-t04]{In Code: One Training Job, Two Ranks}
+\renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
+\begin{code}[title={\file{labs/C03.1-training-hpo-recovery/manifests/ddp-single-node.yaml}}]{yaml}
+kind: Job
+metadata:
+  name: c031-train-ddp
+  namespace: team-a
+  labels: {kueue.x-k8s.io/queue-name: gpu}
+spec:
+  suspend: true
+  backoffLimit: 0
+  template:
+    spec:
+      restartPolicy: Never
+      nodeSelector: {course.mlops/pool: gpu}
+      tolerations: [{key: nvidia.com/gpu, operator: Exists, effect: NoSchedule}]
+      securityContext: {runAsNonRoot: true, runAsUser: 10001, fsGroup: 10001, seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: train
+          image: COURSE_GPU_IMAGE
+          command: ["torchrun", "--standalone", "--nproc_per_node", "2", "--max-restarts", "1",
+\end{code}
+\vspace{3pt}
+\begin{columns}[T,onlytextwidth]
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace torchrun --standalone handles rendezvous and restarts inside one pod.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace The shared-memory volume is required for NCCL and data-loader workers.\par}
+\end{columns}
+\source{Course repository, Lab C03.1. Tested on the CPU route; see the lab README for the GPU route.}
+\end{frame}
+% <<< generated code frame

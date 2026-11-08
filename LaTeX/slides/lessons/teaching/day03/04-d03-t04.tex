@@ -1,0 +1,159 @@
+\subsection{Model Evaluation and Benchmarking}
+
+\mlopsFrameContext{v35-topic-d03-t04}
+
+\begin{frame}[plain,label=v35-topic-d03-t04]
+\topiccover{Model Evaluation and Benchmarking}{}
+\end{frame}
+
+\mlopsFrameContext{v7-day03-core-095}
+
+\begin{frame}[label=v7-day03-core-095]{Designing the Model Evaluation Pyramid}
+\begin{mlfigure}
+\begin{tikzpicture}[node distance=1.4mm, font=\sffamily\scriptsize]
+  \node[layer, minimum height=8mm, minimum width=30mm, fill=mlPurple!12] (l5) {online: shadow, canary, A/B};
+  \node[layer, minimum height=8mm, minimum width=52mm, below=of l5, fill=mlBlue!10] (l4) {LLM-as-judge + human evals};
+  \node[layer, minimum height=8mm, minimum width=72mm, below=of l4] (l3) {slices, fairness, calibration, robustness};
+  \node[layer, minimum height=8mm, minimum width=92mm, below=of l3] (l2) {offline metrics with confidence intervals};
+  \node[layer, minimum height=8mm, minimum width=110mm, below=of l2] (l1) {unit tests on data, schema, and pipelines};
+  \node[lbl, right=3mm of l3.east, text width=24mm, align=left] (cost) {cost per item rises\\coverage shrinks};
+  \draw[flow thin] ([xshift=8mm]l1.east) -- ([xshift=4mm]l5.east);
+\end{tikzpicture}
+\end{mlfigure}
+\begin{itemize}
+  \item Use these layers as release evidence in Model Promotion and Release Workflows; online checks continue during rollout
+  \item Split by time for temporal data, by entity against leakage; dedupe train/test
+\end{itemize}
+\end{frame}
+
+\mlopsFrameContext{v7-day03-core-096}
+
+\begin{frame}[label=v7-day03-core-096]{Versioning Model Evaluation Datasets}
+\begin{itemize}
+  \item \emphk{Golden set}: fixed, representative, statistically sized; every candidate runs it
+  \item \emphk{Hard-slice sets}: cohorts where failure is expensive; minimum support per slice
+  \item \emphk{Regression set}: every shipped bug becomes a permanent test case
+  \item Version eval sets like code; log the digest with every eval run; freeze per release
+  \item Store \emphk{per-item outputs}, not just aggregates - they enable paired stats
+\end{itemize}
+\begin{antipattern}
+Changing the eval set silently between candidates - the comparison becomes meaningless.
+\end{antipattern}
+\end{frame}
+
+\mlopsFrameContext{v7-day03-core-097}
+
+\begin{frame}[label=v7-day03-core-097]{Measuring Slice Performance and Calibration}
+\begingroup
+\overviewstyle
+\overviewlead{Aggregate accuracy can hide operational harm, so evaluation must examine relevant subgroups, decision errors, and probability calibration together.}
+\begin{traininggrid}{2}
+\trainingcard[\mlopsCardGridHeight]{Hidden subgroup errors}{An overall score can hide weak performance on an important subgroup.}
+\trainingcard[\mlopsCardGridHeight]{Risk based slices}{Define slices from the deployment risks and intended users.}
+\trainingcard[\mlopsCardGridHeight]{Decision errors}{Inspect class or decision errors alongside the aggregate metric.}
+\trainingcard[\mlopsCardGridHeight]{Probability calibration}{Check calibration when a probability score supports a downstream decision.}
+\end{traininggrid}
+\endgroup
+\end{frame}
+
+\mlopsFrameContext{v53-evaluation-release-decisions}
+
+\begin{frame}[label=v53-evaluation-release-decisions]{Model Evaluation Release Decisions}
+\begingroup\overviewstyle
+\overviewlead{A release verdict combines the same held-out baseline/candidate cohort with predefined practical margins, critical slices and uncertainty.}
+\slidetablesmall
+\begin{tabularx}{\linewidth}{@{}YYYY@{}}\toprule
+\headrow \colhead{Illustrative fraud evidence} & \colhead{Baseline / candidate} & \colhead{Predefined gate} & \colhead{Verdict}\\ \midrule
+Overall recall & 0.900 /0.908; delta CI[0.004,0.012] & Practical gain at least 0.003 & Pass\\
+\lightrow Critical-slice recall & 0.880 /0.860; delta CI[-0.030,-0.012] & Noninferiority margin-0.010 & Reject\\
+Calibration ECE & 0.025 /0.021 & ECE at most 0.030 on stated bins & Pass\\
+\lightrow Service p 95 & 110 /116 ms & At most 120 ms at the same offered load & Pass\\
+\bottomrule
+\end{tabularx}
+\begin{keypoint}Hold uncertain or underpowered results. Reject this candidate because the critical slice fails, despite improved overall recall.\end{keypoint}
+\endgroup
+\source{All values and confidence intervals are hypothetical teaching examples.}
+\end{frame}
+
+\mlopsFrameContext{v7-day03-core-099}
+
+\begin{frame}[label=v7-day03-core-099]{Calibrating and Auditing LLM Judges}
+\slidetablesmall
+\begin{center}
+\begin{tabular}{@{}lll@{}}\toprule
+\headrow \colhead{Bias} & \colhead{Symptom} & \colhead{Mitigation}\\ \midrule
+Position & first answer favored & swap positions, average both orders\\
+\lightrow Verbosity & longer scores higher & length-controlled rubrics\\
+Self-preference & favors own model family & different judge family; human audit\\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{itemize}
+  \item GPT-4 judge vs human agreement \(\sim\)80\% on MT-Bench (Zheng et al.\ 2023) - about human-human agreement in that study; useful, not ground truth
+  \item Calibrate on a human-labeled subset; report judge-human agreement (Cohen's \(\kappa\)); keep a fixed judge version; re-validate when it changes
+  \item MLflow 3.9+ ships judge tooling: MemAlign optimizer, Judge Builder; 3.15 adds multimodal judges
+\end{itemize}
+\source{arXiv 2306.05685; MLflow 3.9/3.15 release notes.}
+\end{frame}
+
+\mlopsFrameContext{v19-tool-bridge-16}
+
+\begin{frame}[label=v19-tool-bridge-16]{Testing LLM Behavior Before Release}
+\begingroup
+\overviewstyle
+\overviewlead{Prompt and provider changes need repeatable behavioral checks before users experience the new application behavior.}
+\begin{traininggrid}{3}
+\trainingcard[\mlopsBridgeCardHeight]{Define test cases}{promptfoo is an LLM application evaluation framework for running prompts against configured providers and test inputs.}
+\trainingcard[\mlopsBridgeCardHeight]{Evaluate multiple dimensions}{Combine deterministic assertions, reviewed judging rubrics, and operational checks such as latency.}
+\trainingcard[\mlopsBridgeCardHeight]{Use results as evidence}{Version the prompts, cases, provider configuration, and thresholds; let CI policy decide whether a failure blocks release.}
+\end{traininggrid}
+\par\vspace{\mlopsBridgeGap}\noindent
+% --- inlined stack diagram v19-tool-bridge-16 ---
+% Editable stack placement; all original concepts retained.
+\begin{stackplacementcanvas}
+\stackrow{0}{1.1}{Prompt and provider candidate|evaluation suite|recorded results|release gate}
+\end{stackplacementcanvas}
+\par
+\endgroup
+\end{frame}
+
+\mlopsFrameContext{v7-day03-core-103}
+
+\begin{frame}[label=v7-day03-core-103]{Governing Model Evaluation Practices}
+\begingroup
+\overviewstyle
+\overviewlead{Evaluation governance preserves a stable comparison by fixing the evidence, versioning the method, and retaining the release decision.}
+\begin{trainingflowrow}[standard]
+\trainingflowcard{1 Freeze evaluation data}{Freeze the evaluation set and record its identity.}
+\trainingflowcard{2 Version evaluation logic}{Version the metric implementation and any judge configuration.}
+\trainingflowcard{3 Compare consistently}{Apply the same protocol to the baseline and candidate.}
+\trainingflowcard{4 Retain decisions}{Keep acceptance rules and decision evidence with the model card.}
+\end{trainingflowrow}
+\endgroup
+\end{frame}
+
+% >>> generated code frame (gen_codeframes.py)
+\mlopsFrameContext{v64-code-04-d03-t04}
+\begin{frame}[fragile,label=v64-code-04-d03-t04]{In Code: A Paired Bootstrap CI}
+\renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
+\begin{code}[title={\file{src/mlopslab/metrics.py}}]{python}
+def paired_bootstrap_delta(y_true, pred_a, pred_b, metric=macro_f1, n: int = 1000, seed: int = 0):
+    """CI for metric(b) - metric(a) on the same items (candidate minus baseline)."""
+    y_true, pred_a, pred_b = map(np.asarray, (y_true, pred_a, pred_b))
+    rng = np.random.default_rng(seed)
+    idx = np.arange(len(y_true))
+    deltas = []
+    for _ in range(n):
+        s = rng.choice(idx, size=len(idx), replace=True)
+        deltas.append(metric(y_true[s], pred_b[s]) - metric(y_true[s], pred_a[s]))
+    lo, hi = np.quantile(deltas, [0.025, 0.975])
+    return float(metric(y_true, pred_b) - metric(y_true, pred_a)), float(lo), float(hi)
+\end{code}
+\vspace{3pt}
+\begin{columns}[T,onlytextwidth]
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Both models are scored on the same resampled items, which cancels item difficulty.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace This needs per-item predictions; aggregates are not enough.\par}
+\end{columns}
+\source{Course repository, Lab C03.2. Tested on the CPU route; see the lab README for the GPU route.}
+\end{frame}
+% <<< generated code frame

@@ -1,0 +1,13 @@
+# Normalise line endings; the team is split across macOS and Windows.
+* text=auto
+
+# build.sh runs in bash (Git Bash on Windows), where a CRLF line ending breaks a
+# shell script with `$'\r': command not found`.
+*.sh    text eol=lf
+
+# Binary course material — never diff or line-ending-mangle these.
+*.pdf    binary
+*.png    binary
+*.jpg    binary
+*.ttf    binary
+*.xlsx   binary

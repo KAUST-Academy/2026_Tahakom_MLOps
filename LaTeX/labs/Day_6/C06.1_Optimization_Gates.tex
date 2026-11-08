@@ -1,0 +1,30 @@
+% Day 6, Lab C06.1: Optimization Gates
+% LaTeX/build.sh builds this deck into Labs/Day_6/C06.1_Optimization_Gates.pdf
+% !TeX program = xelatex
+\PassOptionsToPackage{pdfversion=1.4}{hyperref}
+\documentclass[handout,aspectratio=169,11pt,t,usepdftitle=false]{beamer}
+\input{preamble.tex}
+\hypersetup{pdftitle={Machine Learning Operations - Lab C06.1: Optimization Gates}}
+% Each lab is its own PDF, so the appendix's "Lab index" link would point at nothing:
+% keep only "Lab brief".
+\renewcommand{\labappendixnav}[2]{\gdef\labnavlinks{\hyperlink{#1}{\textcolor{mlBlue}{Lab brief}}}}
+% Not an appendix here: the brief's page reference reads "Page N".
+\renewcommand{\labpageword}{Page}
+\begin{document}
+\clearlabnav
+\daynumber{6}\daytitle{Performance Optimization}
+\subsection{Day 6 required labs}
+\begingroup
+\title{Practicing Gated Optimization}\subtitle{Performance Optimization}
+\def\insertauthor{}\def\insertinstitute{}\def\insertdate{}
+\mlopsFrameContext{v9-appendix-day06-cover}
+\begin{frame}[plain,label=v9-appendix-day06-cover]\titlepage\end{frame}
+\endgroup
+
+\subsection{C06.1: Optimization Gates}
+\labappendixnav{v7-day06-lab-1}{v9-appendix-index-2}
+\input{appendices/execution/briefings/v7-day06-lab-1.tex}
+\input{appendices/labs/day06/lab-1-instructions.tex}
+\input{appendices/labs/day06/lab-1-worksheets.tex}
+\clearlabnav
+\end{document}

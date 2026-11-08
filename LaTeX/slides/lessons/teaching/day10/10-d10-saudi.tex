@@ -1,0 +1,149 @@
+% Phase 3 topic (Saudi delivery context). Generated code frame appended by gen_codeframes.py.
+\subsection{Saudi Regulatory Context for AI Systems}
+
+\mlopsFrameContext{v65-sa-cover}
+\begin{frame}[plain,label=v65-sa-cover]
+\topiccover{Saudi Regulatory Context for AI Systems}{PDPL, NDMO, NCA and SDAIA guidance as engineering controls}
+\end{frame}
+
+\mlopsFrameContext{v65-sa-map}
+\begin{frame}[label=v65-sa-map]{Saudi Instruments for ML Platforms}
+\slidetablesmall
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}p{0.09\linewidth}>{\raggedright\arraybackslash}p{0.20\linewidth}Y@{}}\toprule
+\headrow \colhead{Instrument} & \colhead{Issuer} & \colhead{Status} & \colhead{What it asks of the platform}\\ \midrule
+PDPL and Implementing Regulation; Transfer Regulation & SDAIA & in force; enforceable since 14 Sept 2024 & lawful basis, minimisation, rights, retention, breach notice, transfer conditions\\
+\lightrow Data management and classification standards & NDMO (SDAIA) & in force & classify data by impact; hosting and handling follow the level\\
+ECC-2:2024; CCC-2:2024 & NCA & binding where in scope & cybersecurity controls; cloud controls for providers and tenants\\
+\lightrow AI Ethics Principles (2023) & SDAIA & guidance & fairness, privacy, transparency, accountability, reliability\\
+Generative AI Guidelines (2024) & SDAIA & government: binding checklist & output verification, disclosure, deepfake safeguards\\
+\lightrow AI Adoption Framework; draft Responsible AI Policy (2026) & SDAIA & framework; draft & governance structure, lifecycle documentation\\
+\bottomrule
+\end{tabularx}
+\vspace{\mlopsGapBlock}
+\trainingband{There is no AI-specific law yet}{AI systems are governed through data protection, cybersecurity, sector regulators and SDAIA guidance. Sector rules (for example in finance or telecom) add to this list.}
+\source{PDPL (Royal Decree M/19, 2021, amended 2023); law-firm trackers (Herbert Smith Freehills, Clyde \& Co, Al Tamimi), checked November 2026. Not legal advice.}
+\end{frame}
+
+\mlopsFrameContext{v65-sa-pdpl}
+\begin{frame}[label=v65-sa-pdpl]{PDPL Obligations as Controls}
+\slidetablesmall
+\begin{tabularx}{\linewidth}{@{}lYl@{}}\toprule
+\headrow \colhead{Obligation} & \colhead{Control in the course platform} & \colhead{Evidence}\\ \midrule
+Purpose and lawful basis & a record of processing activities (RoPA) per activity, reviewed by the DPO & \file{ropa.yaml}\\
+\lightrow Minimisation & redaction before logs and LLM calls; predictions carry ids, not text & C05.2, C09.1\\
+Retention and destruction & topic and bucket retention equal the RoPA, checked in CI & X3 \inlinecode{pdpl\_check}\\
+\lightrow Data subject rights (30 days) & locate and erase across snapshots, features, label queues; model decision & X3 \inlinecode{dsr\_erasure}\\
+Breach notification (72 hours to SDAIA) & breach clock on the incident timeline; facts ready for the DPO & X3 \inlinecode{breach\_clock}\\
+\lightrow Transfers outside the Kingdom & every store has a location; abroad needs a mechanism and a risk assessment & X3 \inlinecode{pdpl\_check}\\
+\bottomrule
+\end{tabularx}
+\vspace{\mlopsGapBlock}
+\trainingband{Penalties}{Administrative fines up to SAR 5 million per violation (doubled for repeats); disclosing sensitive data to cause harm or for gain: up to two years and up to SAR 3 million.}
+\source{PDPL and Implementing Regulation as summarised by DLA Piper (Feb 2024) and Clyde \& Co (Oct 2026). Not legal advice: the DPO owns conclusions.}
+\end{frame}
+
+\mlopsFrameContext{v65-sa-draft}
+\begin{frame}[label=v65-sa-draft]{PDPL Draft Amendments to Watch}
+\slidetablesmall
+\begin{tabularx}{\linewidth}{@{}lYY@{}}\toprule
+\headrow \colhead{Draft change} & \colhead{Today} & \colhead{Build now, so the platform is ready}\\ \midrule
+Storage in the Kingdom (Art. 23) & no general localisation duty & a location on every store; in-Kingdom production stores\\
+\lightrow Breach notice regardless of harm (Art. 24) & notify SDAIA where harm is likely & the 72-hour clock starts for every personal-data incident\\
+Wider DPIA triggers (Art. 25) & large-scale and high-risk processing & DPIA for automated decisions such as intent routing\\
+\lightrow Registration for transfers abroad (Art. 34) & registration criteria set by SDAIA & transfers listed in the RoPA, owner named\\
+Requests deemed rejected after 30 days & 30 days, extendable & request tracking with a due date (X3 access report)\\
+\lightrow Responses to SDAIA within 20 business days (Art. 36) & no fixed period & evidence retrievable on demand\\
+\bottomrule
+\end{tabularx}
+\vspace{\mlopsGapBlock}
+\trainingband{Status}{Public consultation from 6 October to 5 November 2026; if adopted, in force 60 days after publication. Re-check before each delivery.}
+\source{Clyde \& Co, ``SDAIA publishes draft amendments to the Implementing Regulations of the PDPL'' (Oct 2026); Reed Smith (2026).}
+\end{frame}
+
+\mlopsFrameContext{v65-sa-transfer}
+\begin{frame}[label=v65-sa-transfer]{Every API Call Can Be a Transfer}
+\begingroup
+\overviewstyle
+\overviewlead{Sending a customer message to a hosted LLM, embedding or judge API outside the Kingdom transfers personal data, whatever the API is called.}
+\begin{traininggrid}{2}
+\trainingcard[\mlopsCardGridHeight]{Conditions today}{Specified purpose, minimum data, no harm to national interests; then adequacy, safeguards (contractual clauses, common rules, certification) or a listed exception, with a risk assessment.}
+\trainingcard[\mlopsCardGridHeight]{Engineering choices}{Redact before any external call; self-host the judge and embeddings; choose in-Kingdom regions; record every endpoint and its region in the RoPA.}
+\trainingcard[\mlopsCardGridHeight]{Training data}{Fine-tuning on a foreign GPU cloud with real messages is a transfer of the whole dataset, not of one message.}
+\trainingcard[\mlopsCardGridHeight]{Check it in CI}{Lab X3 fails the build when a store or endpoint is outside the Kingdom without a declared mechanism.}
+\end{traininggrid}
+\endgroup
+\source{PDPL Art. 29 and the Regulation on Personal Data Transfer outside the Kingdom, as summarised by DLA Piper (2024). Not legal advice.}
+\end{frame}
+
+\mlopsFrameContext{v65-sa-nca}
+\begin{frame}[label=v65-sa-nca]{NCA Controls, NDMO Levels}
+\begin{columns}[T,onlytextwidth]
+\column{0.52\textwidth}
+\footnotesize
+\textbf{NCA}
+\begin{itemize}
+  \item ECC-2:2024: government entities and operators of critical national infrastructure, inside and outside the Kingdom; 108 controls (ECC-1: 114).
+  \item ECC-2 requires cybersecurity positions to be held by qualified Saudi professionals.
+  \item Data localisation moved out of ECC to NDMO and SDAIA rules.
+  \item CCC-2:2024: cloud controls for providers and tenants, updated for localisation.
+\end{itemize}
+\column{0.44\textwidth}
+\slidetablesmall
+\begin{tabularx}{\linewidth}{@{}lY@{}}\toprule
+\headrow \colhead{Impact if disclosed} & \colhead{Level}\\ \midrule
+High & Top Secret\\
+\lightrow Medium & Secret\\
+Low & Restricted\\
+\lightrow None & Public\\
+\bottomrule
+\end{tabularx}
+\par\smallskip{\scriptsize NDMO classification by impact; entity policies translate the names differently. The level decides hosting, access and handling.}
+\end{columns}
+\source{Clyde \& Co on ECC-2 (Jan 2025); NCA CCC-2:2024 page; NDMO Data Management and Personal Data Protection Standards.}
+\end{frame}
+
+\mlopsFrameContext{v65-sa-ethics}
+\begin{frame}[label=v65-sa-ethics]{SDAIA AI Ethics in Practice}
+\slidetablesmall
+\begin{tabularx}{\linewidth}{@{}lY@{}}\toprule
+\headrow \colhead{Principle} & \colhead{Where the course makes it testable}\\ \midrule
+Fairness & slice floors in the acceptance rule (Arabic, call transcripts); Arabic quality gate (X2)\\
+\lightrow Privacy and security & redaction, RoPA checks, data subject drill, signed images, admission (C04.2, C05.2, X3)\\
+Humanity & a human agent reviews and sends every drafted reply; agents cannot act without approval (C07.2)\\
+\lightrow Social and environmental benefits & GPU showback and efficiency, right-sized models and precision (C01.2, C06.1)\\
+Reliability and safety & quality gates, canary with a golden set, burn-rate alerts (C03.2, C09.2, C10.1)\\
+\lightrow Transparency and explainability & model card, sources returned with every draft, version headers (C03.2, capstone)\\
+Accountability and responsibility & PR-only releases with named approvers, PRR, risk register owners (C04.1, capstone)\\
+\bottomrule
+\end{tabularx}
+\source{SDAIA AI Ethics Principles (Sept 2023), principle names as published; mapping by the course.}
+\end{frame}
+
+% >>> generated code frame (gen_codeframes.py)
+\mlopsFrameContext{v64-code-10-d10-saudi}
+\begin{frame}[fragile,label=v64-code-10-d10-saudi]{In Code: Checking the RoPA Against Reality}
+\renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
+\begin{code}[title={\file{labs/X3-pdpl-compliance/pdpl\_check.py}}]{python}
+    for act in ropa["activities"]:
+        missing = [k for k in ("purpose", "lawful_basis", "stores", "classification") if not act.get(k)]
+        if act.get("classification") not in (None, "top_secret", "secret", "restricted", "public"):
+            missing.append("valid classification")
+        check(f"{act['id']} complete", not missing, f"missing: {missing}" if missing else "purpose, basis, classification, stores")
+        personal = bool(act.get("data_subjects"))
+        for st in act["stores"]:
+            locations.add(st["location"])
+            if st["kind"] == "kafka_topic":
+                cfg = topics.get(st["ref"])
+                check(f"{act['id']} retention {st['ref']}", cfg is not None and abs(cfg - st["retention_days"]) < 0.01,
+                      f"RoPA {st['retention_days']} d, configured {round(cfg, 2) if cfg is not None else 'missing'} d")
+            if st["location"] not in inside:
+                t = next((x for x in act.get("transfers", []) if x["to"] == st["location"]), None)
+\end{code}
+\vspace{3pt}
+\begin{columns}[T,onlytextwidth]
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Retention and location in the RoPA are compared with the deployed configuration.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace A store abroad without a mechanism and a risk assessment fails the build.\par}
+\end{columns}
+\source{Course repository, X3. Tested on the CPU route; see the lab README for the GPU route.}
+\end{frame}
+% <<< generated code frame

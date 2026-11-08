@@ -1,0 +1,202 @@
+\subsection{Model Performance Monitoring}
+
+\mlopsFrameContext{v35-topic-d09-t03}
+
+\begin{frame}[plain,label=v35-topic-d09-t03]
+\topiccover{Model Performance Monitoring}{}
+\end{frame}
+
+\mlopsFrameContext{v7-day09-core-339}
+
+\begin{frame}[label=v7-day09-core-339]{Monitoring Without Timely Labels}
+\begin{itemize}
+  \item Fraud chargebacks arrive 30-90 days after the transaction
+  \item Loan defaults are observed only for \emph{approved} loans - partial, and a biased subset
+  \item Search relevance may use human judgments and biased behavioral proxies such as clicks
+  \item The pipeline: every prediction gets a \inlinecode{prediction\_id}, logged with features, score, version, trace ID
+  \item Outcome events join by that ID into labeled cohorts keyed by prediction date
+\end{itemize}
+\begin{keypoint}
+\emphk{Label latency} and \emphk{label coverage} are metrics in their own right: an AUC on a cohort with 15\,\% coverage is a different quantity from the same AUC at 95\,\%.
+\end{keypoint}
+
+\end{frame}
+
+\mlopsFrameContext{v30-intro-nannyml}
+
+\begin{frame}[label=v30-intro-nannyml]{NannyML Production Performance Estimation}
+\begin{referencecanvas}
+\refineLead{Choose the estimator from the prediction task, then validate its assumptions against labeled reference data.}
+\path[fill=refSkyPale] (0,1.05) rectangle (14.6,1.67);
+\node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.760cm] at (0.170,1.20) {Method};
+\node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=5.410cm] at (3.270,1.20) {Required evidence};
+\node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=5.410cm] at (9.020,1.20) {Operational interpretation};
+\path[fill=refPale] (0,1.670) rectangle (14.6,2.520);
+\node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.760cm] at (0.170,1.790) {CBPE classification};
+\node[ref text,font=\refineBodyFont,text=refMuted,text width=5.410cm] at (3.270,1.790) {Representative labeled reference data and calibrated class probabilities.};
+\node[ref text,font=\refineBodyFont,text=refMuted,text width=5.410cm] at (9.020,1.790) {Estimate supported classification metrics for current unlabeled cohorts.};
+\node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.760cm] at (0.170,2.640) {DLE regression};
+\node[ref text,font=\refineBodyFont,text=refMuted,text width=5.410cm] at (3.270,2.640) {Train and validate a loss-estimation model using labeled reference examples.};
+\node[ref text,font=\refineBodyFont,text=refMuted,text width=5.410cm] at (9.020,2.640) {Estimate supported regression losses from current predictions/features.};
+\path[fill=refPale] (0,3.370) rectangle (14.6,4.220);
+\node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.760cm] at (0.170,3.490) {Assumption boundary};
+\node[ref text,font=\refineBodyFont,text=refMuted,text width=5.410cm] at (3.270,3.490) {Check reference suitability, calibration, drift and uncertainty.};
+\node[ref text,font=\refineBodyFont,text=refMuted,text width=5.410cm] at (9.020,3.490) {Concept drift can invalidate the estimate even when no alert fires.};
+\node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.760cm] at (0.170,4.340) {Outcome confirmation};
+\node[ref text,font=\refineBodyFont,text=refMuted,text width=5.410cm] at (3.270,4.340) {Join mature labels with cohort identity, coverage and delay.};
+\node[ref text,font=\refineBodyFont,text=refMuted,text width=5.410cm] at (9.020,4.340) {Compare estimated and realized metrics. Investigate and recalibrate when justified.};
+\refineBand{5.35}{Use provisional estimates to prioritize investigation. Release or incident decisions still need the evidence and harm policy appropriate to the service.}
+\refineSource{\href{https://nannyml.readthedocs.io/en/stable/how_it_works/performance_estimation.html}{NannyML performance estimation}}
+\end{referencecanvas}
+\end{frame}
+
+\mlopsFrameContext{v7-day09-core-342}
+
+\begin{frame}[label=v7-day09-core-342]{Estimating Quality Before Labels Arrive}
+\begin{mlfigure}\begin{adjustbox}{max totalheight=0.68\textheight}%
+% --- inlined from figures/day09/delayed-labels.tikz ---
+\begin{tikzpicture}[font=\sffamily\scriptsize]
+  \node[svc, small, minimum width=32mm] (srv) at (0,0) {serving pods\\prediction\_id, score,\\model\_version, trace\_id};
+  \node[storage, small, minimum width=30mm] (log) at (3.7,0) {prediction log\\Parquet by model / day};
+  \node[external, small, minimum width=30mm] (out) at (3.7,-1.7) {outcome events\\chargebacks T+30..90 d;\\partial: only approved};
+  \node[comp, small, minimum width=28mm] (join) at (7.3,-0.85) {label join job\\versioned logic,\\by cohort date};
+  \node[storage, small, minimum width=28mm] (coh) at (10.7,-0.85) {labeled cohorts\\per prediction day\\+ label coverage};
+  \node[box=teal, small, minimum width=30mm] (real) at (14.2,-0.85) {realized metrics\\AUC, F1, slices\\weekly, T+60 d};
+  \node[llm, small, minimum width=30mm] (cbpe) at (10.7,1.3) {CBPE / DLE estimator\\daily, no labels,\\reference-calibrated alerts};
+  \node[box=purple, small, minimum width=30mm] (est) at (14.2,1.3) {estimated metrics\\today, alert flags};
+  \node[box=amber, small, minimum width=30mm] (proxy) at (10.7,-3.0) {proxies + KPIs\\decline rate, review\\queue, approvals};
+  \node[box=navy, small, minimum width=34mm] (dash) at (18.1,-0.85) {SLO dashboard + alerts\\estimated: ticket; realized:\\report; KPI guardrail: page};
+  \draw[flow] (srv) -- (log);
+  \draw[flow] (log) -- (join);
+  \draw[flow] (out) -- (join);
+  \draw[flow] (join) -- (coh);
+  \draw[flow] (coh) -- (real);
+  \draw[flow purple] (log.north) |- (cbpe.west);
+  \draw[flow purple] (cbpe) -- (est);
+  \draw[flow] (est.east) -| (dash.north);
+  \draw[flow] (real) -- (dash);
+  \draw[flow amber] (proxy.east) -| (dash.south);
+  \draw[flow dashed] (real.north west) -- node[edge label, pos=0.5]{recalibrate} (cbpe.south east);
+  \node[lbl dark, below=2mm of out, align=center] {track \emph{label latency} and\\\emph{label coverage} as metrics};
+\end{tikzpicture}
+% --- end figures/day09/delayed-labels.tikz ---
+\end{adjustbox}\end{mlfigure}
+\source{NannyML CBPE classification / DLE regression documentation. Estimates require validated assumptions.}
+
+\end{frame}
+
+\mlopsFrameContext{v7-day09-core-343}
+
+\begin{frame}[label=v7-day09-core-343]{Using Quality Proxies Between Labels}
+\begin{itemize}
+  \item Recommenders: click-through, conversion, add-to-cart, watch time, acceptance rate
+  \item LLM features: thumbs, regenerate rate, edit distance, follow-up rate, abandonment
+  \item All of them are noisy and biased - they prioritize investigation, they are not ground truth
+  \item Build a \emphk{metric tree} per model: SLI, proxy, KPI, on one dashboard
+  \item Alert on KPI guardrail breaches, not on ML metrics alone
+\end{itemize}
+\begin{tradeoff}
+Booking.com's KDD 2019 retrospective on 150 production models found that offline gains did not translate into online business value across the comparisons examined - verify the specific figures against the paper before quoting them.
+\end{tradeoff}
+\end{frame}
+
+\mlopsFrameContext{v30-intro-evidently}
+
+\begin{frame}[label=v30-intro-evidently]{Evidently Production Quality Monitoring}
+\begin{referencecanvas}
+\toolLead{Evidently compares production data with explicit expectations and references to produce repeatable quality evidence.}
+\path[fill=refSkyPale,rounded corners=2.5pt] (0.0,1.25) rectangle (7.0,3.12);
+\toolNote{0.25}{1.55}{6.5}{Reference or expectations}{Choose the baseline dataset and task-specific tests}
+\path[fill=refPurplePale,rounded corners=2.5pt] (7.6,1.25) rectangle (14.6,3.12);
+\toolNote{7.85}{1.55}{6.5}{Current production window}{Evaluate captured data, predictions and available outcomes}
+\toolNote{0}{3.8}{7.0}{Reports and metrics}{Configure data-quality checks, drift comparisons and supported model or application evaluation.}
+\toolNote{7.6}{3.8}{7.0}{Interpretation}{A distribution change is an investigation signal. Use labels and business context to determine whether task quality changed.}
+\toolTakeaway{Choose Evidently for reproducible dataset-based evaluation that feeds an owned production decision process.}
+\toolSource{\href{https://docs.evidentlyai.com/docs/library/overview}{Source: official Evidently Production Quality Monitoring documentation}}
+\end{referencecanvas}
+
+\end{frame}
+
+\mlopsFrameContext{v7-day09-core-344}
+
+\begin{frame}[label=v7-day09-core-344]{Detecting Quality Signals Without Labels}
+\begin{itemize}
+  \item Score histograms and class share per version: catches a retrain that moved the operating point
+  \item Without labels, inspect score shifts and disagreement. On mature labeled cohorts, compare mean prediction with realized base rate
+  \item Confidence and uncertainty (entropy, margin, ensemble variance, conformal set size)
+  \item Champion, challenger, and shadow disagreement on the same traffic
+  \item Slice every one of them: segment, geography, device, language, tenant
+\end{itemize}
+\begin{antipattern}[Aggregates hide the regression]
+A model can improve on every slice while the traffic mix shifts to its worst slice - or degrade badly on a small protected group while the aggregate improves. Slice in the warehouse or the drift job, never with Prometheus labels.
+\end{antipattern}
+
+\end{frame}
+
+\mlopsFrameContext{v7-day09-core-345}
+
+\begin{frame}[fragile,label=v7-day09-core-345]{Confirming Quality Estimates with Labels}
+\begingroup
+\overviewstyle
+\overviewlead{Unlabeled quality estimates remain provisional until delayed labels allow the team to compare the estimate with realized task performance.}
+\small
+\begin{columns}[T,onlytextwidth]
+\column{0.317\textwidth}
+\begin{conceptcard}
+\conceptheading{Fit reference assumptions}Fit the estimator and its assumptions on representative reference data.
+\end{conceptcard}
+\column{0.317\textwidth}
+\begin{conceptcard}
+\conceptheading{Track provisional estimates}Treat unlabeled-production estimates and uncertainty as provisional evidence.
+\end{conceptcard}
+\column{0.317\textwidth}
+\begin{conceptcard}
+\conceptheading{Validate against labels}When labels arrive, compare the estimates with measured task performance.
+\end{conceptcard}
+\end{columns}
+\begin{conceptcheck}
+\textbf{Check:} Why should an estimated quality alert not be reported as a confirmed accuracy drop?
+\end{conceptcheck}
+
+\endgroup
+\end{frame}
+
+\mlopsFrameContext{v7-day09-core-346}
+
+\begin{frame}[label=v7-day09-core-346]{Hardening Production Quality Monitoring}
+\begin{bestpractice}
+Assign every prediction an ID and log it; version the label-join logic; monitor label latency and coverage; estimate daily and confirm when labels land; slice on protected and business segments; tie a KPI guardrail to every model; keep a shadow comparison running.
+\end{bestpractice}
+\begin{antipattern}[Measuring on the biased subset]
+Computing accuracy only on labeled predictions - approved loans, transactions that were not declined - measures a selection-biased subset: the worst mistakes never get labels. Also: alerting on daily accuracy for a slice with 40 examples, and calling a KPI dip a model problem before checking traffic mix.
+\end{antipattern}
+\end{frame}
+
+% >>> generated code frame (gen_codeframes.py)
+\mlopsFrameContext{v64-code-04-d09-t03}
+\begin{frame}[fragile,label=v64-code-04-d09-t03]{In Code: Pinned Drift Thresholds}
+\renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
+\begin{code}[title={\file{labs/C09.1-telemetry-drift-eval/drift/thresholds.yaml}}]{yaml}
+# Pinned drift method, reference and thresholds. Changing any of these is a reviewed change.
+reference_window: replay_baseline       # fixture name (production: a frozen, versioned window)
+method: psi                             # effect size, not a p-value: big samples make every p-value tiny
+bins: {text_length_tokens: [0, 3, 5, 7, 9, 12, 16, 64]}
+features: [lang, channel, text_length_tokens, predicted_intent, confidence_bucket]
+psi_warn: 0.10
+psi_alert: 0.25
+share_of_drifted_features_alert: 0.4    # alert if >= 40 % of features exceed psi_warn
+quality_drop_alert: 0.03                # realized macro-F1 drop vs reference window, once labels arrive
+owner: team-a-ml-oncall
+responses:
+  input_drift_only: investigate         # population moved, model still fine: watch, check slices
+  invalid_data: block                   # schema or range broke upstream: quarantine (C02.2) and page data owner
+  quality_drop: retrain_and_evaluate    # start CT; promotion still goes through the gate (C04.1/C03.2)
+\end{code}
+\vspace{3pt}
+\begin{columns}[T,onlytextwidth]
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Thresholds are effect sizes (PSI, JS) with warn and alert levels.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace The response depends on realized quality, not on drift alone.\par}
+\end{columns}
+\source{Course repository, Lab C09.1. Tested on the CPU route; see the lab README for the GPU route.}
+\end{frame}
+% <<< generated code frame

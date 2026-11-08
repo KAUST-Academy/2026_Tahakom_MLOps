@@ -1,0 +1,35 @@
+% Day 10, Lab C10.2: Capstone Readiness Demonstration
+% LaTeX/build.sh builds this deck into Labs/Day_10/C10.2_Capstone_Readiness_Demonstration.pdf
+% !TeX program = xelatex
+\PassOptionsToPackage{pdfversion=1.4}{hyperref}
+\documentclass[handout,aspectratio=169,11pt,t,usepdftitle=false]{beamer}
+\input{preamble.tex}
+\hypersetup{pdftitle={Machine Learning Operations - Lab C10.2: Capstone Readiness Demonstration}}
+% Each lab is its own PDF, so the appendix's "Lab index" link would point at nothing:
+% keep only "Lab brief".
+\renewcommand{\labappendixnav}[2]{\gdef\labnavlinks{\hyperlink{#1}{\textcolor{mlBlue}{Lab brief}}}}
+% Not an appendix here: the brief's page reference reads "Page N".
+\renewcommand{\labpageword}{Page}
+\begin{document}
+\clearlabnav
+\daynumber{10}\daytitle{AI Deployment and Governance}
+% C10.2 is presented in the capstone section of the source deck: its brief and
+% instructions, under the capstone cover. The project itself is
+% Labs/Enterprise_MLOps_Capstone.pdf.
+\daynumber{}\daytitle{Enterprise MLOps capstone}
+\renewcommand{\slidesectionlabel}{Capstone}
+\subsection{Enterprise MLOps capstone}
+\begingroup
+\title{Building the Enterprise MLOps Capstone}
+\subtitle{Project brief, implementation, and demonstration}
+\mlopsFrameContext{v7-day10-enterprise-capstone-separator}
+\begin{frame}[plain,label=v7-day10-enterprise-capstone-separator]\titlepage\end{frame}
+\endgroup
+\labappendixnav{v7-day10-lab-2}{v9-appendix-index-2}
+\input{capstone/briefing.tex}
+\input{capstone/lab-instructions.tex}
+\clearlabnav
+% The day's evidence handoff, from Section 3 of the Hands-On Execution Guide.
+\gdef\mlopsGuideContext{}\gdef\mlopsFooterDay{10}
+\input{appendices/execution/evidence/v7-day10-handoff.tex}
+\end{document}

@@ -1,0 +1,202 @@
+\subsection{Distributed LLM Inference}
+
+\mlopsFrameContext{v35-topic-d07-t06}
+
+\begin{frame}[plain,label=v35-topic-d07-t06]
+\topiccover{Distributed LLM Inference}{}
+\end{frame}
+
+\mlopsFrameContext{v7-day07-restored-057}
+
+\begin{frame}[label=v7-day07-restored-057]{Identifying Multi GPU Serving Requirements}
+\begin{enumerate}
+  \item \emphk{The weights do not fit} $\rightarrow$ shard with tensor or pipeline parallelism, or quantize
+  \item \emphk{The KV pool or concurrency is insufficient} $\rightarrow$ replicate with data parallelism, or disaggregate
+  \item \emphk{MoE experts dominate memory} $\rightarrow$ expert parallelism
+\end{enumerate}
+\begin{keypoint}
+Exhaust single-GPU levers first - quantization, KV quantization, offloading - because every parallelism axis adds communication and a new failure mode.
+\end{keypoint}
+\end{frame}
+
+\mlopsFrameContext{v7-day07-restored-058}
+
+\begin{frame}[label=v7-day07-restored-058]{Distributed LLM Strategy Selection}
+\begin{referencecanvas}
+\refineLead{Choose a distribution strategy from the constraint, then add communication and recovery complexity only when measurements justify it.}
+\refineBox{fit}{0}{1.1}{4.3}{2.1}{refSkyPale}{Weights exceed capacity}{Consider TP across fast links or PP across layer stages. Inspect the resulting latency, memory layout and topology.}
+\refineBox{demand}{5.15}{1.1}{4.3}{2.1}{refGreenPale}{Requests exceed SLO capacity}{Use DP to replicate a fitting model and split requests. Each replica has its own KV capacity and scaling contract.}
+\refineBox{experts}{10.3}{1.1}{4.3}{2.1}{refPurplePale}{MoE experts dominate memory}{Evaluate EP and expert load balancing. Account for all-to-all traffic, skew and attention/KV placement.}
+\refineText{0}{3.75}{7.0}{Choose an experiment order}{Quantize and tune a single GPU first. Then test TP, DP, EP or PP against the stated bottleneck. Inspect KV layout before disaggregating prefill/decode.}
+\refineText{7.6}{3.75}{7.0}{Accept the complete result}{Compare latency, goodput per cost, cache capacity and worker-group recovery. Communication can reverse a kernel-level gain.}
+\refineBand{5.32}{TP/PP can combine with DP or EP. This selection path is a workload-dependent heuristic, not a universal topology or performance law.}
+\refineSource{Source: vLLM parallelism scaling and expert-parallel documentation.}
+\end{referencecanvas}
+\end{frame}
+
+\mlopsFrameContext{v7-day07-restored-059}
+
+\begin{frame}[label=v7-day07-restored-059]{Dense Model Parallelism Placement}
+\begin{referencecanvas}
+\refineLead{An illustrative 32-layer GQA model combines two pipeline stages with four-way tensor parallelism inside each node.}
+\refineBox{stagea}{0}{1.12}{7.0}{1.9}{refSkyPale}{Node A with TP4}{Pipeline stage 1 owns layers 1-16. Four GPU ranks split each layer's matrices and exchange frequent collectives on fast local links.}
+\refineBox{stageb}{7.6}{1.12}{7.0}{1.9}{refPurplePale}{Node B with TP4}{Pipeline stage 2 owns layers 17-32. Stage-to-stage activations use point-to-point transfer. Microbatches help fill the pipeline.}
+\draw[refine arrow] (stagea.east)--(stageb.west);
+\refineText{0}{3.6}{7.0}{KV arithmetic per GPU}{Assume 8 KV heads, head dimension 128 and BF16. With even TP4 sharding and 16 layers per stage: 2 times 16 times 2 times 128 times 2 = 16 KiB per resident token.}
+\refineText{7.6}{3.6}{7.0}{Layout and service checks}{GQA can replicate KV beyond its head count. Plain TP can duplicate MLA KV, while supported DCP changes the layout. Verify the pinned engine and compare latency and throughput per cost.}
+\refineBand{5.32}{TP may lower token latency but adds collectives. PP adds stage latency and bubble cost. Match layer/attention support, memory, bandwidth and recovery to the actual model.}
+\refineSource{Source: vLLM distributed serving and context parallelism. The 32-layer placement is an illustrative configuration.}
+\end{referencecanvas}
+\end{frame}
+
+\mlopsFrameContext{v7-day07-restored-059-b}
+
+\begin{frame}[label=v7-day07-restored-059-b]{MoE Attention and Expert Placement}
+\begin{referencecanvas}
+\refineLead{Wide expert parallelism separates the placement of request-specific attention state from the expert parameters that tokens visit.}
+\refineBox{a}{0}{1.08}{7.0}{1.55}{refSkyPale}{DP attention group A}{Owns an assigned set of requests and its KV pool. Attention may use tensor parallelism within the group.}
+\refineBox{b}{7.6}{1.08}{7.0}{1.55}{refPurplePale}{DP attention group B}{Processes another request set. DP adds throughput and cache capacity without cross-replica per-token attention synchronization.}
+\refineBox{pool}{0}{3.35}{9.2}{1.5}{refGreenPale}{Shared EP expert pool}{Route tokens to their selected experts through all-to-all communication. DeepEP offers supported high-throughput and low-latency kernels. EPLB addresses skewed expert load.}
+\draw[refine arrow] (a.south)--(a.south|-pool.north);\draw[refine arrow] (b.south)--(11.1,2.98)--(7.5,2.98)--(7.5,3.35);
+\refineText{9.8}{3.35}{4.8}{Engine-specific sizing}{In the stated vLLM EP configuration, EP size = TP times DP. Verify support, topology and group restart behavior.}
+\refineBand{5.32}{Compare plain-TP MLA cache replication with supported DCP. A cited wide-EP write-up reports about 2.2k tok/s per H200 for its configuration, not a general capacity promise.}
+\refineSource{Source: vLLM wide-EP and expert-parallel documentation. Optional prefill/decode disaggregation adds a separate KV-transfer contract.}
+\end{referencecanvas}
+\end{frame}
+
+\mlopsFrameContext{v7-day07-restored-060}
+
+\begin{frame}[label=v7-day07-restored-060]{Placing a 70B Model}
+\begingroup
+\overviewstyle
+\overviewlead{Separate the per-GPU engine budget from weights, runtime overhead and sharded KV state before estimating concurrency.}
+{\mlopsfont{detail}\raggedright
+Illustrative inputs: BF16 weights 141\,GB; FP8 weights 70.5\,GB; engine budget \(u=0.90\); non-weight/non-KV reserve \(R=5\)\,GB per GPU. GB is decimal.\par}
+\slidetablesmall
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{4.25cm}*{3}{>{\raggedright\arraybackslash}X}@{}}
+\toprule
+\headrow \colhead{Memory term} & \colhead{\shortstack[l]{TP2 BF16\\2\(\times\)80\,GB}} & \colhead{\shortstack[l]{TP4 BF16\\4\(\times\)80\,GB}} & \colhead{\shortstack[l]{FP8 weights\\1\(\times\)141\,GB H200}}\\\midrule
+Engine budget / GPU & 72.00\,GB & 72.00\,GB & 126.90\,GB\\
+\lightrow Weights / GPU & 70.50\,GB & 35.25\,GB & 70.50\,GB\\
+Runtime reserve / GPU & 5.00\,GB & 5.00\,GB & 5.00\,GB\\
+\lightrow KV budget / GPU & \(-3.50\)\,GB: no fit & 31.75\,GB & 51.40\,GB\\
+BF16 KV / token / GPU & 160\,KiB & 80\,KiB & 320\,KiB\\
+\lightrow KV / whole replica & no fit & 127.00\,GB & 51.40\,GB\\
+Ideal BF16 KV token pool & no fit & 387.6k & 156.9k\\
+\lightrow Full 8k context slots & no fit & 47 & 19 (38 with FP8 KV)\\
+\bottomrule
+\end{tabularx}
+{\mlopsfont{detail}\raggedright
+\(B_{\mathrm{KV,rank}}=uM-W/\mathrm{TP}-R\), \quad
+\(b_{\mathrm{KV,rank}}=320\,\mathrm{KiB}/\mathrm{TP}\) for evenly sharded GQA with \(\mathrm{TP}\leq8\).\par
+8k means 8,192 total context tokens. Memory-only bounds precede block rounding and latency gates. Replace \(R\) with measured peak overhead; validate FP8 KV quality.\par}
+\endgroup
+\source{\href{https://vllm.ai/blog/2026-08-07-decode-context-parallelism}{vLLM KV-head sharding}; \href{https://docs.vllm.ai/en/latest/configuration/engine_args/}{vLLM engine memory limits}; illustrative course arithmetic.}
+
+\end{frame}
+
+\mlopsFrameContext{v7-day07-restored-063}
+
+\begin{frame}[label=v7-day07-restored-063]{Operating Distributed Tensor Parallel Groups}
+\begingroup
+\overviewstyle
+\overviewlead{A tensor-parallel serving group requires coordinated placement, compatible communication paths, and recovery that restores the full replica.}
+\begin{coursevisual}[dense]{1}
+\visualbar{n1}{(0,0)}{Operators}{Compatible KServe multi-node and NIM Operator paths can use LWS; the selected service and release determine the implementation.}
+\visualbar{n2}{([yshift=-\mlopsVisualBarGap]n1.south west)}{LWS group}{\emphk{LeaderWorkerSet}: one leader plus $n-1$ workers that scale, roll and fail as one group}
+\visualbar{n3}{([yshift=-\mlopsVisualBarGap]n2.south west)}{Network fabrics}{Fabrics: NVLink/NVSwitch in-node; InfiniBand, RoCE or EFA between nodes; \tool{NIXL} for KV movement}
+\visualbar{n4}{([yshift=-\mlopsVisualBarGap]n3.south west)}{Disaggregation}{Cluster disaggregation: the Endpoint Picker pairs prefill and decode pools; the xPyD ratio follows the length mix}
+\visualbar{n5}{([yshift=-\mlopsVisualBarGap]n4.south west)}{Measured tradeoff}{Compare one pool with chunked prefill against P/D separation. Use measured TTFT/ITL, KV-transfer cost, workload mix and recovery overhead.}
+\visualedge{n1.south}{n2.north}{}
+\draw[course connector] (n2.south) -- (n3.north);
+\end{coursevisual}
+\endgroup
+\source{KServe 0.20 and NIM Operator documentation; Red Hat llm-d reference stack on EKS (GIE 1.3.1, LWS 0.7.0).}
+\end{frame}
+
+\mlopsFrameContext{v7-day07-restored-064}
+
+\begin{frame}[fragile,label=v7-day07-restored-064]{Managing Groups with LeaderWorkerSet}
+\begingroup
+\overviewstyle
+\overviewlead{A distributed serving replica is the complete communicating worker group, so scaling and restart must preserve that group's topology.}
+\small
+\begin{columns}[T,onlytextwidth]
+\column{0.317\textwidth}
+\begin{conceptcard}
+\conceptheading{Declare the worker group}A tensor-parallel group may span a leader and multiple worker pods.
+\end{conceptcard}
+\column{0.317\textwidth}
+\begin{conceptcard}
+\conceptheading{Scale the whole replica}The serving replica is the whole communicating group, not one arbitrary pod.
+\end{conceptcard}
+\column{0.317\textwidth}
+\begin{conceptcard}
+\conceptheading{Restore consistent membership}Group restart policy must restore a consistent model-serving topology.
+\end{conceptcard}
+\end{columns}
+\begin{conceptcheck}
+\textbf{Check:} Why can restarting only one member leave a distributed inference service unavailable?
+\end{conceptcheck}
+\source{LeaderWorkerSet 0.7.0; vLLM Ray distributed-executor documentation.}
+
+\endgroup
+\end{frame}
+
+\mlopsFrameContext{v7-day07-restored-065}
+
+\begin{frame}[label=v7-day07-restored-065]{Sequencing Distributed LLM Deployment Decisions}
+\twocol[0.5]{%
+\begin{bestpractice}
+\begin{itemize}
+  \item Start with a quality-valid single-device baseline when it fits. Add parallelism when memory or measured SLO capacity requires it.
+  \item Compare DP, TP, PP and EP against model structure, topology, memory and recovery cost.
+  \item Choose P/D separation only when measured benefits exceed KV-transfer and operating cost.
+  \item Match TP to kv\_heads; DP attention plus EP for MLA
+  \item Pin group pods to one topology; test node loss
+\end{itemize}
+\end{bestpractice}
+}{%
+\begin{antipattern}
+\begin{itemize}
+  \item Unmeasured cross-node TP communication cost or unsuitable links
+  \item Ignoring expert-load imbalance in EP; validate balancing support
+  \item Assuming RDMA alone proves benefit, or that every non-RDMA path is unsuitable
+  \item Treating multi-node serving as stateless when draining
+\end{itemize}
+\end{antipattern}
+}
+\end{frame}
+
+% >>> generated code frame (gen_codeframes.py)
+\mlopsFrameContext{v64-code-06-d07-t06}
+\begin{frame}[fragile,label=v64-code-06-d07-t06]{In Code: TP2 versus DP2}
+\renewcommand{\mlopscodesize}{\fontsize{6.7bp}{7.6bp}\selectfont}
+\begin{code}[title={\file{labs/C07.1-llm-serving/manifests/vllm-tp2-vs-dp2.md}}]{text}
+# TP2 versus DP2 on a two-GPU node (Step 3)
+
+TP2: one replica spread over both GPUs. In `vllm-l4.yaml` set `nvidia.com/gpu: 2` and add
+`--tensor-parallel-size=2`. One pod; it dies as a unit if either GPU fails.
+
+DP2: two replicas, one GPU each, behind the same Service (the gateway alias stays
+`Qwen/Qwen3-0.6B`). Set `replicas: 2`, keep `nvidia.com/gpu: 1`.
+
+Measure both with:
+
+    python bench/bench_llm.py --scenario shared --concurrency 1  --requests 30  --out results/tp2_c1.json
+    python bench/bench_llm.py --scenario shared --concurrency 32 --requests 200 --out results/tp2_c32.json
+    (repeat for dp2)
+
+Expect TP2 to win per-user tokens/s at concurrency 1 and DP2 to win aggregate tokens/s
+at concurrency 32, with twice the KV capacity. For multi-node TP or PP, a LeaderWorkerSet
+(one leader, N workers, restarted together) is the Kubernetes object that matches
+"dies as a unit"; see the Day 7 slides.
+\end{code}
+\vspace{3pt}
+\begin{columns}[T,onlytextwidth]
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Tensor parallel lowers per-request latency; data parallel raises aggregate throughput.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Both layouts are measured at concurrency 1 and 32 with the same client.\par}
+\end{columns}
+\source{Course repository, Lab C07.1. Tested on the CPU route; see the lab README for the GPU route.}
+\end{frame}
+% <<< generated code frame
