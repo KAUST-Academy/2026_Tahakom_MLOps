@@ -147,7 +147,9 @@ here, beyond adding the deck files:
   capstone handoff names the capstone brief and repository instead of
   `capstone/section.tex`; Prefect's acquisition of Dagster is no longer called a
   merger; the Orca citation gives the paper's figure (36.9× FasterTransformer's
-  throughput at the same latency) instead of "8× over static batching".
+  throughput at the same latency) instead of "8× over static batching"; on Day 3,
+  sequence parallelism turns TP's all-reduces into all-gather plus reduce-scatter,
+  and DeepSeek-V3's FP8 scaling is per-block, not per-tensor.
 - Code on slides: 7 bp on 8 bp instead of 6.3 bp on 7.5 bp, for the projector.
 
 Earlier versions (slides v63, labs v62, received 2 November 2026) are in the

@@ -4,5 +4,5 @@ ruff>=0.8
 fakeredis>=2.26
 yamllint>=1.35
 python-hcl2>=5
-checkov>=3.2
+checkov>=3.2; python_version < "3.14"   # not yet installable on 3.14; nothing in the labs runs it
 dvc>=3.67                 # C02.2 dataset versioning (local remote on the CPU route, S3/MinIO in the cluster)

@@ -124,7 +124,7 @@
 \headrow \colhead{Strategy} & \colhead{What splits} & \colhead{Collective} & \colhead{Placement} & \colhead{Use when}\\ \midrule
 DDP & state replicated & all-reduce grads & adequate links & full training state fits\\
 \lightrow ZeRO/FSDP & optim/grads/params & all-gather + RS & DP dimension & optimizer state overflows\\
-TP + SP & weight matrices & 2 all-reduce/layer & NVLink node & single layer too big\\
+TP + SP & weight matrices & 2 all-reduce/layer; SP: AG + RS & NVLink node & single layer too big\\
 \lightrow PP & layer stages & point-to-point & across nodes & model too deep per node\\
 CP & sequence & ring / AG of KV & as needed & long-context memory\\
 \lightrow EP & MoE experts & all-to-all & expert groups & sparse MoE models\\
@@ -134,7 +134,7 @@ CP & sequence & ring / AG of KV & as needed & long-context memory\\
 \begin{keypoint}
 Start from a fitting DDP baseline. Compare FSDP/HSDP for state memory, TP/PP for model partitioning, CP for long context and EP for MoE. Select from measured memory, topology and step time. No universal GPU count selects HSDP.
 \end{keypoint}
-\source{Megatron-LM parallelism guide.}
+\source{Megatron-LM parallelism guide; Korthikanti et al., sequence parallelism (2022): each TP all-reduce becomes an all-gather and a reduce-scatter.}
 \end{frame}
 
 \mlopsFrameContext{v30-intro-transformer-engine}
@@ -163,7 +163,7 @@ Start from a fitting DDP baseline. Compare FSDP/HSDP for state memory, TP/PP for
 \begin{tabular}{@{}lllll@{}}\toprule
 \headrow \colhead{Format} & \colhead{Bits} & \colhead{Scaling} & \colhead{Hardware} & \colhead{Status (Aug 2026)}\\ \midrule
 BF16 & 16 & none (8-bit exponent) & Ampere+ & default, no loss scaling\\
-\lightrow FP8 (E4M3/E5M2) & 8 & per-tensor delayed/current & Hopper+ & production (DeepSeek-V3)\\
+\lightrow FP8 (E4M3/E5M2) & 8 & per-tensor; per-block (DeepSeek-V3) & Hopper+ & production\\
 MXFP8 & 8 & block-of-32, E4M3 & Blackwell & TE 2.18 recipe\\
 \lightrow NVFP4 (E2M1) & 4 & block-of-16 + stoch.\ round & Blackwell & up to 1.73\(\times\) vs FP8\\
 \bottomrule
@@ -173,7 +173,7 @@ MXFP8 & 8 & block-of-32, E4M3 & Blackwell & TE 2.18 recipe\\
   \item Transformer Engine \(\geq\) 2.9: \inlinecode{te.autocast(recipe=...)} replaces \inlinecode{fp8\_autocast} \pillred{Deprecated}
   \item Keep master weights and optimizer state in FP32; keep loss, softmax, and norm reductions in higher precision
 \end{itemize}
-\source{Transformer Engine 2.18 documentation; NVIDIA blog on NVFP4 pre-training (MaxText/Blackwell).}
+\source{Transformer Engine 2.18 documentation; DeepSeek-V3 technical report (1\(\times\)128 and 128\(\times\)128 FP8 scaling blocks); NVIDIA blog on NVFP4 pre-training (MaxText/Blackwell).}
 \end{frame}
 
 \mlopsFrameContext{v30-intro-pytorch-dcp}
