@@ -49,7 +49,12 @@ async def main_async(a):
         w = csv.writer(f)
         w.writerow(["t_sched_s", "status", "latency_ms"])
         w.writerows(sorted(rows))
-    print(f"sent {len(rows)} requests; non-200: {sum(1 for r in rows if r[1] != 200)}")
+    bad = sum(1 for r in rows if r[1] != 200)
+    rate = 100 * bad / max(len(rows), 1)
+    print(f"sent {len(rows)} requests; non-200: {bad} ({rate:.1f} % error rate)")
+    if rate > 5:
+        print("WARNING: more than 5 % of the requests failed: the trace is not valid. A kubectl port-forward cannot carry "
+              "this load; run the generator in a pod (see the README).")
 
 
 if __name__ == "__main__":

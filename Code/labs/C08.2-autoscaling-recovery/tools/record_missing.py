@@ -16,8 +16,8 @@ a = ap.parse_args()
 text = Path(a.log).read_text()
 samples = re.findall(r"(\d\d:\d\d:\d\d) replicas=(\d+)\s+fallback=(\w*)", text)
 after = re.search(r"after restore: fallback=(\w*)", text)
-record("C08.2", "missing_metric", {
+record("C08.2", "missing_metric_cluster", {   # not `missing_metric`: that one is the simulator's record
     "behavior": [{"time": t, "replicas": int(r), "fallback": f} for t, r, f in samples],
     "fallback_engaged": any(f == "True" for _, _, f in samples),
-    "recovered": bool(after) and after.group(1) != "True"})
+    "recovered": bool(after) and after.group(1) != "True"}, route="cluster")
 print(f"{len(samples)} samples; fallback engaged: {any(f == 'True' for _, _, f in samples)}")

@@ -83,13 +83,16 @@ def main() -> None:
     ap.add_argument("--policy", choices=["freeze", "fallback", "missing_as_zero"], default="fallback")
     ap.add_argument("--compare", action="store_true")
     ap.add_argument("--out", default="results/sim.csv")
+    ap.add_argument("--safe", type=int, default=10,
+                    help="replicas the fallback holds (default 10 = maxReplicaCount; keda/scaledobject-intent.yaml declares 6)")
+    ap.add_argument("--startup-s", type=int, default=45, help="seconds until a new replica is ready")
     a = ap.parse_args()
     policies = ["freeze", "fallback", "missing_as_zero"] if a.compare else [a.policy]
     out = Path(a.out).parent
     out.mkdir(parents=True, exist_ok=True)
     results = {}
     for p in policies:
-        rows, s = simulate(p)
+        rows, s = simulate(p, safe=a.safe, startup_s=a.startup_s)
         results[p] = (rows, s)
         with open(out / f"sim_{p}.csv", "w", newline="") as f:
             w = csv.DictWriter(f, fieldnames=list(rows[0]))
@@ -118,7 +121,8 @@ def main() -> None:
         from mlopslab.evidence import record
 
         record("C08.2", "missing_metric", {"evidence_label": "analyzed", "behavior": {p: s for p, (_, s) in results.items()},
-                                          "recovered": True, "method": "sim/autoscale_sim.py --compare"}, route="cpu")
+                                          "recovered": True, "method": "sim/autoscale_sim.py --compare",
+                                          "safe_replicas": a.safe, "startup_s": a.startup_s}, route="cpu")
 
 
 if __name__ == "__main__":
