@@ -11,16 +11,23 @@
     \PackageError{mlops}{Missing day/topic context for #1}{Add the stable frame ID to course-navigation.tex.}}}
 \newcommand{\slidesectionlabel}{\daylabel}
 \newsavebox{\mlopsFooterBox}
+% The footer text gives up room for the "Optional" tag on optional frames.
+\newcommand{\mlopsOptionalTagWidth}{1.7cm}
+\newcommand{\mlopsFooterTextRoom}{\dimexpr\mlopsFooterTextWidth\ifmlopsOptional-\mlopsOptionalTagWidth\fi\relax}
 \newcommand{\mlopsFittedFooter}{%
   \sbox{\mlopsFooterBox}{\usebeamerfont{footline}\mlopsFooterText}%
-  \ifdim\wd\mlopsFooterBox>\mlopsFooterTextWidth
-    \resizebox{\mlopsFooterTextWidth}{!}{\usebox{\mlopsFooterBox}}%
+  \ifdim\wd\mlopsFooterBox>\mlopsFooterTextRoom
+    \resizebox{\mlopsFooterTextRoom}{!}{\usebox{\mlopsFooterBox}}%
   \else\usebox{\mlopsFooterBox}\fi}
+% The tag is smashed so it never changes the footer height.
+\newcommand{\mlopsOptionalTag}{%
+  \raisebox{0pt}[0pt][0pt]{\tikz[baseline=(tag.base)]\node[inner xsep=3.5pt,inner ysep=1.8pt,
+    rounded corners=2pt,fill=mlSky!14,text=mlBlue,font=\sffamily\bfseries](tag){Optional};}}
 \setbeamertemplate{footline}{%
   \leavevmode\hbox{\begin{beamercolorbox}[wd=\paperwidth,
       ht=\mlopsFooterHeight,dp=\mlopsFooterDepth,
       leftskip=\mlopsMargin,rightskip=\mlopsMargin]{footline}%
     \usebeamerfont{footline}\usebeamercolor[fg]{footline}%
-    \mlopsFittedFooter\hfill\insertframenumber
+    \mlopsFittedFooter\hfill\ifmlopsOptional\mlopsOptionalTag\hspace{0.7em}\fi\insertframenumber
   \end{beamercolorbox}}}
 \endinput

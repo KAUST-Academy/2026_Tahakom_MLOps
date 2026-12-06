@@ -42,7 +42,7 @@
 
 \mlopsFrameContext{v7-day10-core-367}
 
-\begin{frame}[label=v7-day10-core-367]{Controlling Rollout Analysis Execution}
+\begin{frame}[label=v7-day10-core-367,optional]{Controlling Rollout Analysis Execution}
 \begin{itemize}
   \item \inlinecode{interval} + \inlinecode{count} set cadence; no \inlinecode{count} means it runs until it fails - right for background analysis, fatal inline
   \item \inlinecode{failureLimit} defaults to 0; one noisy sample then aborts the rollout
@@ -142,7 +142,7 @@ Shadow & copy of live traffic, responses discarded & nothing to roll back & full
 \end{frame}
 
 \mlopsFrameContext{v64-d10-bluegreen}
-\begin{frame}[fragile,label=v64-d10-bluegreen]{Rolling and Blue-Green Config}
+\begin{frame}[fragile,label=v64-d10-bluegreen,optional]{Rolling and Blue-Green Config}
 \begin{columns}[T,onlytextwidth]
 \column{0.47\textwidth}
 \renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}

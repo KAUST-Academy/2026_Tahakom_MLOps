@@ -58,7 +58,7 @@
 
 \mlopsFrameContext{v7-day10-restored-083}
 
-\begin{frame}[label=v7-day10-restored-083]{Combining SLSA Provenance and Sigstore}
+\begin{frame}[label=v7-day10-restored-083,optional]{Combining SLSA Provenance and Sigstore}
 \begingroup
 \overviewstyle
 \overviewlead{Supply-chain trust combines source and build provenance with signer verification and model-file identities that deployment policy can inspect.}
@@ -124,7 +124,7 @@
 
 \mlopsFrameContext{v7-day10-restored-087}
 
-\begin{frame}[label=v7-day10-restored-087]{Hardening the Production Software Supply Chain}
+\begin{frame}[label=v7-day10-restored-087,optional]{Hardening the Production Software Supply Chain}
 \begin{bestpractice}
 Hash-locked dependencies (\cmd{uv lock}, \cmd{pip install --require-hashes}); base images pinned by digest; actions pinned to full commit SHAs; a private mirror with a curated allow-list and a quarantine-and-scan step; distroless or minimal non-root base images rebuilt on a CVE budget; OIDC everywhere; Scorecard as a gate on third-party repositories; SLSA Build L3 via reusable workflows; rebuild-and-compare for critical packages.
 \end{bestpractice}

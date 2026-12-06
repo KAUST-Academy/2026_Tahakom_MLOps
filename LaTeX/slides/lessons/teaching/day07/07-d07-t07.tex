@@ -46,7 +46,7 @@ Multi-LoRA is Day 5's multi-model density problem solved at the tensor level: hu
 
 \mlopsFrameContext{v7-day07-restored-069}
 
-\begin{frame}[label=v7-day07-restored-069]{Accelerating Heterogeneous LoRA Batches}
+\begin{frame}[label=v7-day07-restored-069,optional]{Accelerating Heterogeneous LoRA Batches}
 \begin{itemize}
   \item Naive per-request adapter matmuls destroy batching - one GEMM per request
   \item \tool{Punica}'s \emphk{SGMV} kernel groups batch rows by adapter, one gathered GEMM per segment: about 12$\times$ prior multi-tenant systems, $\approx$ 2\,ms per token of overhead
@@ -103,7 +103,7 @@ About \textbf{2{,}000 concurrent adapters on one GPU} at roughly 5\,\% throughpu
 
 \mlopsFrameContext{v7-day07-restored-073}
 
-\begin{frame}[label=v7-day07-restored-073]{Avoiding Multi LoRA Serving Mistakes}
+\begin{frame}[label=v7-day07-restored-073,optional]{Avoiding Multi LoRA Serving Mistakes}
 \twocol[0.5]{%
 \begin{bestpractice}
 \begin{itemize}
