@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Record C04.2 evidence.
 
-    python tools/record.py plan       --plan-text plan.txt --trivy trivy.txt
+    python tools/record.py plan       --plan-text plan.txt --trivy trivy.txt [--offline]
     python tools/record.py admission  --denials denials.txt
     python tools/record.py gitops     --app team-a-intent-staging --self-heal-seconds 118 --rollback-commit <sha>
     python tools/record.py chart      --lint-log lint.txt --schema-failure-log schema_fail.txt
@@ -22,6 +22,8 @@ def main() -> None:
     p = sub.add_parser("plan")
     p.add_argument("--plan-text", required=True)
     p.add_argument("--trivy", required=True)
+    p.add_argument("--offline", action="store_true",
+                   help="plan made with fake credentials (starter/terraform/plan-offline), not against an account")
     d = sub.add_parser("admission")
     d.add_argument("--denials", required=True)
     g = sub.add_parser("gitops")
@@ -47,7 +49,8 @@ def main() -> None:
         trivy = Path(a.trivy).read_text()
         record("C04.2", "iac_plan", {"plan_summary": summary[-1] if summary else "unparsed",
                                      "resources": [{"address": r, "action": act} for r, act in resources],
-                                     "scanner_findings": re.findall(r"(?:HIGH|CRITICAL): \d+", trivy) or ["none HIGH/CRITICAL"]})
+                                     "scanner_findings": re.findall(r"(?:HIGH|CRITICAL): \d+", trivy) or ["none HIGH/CRITICAL"],
+                                     "evidence_label": "demonstrated-offline-plan" if a.offline else "measured"})
     elif a.cmd == "admission":
         lines = [x for x in Path(a.denials).read_text().splitlines() if "denied" in x.lower() or "blocked" in x.lower()]
         record("C04.2", "admission", {"denials": lines})

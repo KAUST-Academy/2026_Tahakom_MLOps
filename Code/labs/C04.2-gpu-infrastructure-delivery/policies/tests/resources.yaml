@@ -1,11 +1,16 @@
+# Test objects for `kyverno test` AND for `kubectl apply`: they carry a restricted-level securityContext
+# because team-a enforces Pod Security `restricted` (C01.1); without it Pod Security refuses them
+# before Kyverno ever sees them.
 apiVersion: v1
 kind: Pod
 metadata:
   name: good-pod
   namespace: team-a
 spec:
+  securityContext: {runAsNonRoot: true, runAsUser: 10001, seccompProfile: {type: RuntimeDefault}}
   containers:
     - name: c
+      securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
       image: registry.example.com/team-a/intent@sha256:1111111111111111111111111111111111111111111111111111111111111111
 ---
 apiVersion: v1
@@ -14,8 +19,10 @@ metadata:
   name: tag-pod
   namespace: team-a
 spec:
+  securityContext: {runAsNonRoot: true, runAsUser: 10001, seccompProfile: {type: RuntimeDefault}}
   containers:
     - name: c
+      securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
       image: registry.example.com/team-a/intent:latest
 ---
 apiVersion: apps/v1
@@ -34,8 +41,11 @@ spec:
   template:
     metadata: {labels: {app: s}}
     spec:
+      securityContext: {runAsNonRoot: true, runAsUser: 10001, seccompProfile: {type: RuntimeDefault}}
       containers:
-        - {name: s, image: "registry.example.com/x@sha256:1111111111111111111111111111111111111111111111111111111111111111"}
+        - name: s
+          securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+          image: "registry.example.com/x@sha256:1111111111111111111111111111111111111111111111111111111111111111"
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -51,5 +61,8 @@ spec:
   template:
     metadata: {labels: {app: s}}
     spec:
+      securityContext: {runAsNonRoot: true, runAsUser: 10001, seccompProfile: {type: RuntimeDefault}}
       containers:
-        - {name: s, image: "registry.example.com/x@sha256:1111111111111111111111111111111111111111111111111111111111111111"}
+        - name: s
+          securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+          image: "registry.example.com/x@sha256:1111111111111111111111111111111111111111111111111111111111111111"
