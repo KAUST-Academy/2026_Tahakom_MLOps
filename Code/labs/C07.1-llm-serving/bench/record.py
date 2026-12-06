@@ -3,6 +3,7 @@
 
     python bench/record.py prefix --shared-on r/shared_on.json --shared-off r/shared_off.json \
         --unique-on r/unique_on.json --unique-off r/unique_off.json --engine "vllm v0.x, Qwen3-0.6B, 1x L4"
+    # CPU route: --engine "llama.cpp b<build>, Qwen3-0.6B Q4_K_M, CPU"
     python bench/record.py lora --max-loras-4 r/lora4.json --max-loras-1 r/lora1.json --adapters a b c
 """
 import argparse
