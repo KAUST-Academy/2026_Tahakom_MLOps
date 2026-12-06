@@ -47,5 +47,6 @@ spec:
       args: ["--strict-model-config=true", "--log-verbose=0"]
       # GPU route: add nvidia.com/gpu: 1 to requests/limits, a toleration, and rebuild the repo with --device gpu
       resources:
+        # requests = limits: without a CPU limit KServe's runtime default (1 CPU) applies and rejects "requests: 2"
         requests: {cpu: "2", memory: 2Gi}
-        limits: {memory: 4Gi}
+        limits: {cpu: "2", memory: 4Gi}
