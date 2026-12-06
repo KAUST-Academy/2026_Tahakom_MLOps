@@ -10,17 +10,22 @@ judge against human labels; and write a model card that cites real numbers.
 
 Route: CPU on every route. The LLM judge step uses any OpenAI-compatible
 endpoint (the Day 7 vLLM or a llama-server); offline, a heuristic stand-in runs
-the same mechanics. Prerequisite: C03.1 Step 4 (`artifacts/candidates/`).
+the same mechanics. Prerequisite: C03.1 Step 4 (`artifacts/candidates/`), which `make fixtures` does not create.
+If you skipped C03.1 (about 1 min):
+`(cd ../C03.1-training-hpo-recovery && python train/hpo.py search --study c031 --trials 6 && python train/hpo.py export --study c031)`.
+The LLM judge needs an endpoint you can reach on Day 3: the Day 7 vLLM has not run yet, so
+use your own llama-server/vLLM (GPU route or instructor demo) or stay on `--judge heuristic`.
 
 ## Step 1 - Evaluate both candidates (25 min)
 
 ```bash
 cd labs/C03.2-candidate-evaluation
 python eval/evaluate.py --out report
-open report/reliability.png      # or copy it out of the pod
+open report/reliability.png      # macOS; Linux: xdg-open; or copy it out of the pod
 ```
 
-Read `report/report.json`. The test set is touched once, here. Expected shape
+Read `report/report.json` (`candidates.<name>.overall`, `.slices`, and `paired_delta_macro_f1`; the MLflow
+warnings in the output can be ignored). The test set is touched once, here. Expected shape
 of the result (your numbers differ slightly): the HPO-selected candidate is
 *not* better than the baseline on test; the paired difference CI spans zero.
 That is C03.1's selection optimism showing up where it matters.
@@ -35,7 +40,9 @@ cat gate/acceptance_rule.yaml
 python gate/apply_gate.py --report report/report.json --rule gate/acceptance_rule.yaml
 ```
 
-Expected: `KEEP_BASELINE`, failing on non-inferiority. Note that
+Expected: usually `KEEP_BASELINE`, failing on non-inferiority by a hair (CI low bound about -0.0056 against
+the -0.005 margin). If HPO picked another trial and yours says `PROMOTE`, look at how close the bound is to
+the margin before concluding anything. Note that
 `mlflow.validate_evaluation_results` (run inside `evaluate.py`) *passes*: it
 checks an absolute floor and cannot express "not worse, with uncertainty".
 Which gate would you put in CI on Day 4, and why both?
@@ -54,7 +61,8 @@ JUDGE_BASE_URL=http://localhost:8000/v1 JUDGE_MODEL=Qwen/Qwen3-0.6B \
 
 Every pair is judged A/B and B/A. Read `position_swap_consistency`, `kappa`
 against the 20 human labels, and `accuracy_by_flaw`. A small model judge
-typically misses the wrong-language and unsafe flaws and flips with position.
+typically misses the wrong-language and unsafe flaws and flips with position (the heuristic
+stand-in will not show this: it scores 1.0 everywhere, so reason about the LLM case instead).
 Write one sentence: is this judge good enough to gate the capstone's LLM
 replies on its own? (Day 9 uses it as a trend signal with human audit, not a gate.)
 
