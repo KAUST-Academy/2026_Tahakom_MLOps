@@ -62,10 +62,15 @@ def main() -> int:
             result["images"].append({"ref": img["ref"], "internal": f"{dst}@{got}", "digest_preserved": same})
             print(f"{'OK ' if same else 'BAD'} {img['ref']} -> {dst}@{got[:19]}")
         ok = all(i["digest_preserved"] for i in result["images"])
+        host = a.registry
+        if host.split(":")[0] in ("localhost", "127.0.0.1"):
+            # on a kind node "localhost" is the node itself: the registry container is kind-registry:5000
+            host = "kind-registry:5000"
+            print("(kind rehearsal: the nodes reach this registry as kind-registry:5000, see platform/kind/local-registry.sh)")
         print(f"""
 containerd mirror (every node, /etc/containerd/certs.d/<upstream>/hosts.toml):
   server = "https://<upstream>"
-  [host."http://{a.registry}"]
+  [host."http://{host}"]
     capabilities = ["pull", "resolve"]
 pip:          pip install --no-index --find-links {b}/wheels -r requirements/dev.txt
 Hugging Face: export HF_HUB_OFFLINE=1 and copy {b}/assets to the assets PVC
