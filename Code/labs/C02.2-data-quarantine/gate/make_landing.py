@@ -48,6 +48,10 @@ def main() -> None:
     ap.add_argument("--root", default="data/work/c022")
     a = ap.parse_args()
     root = Path(a.root)
+    if (root / ".dvc").exists() or (root / ".git").exists():
+        raise SystemExit(f"refusing to wipe {root}: it holds a git/DVC repo (Step 4). "
+                         "Delete it by hand if you really want a fresh start "
+                         "(and remove data/work/dvc-remote too).")
     shutil.rmtree(root, ignore_errors=True)
     for i, date in enumerate(["2026-04-01", "2026-04-02", "2026-04-03", "2026-04-04", "2026-04-05", "2026-04-06"]):
         df = partition(date, 1000 + i)

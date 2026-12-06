@@ -41,7 +41,11 @@ Add one rule you think is missing to `build_suite`, bump `SUITE_VERSION` to `v2`
 and rerun on a fresh landing. Candidates: Arabic share between 5 % and 60 %
 (`ExpectColumnValuesToBeInSet` with `mostly`, or a custom check), no duplicate
 `message_id` across partitions, `text` not only digits. Show one partition it
-would have caught, or explain why it is noise.
+would have caught, or explain why it is noise. On the shipped fixtures none of the
+three candidates fires (Arabic share is 21-25 %, no duplicate ids, no digit-only text),
+so expect to argue "noise" unless you inject a fault into a clean partition yourself.
+Do this step before Step 4: `make_landing.py` refuses to wipe a root that already holds
+the Step 4 git/DVC repo. `repair.py --fix drop-invalid` applies the v1 rules only.
 
 ## Step 4 - Snapshot, repair and rerun safely (25 min)
 
@@ -103,7 +107,9 @@ python gate/review.py --root ../../data/work/c022 --reviewer "$(whoami)" --decis
 make -C ../.. evidence-check LAB=C02.2
 ```
 
-The review exports the suite to `rules/suite_v1.json` (commit it) and records
+The review exports the suite to `rules/suite_vN.json` for the current suite version
+(`suite_v1.json` ships with the lab; after the Step 3 bump you get `suite_v2.json`;
+commit it) and records
 which partitions are visible, which are not and why. Cite the dataset version
 tag (v2) in your rationale when you publish for real.
 
