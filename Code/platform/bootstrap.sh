@@ -67,6 +67,18 @@ if want kyverno; then
   log "Kyverno $KYVERNO"
   kubectl create -f "$(gh_release kyverno/kyverno "$KYVERNO" install.yaml)" 2>/dev/null || \
     kubectl apply --server-side --force-conflicts -f "$(gh_release kyverno/kyverno "$KYVERNO" install.yaml)"
+  # Let the reports controller see KServe objects (C04.2 policy on InferenceService otherwise warns).
+  kubectl apply -f - <<'YAML'
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: kyverno-reports-kserve
+  labels: {rbac.kyverno.io/aggregate-to-reports-controller: "true"}
+rules:
+  - apiGroups: ["serving.kserve.io"]
+    resources: ["inferenceservices"]
+    verbs: ["get", "list", "watch"]
+YAML
 fi
 
 if want argocd; then
