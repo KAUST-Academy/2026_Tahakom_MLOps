@@ -1,0 +1,10 @@
+# Prometheus must scrape the Rollout's pods (label app: intent): the analysis queries read their metrics.
+# The serving chart's ServiceMonitor selects the chart's own pods, not these. Apply it in Step 2 before
+# shipping: the operator needs a few minutes to start scraping a new PodMonitor.
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata: {name: intent, namespace: team-a-staging}
+spec:
+  selector: {matchLabels: {app: intent}}
+  podMetricsEndpoints:
+    - {port: http, path: /metrics, interval: 15s}

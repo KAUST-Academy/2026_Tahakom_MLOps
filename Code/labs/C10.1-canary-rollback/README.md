@@ -29,16 +29,39 @@ that is noisy at 10 % traffic?
 
 ## Step 2 - A clean release (20 min)
 
+Cluster route prerequisites (a fresh kind cluster has none of them):
+
+- `$COURSE_IMAGE` exported as `REGISTRY/mlops-labs@sha256:...` that the nodes can pull (C02.1 Step 1; on kind
+  `localhost:5001/mlops-labs@sha256:...`), and the namespace: `kubectl create ns team-a-staging`.
+- `icop-intent` versions **1 and 2** in the *cluster* MLflow, with the `onnx.digest` tag (C04.1 registers
+  one on the laptop only). One-line fallback, from `Code/`:
+  `kubectl -n mlops port-forward svc/mlflow 5000:5000 & sleep 3; MLFLOW_TRACKING_URI=http://localhost:5000 python scripts/seed_cluster_model.py --versions 2; kill %1`
+- CPU sizing on kind: `REPLICAS=2` (the Rollout asks for 4 pods of about 200 MB; the Docker VM has no room).
+  Scale `kubeflow`, `kafka/strimzi-cluster-operator` and `argocd` to 0 for this lab and back afterwards.
+
 ```bash
 cd labs/C10.1-canary-rollback
-kubectl apply -f rollouts/plugin-config.yaml && kubectl -n argo-rollouts rollout restart deploy/argo-rollouts
-sed "s#COURSE_IMAGE_DIGEST#$COURSE_IMAGE#g" rollouts/rollout.yaml | kubectl apply -f - -f rollouts/services-route.yaml \
-  -f rollouts/analysis-template.yaml
+ARCH=$(kubectl get nodes -o jsonpath='{.items[0].status.nodeInfo.architecture}')   # amd64, or arm64 on Apple Silicon
+sed "s#linux-amd64#linux-$ARCH#" rollouts/plugin-config.yaml | kubectl apply -f - && kubectl -n argo-rollouts rollout restart deploy/argo-rollouts
+kubectl apply -f rollouts/gateway.yaml -f rollouts/podmonitor.yaml     # Gateway `inference`; Prometheus scrapes the Rollout's pods
+sed -e "s#COURSE_IMAGE_DIGEST#$COURSE_IMAGE#g" -e "s#^  replicas: 4#  replicas: ${REPLICAS:-4}#" rollouts/rollout.yaml \
+  | kubectl apply -f - -f rollouts/services-route.yaml -f rollouts/analysis-template.yaml
+kubectl -n team-a-staging get pods -w                                  # wait for the pods to be Ready, Ctrl-C
+# kind: the Envoy service has no external IP, so reach the gateway through a port-forward
+kubectl -n envoy-gateway-system port-forward "$(kubectl -n envoy-gateway-system get svc -o name \
+  -l gateway.envoyproxy.io/owning-gateway-name=inference)" 8081:80 > /dev/null 2>&1 &
+GATEWAY=localhost:8081                                                 # elsewhere: the gateway's address
 k6 run -e URL="http://$GATEWAY/v1/predict" k6/canary.js &
 tools/ship.sh 2                                   # version 2, clean: watch 10 -> 50 -> 100
 kubectl argo rollouts get rollout intent -n team-a-staging -w
 kubectl get httproute intent -n team-a-staging -o jsonpath='{.spec.rules[0].backendRefs[*].weight}' ; echo
 ```
+
+Apply the PodMonitor before shipping: Prometheus must scrape the Rollout's pods (label `app: intent`), because
+every analysis query reads their metrics (without it the analysis errors on an empty result and aborts even a
+clean release). The first scrape can take up to a few minutes: check Status > Targets for `podMonitor/team-a-staging/intent`.
+If the controller logs `configmaps is forbidden`, the ClusterRole in `plugin-config.yaml` was not applied.
+k6 runs 12 minutes; stop it and the port-forward at the end of the lab: `kill %1 %2` (or `kill $(jobs -p)`).
 
 ## Step 3 - A slow canary aborts (25 min)
 
@@ -56,7 +79,9 @@ python tools/canary_local.py --fault latency
 Why did the abort trigger on the latency metric and not on errors? What did
 the HTTPRoute weights look like during the abort? Then fix, `kubectl argo
 rollouts retry rollout intent`, promote, and finally `undo` to the previous
-revision and time the return.
+revision and time the return. If a retry aborts again at once with the old
+message, delete the failed analysis runs first (`kubectl -n team-a-staging
+delete analysisrun --all`) or ship a new revision with `tools/ship.sh`.
 
 ## Step 4 - Fast, error-free and wrong (25 min)
 
@@ -92,14 +117,16 @@ statements and answers PROMOTE or BLOCK; CI runs it before `tools/ship.sh`.
 
 ```bash
 make -C ../../capstone label-queue                   # one more store for the access drill
-python tools/governance_gate.py --approver "$(whoami)" --record
+python tools/governance_gate.py --approver "$(whoami)" --record     # needs $COURSE_IMAGE: the tuple must hold a real digest
 ```
 
 Expected: `ropa`, `dsr` and `tuple` pass; `model_card` passes only if you
-filled every TODO in C03.2 Step 5. Now break it the way real drift happens:
+filled every TODO in C03.2 Step 5 (if you skipped C03.2, `model_card` fails
+with `missing: run C03.2 Step 5` and the gate answers BLOCK: that is the only
+failure you may accept). Now break it the way real drift happens:
 in `capstone/deploy/platform/kafka-topics.yaml` change `retention.ms` of
 `support.requests` to `2592000000` (30 days), rerun the gate, read the failing
-line and its owner, then revert and rerun until it says PROMOTE.
+line and its owner, then revert and rerun until it says PROMOTE (or BLOCK on `model_card` alone).
 
 Questions:
 

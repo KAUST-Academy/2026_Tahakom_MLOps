@@ -1,0 +1,15 @@
+# The Gateway the HTTPRoute attaches to (the same object C05.2's cluster step creates; applying both is harmless).
+# GatewayClass `eg` comes from platform/bootstrap.sh (envoy-gateway step).
+apiVersion: v1
+kind: Namespace
+metadata: {name: gateway}
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: inference
+  namespace: gateway
+spec:
+  gatewayClassName: eg
+  listeners:
+    - {name: http, protocol: HTTP, port: 80, allowedRoutes: {namespaces: {from: All}}}
