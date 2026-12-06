@@ -50,6 +50,8 @@ def tfvars_region(path: Path) -> str | None:
 def scan_logs(paths: list[str]) -> list[dict]:
     found = []
     for p in paths:
+        if not Path(p).exists():
+            raise SystemExit(f"log file not found: {p} (run the C05.2 gateway and the C09.1 trace demo first, see the README)")
         text = Path(p).read_text(errors="replace")
         text = re.sub(r"\[[a-z_]+:[0-9a-f]{8}\]", "", text)          # already-redacted tags are fine
         for kind, pat in PATTERNS:

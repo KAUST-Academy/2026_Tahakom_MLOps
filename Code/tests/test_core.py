@@ -38,6 +38,12 @@ def test_redaction_covers_saudi_identifiers_and_keeps_text():
     assert redact("no identifiers here")[1] == []
 
 
+def test_redaction_ignores_epoch_timestamps_in_json_log_lines():
+    line = '{"ts": 1795682779.664, "event": "predict", "status": 200, "pii_kinds": ["national_id"]}'
+    assert redact(line) == (line, [])
+    assert "national_id" in redact("iqama 2123456789.")[1]          # a trailing full stop is not a decimal point
+
+
 def test_psi_zero_for_identical_and_large_for_shift():
     assert psi([10, 10, 10], [10, 10, 10]) < 1e-9
     assert psi([90, 10], [30, 70]) > 0.25

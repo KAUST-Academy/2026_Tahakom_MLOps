@@ -40,8 +40,11 @@ def main() -> None:
         aware = datetime.fromisoformat(a.aware.replace("Z", "+00:00"))
     else:
         dec = next((e for e in entries if e["kind"] == "declare"), None)
+        if not Path(a.incident_log).exists():
+            raise SystemExit(f"timeline file {a.incident_log} does not exist: play the tabletop first "
+                             "(see the X3 README, Step 4) or pass --aware <ISO time>")
         if not dec:
-            raise SystemExit("no 'declare' entry in the timeline; pass --aware")
+            raise SystemExit(f"no 'declare' entry in {a.incident_log}; add one (timeline.py declare) or pass --aware")
         aware = datetime.fromtimestamp(dec["ts"], tz=timezone.utc)
     deadline = aware + timedelta(hours=72)
     out = {"personal_data": a.personal_data, "aware_at": aware.isoformat(timespec="minutes"),
@@ -49,7 +52,8 @@ def main() -> None:
            "notify_sdaia_current_rule": a.personal_data and a.likely_harm,
            "notify_sdaia_draft_rule": a.personal_data,
            "notify_subjects": a.personal_data and a.likely_harm,
-           "draft": {"what_happened": "<from the timeline notes>", "when": aware.isoformat(timespec="minutes"),
+           "draft": {"what_happened": "; ".join(e["text"] for e in entries if e["kind"] == "note" and e.get("text"))
+                     or "<from the timeline notes>", "when": aware.isoformat(timespec="minutes"),
                      "data_categories": a.categories, "approx_subjects": a.subjects,
                      "likely_consequences": "<DPO assessment>",
                      "measures_taken": [e.get("action") for e in entries if e["kind"] == "mitigate"],
