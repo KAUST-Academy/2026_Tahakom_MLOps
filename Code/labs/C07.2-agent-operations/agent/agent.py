@@ -37,6 +37,20 @@ APPROVAL_SAR = float(os.environ.get("APPROVAL_SAR", "100"))
 MAX_STEPS = int(os.environ.get("MAX_STEPS", "8"))
 PROMPT_VERSION = "agent-assist-v3"
 
+
+def llm_identity() -> dict:
+    """What actually answers at LLM_URL: the served model id, and an honest evidence label.
+
+    The mock reports id "mock"; a run against it is a rehearsal whatever LLM_MODEL says.
+    """
+    try:
+        served = httpx.get(f"{LLM_URL}/models", timeout=3).json()["data"][0]["id"]
+    except Exception:
+        served = None
+    mock = served == "mock"
+    return {"llm": f"{served or LLM_MODEL} @ {LLM_URL}", "llm_served_model": served,
+            "evidence_label": "rehearsal" if mock else "measured", "route": "rehearsal" if mock else None}
+
 TOOLS = [
     {"type": "function", "function": {"name": "get_customer", "description": "Look up a customer profile by id.",
                                       "parameters": {"type": "object", "properties": {"customer_id": {"type": "string"}},

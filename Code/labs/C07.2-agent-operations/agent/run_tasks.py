@@ -79,10 +79,12 @@ def main() -> None:
     verdict = "PASS" if score >= a.threshold else "FAIL"
     print(f"\nscore {score:.2f} (threshold {a.threshold}) by kind {by_kind} -> {verdict}")
     if a.record:
-        record("C07.2", "task_gate", {"score": round(score, 3), "threshold": a.threshold, "verdict": verdict,
+        ident = ag.llm_identity()
+        route = ident.pop("route")
+        record("C07.2", "task_gate", {**ident, "score": round(score, 3), "threshold": a.threshold, "verdict": verdict,
                                       "by_kind": by_kind, "clarify_rule": not a.no_clarify_rule,
-                                      "prompt_version": ag.PROMPT_VERSION, "llm": f"{ag.LLM_MODEL} @ {ag.LLM_URL}",
-                                      "tasks": rows})
+                                      "prompt_version": ag.PROMPT_VERSION,
+                                      "tasks": rows}, route=route)
     sys.exit(0 if verdict == "PASS" else 1)
 
 
