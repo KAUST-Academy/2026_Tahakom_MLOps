@@ -17,6 +17,14 @@ and model updates installed only when their digest verifies.
 | Cluster | the C04.2 Helm release (reference server) and the C05.1 KServe/Triton service | Redis (`REDIS_URL`, Bitnami chart or the course Redis) |
 | CPU | `uvicorn mlopslab.serve:app` and, for the replacement, Triton in Docker | in-memory LRU (same interface) |
 
+**Prerequisite:** `artifacts/candidates/baseline/model.onnx` from C03.1 Step 4 (`make fixtures` does not
+create it). If you do not have it, the 20-second shortcut from the `Code/` folder:
+
+```bash
+python labs/C03.1-training-hpo-recovery/train/hpo.py search --study c031 --trials 2 --worker 1 \
+  && python labs/C03.1-training-hpo-recovery/train/hpo.py export --study c031
+```
+
 ## Step 1 - Contracts (15 min)
 
 Read `contracts/*.schema.json` and `tiers/ingress.py`. For each tier: what it
@@ -38,6 +46,10 @@ CACHE=off PREDICTOR_URL=http://localhost:8080 RESULTS_URL=http://localhost:9301 
 python bench/cache_bench.py cache --requests 3000
 ```
 
+The predictor runs in a subshell, so `kill %1` will not find it. To stop or restart a tier by hand:
+`pkill -f "mlopslab.serve:app"` (predictor, port 8080), `pkill -f "tiers.ingress:app"`, `pkill -f "tiers.results:app"`.
+Port 8080 is often taken (ssh tunnels, proxies); check with `lsof -i :8080` first.
+
 The workload is Zipf-distributed (a few questions are very common). Expected:
 a hit rate of about three quarters and the prediction tier receiving roughly a
 quarter of the calls. On a laptop all tiers and the load generator share the
@@ -49,7 +61,8 @@ does normalization run before hashing?
 
 ## Step 3 - Change the model version (15 min)
 
-Restart the prediction tier with `MODEL_VERSION=2` (cluster: bump `model.version`
+Restart the prediction tier with `MODEL_VERSION=2`: `pkill -f "mlopslab.serve:app"`, then the same
+command as in Step 2 with `MODEL_VERSION=2` (cluster: bump `model.version`
 in the Helm values and let Argo CD roll it), then:
 
 ```bash
@@ -64,6 +77,7 @@ job you might forget.
 
 ```bash
 python bench/cache_bench.py failure --ingress http://localhost:9300   # then stop the predictor within a second
+#   in a second terminal:  pkill -f "mlopslab.serve:app"
 ```
 
 Expected: popular questions are still answered from cache, marked
@@ -73,6 +87,11 @@ calling upstream for 10 s. Is answering from cache while the model is down
 acceptable for intent routing? Would it be for a fraud score? Write the rule.
 
 ## Step 5 - Replace the prediction tier (10 min)
+
+Needs the C05.1 `model_repository` (C05.1 Step 1) and the pinned tag: `set -a; . ../../platform/versions.env; set +a`
+sets `TRITON`. The image is large (about 9 GB); on a laptop without it, skip the step and declare that instead of
+leaving a placeholder: `python bench/cache_bench.py failure --ingress http://localhost:9300 --not-run "no Triton image on this laptop"`
+(the record is then labelled `not-run`).
 
 ```bash
 docker run -d --name triton -p 8000:8000 -v $PWD/../C05.1-serving-platforms/model_repository:/models \
@@ -104,8 +123,8 @@ python edge/edge_node.py run --requests 50 --update-at 1 --record
 
 Expected: local p95 well under a millisecond; 250 requests served during the
 outage with the outbox growing to about 250 and draining to 0 afterwards; every
-result in the result tier exactly once; the v1 update offered during the outage
-deferred, v2 installed, v3 rejected for a digest mismatch while v2 keeps serving.
+result in the result tier exactly once; v1 installed at start
+(the update check during the outage is deferred and reports `offered: null`), v2 installed, v3 rejected for a digest mismatch while v2 keeps serving.
 `--outage` cuts the uplink in software; stop the result tier for real instead
 and the node behaves the same way.
 

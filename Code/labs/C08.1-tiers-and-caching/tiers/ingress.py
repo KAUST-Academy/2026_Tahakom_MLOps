@@ -129,7 +129,7 @@ async def intent(request: Request):
                 fresh = await predict_upstream([texts[i] for i in miss_idx])
                 breaker["failures"] = 0
                 break
-            except (httpx.ConnectError, httpx.ReadTimeout, httpx.RemoteProtocolError):
+            except httpx.TransportError:      # connect/read errors and timeouts, resets of pooled connections
                 if attempt == 2 or (time.perf_counter() - t0) * 1000 > DEADLINE_MS / 2:
                     return await _fail(rid)
                 stats["retries"] += 1
