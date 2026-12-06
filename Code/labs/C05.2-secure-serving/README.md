@@ -13,6 +13,11 @@ data in it.
 | GPU | Triton Model Analyzer (`triton/ma.yaml`) | Triton `priority_levels` (`triton/priority.pbtxt`) | Envoy Gateway (`envoy-gateway/`) + the Python gateway |
 | CPU | `tools/batching_sweep.py` on the reference server | gateway priority admission | Python gateway (`gateway/app.py`) |
 
+Prerequisite: C03.1 Step 4 (`artifacts/candidates/baseline/model.onnx`), which `make fixtures`
+does not create. If you skipped it:
+`(cd ../C03.1-training-hpo-recovery && python train/hpo.py search --study c031 --trials 6 && python train/hpo.py export --study c031)`.
+Ports 8080 and 9000 must be free (corporate proxies and ssh forwards like 8080).
+
 ## Step 1 - Batching under a latency objective (30 min)
 
 ```bash
@@ -22,7 +27,10 @@ python tools/batching_sweep.py --slo-ms 50 --concurrency 16                 # CP
 model-analyzer profile -f triton/ma.yaml && model-analyzer report -f triton/ma.yaml
 ```
 
-Record the top three configurations (throughput, p99, memory). Why does a
+If the sweep prints `WARNING: no configuration meets the ... SLO` (likely on a busy or slow
+laptop: 50 ms p99 at concurrency 16 may be out of reach), say so in your notes and rerun with
+`--slo-ms 100`; the record keeps `slo_met: false` for the first run. Record the top three
+configurations (throughput and p99 from the sweep; memory only from Model Analyzer on the GPU route). Why does a
 larger `max_wait_ms` raise throughput and also raise the latency floor? At
 concurrency 1, what does batching buy you? (Nothing: batching needs concurrent arrivals.)
 
@@ -34,6 +42,13 @@ python tools/issue_token.py keys
 GATEWAY_PUBLIC_KEY=keys/public.pem GATEWAY_POLICY=gateway/policy.yaml \
   uvicorn gateway.app:app --port 9000 > gateway.log 2>&1 &
 python tools/security_matrix.py --gateway http://localhost:9000 --audit-log gateway.log
+```
+
+`keys/private.pem` and `gateway.log` are local only: do not `git add` them (the repo ignores them).
+When you are done with Steps 2-3 stop both servers (ports 8080 and 9000 are reused by later labs):
+
+```bash
+pkill -f 'uvicorn gateway.app:app'; pkill -f 'uvicorn mlopslab.serve:app --port 8080'
 ```
 
 Read `gateway/app.py` top to bottom. For each row of the matrix, name the line
@@ -52,9 +67,13 @@ from a pod in `team-b`: the direct call must be blocked by NetworkPolicy.
 python tools/overload.py --gateway http://localhost:9000 --seconds 20 --t2-concurrency 120 --t1-concurrency 4
 ```
 
-Expected: tier 2 receives `503` with `Retry-After` once in-flight requests pass
-`max_inflight - reserved_for_tier1`; tier 1 keeps a 100 % success rate; an
-allowed request succeeds right after the burst.
+Expected: tier 1 keeps a 100 % success rate and an allowed request succeeds right after the
+burst. Tier 2 is turned away two ways: `429` from the tenant's token bucket (it runs first, so with
+120 clients most rejections are `429`, e.g. about 6500 x 429 against about 80 x 503) and `503` with
+`Retry-After` once in-flight requests pass `max_inflight - reserved_for_tier1`. Read the per-code
+counts that `overload.py` prints: find the `503` row and explain why the `429`s outnumber it
+(rate limit before admission). Tier 1's p99 (over a second here) sits above the policy's
+`default_deadline_ms`: admission protects success rate, not latency.
 
 Now look at tier 1's p99. Admission protected its *success rate*, not its
 *latency*: tier-1 requests still queue behind tier-2 requests already inside the
