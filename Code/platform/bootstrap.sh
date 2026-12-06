@@ -92,9 +92,9 @@ if want kserve; then
   kubectl create namespace kserve --dry-run=client -o yaml | kubectl apply -f -
   kubectl apply --server-side -f "$(gh_release kserve/kserve "$KSERVE" kserve-crds.yaml)"
   wait_crd inferenceservices.serving.kserve.io
-  kubectl apply --server-side -f "$(gh_release kserve/kserve "$KSERVE" kserve.yaml)"
+  kubectl apply --server-side --force-conflicts -f "$(gh_release kserve/kserve "$KSERVE" kserve.yaml)"
   kubectl -n kserve rollout status deploy/kserve-controller-manager --timeout=300s
-  kubectl apply --server-side -f "$(gh_release kserve/kserve "$KSERVE" kserve-cluster-resources.yaml)"
+  kubectl apply --server-side --force-conflicts -f "$(gh_release kserve/kserve "$KSERVE" kserve-cluster-resources.yaml)"
   kubectl patch configmap inferenceservice-config -n kserve --type merge \
     -p '{"data":{"deploy":"{\"defaultDeploymentMode\":\"RawDeployment\"}"}}'
 fi

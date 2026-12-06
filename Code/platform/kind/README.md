@@ -33,19 +33,20 @@ today; use `kubectl port-forward` for UIs.
 ## Docker 29 and `kind load docker-image`
 
 Docker 29 stores images with the containerd image store, and `kind load docker-image` fails with `content digest
-sha256:... not found`. Load through an archive and name the platform of your node:
+sha256:... not found`. Save an archive for your node's platform and load that (a file, not a pipe: `/dev/stdin`
+gives `invalid tar header`):
 
 ```bash
-docker save --platform linux/$(docker version -f '{{.Server.Arch}}') my/image:tag | kind load image-archive /dev/stdin --name mlops
+docker save --platform linux/$(docker version -f '{{.Server.Arch}}') -o /tmp/img.tar my/image:tag
+kind load image-archive /tmp/img.tar --name mlops
 ```
 
-(`docker save -o x.tar ...` then `kind load image-archive x.tar` also works.) An image loaded this way has no
-repository digest: for digest-pinned manifests push to the local registry instead.
+An image loaded this way has no repository digest: for digest-pinned manifests push to the local registry instead.
 
 ## Big images stall inside the cluster
 
 If a pull inside a node makes no progress (a 700 MB image over a slow line), pull on the laptop, then
-`docker save --platform ... | kind load image-archive /dev/stdin --name mlops`, or push to `localhost:5001` and let the
+`docker save --platform ... -o x.tar` and `kind load image-archive x.tar --name mlops`, or push to `localhost:5001` and let the
 registry serve the nodes.
 
 ## Git server for Argo CD (C04.2 Step 6)
