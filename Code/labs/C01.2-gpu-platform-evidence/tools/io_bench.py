@@ -10,8 +10,10 @@ Three numbers matter for Day 1 planning:
   * fsync'd checkpoint write MB/s (what blocks a synchronous checkpoint)
 
 Method notes are recorded with the numbers so another team can repeat them.
-Page cache is dropped when running as root (`echo 3 > /proc/sys/vm/drop_caches`);
-otherwise the read figure is flagged as possibly cache-assisted.
+The page cache is bypassed so the read figures are not RAM speed: `F_NOCACHE` on the files
+on macOS, `posix_fadvise(DONTNEED)` on Linux, or `drop_caches` when root. When none of these
+worked the record is labelled `measured-cached` and `stall_budget.py` carries that label on:
+a cached "bandwidth" of 5-10 GB/s says nothing about the storage you will train from.
 """
 from __future__ import annotations
 
@@ -20,6 +22,7 @@ import os
 import random
 import shutil
 import statistics
+import sys
 import time
 from pathlib import Path
 
@@ -28,13 +31,45 @@ from mlopslab.evidence import record
 MiB = 1 << 20
 
 
-def drop_caches() -> bool:
+F_NOCACHE = 48  # macOS fcntl: do not keep this file's data in the unified buffer cache
+
+
+def nocache(fd: int) -> bool:
+    """Ask the OS not to cache this file (macOS). True when the request was accepted."""
+    if sys.platform != "darwin":
+        return False
+    try:
+        import fcntl
+        fcntl.fcntl(fd, F_NOCACHE, 1)
+        return True
+    except OSError:
+        return False
+
+
+def evict(path: Path) -> bool:
+    """Drop one file's cached pages (Linux, no root needed). True when it worked."""
+    if not hasattr(os, "posix_fadvise"):
+        return False
+    try:
+        with open(path, "rb") as f:
+            os.posix_fadvise(f.fileno(), 0, 0, os.POSIX_FADV_DONTNEED)
+        return True
+    except OSError:
+        return False
+
+
+def drop_caches(d: Path) -> bool:
+    """Best effort to make the next read come from the device. True when one method worked."""
     try:
         os.sync()
         Path("/proc/sys/vm/drop_caches").write_text("3\n")
         return True
     except OSError:
-        return False
+        pass
+    files = list(d.glob("shard-*.bin"))
+    if sys.platform == "darwin":
+        return bool(files)  # read_fd() applies F_NOCACHE to every shard it opens
+    return bool(files) and all([evict(p) for p in files])
 
 
 def write_shards(d: Path, n: int, mb: int) -> float:
@@ -42,6 +77,7 @@ def write_shards(d: Path, n: int, mb: int) -> float:
     t0 = time.perf_counter()
     for i in range(n):
         with open(d / f"shard-{i:04d}.bin", "wb") as f:
+            nocache(f.fileno())
             for _ in range(mb):
                 f.write(block)
             f.flush()
@@ -54,6 +90,7 @@ def seq_read(d: Path) -> float:
     t0 = time.perf_counter()
     for p in sorted(d.glob("shard-*.bin")):
         with open(p, "rb", buffering=0) as f:
+            nocache(f.fileno())
             while chunk := f.read(8 * MiB):
                 total += len(chunk)
     return total / MiB / (time.perf_counter() - t0)
@@ -67,6 +104,7 @@ def random_read(d: Path, n_reads: int, seed: int = 0) -> float:
     for _ in range(n_reads):
         p = rng.choice(files)
         with open(p, "rb", buffering=0) as f:
+            nocache(f.fileno())
             f.seek(rng.randrange(0, sizes[p] - MiB) // 4096 * 4096)
             f.read(MiB)
     return n_reads / (time.perf_counter() - t0)
@@ -79,6 +117,7 @@ def checkpoint_write(d: Path, mb: int, repeats: int) -> list[float]:
         p = d / f"ckpt-{r}.pt"
         t0 = time.perf_counter()
         with open(p, "wb") as f:
+            nocache(f.fileno())
             for _ in range(mb):
                 f.write(block)
             f.flush()
@@ -103,7 +142,7 @@ def main() -> None:
     d = Path(a.dir)
     d.mkdir(parents=True, exist_ok=True)
     write_mbps = write_shards(d, a.shards, a.shard_mb)
-    cold = drop_caches()
+    cold = drop_caches(d)
     seq = seq_read(d)
     iops = random_read(d, a.random_reads)
     ckpt = checkpoint_write(d, a.ckpt_mb, a.repeats)
@@ -123,7 +162,11 @@ def main() -> None:
                    "ckpt_mb": a.ckpt_mb, "repeats": a.repeats, "fsync": True},
         "results": results,
         "dataset_bytes": a.shards * a.shard_mb * MiB,
+        # Honest label: if the cache could not be bypassed the reads may be RAM speed.
+        "evidence_label": "measured" if cold else "measured-cached",
     })
+    if not cold:
+        print("WARNING: page cache not bypassed; record labelled measured-cached (read speeds are RAM speeds)")
     if not a.keep:
         shutil.rmtree(d, ignore_errors=True)
 

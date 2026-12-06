@@ -11,8 +11,11 @@ checkpoint stall it implies, and a per-team showback table.
 | GPU | live DCGM from two Jobs | fake Xid in the node kernel log, NPD sets the condition | Job on the GPU pool PVC | live Prometheus |
 | CPU | `fixtures/recorded_dcgm.csv` (reference trace, labelled as such) | `--simulate-xid` patches the condition | laptop/kind disk | same CSV |
 
-Prerequisites: C01.1 done (namespaces, queues), `platform/bootstrap.sh` with monitoring and GPU Operator.
-`kubectl -n monitoring port-forward svc/kps-kube-prometheus-stack-prometheus 9090` and `export PROM_URL=http://localhost:9090`.
+Prerequisites: C01.1 done (namespaces `team-a`/`team-b`, LocalQueues, queues). Keep them after C01.1; if you
+cleaned up, re-apply from the lab folder: `kubectl apply -f ../C01.1-gpu-container-isolation/manifests/00-namespaces.yaml -f ../C01.1-gpu-container-isolation/manifests/10-quota.yaml -f ../C01.1-gpu-container-isolation/manifests/20-kueue.yaml -f ../C01.1-gpu-container-isolation/manifests/30-priority.yaml`.
+GPU route only: `platform/bootstrap.sh` with monitoring and GPU Operator, then
+`kubectl -n monitoring port-forward svc/kps-kube-prometheus-stack-prometheus 9090 &` and `export PROM_URL=http://localhost:9090`
+(stop it afterwards: `kill %1`). The CPU route needs neither.
 
 ## Step 1 - GPU_UTIL is not utilization (25 min)
 
@@ -70,8 +73,10 @@ evicted during the drain and re-admitted by Kueue on another node, or waits.
 # GPU route: run on the GPU pool against the PVC class you will train from
 sed "s#COURSE_IMAGE#$COURSE_IMAGE#" manifests/io-bench-job.yaml | kubectl apply -f -
 kubectl -n team-a logs -f job/io-bench
-# CPU route:
-python tools/io_bench.py --dir /tmp/bench --shards 8 --shard-mb 64 --ckpt-mb 512
+# CPU route (the script bypasses the page cache: F_NOCACHE on macOS, fadvise on Linux):
+python tools/io_bench.py --dir data/work/c012-bench --shards 8 --shard-mb 64 --ckpt-mb 512
+# If it prints "page cache not bypassed", the record is labelled measured-cached: do not
+# read its speeds as storage speeds. A GPU-route PVC typically gives 200-500 MB/s.
 
 # Stall budget for the capstone's 66M DistilBERT and for a 7B model you might train later
 python tools/stall_budget.py --params 66e6 --from-evidence --interval-min 10

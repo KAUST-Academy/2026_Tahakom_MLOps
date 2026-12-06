@@ -32,7 +32,7 @@ kubectl apply -f workloads/util-pods.yaml && python tools/util_report.py --live 
 python tools/util_report.py --csv fixtures/recorded_dcgm.csv            # CPU route
 kubectl apply -f manifests/npd-gpu-xid.yaml
 python tools/remediate.py --node $NODE [--simulate-xid]
-python tools/io_bench.py --dir /tmp/bench --shards 8 --shard-mb 64 --ckpt-mb 512
+python tools/io_bench.py --dir data/work/c012-bench --shards 8 --shard-mb 64 --ckpt-mb 512
 python tools/stall_budget.py --params 7e9 --from-evidence --interval-min 30
 python tools/showback.py --csv fixtures/recorded_dcgm.csv
 \end{shell}
