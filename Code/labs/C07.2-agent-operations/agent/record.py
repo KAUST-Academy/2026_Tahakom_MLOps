@@ -8,9 +8,9 @@ import argparse
 import json
 from pathlib import Path
 
+import agent as ag  # agent/agent.py: this script lives in the same folder
 import httpx
 
-import agent as ag  # agent/agent.py: this script lives in the same folder
 from mlopslab.evidence import record
 
 CRM = "http://localhost:9101"
