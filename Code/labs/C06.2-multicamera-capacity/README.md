@@ -14,7 +14,9 @@ drop a camera to see the pipeline reconnect.
 | CPU | Steps 2 and 4 from `fixtures/worksheet_inputs.json` (illustrative inputs, labelled as such in evidence) and the event checker on `fixtures/sample_events.jsonl`; read the configs for Steps 1 and 3 |
 
 DeepStream configs use the GKeyFile format: comments must be on their own
-line, never after a value. GPU prerequisites: the deployable ONNX PeopleNet
+line, never after a value. Step 3 needs `kcat` (not in `make venv`: `brew install kcat`, `apt install kafkacat`, or run it as a pod:
+`kubectl run kcat -i --rm --restart=Never --image=edenhill/kcat:1.7.1 -- -b "$KAFKA_HOST:9092" -t ds-events -C -o -200 -e > events.jsonl`).
+GPU prerequisites: the deployable ONNX PeopleNet
 (`nvidia/tao/peoplenet` on NGC; the instructor pins the version and mirrors it
 to the shared PVC at `/models/peoplenet`), and the sample clip from the container.
 
@@ -37,7 +39,8 @@ python tools/capacity.py --runs results/run-*.json --target-fps 30 --headroom 0.
 python tools/capacity.py --runs fixtures/worksheet_inputs.json --target-fps 30 --headroom 0.2
 ```
 
-Read the decode and compute ceilings per run. If DEC % barely moves while fps
+The 4-source run extrapolates to about 15 streams, the 16-source run gives 9: why does a lightly
+loaded run overestimate capacity? Read the decode and compute ceilings per run. If DEC % barely moves while fps
 per stream drops, decode was never the bottleneck: inference was. After INT8
 and `interval=1`, both ceilings meet: what is the next change that would help,
 and which would not? (More GPUs or a smaller detector for inference; a second
@@ -51,6 +54,7 @@ ENABLE_KAFKA=1 KAFKA_HOST="$KAFKA_HOST" tools/scale.sh 4 fp16 0
 kcat -b "$KAFKA_HOST:9092" -t ds-events -C -o -200 -e > events.jsonl
 python tools/check_events.py --events events.jsonl
 python tools/check_events.py --events fixtures/sample_events.jsonl     # fails: a thumbnail slipped in
+python tools/check_events.py --events fixtures/clean_events.jsonl      # passes (the same events without it)
 ```
 
 The contract: ids, class, box, timestamp, camera id; no pixels. Where in the
@@ -67,15 +71,23 @@ only.
 cp /opt/nvidia/deepstream/deepstream/samples/streams/sample_1080p_h264.mp4 rtsp/
 docker compose -f rtsp/docker-compose.yaml up -d
 tools/reconnect_test.sh | tee recovery.json
-python tools/record_recovery.py --drill recovery.json --reconnect-seconds "$RECONNECT_S"   # from the log --events events.jsonl
+RECONNECT_S=...   # seconds from `rtsp-reconnect`/PERF lines in $LOG (/tmp/ds-rtsp.log): publisher back -> camera 2 above 0 fps
+python tools/record_recovery.py --drill recovery.json --reconnect-seconds "$RECONNECT_S" --events events.jsonl
 ```
 
 Camera 2's publisher stops for 20 s. Camera 1 must keep its frame rate (one
 source must not stall the batch: `live-source=1` and the push timeout), and
 camera 2 must come back on its own (`rtsp-reconnect-interval-sec`).
 
-CPU route: `python tools/record_recovery.py --drill <(echo '{"route":"cpu"}') --reconnect-seconds 0 --events fixtures/sample_events.jsonl`
-records the privacy check only; mark the drill as not run.
+CPU route: the drill cannot run, so record it as such (label `not-run`, no reconnect number):
+
+```bash
+python tools/record_recovery.py --not-run --events fixtures/clean_events.jsonl
+```
+
+This records the privacy check on the clean fixture only. (Pointing `--events` at
+`sample_events.jsonl` records a privacy "failure" that is the fixture's deliberate thumbnail,
+and the record says so.)
 
 ## Evidence
 

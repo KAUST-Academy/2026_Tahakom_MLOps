@@ -1,0 +1,3 @@
+{"version": "4.0", "id": "1001", "@timestamp": "2026-11-05T10:00:00.033Z", "sensorId": "cam-0001", "objects": ["17|612|380|701|620|Person"]}
+{"version": "4.0", "id": "1002", "@timestamp": "2026-11-05T10:00:00.066Z", "sensorId": "cam-0001", "objects": ["17|614|381|703|621|Person", "18|120|200|180|360|Person"]}
+{"version": "4.0", "id": "1003", "@timestamp": "2026-11-05T10:00:00.100Z", "sensorId": "cam-0002", "objects": ["3|900|410|980|700|Person"]}
