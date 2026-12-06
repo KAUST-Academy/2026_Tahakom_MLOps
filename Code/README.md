@@ -10,6 +10,30 @@ All data is synthetic and deterministic (ICOP, a fictional bank-and-telco
 support centre, English and Arabic), so every team sees the same numbers and
 the reference answers in the instructor notes hold.
 
+## Fixes after the dry run (December 2026)
+
+Every lab was run on the CPU route (macOS, Docker, kind) before delivery. Fixed:
+
+- Platform: the scripts are executable; `platform/bootstrap.sh` runs on macOS's
+  bash 3.2, installs KServe 0.20's CRDs before KServe, and creates the PostgreSQL
+  secret, the `observability` namespace and the `eg` GatewayClass; MLflow accepts
+  in-cluster clients and uses half the memory; the CPU route has one local
+  registry (`platform/kind/local-registry.sh`); the kind ingress moved to host
+  port 8088 so it no longer clashes with the labs' servers on 8080.
+- Labs that crashed or gave wrong results: C02.2 lost its quarantine evidence
+  after a repair; FSDP2 crashed on macOS and peak memory read 1024 times too high
+  (C03.1); C08.1's ingress returned 500 when the predictor stopped; X3's PII scan
+  matched the timestamp in every log line; `make -C capstone train` failed on a
+  fresh checkout; C10.1's cluster route aborted every release, even a clean one;
+  C09.2's injections failed the chart's schema; C08.2's `break_metric.sh` could not
+  restore the query; X1's bundle shipped the participant's signing key.
+- Evidence: records no longer say `measured` for steps that did not run (C01.2,
+  C06.1, C06.2, C07.2, C08.1, X2, the capstone soak); placeholder CI run URLs are
+  refused (C04.1); labs no longer overwrite each other's records (C08.2, C09.1, X3).
+- READMEs: prerequisites from earlier labs, with a fallback command; the macOS
+  form of Linux-only commands; how to stop the servers a lab starts; expected
+  results that match the output.
+
 ## What changed in version 2.1
 
 - Evidence: `evidence/requirements.yaml` now also covers the capstone records
