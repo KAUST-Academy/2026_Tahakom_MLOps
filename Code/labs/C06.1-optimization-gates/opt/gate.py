@@ -42,8 +42,11 @@ def main() -> int:
     cold = {f"{Path(lad['model']).name}:{ln['ep']}:{ln['run']}": ln["cold_start_s"] for lad in ladder for ln in lad["lanes"]}
     rows = [{"model": Path(lad["model"]).name, "ep": ln["ep"], "run": ln["run"], **r}
             for lad in ladder for ln in lad["lanes"] for r in ln["rows"]]
-    warm = min((v for k, v in cold.items() if "cached" in k), default=min(cold.values(), default=None))
-    record("C06.1", "ep_ladder", {"rows": rows, "cold_start_s": cold, "warm_start_s": warm})
+    cached = [v for k, v in cold.items() if "cached" in k]
+    # a warm start is only measured when a TensorRT engine cache existed (GPU route); never relabel a CPU cold start
+    warm = min(cached) if cached else "n/a: no engine cache on this route (CPU); cold starts only"
+    record("C06.1", "ep_ladder", {"rows": rows, "cold_start_s": cold, "warm_start_s": warm,
+                                  "engine_cache_measured": bool(cached)})
     record("C06.1", "quantization_gate", {"gate": g, "fp32": {"macro_f1": fp32["macro_f1"], "digest": fp32["model_digest"]},
                                           "recipes": recipes, "verdicts": verdicts})
     return 0 if any(v["pass"] for v in verdicts.values()) else 1
