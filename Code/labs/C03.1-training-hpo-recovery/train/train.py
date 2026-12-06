@@ -102,12 +102,15 @@ def wrap(model, strategy: str, dev):
 
         return DDP(model, device_ids=[dev.index] if dev.type == "cuda" else None)
     if strategy == "fsdp2":
+        from torch.distributed.device_mesh import init_device_mesh
         from torch.distributed.fsdp import fully_shard
 
+        # explicit mesh: the default one probes the MPS accelerator on macOS and crashes
+        mesh = init_device_mesh(dev.type, (dist.get_world_size(),))
         for mod in model.modules():   # shard leaf layers first, then the root
             if isinstance(mod, (torch.nn.Linear, torch.nn.Embedding)) and mod is not model:
-                fully_shard(mod)
-        fully_shard(model)
+                fully_shard(mod, mesh=mesh)
+        fully_shard(model, mesh=mesh)
         return model
     return model
 
@@ -115,7 +118,8 @@ def wrap(model, strategy: str, dev):
 def peak_mem_mb(dev) -> float:
     if dev.type == "cuda":
         return torch.cuda.max_memory_allocated(dev) / 2**20
-    return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024
+    rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+    return rss / (1024 * 1024) if sys.platform == "darwin" else rss / 1024   # bytes on macOS, KiB on Linux
 
 
 def main() -> None:
@@ -161,7 +165,7 @@ def main() -> None:
     start_step, resumed_from = 0, None
     latest = Path(a.ckpt_dir) / "latest" if a.ckpt_dir else None
     if latest and latest.exists():
-        ckpt_id = latest.read_text().strip()
+        ckpt_id = str(Path(a.ckpt_dir) / latest.read_text().strip())   # pointer is relative to --ckpt-dir
         msd, osd = get_state_dict(model, opt)
         state = {"model": msd, "optim": osd, "step": torch.tensor(0)}
         dcp.load(state, checkpoint_id=ckpt_id, process_group=ckpt_pg)
@@ -214,7 +218,7 @@ def main() -> None:
                 pending = dcp.async_save({"model": msd, "optim": osd, "step": torch.tensor(step)},
                                          checkpoint_id=last_ckpt, process_group=ckpt_pg)
                 if rank == 0:                 # publish "latest" only once the save is complete
-                    pending.add_done_callback(lambda f, c=last_ckpt: f.exception() or latest.write_text(c))
+                    pending.add_done_callback(lambda f, c=last_ckpt: f.exception() or latest.write_text(Path(c).name))
             if step == a.kill_at_step and rank == 1 and resumed_from is None:
                 if pending:
                     pending.result()          # the lab rule: fault only after the save completed

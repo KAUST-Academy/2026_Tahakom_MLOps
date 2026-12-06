@@ -23,8 +23,11 @@ mkdir -p out
 torchrun --standalone --nproc_per_node 2 train/train.py --strategy ddp   --epochs 3 --summary out/ddp.json
 torchrun --standalone --nproc_per_node 2 train/train.py --strategy fsdp2 --epochs 3 --summary out/fsdp2.json
 python train/record.py compare --runs out/ddp.json out/fsdp2.json
-mlflow ui --backend-store-uri sqlite:///../../mlflow.db    # open both runs; read the tags
+mlflow ui --backend-store-uri sqlite:///../../mlflow.db --port 5055   # open both runs; read the tags
 ```
+
+Use `--port 5055`: on macOS port 5000 is the AirPlay Receiver (the browser gets a 403) and 5001
+is the course's local registry. Open http://127.0.0.1:5055, stop the UI with Ctrl-C.
 
 GPU route: render `manifests/ddp-single-node.yaml` with `STRATEGY=ddp|fsdp2` and
 `KILL_AT=-1`, run both, then `kubectl cp` the two `summary.json` files to `out/`.
@@ -57,11 +60,15 @@ test set was never touched?
 
 ## Step 3 - Kill a worker, resume from a checkpoint (30 min)
 
+Start from an empty checkpoint directory (`rm -rf ckpt/run1`): a leftover `latest` makes
+the run resume at once and the kill never happens.
+
 ```bash
+rm -rf ckpt/run1
 torchrun --standalone --nproc_per_node 2 train/train.py --strategy ddp --epochs 3 --summary out/base.json
 torchrun --standalone --nproc_per_node 2 --max-restarts 1 train/train.py --strategy ddp --epochs 3 \
   --ckpt-dir ckpt/run1 --ckpt-every 20 --kill-at-step 70 --summary out/recovered.json
-cat ckpt/run1/latest
+cat ckpt/run1/latest        # step directory name, relative to --ckpt-dir
 python train/record.py recovery --baseline out/base.json --recovered out/recovered.json --tolerance 0.01
 ```
 
@@ -102,6 +109,9 @@ candidate from the pipeline, not a notebook".
 
 ## Troubleshooting
 
+- Every `torchrun` waits 75 s or more with `[c10d] The server socket ... has timed out, will retry`: your hostname resolves to a VPN/corporate/Tailscale address. Disconnect the VPN, or add `127.0.0.1 $(hostname)` to `/etc/hosts` (needs admin). `--local-addr 127.0.0.1` speeds plain runs but made the `--max-restarts` restart hang in the dry run, so do not use it for Step 3.
+- The `WARNING mlflow.pytorch` pickle message on every run is expected (see the note after Step 4).
+- `code.git_sha` is tagged `-dirty` as soon as you have uncommitted edits; that is the intended signal.
 - Restart fails with `Gloo connectFullMesh failed`: launch with `--standalone` (c10d rendezvous); the static rendezvous reuses stale store keys after a restart.
 - Hang at the first checkpoint: you removed `process_group=ckpt_pg`; async saves and training collectives must not share a group.
 - `UnboundLocalError: loss` after resume: you resumed past a whole epoch; fixed in this code by tracking `last_loss`.
