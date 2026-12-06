@@ -24,7 +24,9 @@ python ci/gate.py --eval build/eval.json                                      # 
 ```
 
 Read `build/eval.json`. Which two fields make this comparison valid across
-pull requests? (`test_digest` and `champion.version`.)
+pull requests? (`test_digest` and `champion.version`; on your first release
+`champion` is `null` because nothing is `@champion` yet and this workflow never sets it.
+Local runs tag `ci.run_url` as `local`.)
 
 ## Step 1 - Paths filter (15 min)
 
@@ -36,7 +38,9 @@ cp labs/C04.1-gated-registry-release/workflows/model-ci.yml .github/workflows/
 git add .github/workflows/model-ci.yml && git commit -m "model CI" && git push
 ```
 
-Set repository variables/secrets listed at the top of the workflow. Push a
+Set repository variables/secrets listed at the top of the workflow (a fork of a
+team-org repo needs Actions enabled on its Actions tab; each job reinstalls CPU torch
+with `uv`, so the first runs take a few minutes; CI uses Python 3.12, your venv 3.14). Push a
 docs-only change (`README.md`): no run starts. Push a change under `src/`:
 `fast-checks` runs. With a warm uv cache it finishes in under three minutes.
 
@@ -66,8 +70,8 @@ c = setup_mlflow("c04-ci").MlflowClient()
 mv = c.get_model_version_by_alias("icop-intent", "challenger")
 print(mv.version, mv.run_id, mv.tags)
 EOF
-RED_RUN=https://github.com/team-org/team-repo/actions/runs/1     # the red run URL
-GREEN_RUN=https://github.com/team-org/team-repo/actions/runs/2   # the run that registered
+RED_RUN="https://github.com/<you>/<repo>/actions/runs/<id>"      # the red run URL (a real one: placeholders are rejected)
+GREEN_RUN="https://github.com/<you>/<repo>/actions/runs/<id>"    # the run that registered
 python ci/record_ci.py --failed-run "$RED_RUN" --passed-run "$GREEN_RUN" --docs-only-run-skipped
 ```
 
@@ -78,13 +82,31 @@ Checkpoint questions:
 
 ## Offline route with act
 
+Prerequisites: Docker, and `act` (not part of `make venv`: `brew install act`, or
+https://github.com/nektos/act). The first run asks for an image size and pulls 0.5-1.5 GB; pass
+`-P ubuntu-24.04=catthehacker/ubuntu:act-24.04` to skip the prompt. The container cannot see
+the SQLite file, so serve MLflow on the host first (second terminal; stop it with Ctrl-C):
+
+```bash
+mlflow server --backend-store-uri sqlite:///../../mlflow.db --host 0.0.0.0 --port 5000
+```
+
+On macOS port 5000 may be taken by the AirPlay Receiver: use `--port 5055` here and in the
+`MLFLOW_TRACKING_URI` below.
+
 ```bash
 act pull_request -W .github/workflows/model-ci.yml -j fast-checks
 act push -W .github/workflows/model-ci.yml -j train-evaluate -s MLFLOW_TRACKING_URI=http://host.docker.internal:5000
 ```
 
-`act` cannot pause for environment approval: run `ci/register.py` by hand
-and record that the approval was manual.
+`act` cannot pause for environment approval: run `ci/register.py` by hand with
+`--manual-approval` (the record then says no environment gate existed), and record the CI runs
+with notes instead of URLs:
+
+```bash
+python ci/register.py --candidate build/candidate --eval build/eval.json --approved-by "$(whoami)" --manual-approval
+python ci/record_ci.py --offline --failed-run "act log: <path>" --passed-run "act log: <path>"
+```
 
 ## Evidence
 
