@@ -49,7 +49,7 @@ the reference answers in the instructor notes hold.
 
 | Route | Needs | What it proves |
 |---|---|---|
-| **CPU** | a laptop or a CPU VM, Python 3.11+, Docker; `kind` for the cluster steps | every concept, gate and evidence record, with a tiny intent model and teaching doubles (mock LLM, fake GPU capacity, recorded DCGM trace) |
+| **CPU** | a laptop or a CPU VM with 16 GB of RAM, Python 3.11+, Docker (10 GB or more for Docker); `kind` and the [tools below](#tools) for the cluster steps | every concept, gate and evidence record, with a tiny intent model and teaching doubles (mock LLM, fake GPU capacity, recorded DCGM trace) |
 | **GPU** | the cloud sandbox: an EKS cluster with one NVIDIA L4 node per team (`g6.xlarge`), A100 optional | the same steps on real GPUs: MIG/time-slicing, DCGM, TensorRT, Triton, vLLM, DeepStream |
 
 Each lab README has a "Routes" table saying exactly which steps differ.
@@ -86,17 +86,51 @@ Cluster route (sandbox or kind):
 aws eks update-kubeconfig --name mlops-team-a
 platform/bootstrap.sh && platform/verify-platform.sh
 
-# CPU route
+# CPU route (details, ports and the Docker 29 image workaround: platform/kind/README.md)
 kind create cluster --config platform/kind/cluster.yaml
+platform/kind/local-registry.sh          # the course-wide registry on localhost:5001
 platform/kind/fake-gpus.sh
 platform/bootstrap.sh --cpu && platform/verify-platform.sh
+export REGISTRY=localhost:5001           # in every shell you use for the labs
 ```
+
+The full CPU platform uses about 8.5 GB of Docker's memory, and the bootstrap
+pulls several GB of images from github.com, ghcr.io, quay.io, docker.io and
+registry.k8s.io (15-25 minutes on a good connection). The cluster's ingress is
+published on host port 8088, because the labs run their own servers on 8080.
+
+## Tools
+
+`make venv` installs every Python dependency. The cluster steps also need these
+command-line tools on your `PATH` (versions as tested; the ones that match a
+platform component follow `platform/versions.env`):
+
+| Tool | Version | Used in |
+|---|---|---|
+| Docker | 25+ (Docker Desktop: 10 GB memory or more) | image builds, the kind cluster |
+| kind | v0.30.0 | the CPU-route cluster |
+| kubectl | v1.34 | every cluster step |
+| helm | v3.19 | bootstrap, C04.2, C09.2 |
+| jq, yq (mikefarah) | jq 1.7, yq v4.47 | C01.1 and several READMEs |
+| k6 | v1.3 | C10.1, capstone soak on the cluster |
+| terraform | 1.13.0 | C04.2 |
+| argocd CLI | v3.5.0 | C04.2 |
+| kyverno CLI | v1.18.0 | C04.2 |
+| kubectl-argo-rollouts | v1.9.0 | C10.1 |
+| crane | v0.20 | C04.2, X1 |
+| cosign | v3.1 | C04.2 |
+| trivy | v0.76 | C04.2 |
+| ct (chart-testing) | v3.15 | C04.2 (uses yamale and yamllint from `make venv`) |
+| act | latest | C04.1 offline route only |
+| llama.cpp `llama-server` | see the C07.1 README | C07.1, C07.2 and the capstone assistant with a real LLM on the CPU route |
+| kcat | latest | C06.2, GPU route only |
 
 ## Schedule (5 hours of lab time per day)
 
 Two labs of about 2 hours each, then a 30-minute capstone thread; the rest is
 buffer for setup problems and discussion. Day 10 is one lab plus the capstone
-demo.
+demo. (In a 09:00-16:00 day, each lab has 90 minutes and the capstone thread 15:
+see the course timetable.)
 
 | Day | Lab | Folder |
 |---|---|---|

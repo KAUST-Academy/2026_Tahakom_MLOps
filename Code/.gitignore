@@ -38,3 +38,10 @@ labs/C07.2-agent-operations/traces/
 labs/C09.1-telemetry-drift-eval/trace_demo.out
 labs/C09.2-incident-response/incident.jsonl
 labs/X3-pdpl-compliance/incident-x3.jsonl
+# C04.2 supply chain: scan, SBOM, verification output and scratch files (cosign.key is ignored above)
+labs/C04.2-gpu-infrastructure-delivery/supply-chain/cosign.pub
+labs/C04.2-gpu-infrastructure-delivery/supply-chain/sbom.cdx.json
+labs/C04.2-gpu-infrastructure-delivery/supply-chain/verify.json
+labs/C04.2-gpu-infrastructure-delivery/supply-chain/trivy-image.txt
+labs/C04.2-gpu-infrastructure-delivery/supply-chain/t.tar
+labs/C04.2-gpu-infrastructure-delivery/supply-chain/t.txt
