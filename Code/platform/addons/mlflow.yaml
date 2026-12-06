@@ -46,6 +46,11 @@ spec:
             - name: PGPASSWORD
               valueFrom:
                 secretKeyRef: {name: postgres-auth, key: password}
+            # MLflow 3.15 starts a pool of job-runner/huey worker processes (about 1.5 GB of the 2 GiB
+            # limit) for prompt-optimization and online-scoring jobs. The course does not use them, and
+            # the memory decides whether the CPU route fits in a 10 GB Docker VM: switch them off.
+            - name: MLFLOW_SERVER_ENABLE_JOB_EXECUTION
+              value: "false"
           ports:
             - containerPort: 5000
           readinessProbe:
