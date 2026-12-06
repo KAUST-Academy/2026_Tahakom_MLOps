@@ -11,7 +11,8 @@
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 # shellcheck disable=SC1091
-set -a; source <(grep -E '^[A-Z_]+=' "$HERE/versions.env" | sed 's/[[:space:]]*#.*$//'); set +a
+# eval, not `source <(...)`: process substitution into source fails in macOS bash 3.2.
+set -a; eval "$(grep -E '^[A-Z_]+=' "$HERE/versions.env" | sed 's/[[:space:]]*#.*$//')"; set +a
 
 CPU_ONLY=false
 ONLY=""
@@ -27,6 +28,14 @@ done
 want() { [[ -z "$ONLY" || ",$ONLY," == *",$1,"* ]]; }
 gh_release() { echo "https://github.com/$1/releases/download/$2/$3"; }
 log() { printf '\n== %s\n' "$*"; }
+# `kubectl wait` errors while a fresh CRD has no status.conditions yet: retry for up to 2 min.
+wait_crd() {
+  for _ in $(seq 1 24); do
+    kubectl wait --for condition=established --timeout=5s "crd/$1" >/dev/null 2>&1 && return 0
+    sleep 5
+  done
+  echo "CRD $1 did not become established" >&2; return 1
+}
 
 if want cert-manager; then
   log "cert-manager $CERT_MANAGER (needed by KServe and Kueue webhooks)"
@@ -79,6 +88,10 @@ fi
 
 if want kserve; then
   log "KServe $KSERVE (Standard / raw deployment mode, no Knative)"
+  # v0.20 ships the namespace and the CRDs outside kserve.yaml: namespace and CRDs first.
+  kubectl create namespace kserve --dry-run=client -o yaml | kubectl apply -f -
+  kubectl apply --server-side -f "$(gh_release kserve/kserve "$KSERVE" kserve-crds.yaml)"
+  wait_crd inferenceservices.serving.kserve.io
   kubectl apply --server-side -f "$(gh_release kserve/kserve "$KSERVE" kserve.yaml)"
   kubectl -n kserve rollout status deploy/kserve-controller-manager --timeout=300s
   kubectl apply --server-side -f "$(gh_release kserve/kserve "$KSERVE" kserve-cluster-resources.yaml)"
@@ -103,18 +116,33 @@ if want envoy-gateway; then
   log "Envoy Gateway $ENVOY_GATEWAY"
   helm upgrade --install eg oci://docker.io/envoyproxy/gateway-helm --version "$ENVOY_GATEWAY" \
     -n envoy-gateway-system --create-namespace --wait
+  # GatewayClass "eg" so Gateways (C05.2, C10.1) have a controller to bind to.
+  kubectl apply -f - <<'YAML'
+apiVersion: gateway.networking.k8s.io/v1
+kind: GatewayClass
+metadata: {name: eg}
+spec:
+  controllerName: gateway.envoyproxy.io/gatewayclass-controller
+YAML
 fi
 
 if want kfp; then
   log "Kubeflow Pipelines standalone $KFP (C02.1 KFP route)"
   kubectl apply -k "github.com/kubeflow/pipelines/manifests/kustomize/cluster-scoped-resources?ref=$KFP"
-  kubectl wait --for condition=established --timeout=60s crd/applications.app.k8s.io
+  wait_crd applications.app.k8s.io
   kubectl apply -k "github.com/kubeflow/pipelines/manifests/kustomize/env/platform-agnostic?ref=$KFP"
 fi
 
 if want shared; then
   log "Shared course services: MLflow, PostgreSQL, MinIO-free artifact PVC"
+  kubectl create namespace mlops --dry-run=client -o yaml | kubectl apply -f -
+  # The PostgreSQL password: created once, random, never in git (the capstone swaps in ESO).
+  if ! kubectl -n mlops get secret postgres-auth >/dev/null 2>&1; then
+    kubectl -n mlops create secret generic postgres-auth --from-literal=password="$(openssl rand -hex 16)"
+  fi
   kubectl apply -k "$HERE/addons"
+  # Namespace some later labs assume (C09.2 incident-log, Alertmanager webhook target).
+  kubectl create namespace observability --dry-run=client -o yaml | kubectl apply -f -
 fi
 
 log "done. Verify with: platform/verify-platform.sh"

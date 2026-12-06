@@ -10,12 +10,14 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 # shellcheck disable=SC1091
-set -a; source <(grep -E '^[A-Z_]+=' "$ROOT/platform/versions.env" | sed 's/[[:space:]]*#.*$//'); set +a
+set -a; eval "$(grep -E '^[A-Z_]+=' "$ROOT/platform/versions.env" | sed 's/[[:space:]]*#.*$//')"; set +a
 
 {
-  grep -rhoE "^\s*image:\s*[\"']?[a-z0-9./_-]+(:[A-Za-z0-9._-]+)?(@sha256:[a-f0-9]+)?" \
-    "$ROOT/labs" "$ROOT/capstone" "$ROOT/platform" | sed -E "s/^\s*image:\s*[\"']?//"
-  grep -rhoE "^FROM\s+[^ ]+" "$ROOT" --include='Dockerfile*' | awk '{print $2}' | grep -v '^\$'
+  # [[:space:]], not \s: BSD sed/grep on macOS do not understand \s. The class includes ':' and
+  # '/' so a registry with a port (localhost:5001/x:1) is kept whole.
+  grep -rhoE "^[[:space:]]*image:[[:space:]]*[\"']?[a-z0-9][a-z0-9._:/-]*(@sha256:[a-f0-9]+)?" \
+    "$ROOT/labs" "$ROOT/capstone" "$ROOT/platform" | sed -E "s/^[[:space:]]*image:[[:space:]]*[\"']?//"
+  grep -rhoE "^FROM[[:space:]]+[^ ]+" "$ROOT" --include='Dockerfile*' | awk '{print $2}' | grep -v '^\$'
   echo "nvcr.io/nvidia/tritonserver:${TRITON}-py3"
   echo "vllm/vllm-openai:${VLLM}"
   echo "nvcr.io/nvidia/deepstream:${DEEPSTREAM}-triton-multiarch"

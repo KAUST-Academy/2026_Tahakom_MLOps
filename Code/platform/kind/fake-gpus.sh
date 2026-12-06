@@ -10,4 +10,13 @@ NODE=$(kubectl get nodes -l course.mlops/pool=gpu -o jsonpath='{.items[0].metada
 kubectl patch node "$NODE" --subresource=status --type=json -p '[
   {"op":"add","path":"/status/capacity/nvidia.com~1gpu","value":"4"}]'
 kubectl taint node "$NODE" nvidia.com/gpu=present:NoSchedule --overwrite
+printf 'waiting for allocatable nvidia.com/gpu on %s ' "$NODE"
+got=""
+for _ in $(seq 1 60); do
+  got=$(kubectl get node "$NODE" -o jsonpath='{.status.allocatable.nvidia\.com/gpu}' 2>/dev/null || true)
+  [ "$got" = "4" ] && break
+  printf '.'; sleep 2
+done
+echo
+[ "$got" = "4" ] || { echo "allocatable still not 4 after 2 min; re-run this script"; exit 1; }
 echo "$NODE now advertises 4 fake nvidia.com/gpu and carries the GPU taint"

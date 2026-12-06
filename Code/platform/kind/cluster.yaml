@@ -1,5 +1,6 @@
 # CPU route cluster:  kind create cluster --config platform/kind/cluster.yaml
-# then:  platform/kind/fake-gpus.sh  &&  platform/bootstrap.sh --cpu
+# then:  platform/kind/local-registry.sh && platform/kind/fake-gpus.sh && platform/bootstrap.sh --cpu
+#        export REGISTRY=localhost:5001      # the course-wide local registry the labs use on this route
 kind: Cluster
 apiVersion: kind.x-k8s.io/v1alpha4
 name: mlops
@@ -18,7 +19,8 @@ nodes:
           kubeletExtraArgs:
             node-labels: "ingress-ready=true"
     extraPortMappings:
-      - {containerPort: 30080, hostPort: 8080}
+      # Host port 8088, not 8080: the labs run their local reference servers on localhost:8080.
+      - {containerPort: 30080, hostPort: 8088}
   - role: worker
     image: kindest/node:v1.34.0
     labels:
