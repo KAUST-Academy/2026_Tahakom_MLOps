@@ -16,7 +16,7 @@ pre-approved switches below; diagnosis waits until the service is safe.
 
 | Switch | Command | Undo |
 |---|---|---|
-| Roll back the model | `git revert` the last `values-staging.yaml` change; Argo CD syncs (C04.2) | revert the revert |
+| Roll back the model | `git revert` the last `values-staging.yaml` change; Argo CD syncs (C04.2). Without Argo CD: `helm -n team-a-staging rollback team-a-intent-staging <revision>` | revert the revert |
 | Registry rollback | `python labs/C04.1-gated-registry-release/ci/promote.py --rollback` | promote again |
 | Scale out | raise `minReplicaCount` in the ScaledObject by PR | lower it |
 | Shed tier 2 | lower `admission.max_inflight` in the gateway policy by PR | restore |
@@ -24,19 +24,19 @@ pre-approved switches below; diagnosis waits until the service is safe.
 
 ## S1 - Retrain regression (quality)
 
-Injection: `helm upgrade ... --set server.inject.wrongRate=0.25` (a "new model" that is fast, error-free and wrong 25 % of the time).
+Injection: `incident/inject.sh S1` (`scenarios/s1.yaml`: `server.inject.wrongRate=0.25`, a "new model" that is fast, error-free and wrong 25 % of the time).
 Signals that should move: `PredictionMixShift`, the low-confidence share, agent edit rate. Latency and errors stay green.
 Expected: no page. If you notice, it is from the quality panels. Mitigation: rollback.
 
 ## S2 - Dependency latency
 
-Injection: `--set server.inject.latencyMs=400,server.inject.latencyFraction=0.6`.
+Injection: `incident/inject.sh S2` (`scenarios/s2.yaml`: 400 ms on 60 % of requests).
 Signals: `IntentLatencyP95High` after 5 minutes, queue depth, autoscaler adding replicas that do not help.
 Mitigation: rollback or shed tier 2. Why does scaling out not fix a slow dependency?
 
 ## S3 - Error spike
 
-Injection: `--set server.inject.errorRate=0.5` for 15 minutes.
+Injection: `incident/inject.sh S3` (`scenarios/s3.yaml`: `server.inject.errorRate=0.5`) for 15 minutes. By hand, note that Helm's `--set` turns `0.5` into a string and the chart schema wants a number: use `--set-json server.inject.errorRate=0.5` or `-f scenarios/s3.yaml`.
 Prediction first: `python incident/predict_alert.py --error-rate 0.5 --duration-min 15` (page at about minute 8).
 Mitigation: rollback. Compare the predicted and the actual alert time.
 

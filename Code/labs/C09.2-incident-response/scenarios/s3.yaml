@@ -1,0 +1,2 @@
+# S3 error spike: half of the requests fail
+server: {inject: {errorRate: 0.5}}

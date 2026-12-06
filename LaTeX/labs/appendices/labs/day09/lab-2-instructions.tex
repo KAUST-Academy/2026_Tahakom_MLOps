@@ -31,10 +31,11 @@ cd labs/C09.2-incident-response
 python incident/predict_alert.py --error-rate 0.10 --duration-min 20
 python incident/predict_alert.py --error-rate 0.50 --duration-min 15
 kubectl apply -f alerts/slo-alerts.yaml
+incident/inject.sh S3                # instructor: injection plus client traffic; `inject.sh end` removes both
 export INCIDENT_LOG=incident.jsonl
-python incident/timeline.py declare --sev 2 --by "$IC"
-python incident/timeline.py mitigate --action "$ACTION" --by "$SME"
-python incident/timeline.py resolve --by "$IC" && python incident/timeline.py summary --record
+python incident/timeline.py declare --sev 2 --by IC
+python incident/timeline.py mitigate --action "helm rollback team-a-intent-staging <revision>" --by SME
+python incident/timeline.py resolve --by IC && python incident/timeline.py summary --record
 python incident/record_postmortem.py --file postmortem.md
 \end{shell}
 {\scriptsize Every command, expected output and troubleshooting: \file{labs/C09.2-incident-response/README.md}.}
