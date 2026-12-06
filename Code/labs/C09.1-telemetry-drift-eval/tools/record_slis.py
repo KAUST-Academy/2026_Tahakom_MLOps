@@ -18,6 +18,8 @@ ap.add_argument("--owner", required=True)
 ap.add_argument("--slo", required=True)
 ap.add_argument("--diagnosis", default="", help="your Step 1 diagnosis: service, GPU or dependency bottleneck")
 a = ap.parse_args()
+if not a.owner.strip():
+    ap.error('--owner is empty: name the on-call team (export ONCALL=team-a-ml-oncall)')
 rules = yaml.safe_load((HERE / "monitoring/recording-rules.yaml").read_text())
 dash = json.loads((HERE / "monitoring/dashboard-intent.json").read_text())
 record("C09.1", "slis", {

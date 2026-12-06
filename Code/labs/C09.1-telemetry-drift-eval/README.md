@@ -13,6 +13,19 @@ replay a shifted population and compare input drift with realized quality.
 | Cluster | kube-prometheus-stack, the chart's ServiceMonitor, OTel Collector to Tempo | `drift/drift_report.py --push-metrics` to a Pushgateway |
 | CPU | local processes, JSON logs, spans in files | same script, offline |
 
+**Prerequisites** (from earlier labs; one-line fallbacks, run from `Code/`):
+
+- C03.1 Step 4, the model: `artifacts/candidates/baseline/model.onnx`. Fallback:
+  `python labs/C03.1-training-hpo-recovery/train/hpo.py search --study c031 --trials 2 --worker 1 && python labs/C03.1-training-hpo-recovery/train/hpo.py export --study c031`
+- C05.2 Step 1, the gateway keys: `labs/C05.2-secure-serving/keys/`. Fallback:
+  `(cd labs/C05.2-secure-serving && python tools/issue_token.py keys)`
+
+The on-call team name is used below; use the one in `drift/thresholds.yaml`:
+
+```bash
+export ONCALL=team-a-ml-oncall
+```
+
 ## Stage 1 - SLIs and the GPU correlation (35 min)
 
 ```bash
@@ -27,6 +40,10 @@ there no request id or tenant labels? Drive baseline then burst traffic
 (`../C08.2-autoscaling-recovery/tools/step_load.py`) and put latency and queue
 next to the GPU SM activity from Day 1. Diagnose: service, GPU or dependency?
 
+CPU route (no cluster): `kubectl apply` and Grafana are not available. Read the rules and
+`monitoring/dashboard-intent.json`, write your diagnosis from what the rules would show, and say in it that
+the dashboard was not run; do not record a diagnosis as if you had seen the panels.
+
 ```bash
 python tools/record_slis.py --owner "$ONCALL" --slo "99.5% of requests < 300 ms over 28 days" \
   --diagnosis "<one sentence>"
@@ -37,13 +54,18 @@ python tools/record_slis.py --owner "$ONCALL" --slo "99.5% of requests < 300 ms 
 ```bash
 (cd ../.. && MODEL_PATH=artifacts/candidates/baseline/model.onnx INJECT_LATENCY_MS=300 INJECT_LATENCY_FRACTION=0.2 \
    uvicorn mlopslab.serve:app --port 8080 > model.log 2>&1 &)
-cd ../C05.2-secure-serving && GATEWAY_PUBLIC_KEY=keys/public.pem GATEWAY_POLICY=gateway/policy.yaml \
-   uvicorn gateway.app:app --port 9000 > gateway.log 2>&1 & cd -
+(cd ../C05.2-secure-serving && GATEWAY_PUBLIC_KEY=keys/public.pem GATEWAY_POLICY=gateway/policy.yaml \
+   uvicorn gateway.app:app --port 9000 > gateway.log 2>&1 &)
 TOKEN=$(python ../C05.2-secure-serving/tools/issue_token.py token --tenant tenant-a --models icop-intent)
-python tools/trace_demo.py --gateway http://localhost:9000 --token "$TOKEN"
+python tools/trace_demo.py --gateway http://localhost:9000 --token "$TOKEN" | tee trace_demo.out
+eval "$(grep '^export' trace_demo.out)"      # sets SLOW_TRACE and PII_TRACE
 python tools/correlate.py --trace-id "$SLOW_TRACE" --logs ../C05.2-secure-serving/gateway.log ../../model.log
 python tools/correlate.py --trace-id "$PII_TRACE" --logs ../C05.2-secure-serving/gateway.log ../../model.log --record
 ```
+
+When done: `pkill -f "mlopslab.serve:app"; pkill -f "gateway.app:app"`. Ports 8080 and 9000 are often
+taken (check with `lsof -i :8080`). `model.log` is written at the repo root and `gateway.log` in C05.2;
+neither is evidence.
 
 The `traceparent` header carries one trace id from the gateway into the model
 server's span and logs. For the slow request, which tier owns the 300 ms? For
@@ -57,20 +79,30 @@ processor is the second line of defence.
 
 ```bash
 cat drift/thresholds.yaml
-python drift/drift_report.py --current replay_baseline         # control: nothing should fire
+python drift/drift_report.py --current replay_baseline         # control: nothing should fire (PSI exactly 0)
 python drift/drift_report.py --current replay_shifted --record
 ```
 
 Reference result: language mix PSI about 0.8 (alert) and token length PSI
 about 0.19 (warn), while realized macro F1 drops by under two points and the
-Arabic slice by about three. Response: investigate, not retrain. Alerting on a
-p-value over an hour of traffic would have fired on the control as well: why
-are effect sizes (PSI, JS) the right tool here?
+Arabic slice by about three. Response: investigate, not retrain. The control replays the
+reference against itself, so it only proves the plumbing. Why are effect sizes
+(PSI, JS) the right tool here, when a p-value over an hour of traffic is
+"significant" for any tiny shift at large n?
 
-LLM sample: score 20 sampled agent-assist replies with the C03.2 judge (same
-pinned prompt version) and audit five by hand:
-`python ../C03.2-candidate-evaluation/eval/judge.py --judge llm --out results/prod_judge.json`.
-Record agreement; the judge is a trend signal, the human audit is the check.
+LLM judge drift check: re-run the C03.2 judge (same pinned prompt version) on its 20 fixed
+pairs and compare its agreement with the Day 3 record; audit five by hand. It records under
+C09.1 (`prod_judge`) and leaves C03.2's `judge_agreement` untouched:
+
+```bash
+JUDGE_BASE_URL=http://localhost:8000/v1 JUDGE_MODEL=Qwen/Qwen3-0.6B \
+python ../C03.2-candidate-evaluation/eval/judge.py --judge llm --out results/prod_judge.json \
+  --evidence-lab C09.1 --evidence-name prod_judge
+```
+
+CPU route without an LLM: add `--judge heuristic` instead of `--judge llm` (and drop the two
+variables): it exercises the mechanics only and is recorded as `rehearsal`. The judge is a trend signal,
+the human audit is the check.
 
 ## Evidence
 

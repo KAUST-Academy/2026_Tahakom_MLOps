@@ -28,6 +28,7 @@
 \begin{shell}
 cd labs/C09.1-telemetry-drift-eval
 kubectl apply -f monitoring/recording-rules.yaml -f monitoring/dashboard-configmap.yaml
+export ONCALL=team-a-ml-oncall
 python tools/record_slis.py --owner "$ONCALL" --slo "99.5% < 300 ms over 28 days" \
   --diagnosis "<one sentence>"
 python tools/trace_demo.py --gateway http://localhost:9000 --token "$TOKEN"
