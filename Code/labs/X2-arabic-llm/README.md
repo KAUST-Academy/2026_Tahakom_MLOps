@@ -43,6 +43,9 @@ python arabic_robustness.py            # with the course normalizer
 python arabic_robustness.py --raw      # without it
 ```
 
+Each run is stored in the evidence record under its own key (`normalized`, `raw`, and for a
+non-default analyzer `normalized_plain`, ...), so run order does not change the default result.
+
 Reference result (39 Arabic questions, BM25 with Arabic light stemming, the v2
 default): hit@3 stays at 0.87 for every variant with normalization; without it,
 diacritics drop to 0.18, tatweel to 0.23 and letter variants to 0.69. Each rate
@@ -80,7 +83,7 @@ handling? How would you keep the test questions out of the corpus?
 uvicorn mlopslab.mock_llm:app --port 8000
 # terminal 2: the capstone assist service
 cd ../.. && LLM_URL=http://localhost:8000/v1 uvicorn capstone.services.assist:app --port 8200
-# terminal 3
+# terminal 3 (from the Code/ folder, where terminal 2 is)
 python labs/X2-arabic-llm/arabic_llm_eval.py --adapters Qwen/Qwen3-0.6B tone-arabic
 ```
 
@@ -90,9 +93,15 @@ weights and FP8 KV on one L4?), point a second assist instance at it with
 
 The metrics: Arabic reply rate (at least 80 % of letters Arabic), fact
 correctness (the policy number, Western or Arabic-Indic digits), fallback rate
-(the guardrail replaced the draft). With the mock LLM the reply rate is 1.0
-and fact correctness 0: every draft is English, the guardrail replaces it with
-the Arabic safe template. That is the guardrail working, not the model.
+(the guardrail replaced the draft). With the mock LLM the reply rate is 1.0, the fallback rate 0 and fact
+correctness about 0.74: the mock is grounded, it quotes the policy line of the
+top-ranked document in the question's language, so its fact correctness is
+Arabic top-1 retrieval precision (below the capstone's 0.80 Arabic gate: a
+mock-route team passes that gate only as `demonstrated`). It ignores the model
+name, so both adapters score the same. The record is labelled `demonstrated`
+automatically when the LLM at `LLM_URL` is the mock. To see the guardrail work,
+point the assist service at a model that answers in English: the draft is
+replaced by the Arabic safe template and the fallback rate rises.
 
 Found by this evaluation: an earlier guardrail accepted any draft containing an
 Arabic character, so an English reply that quoted the Arabic question passed.
