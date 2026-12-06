@@ -67,13 +67,26 @@ def main() -> None:
         })
     elif a.cmd == "denials":
         results = json.loads(Path(a.results).read_text())
-        record(LAB, "denials", {"tests": results, "all_denied": all(t["denied"] for t in results)})
+        # Tests with expect_refusal=false (D4) document a non-refusal and do not count.
+        all_denied = all(t["denied"] for t in results if t.get("expect_refusal", True))
+        record(LAB, "denials", {"tests": results, "all_denied": all_denied})
+        if not all_denied:
+            bad = [t["test"] for t in results if t.get("expect_refusal", True) and not t["denied"]]
+            raise SystemExit(f"recorded, but NOT everything was refused: {', '.join(bad)} - fix before you hand in")
     elif a.cmd == "restart":
-        before = json.loads(Path(a.before).read_text().strip().splitlines()[-1])
-        after = json.loads(Path(a.after).read_text().strip().splitlines()[-1])
+        def last_line(path: str) -> dict:
+            lines = Path(path).read_text().strip().splitlines()
+            if not lines:
+                raise SystemExit(f"{path} is empty: the probe has printed nothing to `kubectl logs` yet "
+                                 "(wait until the pod is Running, then `kubectl logs ... | tail -1 > file`)")
+            return json.loads(lines[-1])
+
+        before, after = last_line(a.before), last_line(a.after)
         uuid = lambda x: [g.get("uuid") for g in x.get("gpus", [])]  # noqa: E731
+        # On the CPU route there is no GPU UUID: the comparison is not applicable, not "true".
+        same_gpu = (uuid(before) == uuid(after)) if uuid(before) else "n/a (no GPU on this route)"
         record(LAB, "restart", {"before": before, "after": after,
-                                "same_gpu_after_restart": uuid(before) == uuid(after),
+                                "same_gpu_after_restart": same_gpu,
                                 "restart_detected": after.get("restart_marker") or before["pod"] != after["pod"]})
     elif a.cmd == "manifests":
         files = sorted(Path(a.dir).glob("*.yaml"))

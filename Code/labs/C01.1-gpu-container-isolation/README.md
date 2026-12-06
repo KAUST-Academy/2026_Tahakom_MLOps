@@ -12,6 +12,10 @@ boundaries, a denied request of each kind, and a restart you can explain.
 | CPU | kind cluster with fake GPUs (`platform/kind`), Docker | Steps 1.3 and 4 are read-and-explain; the probe reports `route: cpu`; quota, Kueue, taints and network steps are identical |
 
 Prerequisites: `make venv fixtures`, a working `kubectl` context, `platform/bootstrap.sh --only kueue` done by the instructor.
+CPU route: besides the kind cluster, you need the course-wide local registry (one container,
+`localhost:5001`, used by every lab that pushes an image). If `curl -s localhost:5001/v2/` prints
+nothing, start it once from the repo root: `platform/kind/local-registry.sh`. Then
+`export REGISTRY=localhost:5001` in every shell you use for the labs.
 
 ## Step 1 - Build and validate the runtime (35 min)
 
@@ -28,18 +32,19 @@ docker images | grep gpu-probe          # record both sizes
 1.2 Push and pin by digest. Every later step uses the digest, never the tag.
 
 ```bash
-export REG="$REGISTRY/team-a"     # REGISTRY: your registry host, from the sandbox outputs
+export REG="$REGISTRY/team-a"     # GPU route: REGISTRY from the sandbox outputs; CPU route: localhost:5001
 docker tag gpu-probe:runtime $REG/gpu-probe:c011 && docker push $REG/gpu-probe:c011
 export IMG=$(docker buildx imagetools inspect $REG/gpu-probe:c011 --format '{{json .Manifest}}' | jq -r '"'$REG'/gpu-probe@" + .digest')
 echo $IMG
 ```
 
-1.3 GPU route: see what CDI injects.
+1.3 GPU route: see what CDI injects. (CPU route: skip the `--device` flag, there is nothing to inject.)
 
 ```bash
 sudo nvidia-ctk cdi generate --output=/etc/cdi/nvidia.yaml
 nvidia-ctk cdi list                                   # nvidia.com/gpu=0, =all, =GPU-<uuid>
 docker run --rm --device nvidia.com/gpu=0 $IMG | tee probe.json
+# CPU route, same file for Step 1.4:  docker run --rm $IMG | tee probe.json
 grep -E 'hostPath|containerPath' /etc/cdi/nvidia.yaml | head -20   # device nodes and libs mounted
 ```
 
@@ -49,12 +54,13 @@ grep -E 'hostPath|containerPath' /etc/cdi/nvidia.yaml | head -20   # device node
 DRIVER=$(nvidia-smi --query-gpu=driver_version --format=csv,noheader | head -1)   # CPU route: use 570.124.06
 python ../tools/cuda_compat.py --driver $DRIVER --cuda 12.8 | tee compat.json
 python ../tools/cuda_compat.py --driver $DRIVER --cuda 13.0      # predict before you run it
-# Controlled failure: the toolkit enforces NVIDIA_REQUIRE_CUDA before the container starts.
+# GPU route only: the toolkit enforces NVIDIA_REQUIRE_CUDA before the container starts.
 docker run --rm --device nvidia.com/gpu=0 -e NVIDIA_REQUIRE_CUDA="cuda>=99.0" $IMG
 #   -> "requirement error: unsatisfied condition: cuda>=99.0, please update your driver"
 ```
 
-Record the image sizes, the injected devices and the error text. Then:
+Record the image sizes, the injected devices and the error text (on the CPU route
+`probe.json` comes from the `docker run --rm $IMG` line in 1.3). Then:
 
 ```bash
 python ../scripts/record_evidence.py runtime --probe-log probe.json --compat compat.json
@@ -78,14 +84,15 @@ kubectl get clusterqueues,localqueues -A
 
 ```bash
 scripts/render.sh $IMG | yq 'select(.metadata.name == "gpu-probe")' | kubectl apply -f -
-kubectl -n team-a get workloads -w           # Admitted=True, then the Job unsuspends
+kubectl -n team-a get workloads -w           # Admitted=True, then the Job unsuspends; Ctrl-C when it is
 kubectl -n team-a logs job/gpu-probe | tail -1 > before.json
 python scripts/record_evidence.py placement --job gpu-probe --namespace team-a
 ```
 
 2.3 Borrowing: while team-a's probe runs, submit a second probe in team-a
 (`scripts/render.sh $IMG | yq 'select(.metadata.name == "gpu-probe") | .metadata.name = "gpu-probe-2"' | kubectl apply -f -`).
-It is admitted by borrowing team-b's idle GPU. Now submit one in team-b and
+It is admitted by borrowing team-b's idle GPU (the namespace quota is 2 for exactly this reason:
+Kueue's nominal quota plus its borrowing limit; the two must agree). Now submit one in team-b and
 watch Kueue reclaim (preempt) the borrowed quota. Record the events:
 `kubectl get events -n team-a --field-selector reason=Preempted`.
 
@@ -93,23 +100,29 @@ watch Kueue reclaim (preempt) the borrowed quota. Record the events:
 
 ```bash
 scripts/denial_tests.sh $IMG                 # writes denials.json
-python scripts/record_evidence.py denials --results denials.json
+python scripts/record_evidence.py denials --results denials.json   # exits 1 if D1-D3 or D5 were not refused
 ```
 
 | Test | Expected refusal | Layer |
 |---|---|---|
-| D1 two GPUs in team-a | `exceeded quota: gpu-quota` | API server, ResourceQuota |
+| D1 three GPUs in team-a (quota 2) | `exceeded quota: gpu-quota` | API server, ResourceQuota |
 | D2 no toleration | Pending, `untolerated taint {nvidia.com/gpu}` | Scheduler |
 | D3 wrong LocalQueue | Job stays suspended, workload inadmissible | Kueue admission |
-| D4 `limits.nvidia.com/gpu` quota | rejected as invalid | API validation |
+| D4 `limits.nvidia.com/gpu` quota | accepted but never enforced (extended resources are quota'd on `requests` only); recorded as `expect_refusal: false` | none: not a safeguard |
 | D5 team-b calls team-a | timeout, team-a to team-a returns 200 | NetworkPolicy |
 
 ## Step 3 - Restart behavior (20 min)
 
 ```bash
+# The probe pod sleeps PROBE_SLEEP=120 s then completes; Steps 2.3-2.4 take longer. If the pod is
+# Completed, start a fresh one first:
+#   kubectl -n team-a delete job gpu-probe && scripts/render.sh $IMG | yq 'select(.metadata.name == "gpu-probe")' | kubectl apply -f -
+#   kubectl -n team-a wait --for=condition=Ready pod -l job-name=gpu-probe --timeout=120s
 POD=$(kubectl -n team-a get pod -l job-name=gpu-probe -o name | head -1)
-kubectl -n team-a exec $POD -- kill 1        # container exits non-zero, restartPolicy OnFailure
-kubectl -n team-a get $POD -w                 # RESTARTS 1
+kubectl -n team-a get $POD -o jsonpath='{.status.phase}{"\n"}'          # must be Running
+kubectl -n team-a logs $POD | tail -1 > before.json                      # re-take it from this pod
+kubectl -n team-a exec $POD -- sh -c 'kill 1'   # the image has no `kill` binary, the shell builtin works
+kubectl -n team-a get $POD -w                 # RESTARTS 1; Ctrl-C
 kubectl -n team-a logs $POD | tail -1 > after.json
 python scripts/record_evidence.py restart --before before.json --after after.json
 ```
@@ -151,6 +164,8 @@ team, and commit. Argo CD will own them from Day 4.
 
 ## Troubleshooting
 
+- `scripts/denial_tests.sh` stops with "could not split": run it from a shell where `awk` and `mktemp` work (macOS and Linux both do) and pass the digest reference, not a tag.
+- `before.json` is empty: the pod has not printed yet, or is not the probe image you just built (rebuild and push after a `git pull`).
 - Job never starts: missing `kueue.x-k8s.io/queue-name` label, or LocalQueue in another namespace.
 - Pod rejected by Pod Security: the namespaces enforce `restricted`; keep the securityContext blocks.
 - D5 returns 200 cross-tenant: the CNI does not enforce NetworkPolicy (EKS: vpc-cni `enableNetworkPolicy`; kind 0.24+ enforces it).
