@@ -99,6 +99,13 @@ pulls several GB of images from github.com, ghcr.io, quay.io, docker.io and
 registry.k8s.io (15-25 minutes on a good connection). The cluster's ingress is
 published on host port 8088, because the labs run their own servers on 8080.
 
+C08.2, C09.2 and C10.1 deploy the serving chart, which needs the `icop-intent`
+model versions in the cluster's MLflow and, for C08.2 and C09.2, the C04.2
+staging release. On a cluster where C04.1 and C04.2 did not run that way (for
+example a fresh kind cluster), `scripts/seed_cluster_model.py` registers the
+versions and `scripts/staging_release.sh` installs the release without Argo CD;
+both explain their usage at the top.
+
 ## Tools
 
 `make venv` installs every Python dependency. The cluster steps also need these
