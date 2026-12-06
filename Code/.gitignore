@@ -27,3 +27,14 @@ labs/C08.1-tiers-and-caching/edge-state/
 results/
 labs/*/report/
 model_repository/
+# Written by the labs as they run: signing keys, logs and local run state.
+# A private key must never be committed.
+labs/*/keys/
+labs/*/*.log
+model.log
+labs/C06.1-optimization-gates/model_repository_int8/
+labs/C07.2-agent-operations/checkpoints.sqlite
+labs/C07.2-agent-operations/traces/
+labs/C09.1-telemetry-drift-eval/trace_demo.out
+labs/C09.2-incident-response/incident.jsonl
+labs/X3-pdpl-compliance/incident-x3.jsonl
