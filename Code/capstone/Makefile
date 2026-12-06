@@ -1,7 +1,8 @@
 # Capstone entry points (run from the repository root: make -C capstone <target>).
 # M1 asks that `make up` and `make verify-platform` pass in under 15 minutes on a fresh checkout.
 ROOT := ..
-PY ?= python3
+# The repository venv (make venv). Override with PY=... (e.g. PY=$PWD/.venv-feast/bin/python make -C capstone features).
+PY ?= $(firstword $(wildcard $(ROOT)/.venv/bin/python) python3)
 NS ?= team-a-staging
 
 .PHONY: help up verify-platform corpus features pipeline train evaluate serve assist replay consume rag-eval soak drift label-queue evidence governance
@@ -27,7 +28,8 @@ features: ## M2: customer feature table, feast apply + materialize, offline/onli
 pipeline: ## M2: validated data -> features -> train -> evaluate (C02.1 steps)
 	$(PY) $(ROOT)/labs/C02.1-reproducible-pipeline/pipeline/run_local.py
 
-train: ## M2: candidates with lineage (C03.1)
+train: ## M2: candidates with lineage (C03.1): a short HPO search into the "capstone" study, then export
+	$(PY) $(ROOT)/labs/C03.1-training-hpo-recovery/train/hpo.py search --study capstone --trials $(or $(TRIALS),4) --worker 1
 	$(PY) $(ROOT)/labs/C03.1-training-hpo-recovery/train/hpo.py export --study capstone
 
 evaluate: ## M2/M3: evaluation report and gate (C03.2)
@@ -50,8 +52,9 @@ consume: ## event path consumer (KAFKA_BOOTSTRAP, MODEL_URL)
 rag-eval: ## M5 RAG gate, 76 Q/A (39 Arabic): per-language hit@3, fact correctness, reply language, guardrails (MOCK=1 with the mock LLM)
 	$(PY) eval/rag_eval.py --assist http://localhost:8200 --record $(if $(MOCK),--label demonstrated,)
 
-soak: ## M5 reliability: 30-minute open-loop soak at 50 req/s against the SLO (URL=..., delete a replica half way)
-	$(PY) tools/soak_report.py --url $(or $(URL),http://localhost:8080) --rps 50 --minutes 30 --record
+soak: ## M5 reliability: 30-minute open-loop soak at 50 req/s against the SLO (URL=..., DISRUPTION="what you did half way", or DISRUPTION=none)
+	$(PY) tools/soak_report.py --url $(or $(URL),http://localhost:8080) --rps 50 --minutes 30 --record \
+	  $(if $(DISRUPTION),--disruption "$(DISRUPTION)",)
 
 label-queue: ## M5: active learning, uncertain + random messages for human labelling
 	$(PY) tools/select_for_labeling.py --model $(ROOT)/artifacts/candidates/baseline/model.onnx --out results/label_queue.parquet

@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Reliability evidence for the capstone: a timed soak against the SLO, not a demo-window percentage.
 
-    # CPU route: built-in open-loop load at the target rate, with a replica killed half way
-    python capstone/tools/soak_report.py --url http://localhost:8080 --rps 50 --minutes 30 --record
+    # CPU route: built-in open-loop load at the target rate; say what you did half way
+    python capstone/tools/soak_report.py --url http://localhost:8080 --rps 50 --minutes 30 --record \
+        --disruption "killed one of two local replicas at minute 15"   # or 'none'
     # cluster route: drive load with k6 (C10.1 k6/canary.js, 30 min), then read the same SLI from Prometheus
-    python capstone/tools/soak_report.py --prometheus http://localhost:9090 --minutes 30 --record
+    python capstone/tools/soak_report.py --prometheus http://localhost:9090 --minutes 30 --record \
+        --disruption "one replica deleted at minute 15"
 
 Why not "99.5 % over the demo window": a 10-minute demo at 50 rps is 30,000
 requests; 99.5 % allows 150 failures, and a window that short cannot show what
@@ -119,10 +121,14 @@ def main(argv=None) -> int:
     ap.add_argument("--rps", type=float, default=50)
     ap.add_argument("--minutes", type=float, default=30)
     ap.add_argument("--prometheus", help="cluster route: read the SLI from Prometheus after a k6 soak")
-    ap.add_argument("--disruption", default="one replica deleted at the half-way mark",
-                    help="what you did during the soak (pod delete, node drain); say 'none' if nothing")
+    ap.add_argument("--disruption", default=None,
+                    help="REQUIRED with --record: what you actually did during the soak (e.g. 'one replica deleted at "
+                         "minute 15', 'node drain'); say 'none' if nothing")
     ap.add_argument("--record", action="store_true")
     a = ap.parse_args(argv)
+    if a.record and not a.disruption:
+        ap.error("--disruption is required with --record: state what you did half way, or 'none'")
+    a.disruption = a.disruption or "not stated"
     if a.prometheus:
         counts, per_min = from_prometheus(a.prometheus, a.minutes)
         n, bad = counts["requests"], counts["bad"]

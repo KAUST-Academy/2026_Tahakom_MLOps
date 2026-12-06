@@ -233,6 +233,6 @@ def test_grouped_rate_treats_policies_not_items_as_independent():
 
 def test_every_rubric_record_has_an_evidence_requirement():
     rubric = yaml.safe_load((ROOT / "capstone/rubric.yaml").read_text())["areas"]
-    missing = [e for area in rubric.values() for e in area["evidence"]
-               if e.split("/")[1] not in (REQ.get(e.split("/")[0]) or {})]
+    items = [alt for area in rubric.values() for e in area["evidence"] for alt in e.split("|")]   # "A|B": either record
+    missing = [e for e in items if e.split("/")[1] not in (REQ.get(e.split("/")[0]) or {})]
     assert not missing
