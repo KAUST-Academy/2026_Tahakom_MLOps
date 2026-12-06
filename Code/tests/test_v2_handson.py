@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -142,13 +143,16 @@ def test_c10_governance_gate_blocks_on_retention_drift(tmp_path, evidence_dir):
     lab = ROOT / "labs/C10.1-canary-rollback"
     card = tmp_path / "model_card.md"
     card.write_text("# Model card\nAll sections filled.\n")
-    ok = run(["tools/governance_gate.py", "--model-card", card, "--record"], lab)
+    env = {**os.environ, "COURSE_IMAGE": "registry.local/mlops-labs@sha256:" + "a" * 64}
+    ok = run(["tools/governance_gate.py", "--model-card", card, "--record"], lab, env=env)
     assert ok.returncode == 0, ok.stdout + ok.stderr
+    no_digest = run(["tools/governance_gate.py", "--model-card", card], lab, env={k: v for k, v in env.items() if k != "COURSE_IMAGE"})
+    assert no_digest.returncode == 1 and "tuple" in no_digest.stdout and "not a digest" in no_digest.stdout
     gate = json.loads((evidence_dir / "C10.1/governance_gate.json").read_text())["data"]
     assert_complete(evidence_dir, "C10.1", "governance_gate")
     assert gate["decision"] == "PROMOTE" and gate["checks"]["dsr"]["detail"]["stores_searched"] >= 2   # train + test; more once built
     card.write_text("# Model card\nTODO limitations\n")
-    blocked = run(["tools/governance_gate.py", "--model-card", card], lab)
+    blocked = run(["tools/governance_gate.py", "--model-card", card], lab, env=env)
     assert blocked.returncode == 1 and "BLOCK" in blocked.stdout and "model owner" in blocked.stdout
 
 
