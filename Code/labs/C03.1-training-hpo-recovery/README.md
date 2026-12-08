@@ -109,7 +109,7 @@ candidate from the pipeline, not a notebook".
 
 ## Troubleshooting
 
-- Every `torchrun` waits 75 s or more with `[c10d] The server socket ... has timed out, will retry`: your hostname resolves to a VPN/corporate/Tailscale address. Disconnect the VPN, or add `127.0.0.1 $(hostname)` to `/etc/hosts` (needs admin). `--local-addr 127.0.0.1` speeds plain runs but made the `--max-restarts` restart hang in the dry run, so do not use it for Step 3.
+- Every `torchrun` waits 75 s or more with `[c10d] The server socket ... has timed out, will retry`, and the Step 3 restart never resumes: your hostname resolves to a VPN/corporate/Tailscale address. In the dry run the same Mac ran Step 3 in one minute without the VPN and hung for good with Tailscale connected. Disconnect the VPN for this lab, or add `127.0.0.1 $(hostname)` to `/etc/hosts` (needs admin). `--local-addr 127.0.0.1` speeds plain runs but does not fix the restart.
 - The `WARNING mlflow.pytorch` pickle message on every run is expected (see the note after Step 4).
 - `code.git_sha` is tagged `-dirty` as soon as you have uncommitted edits; that is the intended signal.
 - Restart fails with `Gloo connectFullMesh failed`: launch with `--standalone` (c10d rendezvous); the static rendezvous reuses stale store keys after a restart.

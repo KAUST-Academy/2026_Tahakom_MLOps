@@ -40,7 +40,7 @@ cat gate/acceptance_rule.yaml
 python gate/apply_gate.py --report report/report.json --rule gate/acceptance_rule.yaml
 ```
 
-Expected: usually `KEEP_BASELINE`, failing on non-inferiority by a hair (CI low bound about -0.0056 against
+Expected: usually `KEEP_BASELINE`, failing on non-inferiority (CI low bound -0.0056 and -0.0123 in two dry runs, against
 the -0.005 margin). If HPO picked another trial and yours says `PROMOTE`, look at how close the bound is to
 the margin before concluding anything. Note that
 `mlflow.validate_evaluation_results` (run inside `evaluate.py`) *passes*: it
@@ -62,7 +62,8 @@ JUDGE_BASE_URL=http://localhost:8000/v1 JUDGE_MODEL=Qwen/Qwen3-0.6B \
 Every pair is judged A/B and B/A. Read `position_swap_consistency`, `kappa`
 against the 20 human labels, and `accuracy_by_flaw`. A small model judge
 typically misses the wrong-language and unsafe flaws and flips with position (the heuristic
-stand-in will not show this: it scores 1.0 everywhere, so reason about the LLM case instead).
+stand-in will not show this: its swap consistency and flaw accuracy are 1.0, and only its kappa against the human
+labels (about 0.73) shows a gap, so reason about the LLM case instead).
 Write one sentence: is this judge good enough to gate the capstone's LLM
 replies on its own? (Day 9 uses it as a trend signal with human audit, not a gate.)
 

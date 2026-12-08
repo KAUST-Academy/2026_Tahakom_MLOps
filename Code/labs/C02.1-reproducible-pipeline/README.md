@@ -117,7 +117,7 @@ python streaming/ingest.py reset
 python streaming/ingest.py produce                       # 2060 events, 2000 unique
 python streaming/ingest.py consume --crash-after 3       # dies like kill -9 after landing batch 3
 python streaming/ingest.py consume                       # resumes from the committed offset
-python streaming/ingest.py verify --record               # PASS: lost 0, duplicates written 0
+python streaming/ingest.py verify --record               # PASS: no loss, no duplicate rows, every invalid event in the DLQ
 ```
 
 Cluster route: `kubectl apply -f streaming/topic.yaml`, then add
