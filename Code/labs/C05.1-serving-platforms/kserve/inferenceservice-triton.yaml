@@ -18,7 +18,7 @@ spec:
   securityContext: {runAsNonRoot: true, runAsUser: 10001, fsGroup: 10001, seccompProfile: {type: RuntimeDefault}}
   containers:
     - name: loader
-      image: busybox:1.37
+      image: busybox:1.37@sha256:a7dbc319b1438115a207e11930dc4bb3e643dcb3ec0bdd694bb36cd8fad289ec   # by digest: C04.2's policy
       command: ["sleep", "3600"]
       securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
       volumeMounts: [{name: repo, mountPath: /mnt/models}]
@@ -40,11 +40,17 @@ spec:
   predictor:
     minReplicas: 1
     maxReplicas: 1
+    # team-a enforces Pod Security "restricted" (C01.1): the same identity as repo-loader, which wrote the files
+    securityContext: {runAsNonRoot: true, runAsUser: 10001, fsGroup: 10001, seccompProfile: {type: RuntimeDefault}}
     model:
       modelFormat: {name: triton}
       runtime: kserve-tritonserver
+      # The runtime's own image is a tag (tritonserver:23.05-py3), which C04.2's require-image-digest policy refuses in
+      # team-a: pin the course's Triton (TRITON=26.07 in platform/versions.env, the same as Step 2) by digest.
+      image: nvcr.io/nvidia/tritonserver:26.07-py3@sha256:f76300c73eba7dd4c67183210c10b3fef67fb9aa2c18f150cb916387078442f0
       storageUri: pvc://triton-repo/model_repository
       args: ["--strict-model-config=true", "--log-verbose=0"]
+      securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
       # GPU route: add nvidia.com/gpu: 1 to requests/limits, a toleration, and rebuild the repo with --device gpu
       resources:
         # requests = limits: without a CPU limit KServe's runtime default (1 CPU) applies and rejects "requests: 2"

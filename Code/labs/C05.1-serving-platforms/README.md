@@ -21,7 +21,8 @@ Days 6, 8 and in the capstone.
 `artifacts/candidates/baseline/model.onnx` from C03.1 Step 4; `scripts/seed_cluster_model.py` makes one if it is missing);
 `pip install "ray[serve]"` for Ray, and then `pip install "protobuf<7"` (Ray pulls protobuf 7, which breaks `kfp`).
 
-**CPU laptop route.** The Triton image is 9.5 GB (arm64) and KServe's Triton runtime another 6 GB: Steps 2 and 3 are read-only
+**CPU laptop route.** The Triton image is 9.5 GB (arm64), and KServe's predictor runs the same image, pinned by digest
+in `kserve/inferenceservice-triton.yaml` (C04.2's digest policy refuses tags in `team-a`): Steps 2 and 3 are read-only
 unless the class VM has them pre-pulled. On a laptop you compare **Ray Serve and the reference server** (`--target ref`,
 `mlopslab.serve`) at the same declared CPUs and replicas, and score the batch with `--target local`: see the "CPU route" lines
 in Steps 4-6. The evidence then records Ray against the reference, not against Triton.
