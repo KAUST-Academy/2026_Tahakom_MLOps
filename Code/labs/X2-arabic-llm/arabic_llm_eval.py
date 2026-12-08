@@ -94,7 +94,7 @@ def main() -> None:
             print(adapter, results[adapter])
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     Path(a.out).write_text(json.dumps(results, indent=2))
-    record("X2", "arabic_llm_eval", {"assist": a.assist, "results": results, "label": label,
+    record("X2", "arabic_llm_eval", {"assist": a.assist, "results": results, "label": label, "evidence_label": label,
                                     "llm_served_model": served})
 
 

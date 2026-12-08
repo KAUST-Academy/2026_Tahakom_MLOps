@@ -95,7 +95,8 @@ def main() -> None:
               " -> fewer tokens billed, more context, less KV memory per message")
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     Path(a.out).write_text(json.dumps(rows, indent=2))
-    record("X2", "fertility", {"rows": rows, "eval_words": {"en": len(t["eval_en"]), "ar": len(t["eval_ar"])}},
+    record("X2", "fertility", {"rows": rows, "eval_words": {"en": len(t["eval_en"]), "ar": len(t["eval_ar"])},
+                               "evidence_label": label},
            route=None if a.hf else "cpu")
     print(f"evidence label: {label}")
 
