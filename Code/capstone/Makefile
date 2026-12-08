@@ -12,6 +12,7 @@ help:
 
 up: ## install add-ons and hand the cluster to Argo CD (app of apps)
 	$(ROOT)/platform/bootstrap.sh
+	kubectl create namespace $(NS) --dry-run=client -o yaml | kubectl apply -f -   # the team project may not create it
 	kubectl apply -f $(ROOT)/labs/C04.2-gpu-infrastructure-delivery/argocd/project.yaml
 	kubectl apply -f deploy/argocd/app-of-apps.yaml
 

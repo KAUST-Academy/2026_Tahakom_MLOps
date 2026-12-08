@@ -4,7 +4,7 @@ metadata:
   name: team-a-platform
   namespace: argocd
 spec:
-  project: team-a
+  project: default   # quotas, Kueue queues, priority classes: platform-owned (see app-of-apps.yaml)
   source:
     repoURL: https://github.com/TEAM-ORG/TEAM-REPO.git
     targetRevision: main

@@ -6,7 +6,10 @@ metadata:
   name: team-a-root
   namespace: argocd
 spec:
-  project: team-a
+  # The root, platform and monitoring Applications belong to the platform (Argo CD's `default` project): they
+  # write Applications into argocd, cluster-scoped objects (Kueue queues, priority classes) and quotas, and rules
+  # into monitoring, all of which the team project (C04.2 argocd/project.yaml) forbids. Serving stays in team-a.
+  project: default
   source:
     repoURL: https://github.com/TEAM-ORG/TEAM-REPO.git
     targetRevision: main
