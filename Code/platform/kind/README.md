@@ -1,7 +1,7 @@
 # CPU route: kind cluster, fake GPUs, local registry
 
 Run everything from the `Code/` directory. Needs Docker (8 CPUs and 10 GB or more for Docker Desktop; the
-full platform uses about 8.5 GB, more once Argo CD manages an application), `kind`, `kubectl`, `helm`, `jq`.
+full platform uses about 8.5 GB, more once Argo CD manages an application; about 30 GB of free disk), `kind`, `kubectl`, `helm`, `jq`.
 
 ```bash
 kind create cluster --config platform/kind/cluster.yaml      # about 30 s

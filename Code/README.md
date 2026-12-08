@@ -73,7 +73,7 @@ Every lab was run on the CPU route (macOS, Docker, kind) before delivery. Fixed:
 
 | Route | Needs | What it proves |
 |---|---|---|
-| **CPU** | a laptop or a CPU VM with 16 GB of RAM, Python 3.11+, Docker (10 GB or more for Docker); `kind` and the [tools below](#tools) for the cluster steps | every concept, gate and evidence record, with a tiny intent model and teaching doubles (mock LLM, fake GPU capacity, recorded DCGM trace) |
+| **CPU** | a laptop or a CPU VM with 16 GB of RAM, Python 3.11+, Docker (10 GB of memory and about 30 GB of free disk for Docker); `kind` and the [tools below](#tools) for the cluster steps | every concept, gate and evidence record, with a tiny intent model and teaching doubles (mock LLM, fake GPU capacity, recorded DCGM trace) |
 | **GPU** | the cloud sandbox: an EKS cluster with one NVIDIA L4 node per team (`g6.xlarge`), A100 optional | the same steps on real GPUs: MIG/time-slicing, DCGM, TensorRT, Triton, vLLM, DeepStream |
 
 Each lab README has a "Routes" table saying exactly which steps differ.
@@ -118,8 +118,9 @@ platform/bootstrap.sh --cpu && platform/verify-platform.sh
 export REGISTRY=localhost:5001           # in every shell you use for the labs
 ```
 
-The full CPU platform uses about 8.5 GB of Docker's memory, and the bootstrap
-pulls several GB of images from github.com, ghcr.io, quay.io, docker.io and
+The full CPU platform uses about 8.5 GB of Docker's memory and about 19 GB of its disk
+(27 GB once C02.1 builds the course image; Docker Desktop: Settings > Resources). The bootstrap
+pulls the images from github.com, ghcr.io, quay.io, docker.io and
 registry.k8s.io (15-25 minutes on a good connection). The cluster's ingress is
 published on host port 8088, because the labs run their own servers on 8080.
 
@@ -138,7 +139,7 @@ platform component follow `platform/versions.env`):
 
 | Tool | Version | Used in |
 |---|---|---|
-| Docker | 25+ (Docker Desktop: 10 GB memory or more) | image builds, the kind cluster |
+| Docker | 25+ (Docker Desktop: 10 GB memory or more, about 30 GB free disk) | image builds, the kind cluster |
 | kind | v0.30.0 | the CPU-route cluster |
 | kubectl | v1.34 | every cluster step |
 | helm | v3.19 | bootstrap, C04.2, C09.2 |
