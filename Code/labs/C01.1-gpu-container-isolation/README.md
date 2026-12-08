@@ -93,7 +93,9 @@ python scripts/record_evidence.py placement --job gpu-probe --namespace team-a
 (`scripts/render.sh $IMG | yq 'select(.metadata.name == "gpu-probe") | .metadata.name = "gpu-probe-2"' | kubectl apply -f -`).
 It is admitted by borrowing team-b's idle GPU (the namespace quota is 2 for exactly this reason:
 Kueue's nominal quota plus its borrowing limit; the two must agree). Now submit one in team-b and
-watch Kueue reclaim (preempt) the borrowed quota. Record the events:
+watch Kueue reclaim (preempt) the borrowed quota
+(`scripts/render.sh $IMG | yq 'select(.metadata.name == "gpu-probe") | .metadata.name = "gpu-probe-b" | .metadata.namespace = "team-b"' | kubectl apply -f -`).
+Record the events:
 `kubectl get events -n team-a --field-selector reason=Preempted`.
 
 2.4 Prove the refusals. Each one must fail, and you must say which layer refused it.
@@ -117,6 +119,7 @@ python scripts/record_evidence.py denials --results denials.json   # exits 1 if 
 # The probe pod sleeps PROBE_SLEEP=120 s then completes; Steps 2.3-2.4 take longer. If the pod is
 # Completed, start a fresh one first:
 #   kubectl -n team-a delete job gpu-probe && scripts/render.sh $IMG | yq 'select(.metadata.name == "gpu-probe")' | kubectl apply -f -
+#   until kubectl -n team-a get pod -l job-name=gpu-probe -o name | grep -q .; do sleep 2; done   # Kueue admits it first
 #   kubectl -n team-a wait --for=condition=Ready pod -l job-name=gpu-probe --timeout=120s
 POD=$(kubectl -n team-a get pod -l job-name=gpu-probe -o name | head -1)
 kubectl -n team-a get $POD -o jsonpath='{.status.phase}{"\n"}'          # must be Running
