@@ -61,7 +61,8 @@ Apply the PodMonitor before shipping: Prometheus must scrape the Rollout's pods 
 every analysis query reads their metrics (without it the analysis errors on an empty result and aborts even a
 clean release). The first scrape can take up to a few minutes: check Status > Targets for `podMonitor/team-a-staging/intent`.
 If the controller logs `configmaps is forbidden`, the ClusterRole in `plugin-config.yaml` was not applied.
-k6 runs 12 minutes; stop it and the port-forward at the end of the lab: `kill %1 %2` (or `kill $(jobs -p)`).
+k6 runs 60 minutes, through Step 4: every analysis needs its traffic (with no requests the queries return
+nothing and even a clean release aborts). Stop it and the port-forward at the end of the lab: `kill %1 %2` (or `kill $(jobs -p)`).
 
 ## Step 3 - A slow canary aborts (25 min)
 
