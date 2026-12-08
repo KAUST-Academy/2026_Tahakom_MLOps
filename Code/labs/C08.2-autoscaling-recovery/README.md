@@ -39,10 +39,12 @@ python tools/trace_replicas.py --minutes 13 --out results/trace.csv &
 # the load generator runs in a pod: a kubectl port-forward breaks at ~100 rps ("lost connection to pod")
 kubectl -n team-a-staging run steploader --image "$COURSE_IMAGE" --restart=Never --command -- sh -c \
   "cd /course/labs/C08.2-autoscaling-recovery && python tools/step_load.py --url http://team-a-intent-staging-intent.team-a-staging \
-   --steps 20:120 120:240 300:120 20:240 --out /tmp/load.csv"
+   --steps 20:120 120:240 300:120 20:240 --out /tmp/load.csv && cat /tmp/load.csv"
 kubectl -n team-a-staging wait pod/steploader --for=jsonpath='{.status.phase}'=Succeeded --timeout=20m
-kubectl -n team-a-staging logs steploader | tail -2       # "sent N requests; non-200: 0 (0.0 % error rate)"
-kubectl -n team-a-staging cp steploader:/tmp/load.csv results/load.csv && kubectl -n team-a-staging delete pod steploader
+kubectl -n team-a-staging logs steploader | grep -E '^(sent |WARNING)'   # "sent N requests; non-200: 0 (0.0 % error rate)"
+# kubectl cp needs a running container; a finished pod's log can still be read
+mkdir -p results && kubectl -n team-a-staging logs steploader | sed -n '/^t_sched_s,/,$p' > results/load.csv
+kubectl -n team-a-staging delete pod steploader
 wait                                                      # trace_replicas.py finishes at 13 minutes
 python tools/trace_replicas.py --record --out results/trace.csv --scaledobject keda/scaledobject-intent.yaml
 kill %1                                                   # the Prometheus port-forward; watch `kubectl get hpa -w` meanwhile
