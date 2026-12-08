@@ -105,8 +105,14 @@ if want kserve; then
   kubectl apply --server-side -f "$(gh_release kserve/kserve "$KSERVE" kserve-crds.yaml)"
   wait_crd inferenceservices.serving.kserve.io
   kubectl apply --server-side --force-conflicts -f "$(gh_release kserve/kserve "$KSERVE" kserve.yaml)"
-  kubectl -n kserve rollout status deploy/kserve-controller-manager --timeout=300s
-  kubectl apply --server-side --force-conflicts -f "$(gh_release kserve/kserve "$KSERVE" kserve-cluster-resources.yaml)"
+  # The cluster resources include LLMInferenceServiceConfigs, validated by the llmisvc webhook (its own
+  # deployment): wait for every KServe deployment, then retry while the webhook still refuses connections.
+  kubectl -n kserve wait --for=condition=Available deploy --all --timeout=300s
+  for i in 1 2 3 4 5 6; do
+    kubectl apply --server-side --force-conflicts -f "$(gh_release kserve/kserve "$KSERVE" kserve-cluster-resources.yaml)" && break
+    [ "$i" -lt 6 ] || { echo "KServe cluster resources were not accepted: re-run platform/bootstrap.sh" >&2; exit 1; }
+    echo "KServe webhooks not ready yet, retrying in 10 s"; sleep 10
+  done
   kubectl patch configmap inferenceservice-config -n kserve --type merge \
     -p '{"data":{"deploy":"{\"defaultDeploymentMode\":\"RawDeployment\"}"}}'
 fi
@@ -153,6 +159,10 @@ if want shared; then
     kubectl -n mlops create secret generic postgres-auth --from-literal=password="$(openssl rand -hex 16)"
   fi
   kubectl apply -k "$HERE/addons"
+  # Wait like the other components: on a fresh cluster both are still pulling their images (about 1.5 GB),
+  # and `bootstrap.sh && verify-platform.sh` would report them as failed.
+  kubectl -n mlops rollout status statefulset/postgres --timeout=900s
+  kubectl -n mlops rollout status deploy/mlflow --timeout=900s
   # Namespace some later labs assume (C09.2 incident-log, Alertmanager webhook target).
   kubectl create namespace observability --dry-run=client -o yaml | kubectl apply -f -
 fi
