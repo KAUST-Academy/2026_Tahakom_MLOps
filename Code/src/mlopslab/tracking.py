@@ -9,7 +9,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(os.environ.get("MLOPS_LABS_ROOT", Path(__file__).resolve().parents[2]))   # as mlopslab.evidence
 os.environ.setdefault("MLFLOW_DISABLE_AGENT_HINT", "1")
 os.environ.setdefault("MLFLOW_DISABLE_TELEMETRY", "true")   # no outbound calls from classroom/air-gapped nodes
 os.environ.setdefault("DO_NOT_TRACK", "true")
@@ -21,12 +21,18 @@ def tracking_uri() -> str:
 
 def setup_mlflow(experiment: str):
     import mlflow
+    from mlflow.exceptions import MlflowException
 
     mlflow.set_tracking_uri(tracking_uri())
     if mlflow.get_experiment_by_name(experiment) is None:
         artifact_location = None
         if tracking_uri().startswith("sqlite"):
             artifact_location = (ROOT / "mlartifacts" / experiment).as_uri()
-        mlflow.create_experiment(experiment, artifact_location=artifact_location)
+        try:
+            mlflow.create_experiment(experiment, artifact_location=artifact_location)
+        except MlflowException:
+            # Parallel workers (C03.1 Step 2) race between the check and the create: the loser uses the winner's.
+            if mlflow.get_experiment_by_name(experiment) is None:
+                raise
     mlflow.set_experiment(experiment)
     return mlflow

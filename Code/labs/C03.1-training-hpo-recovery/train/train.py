@@ -267,6 +267,7 @@ def main() -> None:
         mlflow.end_run()
         print(json.dumps(summary), flush=True)
         if a.summary:
+            Path(a.summary).parent.mkdir(parents=True, exist_ok=True)   # Step 3 may run without Step 1's mkdir
             Path(a.summary).write_text(json.dumps(summary, indent=2))
     if world > 1:
         dist.barrier()

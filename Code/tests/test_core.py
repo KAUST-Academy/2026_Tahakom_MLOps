@@ -57,3 +57,29 @@ def test_temperature_scaling_does_not_increase_ece_on_overconfident_logits():
     logits *= 4                                       # overconfident
     t = fit_temperature(logits, y)
     assert t > 1 and ece(softmax(logits, t), y) < ece(softmax(logits), y)
+
+
+def test_setup_mlflow_reuses_an_experiment_a_parallel_worker_just_created(tmp_path, monkeypatch):
+    # C03.1 Step 2: two HPO workers both see "no experiment" and both create it; the loser must not crash.
+    import mlflow
+
+    from mlopslab.tracking import setup_mlflow
+
+    previous = mlflow.get_tracking_uri()
+    uri = f"sqlite:///{tmp_path}/mlflow.db"
+    monkeypatch.setenv("MLFLOW_TRACKING_URI", uri)
+    try:
+        mlflow.set_tracking_uri(uri)
+        winner = mlflow.create_experiment("c03-hpo", artifact_location=tmp_path.as_uri())
+        real = mlflow.get_experiment_by_name
+        calls = []
+
+        def checked_before_the_winner_created_it(name):
+            calls.append(name)
+            return None if len(calls) == 1 else real(name)
+
+        monkeypatch.setattr(mlflow, "get_experiment_by_name", checked_before_the_winner_created_it)
+        setup_mlflow("c03-hpo")
+        assert mlflow.get_experiment_by_name("c03-hpo").experiment_id == winner
+    finally:
+        mlflow.set_tracking_uri(previous)
