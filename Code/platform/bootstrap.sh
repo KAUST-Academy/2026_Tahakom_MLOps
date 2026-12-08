@@ -161,8 +161,10 @@ if want shared; then
   kubectl apply -k "$HERE/addons"
   # Wait like the other components: on a fresh cluster both are still pulling their images (about 1.5 GB),
   # and `bootstrap.sh && verify-platform.sh` would report them as failed.
+  # wait, not rollout status: on a slow network the pull outlasts the Deployment's 600 s progress deadline, and
+  # rollout status gives up at the deadline whatever its --timeout.
   kubectl -n mlops rollout status statefulset/postgres --timeout=900s
-  kubectl -n mlops rollout status deploy/mlflow --timeout=900s
+  kubectl -n mlops wait --for=condition=Available deploy/mlflow --timeout=900s
   # Namespace some later labs assume (C09.2 incident-log, Alertmanager webhook target).
   kubectl create namespace observability --dry-run=client -o yaml | kubectl apply -f -
 fi
