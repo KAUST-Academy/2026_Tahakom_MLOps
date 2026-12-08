@@ -107,7 +107,8 @@ if want kserve; then
   kubectl apply --server-side --force-conflicts -f "$(gh_release kserve/kserve "$KSERVE" kserve.yaml)"
   # The cluster resources include LLMInferenceServiceConfigs, validated by the llmisvc webhook (its own
   # deployment): wait for every KServe deployment, then retry while the webhook still refuses connections.
-  kubectl -n kserve wait --for=condition=Available deploy --all --timeout=300s
+  # 900 s like MLflow below: on a slow network their images took about 5 minutes in the dry run.
+  kubectl -n kserve wait --for=condition=Available deploy --all --timeout=900s
   for i in 1 2 3 4 5 6; do
     kubectl apply --server-side --force-conflicts -f "$(gh_release kserve/kserve "$KSERVE" kserve-cluster-resources.yaml)" && break
     [ "$i" -lt 6 ] || { echo "KServe cluster resources were not accepted: re-run platform/bootstrap.sh" >&2; exit 1; }
