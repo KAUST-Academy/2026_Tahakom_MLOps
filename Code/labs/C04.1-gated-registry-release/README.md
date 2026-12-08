@@ -82,30 +82,48 @@ Checkpoint questions:
 
 ## Offline route with act
 
-Prerequisites: Docker, and `act` (not part of `make venv`: `brew install act`, or
-https://github.com/nektos/act). The first run asks for an image size and pulls 0.5-1.5 GB; pass
-`-P ubuntu-24.04=catthehacker/ubuntu:act-24.04` to skip the prompt. The container cannot see
-the SQLite file, so serve MLflow on the host first (second terminal; stop it with Ctrl-C):
+Prerequisites: Docker, `act` (not part of `make venv`: `brew install act`, or
+https://github.com/nektos/act), and the workflow copied into `.github/workflows/` as in Step 1 (act reads it
+from your working tree; no GitHub needed). Keep `-P ubuntu-24.04=catthehacker/ubuntu:act-24.04` on every act
+command: the images offered by act's first-run prompt have no `ubuntu-24.04`, and act then skips both jobs
+("Skipping unsupported platform") and exits 0. The first run pulls the image (0.5-1.5 GB). The container cannot see
+the SQLite file, so serve MLflow on the host first (second terminal, in this folder with the venv active; stop it
+with Ctrl-C):
 
 ```bash
-mlflow server --backend-store-uri sqlite:///../../mlflow.db --host 0.0.0.0 --port 5000
+mlflow server --backend-store-uri sqlite:///act-mlflow.db --host 0.0.0.0 --port 5000 \
+  --allowed-hosts "localhost:*,127.0.0.1:*,host.docker.internal:*"
 ```
 
-On macOS port 5000 may be taken by the AirPlay Receiver: use `--port 5055` here and in the
+The server gets its own SQLite file. Runs logged through it keep their artifacts on the server
+(`mlflow-artifacts:` URIs), which a local run on `../../mlflow.db` cannot open ("When an mlflow-artifacts URI was
+supplied, the tracking URI must be a valid http or https URI"), so a shared file breaks Step 0 afterwards.
+`--allowed-hosts` admits the container, which calls the server `host.docker.internal` (MLflow answers an unknown
+host name with 403). On macOS port 5000 may be taken by the AirPlay Receiver: use `--port 5055` here and in the
 `MLFLOW_TRACKING_URI` below.
 
+act runs from the repository root (`-C ../..`), where `.github/` is. `train-evaluate` also runs `fast-checks`,
+which it needs. `--artifact-server-path` gives `actions/upload-artifact` somewhere to write, `--var MIN_F1=0.95` is
+Step 3's red run, and `--rm` removes the failed run's container:
+
 ```bash
-act pull_request -W .github/workflows/model-ci.yml -j fast-checks
-act push -W .github/workflows/model-ci.yml -j train-evaluate -s MLFLOW_TRACKING_URI=http://host.docker.internal:5000
+act -C ../.. pull_request -W .github/workflows/model-ci.yml -j fast-checks \
+  -P ubuntu-24.04=catthehacker/ubuntu:act-24.04
+act -C ../.. push -W .github/workflows/model-ci.yml -j train-evaluate -P ubuntu-24.04=catthehacker/ubuntu:act-24.04 \
+  -s MLFLOW_TRACKING_URI=http://host.docker.internal:5000 --artifact-server-path /tmp/act-artifacts \
+  --var MIN_F1=0.95 --rm 2>&1 | tee act-red.log                       # the quality gate fails
+act -C ../.. push -W .github/workflows/model-ci.yml -j train-evaluate -P ubuntu-24.04=catthehacker/ubuntu:act-24.04 \
+  -s MLFLOW_TRACKING_URI=http://host.docker.internal:5000 --artifact-server-path /tmp/act-artifacts \
+  2>&1 | tee act-green.log
 ```
 
 `act` cannot pause for environment approval: run `ci/register.py` by hand with
-`--manual-approval` (the record then says no environment gate existed), and record the CI runs
-with notes instead of URLs:
+`--manual-approval` (the record then says no environment gate existed; it registers Step 0's local candidate),
+and record the CI runs with their logs instead of URLs:
 
 ```bash
 python ci/register.py --candidate build/candidate --eval build/eval.json --approved-by "$(whoami)" --manual-approval
-python ci/record_ci.py --offline --failed-run "act log: <path>" --passed-run "act log: <path>"
+python ci/record_ci.py --offline --failed-run "act log: act-red.log" --passed-run "act log: act-green.log"
 ```
 
 ## Evidence
