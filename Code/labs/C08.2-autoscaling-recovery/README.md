@@ -30,6 +30,10 @@ Prerequisites: the staging release `team-a-intent-staging` in `team-a-staging` (
 MLflow: `scripts/seed_cluster_model.py`, see C10.1 Step 2), and the Prometheus from Day 1. On a laptop-sized kind
 cluster scale `kubeflow`, `kafka/strimzi-cluster-operator` and `argocd` to 0 first (and back at the end of the day):
 six replicas of the model server plus the platform do not fit the Docker VM otherwise.
+This lab changes the release with Helm (`helm upgrade`, `helm rollback`), and Argo CD would undo that within
+seconds. If C04.2's Argo CD Application created it, hand it to Helm before you scale Argo CD to 0 (its controller does the delete):
+`kubectl -n argocd delete applications.argoproj.io team-a-intent-staging` (Argo CD removes its objects), then
+`scripts/staging_release.sh` from `Code/` (the same release, owned by Helm).
 
 ```bash
 cd labs/C08.2-autoscaling-recovery

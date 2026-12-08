@@ -35,6 +35,10 @@ are compared with reality in Step 3.
 Prerequisites: the staging release `team-a-intent-staging` in `team-a-staging` (C04.2 Step 6; without Argo CD,
 from `Code/`: `export COURSE_IMAGE=...@sha256:...; scripts/staging_release.sh`, which needs `icop-intent` v1 in the
 cluster MLflow: `scripts/seed_cluster_model.py`, see C10.1 Step 2) and `$COURSE_IMAGE` exported.
+This lab changes the release with Helm (`helm upgrade`, `helm rollback`), and Argo CD would undo that within
+seconds. If C04.2's Argo CD Application created it, hand it to Helm first, while Argo CD still runs:
+`kubectl -n argocd delete applications.argoproj.io team-a-intent-staging` (Argo CD removes its objects), then
+`scripts/staging_release.sh` from `Code/` (the same release, owned by Helm).
 
 ```bash
 cd labs/C09.2-incident-response
