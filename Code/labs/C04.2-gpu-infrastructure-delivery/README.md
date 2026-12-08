@@ -135,13 +135,15 @@ The chart's `fetch-model` init container needs `icop-intent` version N, with the
 there too (MLflow 3: `MlflowClient().create_model_version(name, source, run_id)`; `register_model("runs:/..")` fails
 on a logged model).
 
-CPU route, no GitHub fork: Argo CD needs a Git URL it can reach from inside the cluster. Serve this repo from a
-throwaway git server on the kind network and point `repoURL` at it:
+CPU route, no GitHub fork: Argo CD needs a Git URL it can reach from inside the cluster. Serve your copy of the
+code from a throwaway git server on the kind network and point `repoURL` at it. The Application's `path` starts at
+`labs/`, so the repository is the `Code` folder; the first line makes it one if it is not yet (Code.zip has no git history):
 
 ```bash
-platform/kind/git-server.sh                     # prints the repoURL, e.g. git://course-git/team-repo.git
+(cd ../.. && git rev-parse --git-dir >/dev/null 2>&1 || { git init -q -b main && git config user.email "$(whoami)@course.local" && git config user.name "$(whoami)" && git add -A && git commit -qm "course code"; })
+../../platform/kind/git-server.sh               # prints the repoURL, e.g. git://course-git/team-repo.git
 # in argocd/project.yaml and argocd/application.yaml: repoURL / sourceRepos = that URL (no TEAM-ORG)
-git add -A && git commit -m "values for staging" && platform/kind/git-server.sh --push   # push after each commit
+git add -A && git commit -m "values for staging" && ../../platform/kind/git-server.sh --push   # push after each commit
 ```
 
 Argo CD's in-cluster controller needs about 750 MB once it manages an application. On a 16 GB laptop with the full
@@ -149,21 +151,24 @@ CPU platform that exhausts the Docker VM (API server restarts): either give Dock
 first with `kubectl -n kubeflow scale deploy --all --replicas=0; kubectl -n kafka scale deploy --all --replicas=0`.
 
 ```bash
+# Namespaces belong to the platform: the team project allows no cluster-scoped objects, so Argo CD may not create one.
+kubectl create namespace team-a-staging --dry-run=client -o yaml | kubectl apply -f -
 kubectl apply -f argocd/project.yaml -f argocd/application.yaml
 kubectl config set-context --current --namespace=argocd    # lets the argocd CLI talk to the cluster directly
-argocd app wait team-a-intent-staging --core --health --timeout 300
-tools/selfheal_timer.sh team-a-staging team-a-intent-staging-intent    # about 2-3 min
+argocd app wait team-a-intent-staging --core --sync --health --timeout 300   # --health alone passes before the first sync
+tools/selfheal_timer.sh team-a-staging team-a-intent-staging-intent    # a few seconds (2 s in the dry run)
 ```
 
-Why minutes, not seconds? (Argo CD compares on its reconciliation interval,
-default 180 s, unless a webhook or a watch event triggers it sooner.)
+Why seconds for drift, when a new commit below takes up to 3 minutes to deploy? (Argo CD watches the
+objects it manages, so a manual edit triggers a comparison at once. Git is polled every 180 s unless a
+webhook calls Argo CD.)
 
 Now release a "bad" change: bump `model.version` to a version that does not
-exist, push, watch the init container fail and the old ReplicaSet keep serving
-(`maxUnavailable: 0`). Roll back without touching the cluster:
+exist, commit and push (CPU route: `../../platform/kind/git-server.sh --push`), watch the init container fail
+and the old ReplicaSet keep serving (`maxUnavailable: 0`). Roll back without touching the cluster:
 
 ```bash
-git revert --no-edit HEAD && git push
+git revert --no-edit HEAD && git push              # CPU route: git revert --no-edit HEAD && ../../platform/kind/git-server.sh --push
 python tools/record.py gitops --app team-a-intent-staging --self-heal-seconds "$SELF_HEAL_S" --rollback-commit $(git rev-parse HEAD)
 make -C ../.. evidence-check LAB=C04.2
 kubectl config set-context --current --namespace=default   # undo the namespace switch above
@@ -183,6 +188,10 @@ the self-heal and the revert are that evidence.
 
 - `terraform validate` cannot download providers: on the CPU route use the instructor's provider mirror (`TF_CLI_CONFIG_FILE=platform/terraform/mirror.tfrc`) or validate in CI.
 - Argo CD `ComparisonError ... values file outside repository`: the value file must be inside the same repo; check the relative path.
+- Argo CD `resource :Namespace is not permitted in project team-a`: create `team-a-staging` first (Step 6). Argo CD does not
+  retry a failed automated sync of the same commit: run `argocd app sync team-a-intent-staging --core` or push a new commit.
+- Argo CD `repository contains out-of-bounds symlinks`: a symlink in the repository points outside it (a symlinked `.venv`
+  committed by `git add -A`): `git rm --cached` it and push again.
 - `ct`: `chart_schema.yaml neither specified nor found`: install ct with Homebrew (config files included) or pass `--chart-yaml-schema` and `--lint-conf`; `yamale not found`: `pip install yamale`.
 - `argocd app wait`: `server address unspecified`: use `--core` (and the namespace switch above) or `argocd login` through a port-forward.
 - `kyverno-reports-controller requires permissions ... InferenceService` warning on apply: harmless here (it only affects Kyverno background reports for KServe objects).
