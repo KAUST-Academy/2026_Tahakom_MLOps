@@ -29,7 +29,8 @@ model-analyzer profile -f triton/ma.yaml && model-analyzer report -f triton/ma.y
 
 If the sweep prints `WARNING: no configuration meets the ... SLO` (likely on a busy or slow
 laptop: 50 ms p99 at concurrency 16 may be out of reach), say so in your notes and rerun with
-`--slo-ms 100`; the record keeps `slo_met: false` for the first run. Record the top three
+`--slo-ms 100`. The rerun replaces the record, so keep the first one (`slo_met: false`) before you rerun:
+`mkdir -p results && cp ../../evidence/C05.2/batching_sweep.json results/batching_sweep_slo50.json`. Record the top three
 configurations (throughput and p99 from the sweep; memory only from Model Analyzer on the GPU route). Why does a
 larger `max_wait_ms` raise throughput and also raise the latency floor? At
 concurrency 1, what does batching buy you? (Nothing: batching needs concurrent arrivals.)

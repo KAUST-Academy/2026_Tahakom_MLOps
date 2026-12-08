@@ -14,7 +14,8 @@ edit, and roll back with `git revert`.
 | CPU | `terraform init -backend=false && terraform validate`, scan, an offline plan (`starter/terraform/plan-offline`) | kind cluster |
 
 Tools: `terraform` 1.10+ (or OpenTofu), `trivy`, `cosign` v3, `crane`, `helm` 3, `kyverno` CLI, `argocd` CLI,
-`ct` (chart-testing; `brew install chart-testing` also installs the config files it needs) and `pip install yamale`.
+`ct` (chart-testing; `brew install chart-testing` also installs the config files it needs; from the release
+tarball, copy them yourself: `mkdir -p ~/.ct && cp etc/chart_schema.yaml etc/lintconf.yaml ~/.ct/`) and `pip install yamale`.
 Match the platform: `kyverno` v1.18.x and `argocd` v3.5.x (`platform/versions.env`).
 Prerequisites from earlier labs: namespace `team-a` (C01.1 `00-namespaces.yaml`), and for Steps 5-6 the model
 `icop-intent` registered in the *cluster's* MLflow (C04.1; see Step 6). CPU route: `export REGISTRY=localhost:5001`
@@ -57,7 +58,8 @@ gh run view --log | sed -n '/terraform plan/,/Plan:/p' > plan.txt
 trivy config ../../platform/terraform > trivy.txt         # path is relative to this lab folder
 python tools/record.py plan --plan-text plan.txt --trivy trivy.txt
 ```
-The scan reports findings in the upstream `terraform-aws-modules` EKS/VPC modules (2 CRITICAL, 2 MEDIUM today).
+The scan reports findings in the upstream `terraform-aws-modules` EKS/VPC modules (2 CRITICAL and 3 MEDIUM in December 2026;
+the count moves as Trivy's checks are updated).
 Those are not yours to fix: list them in `.trivyignore` with an owner and a review date, or record them as accepted risk.
 
 ## Step 3 - Admission rules that CI cannot bypass (20 min)
@@ -192,7 +194,7 @@ the self-heal and the revert are that evidence.
   retry a failed automated sync of the same commit: run `argocd app sync team-a-intent-staging --core` or push a new commit.
 - Argo CD `repository contains out-of-bounds symlinks`: a symlink in the repository points outside it (a symlinked `.venv`
   committed by `git add -A`): `git rm --cached` it and push again.
-- `ct`: `chart_schema.yaml neither specified nor found`: install ct with Homebrew (config files included) or pass `--chart-yaml-schema` and `--lint-conf`; `yamale not found`: `pip install yamale`.
+- `ct`: `chart_schema.yaml neither specified nor found`: install ct with Homebrew (config files included), or copy the release tarball's `etc/chart_schema.yaml` and `etc/lintconf.yaml` to `~/.ct/`; `yamale not found`: `pip install yamale`.
 - `argocd app wait`: `server address unspecified`: use `--core` (and the namespace switch above) or `argocd login` through a port-forward.
 - `kyverno-reports-controller requires permissions ... InferenceService` warning on apply: harmless here (it only affects Kyverno background reports for KServe objects).
 - Kyverno blocks the helm test pod: it must also use the image digest (the chart does).

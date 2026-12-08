@@ -90,7 +90,7 @@ the objective for most of the outage at about 20 % more replica-minutes. That
 cost is the price of being blind; write it into the capacity plan.
 
 Change them with `--safe N` and `--startup-s N` and rerun. Which matters more for this burst? Expect both to
-matter: with `--startup-s 120` the violations grow from about 20 s to over 300 s, and with `--safe 6` (what the
+matter: with `--startup-s 120` (the default is 45) the fallback's violations grow from 77 s to 363 s, and with `--safe 6` (what the
 ScaledObject declares, as the CPU cluster cannot hold 10 replicas) the fallback is as bad as `freeze`: 315 s and 6263
 dropped requests. Why is a fallback of 6 not "safe" for this burst, and what would you declare?
 
