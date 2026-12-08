@@ -95,9 +95,10 @@ platform/kind/airgap-registry.sh --remove mlops     # UNDO: pulls go upstream ag
 mappings (the course cluster owns 8088):
 
 ```bash
-kind create cluster --config platform/kind/airgap-cluster.yaml
+kind create cluster --config platform/kind/airgap-cluster.yaml    # kind also switches kubectl to this cluster
 platform/kind/airgap-registry.sh mlops-airgap
 kind delete cluster --name mlops-airgap             # when done
+kubectl config use-context kind-mlops               # back to the course cluster: the delete leaves no current context
 ```
 
 containerd on every node now resolves `docker.io`, `registry.k8s.io`,
