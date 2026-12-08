@@ -210,14 +210,16 @@ block that ends after `ends` is shown as late on both pages, and the build print
 the day and how far over it runs. `--check` fails if a block names a topic or lab
 that is not on its day.
 
-**The timetables are a draft, and they do not fit yet.** The day runs 09:00 to
-16:00. Lecture lengths are estimated at two minutes per content slide, and the labs
-take what the v2.1 lab guide gives them: 120 minutes each, then a 30-minute capstone
-thread (Days 1 to 9). That is five hours of lab time a day on top of two to three
-hours of lecture, so every day runs past 16:00, and the late blocks are marked
-until the slides or the labs are trimmed. Each day is laid out the same way:
-overview and the first half of the topics, a break, the rest of the topics,
-lunch, then the two labs and the capstone thread.
+**Every day fits 09:00 to 16:00.** Lecture lengths are estimated at two minutes
+per content slide, rounded up to five minutes per topic, and slides marked
+**Optional** are not counted: they stay in the PDFs as reading material and are
+skipped in class (107 of the 774 slides; see [LaTeX/README.md](LaTeX/README.md)).
+That leaves about 135 minutes of lecture a day. Each lab gets 90 minutes, then a
+15-minute capstone thread on Days 1 to 9; the v2.1 lab guide itself plans 120
+minutes per lab and a 30-minute thread, for longer days. Each day is laid out the
+same way: overview and the first half of the topics, a break, the rest of the
+topics, lunch, then the two labs and the capstone thread. Day 10 ends with the
+capstone demonstration (C10.2) and the course close.
 
 ### Material that isn't ready yet
 

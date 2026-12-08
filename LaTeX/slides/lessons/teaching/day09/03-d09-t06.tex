@@ -108,12 +108,12 @@ Healthy? & Xid, double-bit ECC, row-remap failure, PCIe replay, NVLink errors & 
 Costing what? & power, energy, pod and namespace labels, GPU requests & GPU-hours and effective utilization per team\\
 \bottomrule
 \end{tabularx}
-\source{DCGM default counters and profiling fields; chapter 9 field list.}
+\source{DCGM documentation: default counters and profiling fields.}
 \end{frame}
 
 \mlopsFrameContext{v7-day09-restored-068}
 
-\begin{frame}[label=v7-day09-restored-068]{Routing GPU Xid Failure Responses}
+\begin{frame}[label=v7-day09-restored-068,optional]{Routing GPU Xid Failure Responses}
 \begin{referencecanvas}
 \toolLead{An Xid response combines first-failure evidence with impact-based containment and a verified return to service.}
 \toolNode{xidobserve}{0}{1.05}{4.35}{1.9}{refSkyPale}{Evidence capture}{Record first Xid, recovery action, UUID and time. Correlate app/rank, driver/firmware, ECC/remap, PCIe and fabric evidence. Preserve data before reset.}

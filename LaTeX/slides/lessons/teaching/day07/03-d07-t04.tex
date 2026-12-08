@@ -65,7 +65,7 @@ Attention design - not parameter count - is the first-order determinant of concu
 
 \mlopsFrameContext{v7-day07-restored-038}
 
-\begin{frame}[label=v7-day07-restored-038]{Sizing H100 Conversation Capacity}
+\begin{frame}[label=v7-day07-restored-038,optional]{Sizing H100 Conversation Capacity}
 \begingroup\overviewstyle
 \overviewlead{KV capacity is the engine memory budget after weights and measured non-KV runtime allocations.}
 \trainingledger[dense]{
@@ -184,7 +184,7 @@ The chain is measurable: \inlinecode{kv\_cache\_usage\_perc} saturates, \inlinec
 
 \mlopsFrameContext{v30-intro-sglang}
 
-\begin{frame}[label=v30-intro-sglang]{SGLang Inference Serving}
+\begin{frame}[label=v30-intro-sglang,optional]{SGLang Inference Serving}
 \begin{referencecanvas}
 \toolLead{SGLang serves supported language and multimodal models with scheduling and attention-state reuse.}
 \toolNode{n0}{0.0}{1.35}{4.467}{1.65}{refSkyPale}{Request admission}{Validate supported model and generation features}
@@ -202,7 +202,7 @@ The chain is measurable: \inlinecode{kv\_cache\_usage\_perc} saturates, \inlinec
 
 \mlopsFrameContext{v7-day07-core-255}
 
-\begin{frame}[fragile,label=v7-day07-core-255]{Reusing Prefixes with SGLang}
+\begin{frame}[fragile,label=v7-day07-core-255,optional]{Reusing Prefixes with SGLang}
 \begingroup
 \overviewstyle
 \overviewlead{Prefix caching reduces recomputation only when the real conversation workload contains reusable token prefixes and the retained state fits memory.}
@@ -246,7 +246,7 @@ The chain is measurable: \inlinecode{kv\_cache\_usage\_perc} saturates, \inlinec
 
 \mlopsFrameContext{v7-day07-core-258}
 
-\begin{frame}[label=v7-day07-core-258]{Scheduling Requests by Prompt Length}
+\begin{frame}[label=v7-day07-core-258,optional]{Scheduling Requests by Prompt Length}
 \begingroup
 \overviewstyle
 \overviewlead{Long prompts add prefill work that can delay other callers, so request scheduling must control prompt length and observe its effect on first-token latency.}

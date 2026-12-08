@@ -36,6 +36,14 @@
   \ifstrequal{#1}{true}{\mlopsCheckpointtrue}{\mlopsCheckpointfalse}}
 \BeforeBeginEnvironment{frame}{\mlopsCheckpointfalse}
 
+% Optional frames: reading material, skipped in class when the day runs short.
+% \begin{frame}[label=...,optional]{...} puts an "Optional" tag in the footer,
+% next to the frame number; the slide body does not move.
+\newif\ifmlopsOptional
+\define@key{beamerframe}{optional}[true]{%
+  \ifstrequal{#1}{true}{\mlopsOptionaltrue}{\mlopsOptionalfalse}}
+\BeforeBeginEnvironment{frame}{\mlopsOptionalfalse}
+
 % - metadata macros
 \newcommand{\mlops@coursetitle}{\brandcoursetitle}
 \newcommand{\mlops@courseshort}{\brandcourseshort}

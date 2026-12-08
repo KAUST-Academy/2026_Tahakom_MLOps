@@ -67,16 +67,17 @@ Arabic language models and PDPL compliance.
 # "lab", "break", "other") overrides the guess; `note` adds a line. A day's
 # `schedule_note` (set above its resources) shows above its timetable.
 #
-# Lecture lengths are estimates: about 2 minutes per content slide. The lab
-# lengths are the lab guide's: 120 minutes per lab, then a 30-minute capstone
-# thread (Days 1-9). On those figures every day runs past `ends`; the late
-# blocks stay marked until the day is trimmed or the daily hours change.
+# Lecture lengths are estimates: about 2 minutes per content slide, rounded up
+# to 5 minutes per topic. Slides marked Optional (the frame option `optional`
+# in LaTeX/slides) are reading material, skipped in class, and are not counted.
+# Labs get 90 minutes each, then a 15-minute capstone thread (Days 1-9). The lab
+# guide plans 120 minutes per lab and a 30-minute thread, for longer days.
 # -----------------------------------------------------------------------------
 
 [schedule]
 starts = "09:00"
 ends   = "16:00"
-note   = "Lecture lengths are estimates, at about two minutes per slide. Lab lengths follow the lab guide: 120 minutes per lab and a 30-minute capstone thread. On these figures the days do not fit 09:00-16:00 yet; blocks shown as late are the overrun."
+note   = "Lecture lengths are estimates, at about two minutes per slide. Slides marked Optional are reading material and are skipped in class. Each lab has 90 minutes, and Days 1-9 end with a 15-minute capstone thread."
 
 # -----------------------------------------------------------------------------
 # Days
@@ -95,7 +96,7 @@ label = "Day 1"
 title = "AI Infrastructure and GPU Platforms"
 blurb = "Build the platform every later day runs on: Kubernetes for AI workloads, GPU containers and runtimes, scheduling and sharing GPUs, distributed GPU clusters, AI storage and fast networking, and running the cluster through its lifecycle."
 icon  = "ri-cpu-line"
-schedule_note = "Before the first lab, set up the lab code (its README: make venv, make fixtures, make check-env). The capstone brief is introduced today. Each day ends with a 30-minute capstone thread that carries the day's components into the team repository; with the build and demonstration time, the capstone takes about 12 hours of the lab time."
+schedule_note = "Before the first lab, set up the lab code (its README: make venv, make fixtures, make check-env). The capstone brief is introduced today. Each day ends with a 15-minute capstone thread that carries the day's components into the team repository."
 
   [[days.resources]]
   name   = "Day 1 Overview"
@@ -196,15 +197,15 @@ schedule_note = "Before the first lab, set up the lab code (its README: make ven
 
   [[days.schedule]]
   item    = "Topic 1"
-  minutes = 20
+  minutes = 10
 
   [[days.schedule]]
   item    = "Topic 2"
-  minutes = 20
+  minutes = 15
 
   [[days.schedule]]
   item    = "Topic 3"
-  minutes = 25
+  minutes = 15
 
   [[days.schedule]]
   item    = "Break"
@@ -212,19 +213,19 @@ schedule_note = "Before the first lab, set up the lab code (its README: make ven
 
   [[days.schedule]]
   item    = "Topic 4"
-  minutes = 25
-
-  [[days.schedule]]
-  item    = "Topic 5"
-  minutes = 25
-
-  [[days.schedule]]
-  item    = "Topic 6"
   minutes = 20
 
   [[days.schedule]]
+  item    = "Topic 5"
+  minutes = 20
+
+  [[days.schedule]]
+  item    = "Topic 6"
+  minutes = 10
+
+  [[days.schedule]]
   item    = "Topic 7"
-  minutes = 25
+  minutes = 15
 
   [[days.schedule]]
   item    = "Lunch and prayer"
@@ -232,7 +233,7 @@ schedule_note = "Before the first lab, set up the lab code (its README: make ven
 
   [[days.schedule]]
   item    = "C01.1"
-  minutes = 120
+  minutes = 90
 
   [[days.schedule]]
   item    = "Break"
@@ -240,11 +241,11 @@ schedule_note = "Before the first lab, set up the lab code (its README: make ven
 
   [[days.schedule]]
   item    = "C01.2"
-  minutes = 120
+  minutes = 90
 
   [[days.schedule]]
   item    = "Capstone thread"
-  minutes = 30
+  minutes = 15
   kind    = "lab"
   note    = "Carry today's components into the team's capstone repository"
 
@@ -369,7 +370,7 @@ icon  = "ri-flow-chart"
 
   [[days.schedule]]
   item    = "C02.1"
-  minutes = 120
+  minutes = 90
 
   [[days.schedule]]
   item    = "Break"
@@ -377,11 +378,11 @@ icon  = "ri-flow-chart"
 
   [[days.schedule]]
   item    = "C02.2"
-  minutes = 120
+  minutes = 90
 
   [[days.schedule]]
   item    = "Capstone thread"
-  minutes = 30
+  minutes = 15
   kind    = "lab"
   note    = "Carry today's components into the team's capstone repository"
 
@@ -478,7 +479,7 @@ icon  = "ri-flask-line"
 
   [[days.schedule]]
   item    = "Topic 3"
-  minutes = 20
+  minutes = 15
 
   [[days.schedule]]
   item    = "Break"
@@ -506,7 +507,7 @@ icon  = "ri-flask-line"
 
   [[days.schedule]]
   item    = "C03.1"
-  minutes = 120
+  minutes = 90
 
   [[days.schedule]]
   item    = "Break"
@@ -514,11 +515,11 @@ icon  = "ri-flask-line"
 
   [[days.schedule]]
   item    = "C03.2"
-  minutes = 120
+  minutes = 90
 
   [[days.schedule]]
   item    = "Capstone thread"
-  minutes = 30
+  minutes = 15
   kind    = "lab"
   note    = "Carry today's components into the team's capstone repository"
 
@@ -643,7 +644,7 @@ icon  = "ri-git-merge-line"
 
   [[days.schedule]]
   item    = "C04.1"
-  minutes = 120
+  minutes = 90
 
   [[days.schedule]]
   item    = "Break"
@@ -651,11 +652,11 @@ icon  = "ri-git-merge-line"
 
   [[days.schedule]]
   item    = "C04.2"
-  minutes = 120
+  minutes = 90
 
   [[days.schedule]]
   item    = "Capstone thread"
-  minutes = 30
+  minutes = 15
   kind    = "lab"
   note    = "Carry today's components into the team's capstone repository"
 
@@ -744,7 +745,7 @@ icon  = "ri-server-line"
 
   [[days.schedule]]
   item    = "Topic 1"
-  minutes = 20
+  minutes = 15
 
   [[days.schedule]]
   item    = "Topic 2"
@@ -764,7 +765,7 @@ icon  = "ri-server-line"
 
   [[days.schedule]]
   item    = "Topic 5"
-  minutes = 20
+  minutes = 15
 
   [[days.schedule]]
   item    = "Topic 6"
@@ -780,7 +781,7 @@ icon  = "ri-server-line"
 
   [[days.schedule]]
   item    = "C05.1"
-  minutes = 120
+  minutes = 90
 
   [[days.schedule]]
   item    = "Break"
@@ -788,11 +789,11 @@ icon  = "ri-server-line"
 
   [[days.schedule]]
   item    = "C05.2"
-  minutes = 120
+  minutes = 90
 
   [[days.schedule]]
   item    = "Capstone thread"
-  minutes = 30
+  minutes = 15
   kind    = "lab"
   note    = "Carry today's components into the team's capstone repository"
 
@@ -888,15 +889,15 @@ icon  = "ri-dashboard-3-line"
 
   [[days.schedule]]
   item    = "Topic 1"
-  minutes = 20
+  minutes = 15
 
   [[days.schedule]]
   item    = "Topic 2"
-  minutes = 25
+  minutes = 20
 
   [[days.schedule]]
   item    = "Topic 3"
-  minutes = 30
+  minutes = 20
 
   [[days.schedule]]
   item    = "Topic 4"
@@ -912,11 +913,11 @@ icon  = "ri-dashboard-3-line"
 
   [[days.schedule]]
   item    = "Topic 6"
-  minutes = 20
+  minutes = 15
 
   [[days.schedule]]
   item    = "Topic 7"
-  minutes = 20
+  minutes = 15
 
   [[days.schedule]]
   item    = "Topic 8"
@@ -928,7 +929,7 @@ icon  = "ri-dashboard-3-line"
 
   [[days.schedule]]
   item    = "C06.1"
-  minutes = 120
+  minutes = 90
 
   [[days.schedule]]
   item    = "Break"
@@ -936,11 +937,11 @@ icon  = "ri-dashboard-3-line"
 
   [[days.schedule]]
   item    = "C06.2"
-  minutes = 120
+  minutes = 90
 
   [[days.schedule]]
   item    = "Capstone thread"
-  minutes = 30
+  minutes = 15
   kind    = "lab"
   note    = "Carry today's components into the team's capstone repository"
 
@@ -1057,23 +1058,23 @@ icon  = "ri-robot-line"
 
   [[days.schedule]]
   item    = "Topic 1"
-  minutes = 15
+  minutes = 10
 
   [[days.schedule]]
   item    = "Topic 2"
-  minutes = 25
+  minutes = 15
 
   [[days.schedule]]
   item    = "Topic 3"
-  minutes = 25
+  minutes = 15
 
   [[days.schedule]]
   item    = "Topic 4"
-  minutes = 25
+  minutes = 10
 
   [[days.schedule]]
   item    = "Topic 5"
-  minutes = 20
+  minutes = 10
 
   [[days.schedule]]
   item    = "Break"
@@ -1081,15 +1082,15 @@ icon  = "ri-robot-line"
 
   [[days.schedule]]
   item    = "Topic 6"
-  minutes = 20
+  minutes = 10
 
   [[days.schedule]]
   item    = "Topic 7"
-  minutes = 15
+  minutes = 10
 
   [[days.schedule]]
   item    = "Topic 8"
-  minutes = 20
+  minutes = 15
 
   [[days.schedule]]
   item    = "Topic 9"
@@ -1097,7 +1098,7 @@ icon  = "ri-robot-line"
 
   [[days.schedule]]
   item    = "Topic 10"
-  minutes = 20
+  minutes = 10
 
   [[days.schedule]]
   item    = "Lunch and prayer"
@@ -1105,7 +1106,7 @@ icon  = "ri-robot-line"
 
   [[days.schedule]]
   item    = "C07.1"
-  minutes = 120
+  minutes = 90
 
   [[days.schedule]]
   item    = "Break"
@@ -1113,11 +1114,11 @@ icon  = "ri-robot-line"
 
   [[days.schedule]]
   item    = "C07.2"
-  minutes = 120
+  minutes = 90
 
   [[days.schedule]]
   item    = "Capstone thread"
-  minutes = 30
+  minutes = 15
   kind    = "lab"
   note    = "Carry today's components into the team's capstone repository"
 
@@ -1235,11 +1236,11 @@ icon  = "ri-stack-line"
 
   [[days.schedule]]
   item    = "Topic 3"
-  minutes = 20
+  minutes = 15
 
   [[days.schedule]]
   item    = "Topic 4"
-  minutes = 15
+  minutes = 10
 
   [[days.schedule]]
   item    = "Break"
@@ -1255,15 +1256,15 @@ icon  = "ri-stack-line"
 
   [[days.schedule]]
   item    = "Topic 7"
-  minutes = 15
+  minutes = 10
 
   [[days.schedule]]
   item    = "Topic 8"
-  minutes = 20
+  minutes = 15
 
   [[days.schedule]]
   item    = "Topic 9"
-  minutes = 15
+  minutes = 10
 
   [[days.schedule]]
   item    = "Lunch and prayer"
@@ -1271,7 +1272,7 @@ icon  = "ri-stack-line"
 
   [[days.schedule]]
   item    = "C08.1"
-  minutes = 120
+  minutes = 90
 
   [[days.schedule]]
   item    = "Break"
@@ -1279,11 +1280,11 @@ icon  = "ri-stack-line"
 
   [[days.schedule]]
   item    = "C08.2"
-  minutes = 120
+  minutes = 90
 
   [[days.schedule]]
   item    = "Capstone thread"
-  minutes = 30
+  minutes = 15
   kind    = "lab"
   note    = "Carry today's components into the team's capstone repository"
 
@@ -1379,19 +1380,19 @@ icon  = "ri-pulse-line"
 
   [[days.schedule]]
   item    = "Topic 1"
-  minutes = 25
+  minutes = 20
 
   [[days.schedule]]
   item    = "Topic 2"
-  minutes = 20
+  minutes = 10
 
   [[days.schedule]]
   item    = "Topic 3"
-  minutes = 20
+  minutes = 15
 
   [[days.schedule]]
   item    = "Topic 4"
-  minutes = 20
+  minutes = 15
 
   [[days.schedule]]
   item    = "Break"
@@ -1407,7 +1408,7 @@ icon  = "ri-pulse-line"
 
   [[days.schedule]]
   item    = "Topic 7"
-  minutes = 20
+  minutes = 15
 
   [[days.schedule]]
   item    = "Topic 8"
@@ -1419,7 +1420,7 @@ icon  = "ri-pulse-line"
 
   [[days.schedule]]
   item    = "C09.1"
-  minutes = 120
+  minutes = 90
 
   [[days.schedule]]
   item    = "Break"
@@ -1427,11 +1428,11 @@ icon  = "ri-pulse-line"
 
   [[days.schedule]]
   item    = "C09.2"
-  minutes = 120
+  minutes = 90
 
   [[days.schedule]]
   item    = "Capstone thread"
-  minutes = 30
+  minutes = 15
   kind    = "lab"
   note    = "Carry today's components into the team's capstone repository"
 
@@ -1563,23 +1564,23 @@ schedule_note = "C10.2 is the capstone readiness demonstration: each team traces
 
   [[days.schedule]]
   item    = "Topic 1"
-  minutes = 20
+  minutes = 15
 
   [[days.schedule]]
   item    = "Topic 2"
-  minutes = 15
+  minutes = 10
 
   [[days.schedule]]
   item    = "Topic 3"
-  minutes = 20
+  minutes = 10
 
   [[days.schedule]]
   item    = "Topic 4"
-  minutes = 15
+  minutes = 10
 
   [[days.schedule]]
   item    = "Topic 5"
-  minutes = 15
+  minutes = 10
 
   [[days.schedule]]
   item    = "Break"
@@ -1587,15 +1588,15 @@ schedule_note = "C10.2 is the capstone readiness demonstration: each team traces
 
   [[days.schedule]]
   item    = "Topic 6"
-  minutes = 20
-
-  [[days.schedule]]
-  item    = "Topic 7"
   minutes = 15
 
   [[days.schedule]]
+  item    = "Topic 7"
+  minutes = 10
+
+  [[days.schedule]]
   item    = "Topic 8"
-  minutes = 20
+  minutes = 10
 
   [[days.schedule]]
   item    = "Topic 9"
@@ -1603,11 +1604,7 @@ schedule_note = "C10.2 is the capstone readiness demonstration: each team traces
 
   [[days.schedule]]
   item    = "Topic 10"
-  minutes = 20
-
-  [[days.schedule]]
-  item    = "Course Close"
-  minutes = 5
+  minutes = 15
 
   [[days.schedule]]
   item    = "Lunch and prayer"
@@ -1615,7 +1612,7 @@ schedule_note = "C10.2 is the capstone readiness demonstration: each team traces
 
   [[days.schedule]]
   item    = "C10.1"
-  minutes = 120
+  minutes = 90
 
   [[days.schedule]]
   item    = "Break"
@@ -1623,7 +1620,11 @@ schedule_note = "C10.2 is the capstone readiness demonstration: each team traces
 
   [[days.schedule]]
   item    = "C10.2"
-  minutes = 120
+  minutes = 105
+
+  [[days.schedule]]
+  item    = "Course Close"
+  minutes = 5
 
 # -----------------------------------------------------------------------------
 # Extra

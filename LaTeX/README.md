@@ -128,6 +128,25 @@ decks are exactly what the sources build.
 v2.1 is the source's *student edition*: it has no speaker notes. The instructor
 notes and reference answers the lab guide mentions are not in this repository.
 
+### Optional slides
+
+A slide that is reading material, skipped in class when the day runs short, has
+the frame option `optional`:
+
+```latex
+\begin{frame}[label=v30-intro-containerd,optional]{containerd Container Runtime}
+```
+
+It shows an **Optional** tag in the footer, next to the slide number; nothing on
+the slide moves. The option and the tag are defined in `slides/common/`
+(`beamerthememlops.sty` and `mlops-navigation.sty`). 107 of the 774 slides are
+optional, chosen so that each day's lecture fits about 135 minutes of the
+09:00-16:00 day: tool tours where a comparison slide already makes the choice,
+hardware detail no lab uses, material another day or an extension lab repeats,
+and second "In Code" slides. `course.toml`'s topic minutes count only the slides
+that are not optional (two minutes each, rounded up to five per topic), so after
+marking or unmarking a slide, update that topic's minutes there.
+
 ---
 
 ## Provenance
@@ -151,6 +170,9 @@ here, beyond adding the deck files:
   sequence parallelism turns TP's all-reduces into all-gather plus reduce-scatter,
   and DeepSeek-V3's FP8 scaling is per-block, not per-tensor.
 - Code on slides: 7 bp on 8 bp instead of 6.3 bp on 7.5 bp, for the projector.
+- Optional slides: the `optional` frame option and its footer tag, on 107 slides
+  (see above); three more internal references removed from sources ("chapter 7,
+  Table …", "chapter 9 …").
 
 Earlier versions (slides v63, labs v62, received 2 November 2026) are in the
 history at commit `584693d`.

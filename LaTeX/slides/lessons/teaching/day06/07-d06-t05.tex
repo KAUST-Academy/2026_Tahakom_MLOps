@@ -46,7 +46,7 @@
 
 \mlopsFrameContext{v7-day06-restored-059}
 
-\begin{frame}[label=v7-day06-restored-059]{Selecting Trackers Through Camera Benchmarks}
+\begin{frame}[label=v7-day06-restored-059,optional]{Selecting Trackers Through Camera Benchmarks}
 \slidetablesmall
 \begin{center}
 \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}\toprule
@@ -179,7 +179,7 @@ Hybrid & edge detection and tracking; metadata and thumbnails to a central VLM/V
 
 \mlopsFrameContext{v7-day06-restored-064}
 
-\begin{frame}[label=v7-day06-restored-064]{Avoiding Oversized Video Stream Multiplexers}
+\begin{frame}[label=v7-day06-restored-064,optional]{Avoiding Oversized Video Stream Multiplexers}
 \begin{bestpractice}
 Size per GPU from the \emph{measured} end-to-end fps of your model; keep 20-30\,\% headroom; separate 4K cameras from many-1080p pools; prefer TCP RTSP on WANs; attach hardware timestamps and NTP/PTP-synchronize cameras for multi-camera tracking; soak-test at least 72 hours with add/remove churn.
 \end{bestpractice}

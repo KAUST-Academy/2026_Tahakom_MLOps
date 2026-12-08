@@ -8,7 +8,7 @@
 
 \mlopsFrameContext{v30-intro-tensorrt-llm}
 
-\begin{frame}[label=v30-intro-tensorrt-llm]{TensorRT LLM Inference Optimization}
+\begin{frame}[label=v30-intro-tensorrt-llm,optional]{TensorRT LLM Inference Optimization}
 \begin{referencecanvas}
 \toolLead{TensorRT-LLM specializes LLM execution for supported NVIDIA hardware and model architectures.}
 \toolNode{n0}{0}{1.18}{8.6}{0.98}{refSkyPale}{Serving interface}{Accept generation requests behind the application or gateway}
@@ -26,7 +26,7 @@
 
 \mlopsFrameContext{v7-day07-restored-028}
 
-\begin{frame}[fragile,label=v7-day07-restored-028]{Operating TensorRT LLM Inference}
+\begin{frame}[fragile,label=v7-day07-restored-028,optional]{Operating TensorRT LLM Inference}
 \begingroup
 \overviewstyle
 \overviewlead{TensorRT-LLM deployment ties a pinned model and runtime to hardware-specific token and memory limits verified under representative traffic.}
@@ -55,7 +55,7 @@
 
 \mlopsFrameContext{v10-day07-tgi-1}
 
-\begin{frame}[label=v10-day07-tgi-1]{Understanding TGI Serving Architecture}
+\begin{frame}[label=v10-day07-tgi-1,optional]{Understanding TGI Serving Architecture}
 \overviewlead{Hugging Face TGI packages queued, batched and streamed text generation behind a gateway for existing validated deployments.}
 \begin{mlfigure}
 \begin{tikzpicture}[font=\sffamily\small]
@@ -96,7 +96,7 @@ Hardware & NVIDIA, AMD, Intel, TPU, CPU & NVIDIA, AMD & NVIDIA only\\
 \bottomrule
 \end{tabularx}
 \end{center}
-\source{Engine release notes and documentation, August 2026 (chapter 7, Table ``engine selection criteria'').}
+\source{Engine release notes and documentation, August 2026.}
 \end{frame}
 
 \mlopsFrameContext{v30-intro-llm-d}
@@ -119,7 +119,7 @@ Hardware & NVIDIA, AMD, Intel, TPU, CPU & NVIDIA, AMD & NVIDIA only\\
 
 \mlopsFrameContext{v30-intro-dynamo}
 
-\begin{frame}[label=v30-intro-dynamo]{NVIDIA Dynamo Distributed Serving}
+\begin{frame}[label=v30-intro-dynamo,optional]{NVIDIA Dynamo Distributed Serving}
 \begin{referencecanvas}
 \toolLead{NVIDIA Dynamo coordinates the serving system around supported engines, including separate prefill and decode workers.}
 \toolNode{n1}{0}{1.12}{4.2}{1.15}{refSkyPale}{Frontend and router}{Accept the request and place work using available serving signals}
@@ -140,7 +140,7 @@ Hardware & NVIDIA, AMD, Intel, TPU, CPU & NVIDIA, AMD & NVIDIA only\\
 
 \mlopsFrameContext{v30-intro-inference-extension}
 
-\begin{frame}[label=v30-intro-inference-extension]{Gateway API Inference Extension}
+\begin{frame}[label=v30-intro-inference-extension,optional]{Gateway API Inference Extension}
 \begin{referencecanvas}
 \toolLead{Gateway API Inference Extension adds a standard boundary for inference-aware endpoint selection.}
 \toolNode{n0}{0}{1.65}{3.65}{1.4}{refSkyPale}{Compatible gateway}{Accept a routed inference request}
@@ -160,7 +160,7 @@ Hardware & NVIDIA, AMD, Intel, TPU, CPU & NVIDIA, AMD & NVIDIA only\\
 
 \mlopsFrameContext{v30-intro-lmcache}
 
-\begin{frame}[label=v30-intro-lmcache]{LMCache Attention State Management}
+\begin{frame}[label=v30-intro-lmcache,optional]{LMCache Attention State Management}
 \begin{referencecanvas}
 \toolLead{LMCache reuses compatible KV state to avoid repeated prefill and extend attention-cache capacity beyond GPU memory.}
 \toolNode{n0}{0}{1.2}{4.1}{1.1}{refSkyPale}{Inference engine}{Request or produce attention-state blocks}
@@ -180,7 +180,7 @@ Hardware & NVIDIA, AMD, Intel, TPU, CPU & NVIDIA, AMD & NVIDIA only\\
 
 \mlopsFrameContext{v30-intro-leaderworkerset}
 
-\begin{frame}[label=v30-intro-leaderworkerset]{LeaderWorkerSet Grouped Serving}
+\begin{frame}[label=v30-intro-leaderworkerset,optional]{LeaderWorkerSet Grouped Serving}
 \begin{referencecanvas}
 \toolLead{LeaderWorkerSet treats a cooperating set of serving Pods as one logical replica.}
 \path[fill=refSkyPale,rounded corners=3pt] (0.0,1.15) rectangle (7.0,3.20);

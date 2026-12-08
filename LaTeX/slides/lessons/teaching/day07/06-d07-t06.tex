@@ -51,7 +51,7 @@ Exhaust single-GPU levers first - quantization, KV quantization, offloading - be
 
 \mlopsFrameContext{v7-day07-restored-059-b}
 
-\begin{frame}[label=v7-day07-restored-059-b]{MoE Attention and Expert Placement}
+\begin{frame}[label=v7-day07-restored-059-b,optional]{MoE Attention and Expert Placement}
 \begin{referencecanvas}
 \refineLead{Wide expert parallelism separates the placement of request-specific attention state from the expert parameters that tokens visit.}
 \refineBox{a}{0}{1.08}{7.0}{1.55}{refSkyPale}{DP attention group A}{Owns an assigned set of requests and its KV pool. Attention may use tensor parallelism within the group.}
@@ -97,7 +97,7 @@ Ideal BF16 KV token pool & no fit & 387.6k & 156.9k\\
 
 \mlopsFrameContext{v7-day07-restored-063}
 
-\begin{frame}[label=v7-day07-restored-063]{Operating Distributed Tensor Parallel Groups}
+\begin{frame}[label=v7-day07-restored-063,optional]{Operating Distributed Tensor Parallel Groups}
 \begingroup
 \overviewstyle
 \overviewlead{A tensor-parallel serving group requires coordinated placement, compatible communication paths, and recovery that restores the full replica.}
@@ -116,7 +116,7 @@ Ideal BF16 KV token pool & no fit & 387.6k & 156.9k\\
 
 \mlopsFrameContext{v7-day07-restored-064}
 
-\begin{frame}[fragile,label=v7-day07-restored-064]{Managing Groups with LeaderWorkerSet}
+\begin{frame}[fragile,label=v7-day07-restored-064,optional]{Managing Groups with LeaderWorkerSet}
 \begingroup
 \overviewstyle
 \overviewlead{A distributed serving replica is the complete communicating worker group, so scaling and restart must preserve that group's topology.}
@@ -145,7 +145,7 @@ Ideal BF16 KV token pool & no fit & 387.6k & 156.9k\\
 
 \mlopsFrameContext{v7-day07-restored-065}
 
-\begin{frame}[label=v7-day07-restored-065]{Sequencing Distributed LLM Deployment Decisions}
+\begin{frame}[label=v7-day07-restored-065,optional]{Sequencing Distributed LLM Deployment Decisions}
 \twocol[0.5]{%
 \begin{bestpractice}
 \begin{itemize}
