@@ -1,0 +1,2 @@
+# S1 retrain regression: fast, error-free and wrong 25 % of the time
+server: {inject: {wrongRate: 0.25}}

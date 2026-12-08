@@ -20,7 +20,7 @@ spec:
                 matchExpressions:
                   - {key: course.mlops/tenant, operator: Exists}
       validate:
-        message: "Image {{ images.containers.*.name }} must be referenced by digest (repo@sha256:...), not a tag."
+        message: "Image {{ request.object.spec.containers[].image }} must be referenced by digest (repo@sha256:...), not a tag."
         foreach:
           - list: "request.object.spec.[containers, initContainers][]"
             deny:

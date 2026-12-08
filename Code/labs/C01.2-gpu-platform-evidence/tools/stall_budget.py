@@ -58,14 +58,17 @@ def main() -> None:
     ap.add_argument("--interval-min", type=float, default=30)
     a = ap.parse_args()
     bw = a.write_mbps
+    label = "calculated"
     if a.from_evidence:
         doc = json.loads((EVIDENCE_DIR / "C01.2" / "io_benchmark.json").read_text())
         bw = doc["data"]["results"]["ckpt_write_mbps_median"]
+        if doc.get("evidence_label") == "measured-cached":
+            label = "calculated-from-cached"
     if not bw:
         ap.error("--write-mbps or --from-evidence is required")
     res = budget(a.params, bw, a.interval_min, a.kind)
     print(json.dumps(res, indent=2))
-    record("C01.2", "stall_budget", {"params": a.params, "kind": a.kind, **res})
+    record("C01.2", "stall_budget", {"params": a.params, "kind": a.kind, **res, "evidence_label": label})
 
 
 if __name__ == "__main__":

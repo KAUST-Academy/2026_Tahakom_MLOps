@@ -44,12 +44,20 @@ Answer with exactly one token: 1, 2, or TIE."""
 
 
 def llm_judge(question: str, r1: str, r2: str) -> str:
+    if not os.environ.get("JUDGE_BASE_URL"):
+        raise SystemExit("--judge llm needs JUDGE_BASE_URL (an OpenAI-compatible /v1 endpoint). "
+                         "No endpoint on your machine? Use --judge heuristic.")
     base = os.environ["JUDGE_BASE_URL"].rstrip("/")
     body = {"model": os.environ.get("JUDGE_MODEL", "judge"), "temperature": 0, "max_tokens": 8,
             "messages": [{"role": "user", "content": PROMPT.format(
                 facts="\n".join(f"- {f['en']}" for f in FACTS.values()), question=question, r1=r1, r2=r2)}]}
     headers = {"Authorization": f"Bearer {os.environ.get('JUDGE_API_KEY', 'none')}"}
-    resp = httpx.post(f"{base}/chat/completions", json=body, headers=headers, timeout=60)
+    try:
+        resp = httpx.post(f"{base}/chat/completions", json=body, headers=headers, timeout=60)
+    except httpx.TransportError as e:   # connection refused, DNS, timeout
+        raise SystemExit(f"cannot reach the judge endpoint {base}: {type(e).__name__}: {e}\n"
+                         "Start an OpenAI-compatible server there, or run --judge heuristic "
+                         "(evidence is not written for a failed llm run).") from None
     resp.raise_for_status()
     text = resp.json()["choices"][0]["message"]["content"]
     text = re.sub(r"<think>.*?</think>", "", text, flags=re.S).strip().upper()
@@ -74,6 +82,8 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--judge", choices=["llm", "heuristic"], default="heuristic")
     ap.add_argument("--out", default="report/judge.json")
+    ap.add_argument("--evidence-lab", default="C03.2", help="record under this lab (C09.1 re-runs must not overwrite C03.2)")
+    ap.add_argument("--evidence-name", default="judge_agreement")
     a = ap.parse_args()
     judge = llm_judge if a.judge == "llm" else heuristic_judge
     items = [json.loads(x) for x in (HERE / "fixtures/judge_pairs.jsonl").read_text().splitlines()]
@@ -105,8 +115,10 @@ def main() -> None:
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     Path(a.out).write_text(json.dumps(result, indent=2))
     print(json.dumps({k: v for k, v in result.items() if k != "items"}, indent=2))
-    record("C03.2", "judge_agreement", {k: v for k, v in result.items() if k != "items"},
-           route="cpu" if a.judge == "heuristic" else None)
+    payload = {k: v for k, v in result.items() if k != "items"}
+    if a.judge == "heuristic" and a.evidence_lab != "C03.2":
+        payload["evidence_label"] = "rehearsal"            # mechanics only, not a judge of quality
+    record(a.evidence_lab, a.evidence_name, payload, route="cpu" if a.judge == "heuristic" else None)
 
 
 if __name__ == "__main__":

@@ -53,7 +53,7 @@ def main():
         open("/scratch/probe-ran-before", "w").close()
     except OSError:
         pass
-    print(json.dumps(out))
+    print(json.dumps(out), flush=True)  # stdout is a pipe in a pod: flush, or `kubectl logs` stays empty while we sleep
     # Stay alive long enough for the restart exercise when PROBE_SLEEP is set.
     time.sleep(int(os.environ.get("PROBE_SLEEP", "0")))
 

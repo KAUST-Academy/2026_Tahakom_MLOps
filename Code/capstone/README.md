@@ -71,10 +71,15 @@ version with no card. `make evidence` builds `EVIDENCE.md`, the page graders ope
 make venv fixtures                    # repository root
 make -C capstone corpus
 make -C capstone up verify-platform   # cluster route
-make -C capstone pipeline train evaluate
+make -C capstone pipeline train evaluate   # train runs a 4-trial HPO search into the "capstone" study first (TRIALS=n)
 make -C capstone label-queue          # M5: active learning queue (uncertain + random sample)
 python -m venv .venv-feast && .venv-feast/bin/pip install -r requirements/feast.txt -e . \
   && PY=$PWD/.venv-feast/bin/python make -C capstone features     # M2 feature parity
 ```
+
+`make -C capstone ...` uses the repository `.venv` automatically (override with `PY=...`).
+`make -C capstone soak` needs `DISRUPTION="what you did half way"` (or `DISRUPTION=none`): the record states it
+as you give it, and a soak without a disruption is reported as such.
+Model card: `make -C capstone governance` expects `capstone/docs/model_card.md` (from C03.2 Step 5).
 
 Then follow the daily capstone thread at the end of each lab README.

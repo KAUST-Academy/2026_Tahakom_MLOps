@@ -38,6 +38,12 @@ def test_redaction_covers_saudi_identifiers_and_keeps_text():
     assert redact("no identifiers here")[1] == []
 
 
+def test_redaction_ignores_epoch_timestamps_in_json_log_lines():
+    line = '{"ts": 1795682779.664, "event": "predict", "status": 200, "pii_kinds": ["national_id"]}'
+    assert redact(line) == (line, [])
+    assert "national_id" in redact("iqama 2123456789.")[1]          # a trailing full stop is not a decimal point
+
+
 def test_psi_zero_for_identical_and_large_for_shift():
     assert psi([10, 10, 10], [10, 10, 10]) < 1e-9
     assert psi([90, 10], [30, 70]) > 0.25
@@ -51,3 +57,29 @@ def test_temperature_scaling_does_not_increase_ece_on_overconfident_logits():
     logits *= 4                                       # overconfident
     t = fit_temperature(logits, y)
     assert t > 1 and ece(softmax(logits, t), y) < ece(softmax(logits), y)
+
+
+def test_setup_mlflow_reuses_an_experiment_a_parallel_worker_just_created(tmp_path, monkeypatch):
+    # C03.1 Step 2: two HPO workers both see "no experiment" and both create it; the loser must not crash.
+    import mlflow
+
+    from mlopslab.tracking import setup_mlflow
+
+    previous = mlflow.get_tracking_uri()
+    uri = f"sqlite:///{tmp_path}/mlflow.db"
+    monkeypatch.setenv("MLFLOW_TRACKING_URI", uri)
+    try:
+        mlflow.set_tracking_uri(uri)
+        winner = mlflow.create_experiment("c03-hpo", artifact_location=tmp_path.as_uri())
+        real = mlflow.get_experiment_by_name
+        calls = []
+
+        def checked_before_the_winner_created_it(name):
+            calls.append(name)
+            return None if len(calls) == 1 else real(name)
+
+        monkeypatch.setattr(mlflow, "get_experiment_by_name", checked_before_the_winner_created_it)
+        setup_mlflow("c03-hpo")
+        assert mlflow.get_experiment_by_name("c03-hpo").experiment_id == winner
+    finally:
+        mlflow.set_tracking_uri(previous)

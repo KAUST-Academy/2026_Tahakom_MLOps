@@ -42,8 +42,8 @@ def main() -> None:
 
     mlflow = setup_mlflow(os.environ.get("MLFLOW_EXPERIMENT", "c04-ci"))
     tags = {"git.sha": os.environ.get("GITHUB_SHA", "local"), "git.ref": os.environ.get("GITHUB_REF", "local"),
-            "ci.run_url": f"{os.environ.get('GITHUB_SERVER_URL', '')}/{os.environ.get('GITHUB_REPOSITORY', '')}"
-                          f"/actions/runs/{os.environ.get('GITHUB_RUN_ID', '')}",
+            "ci.run_url": (f"{os.environ.get('GITHUB_SERVER_URL', '')}/{os.environ.get('GITHUB_REPOSITORY', '')}"
+                           f"/actions/runs/{os.environ['GITHUB_RUN_ID']}") if os.environ.get("GITHUB_RUN_ID") else "local",
             "data.train_digest": frame_digest(train_df), "data.val_digest": frame_digest(val_df),
             "image": os.environ.get("COURSE_IMAGE", "runner")}
     with mlflow.start_run(run_name=f"ci-{tags['git.sha'][:8]}", tags=tags) as run:

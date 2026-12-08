@@ -11,7 +11,7 @@ areas:
       - C02.1/run_manifest
       - C02.1/repeatability
       - C02.1/stream_ingest
-      - C02.1/feature_parity
+      - C02.1/feature_parity|C10.2/feature_parity     # the C02.1 lab run or the capstone's `make features`
       - C02.2/quarantine
       - C02.2/dataset_version
       - C02.2/publish_decision

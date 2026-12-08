@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Incident timeline for the scribe: every entry timestamped, MTTD/MTTM computed at the end.
 
-    python incident/timeline.py inject   --scenario S3 --by instructor      # instructor only
+    python incident/timeline.py inject   --scenario S3 --by instructor      # only writes the entry: incident/inject.sh S3 injects
     python incident/timeline.py alert    --name IntentErrorBudgetBurnFast    # or the Alertmanager webhook below
     python incident/timeline.py declare  --sev 2 --by alice
     python incident/timeline.py note     --text "error ratio 48 %, started 10:02, only v7 pods"
@@ -39,10 +39,11 @@ def summary() -> dict:
     es = entries()
     first = lambda k: next((e for e in es if e["kind"] == k), None)  # noqa: E731
     inj, al, dec, mit, res = (first(k) for k in ("inject", "alert", "declare", "mitigate", "resolve"))
-    detect = al or dec
+    # detection is whichever came first: a human may notice before the alert fires
+    detect = min((x for x in (al, dec) if x), key=lambda e: e["ts"], default=None)
     mins = lambda a, b: round((b["ts"] - a["ts"]) / 60, 1) if a and b else None  # noqa: E731
     return {"scenario": inj.get("scenario") if inj else None, "severity": dec.get("sev") if dec else None,
-            "mttd_min": mins(inj, detect), "detected_by": "alert" if al else ("human" if dec else "not detected"),
+            "mttd_min": mins(inj, detect), "detected_by": ("alert" if detect is al else "human") if detect else "not detected",
             "mttm_min": mins(inj, mit), "time_to_resolve_min": mins(inj, res), "timeline": es}
 
 
@@ -70,7 +71,7 @@ def main() -> None:
     ap.add_argument("--sev", type=int)
     ap.add_argument("--text")
     ap.add_argument("--action")
-    ap.add_argument("--by", default=os.environ.get("USER", "unknown"))
+    ap.add_argument("--by", default="unknown", help="a role (IC, scribe, SME), not a login name")
     ap.add_argument("--record", action="store_true")
     a = ap.parse_args()
     if a.kind == "summary":

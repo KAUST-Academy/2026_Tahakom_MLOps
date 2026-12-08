@@ -8,7 +8,9 @@ Contract for consumers (training, feature jobs): read ONLY partitions listed in
 published/_manifest.json. A partition becomes visible by an atomic rename after
 it passed the suite; a failed partition is moved to quarantine/ with a record
 and never appears in the manifest. Re-running on an already-published, identical
-partition is a no-op.
+partition is a no-op. A repaired partition that publishes keeps its quarantine record
+(status `published-after-repair`) and any rejected rows as the audit trail. Manifest
+paths are relative to --root.
 """
 from __future__ import annotations
 
@@ -54,6 +56,12 @@ def gate_one(root: Path, date: str) -> dict:
     current = manifest["partitions"].get(date)
     if current and current["digest"] == digest:
         return {"date": date, "action": "no-op (already published, identical)", "digest": digest}
+    prior = root / "quarantine" / f"date={date}" / "record.json"
+    if prior.exists():
+        old = json.loads(prior.read_text())
+        if old.get("digest") == digest and str(old.get("status", "")).startswith("rejected"):
+            # an explicit reject decision stands until upstream resends different data
+            return {"date": date, "action": f"no-op (rejected: {old['status']})", "digest": digest}
 
     df = pd.read_parquet(src)
     result = validate_partition(df, pd.Timestamp(date, tz="UTC"))
@@ -66,10 +74,18 @@ def gate_one(root: Path, date: str) -> dict:
         shutil.rmtree(dst_dir, ignore_errors=True)
         os.replace(staging, dst_dir)
         manifest["partitions"][date] = {"digest": digest, "rows": len(df), "suite_version": SUITE_VERSION,
-                                        "published_at": now(), "path": str(dst_dir / FILE)}
+                                        "published_at": now(),
+                                        "path": str((dst_dir / FILE).relative_to(root))}  # relative to --root
         manifest["updated_at"] = now()
         save_manifest(root, manifest)
-        shutil.rmtree(root / "quarantine" / f"date={date}", ignore_errors=True)
+        qdir = root / "quarantine" / f"date={date}"
+        qrec = qdir / "record.json"
+        if qrec.exists():
+            # keep the audit trail (record, repair notes, rejected rows); drop only the stale copy
+            rec = json.loads(qrec.read_text())
+            rec.update({"status": "published-after-repair", "published_digest": digest, "published_at": now()})
+            qrec.write_text(json.dumps(rec, indent=2))
+            (qdir / FILE).unlink(missing_ok=True)
         return {"date": date, "action": "published", "digest": digest, "rows": len(df)}
 
     qdir = root / "quarantine" / f"date={date}"

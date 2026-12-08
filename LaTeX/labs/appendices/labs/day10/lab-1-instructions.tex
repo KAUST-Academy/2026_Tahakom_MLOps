@@ -30,9 +30,12 @@
 \renewcommand{\mlopscodesize}{\fontsize{6.4bp}{7.6bp}\selectfont}
 \begin{shell}
 cd labs/C10.1-canary-rollback
-kubectl apply -f rollouts/plugin-config.yaml
-sed "s#COURSE_IMAGE_DIGEST#$COURSE_IMAGE#g" rollouts/rollout.yaml | kubectl apply -f - \
-  -f rollouts/services-route.yaml -f rollouts/analysis-template.yaml
+ARCH=$(kubectl get nodes -o jsonpath='{.items[0].status.nodeInfo.architecture}')
+sed "s#linux-amd64#linux-$ARCH#" rollouts/plugin-config.yaml | kubectl apply -f -
+kubectl apply -f rollouts/gateway.yaml -f rollouts/podmonitor.yaml
+sed -e "s#COURSE_IMAGE_DIGEST#$COURSE_IMAGE#g" -e "s#^  replicas: 4#  replicas: ${REPLICAS:-4}#" \
+  rollouts/rollout.yaml | kubectl apply -f - -f rollouts/services-route.yaml \
+  -f rollouts/analysis-template.yaml   # kind: REPLICAS=2, GATEWAY via port-forward, see README
 tools/ship.sh 2                      # clean
 tools/ship.sh 2 200 0.2              # slow on 20 % of requests: aborts
 python tools/canary_local.py --fault latency                          # CPU route

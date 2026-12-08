@@ -12,8 +12,9 @@ document says they were true once:
   model_card  the candidate's model card exists and has no TODO left (C03.2)
   dsr         a data subject access request can be answered from the ML stores
               now (``dsr_drill.py access``), with the 30-day response date
-  tuple       the Rollout carries the release tuple annotation (image, model,
-              config, feature schema) so a rollback restores all four
+  tuple       the Rollout carries the release tuple annotation (image by digest
+              from $COURSE_IMAGE, model, config, feature schema) so a rollback
+              restores all four
 
 The gate prints the failing statement and the owner who must fix it. It does
 not decide whether processing is lawful: the DPO does. It makes sure the
@@ -95,8 +96,14 @@ def main(argv=None) -> int:
         return ""
 
     tuple_ann = find([d for d in yaml.safe_load_all(Path(a.rollout).read_text()) if d])
+    # The file carries the placeholder COURSE_IMAGE_DIGEST (the apply step substitutes it): substitute the
+    # same way, and refuse a tuple whose image is not a real digest.
+    tuple_ann = tuple_ann.replace("COURSE_IMAGE_DIGEST", os.environ.get("COURSE_IMAGE") or "COURSE_IMAGE_DIGEST")
     keys = ("image=", "model=", "config=", "features=")
-    checks["tuple"] = {"pass": all(k in tuple_ann for k in keys), "detail": tuple_ann or "annotation missing"}
+    real_digest = re.search(r"image=\S+@sha256:[0-9a-f]{64}", tuple_ann) is not None
+    checks["tuple"] = {"pass": all(k in tuple_ann for k in keys) and real_digest,
+                       "detail": (tuple_ann or "annotation missing")
+                       + ("" if real_digest else "  (image is not a digest: export COURSE_IMAGE=...@sha256:... first)")}
 
     ok = all(c["pass"] for c in checks.values())
     for name, c in checks.items():

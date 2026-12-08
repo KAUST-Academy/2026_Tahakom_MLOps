@@ -17,7 +17,24 @@ Days 6, 8 and in the capstone.
 | GPU | `nvcr.io/nvidia/tritonserver:<TRITON>-py3`, `--device gpu` | InferenceService, GPU request | KubeRay or local, `num_gpus` |
 | CPU | same image, `KIND_CPU` | same, CPU | local `serve run` |
 
-`TRITON` comes from `platform/versions.env`. Prerequisites: C03.2 decided a winner; `pip install "ray[serve]"` for Ray.
+`TRITON` comes from `platform/versions.env`. Prerequisites: C03.2 decided a winner (the commands use
+`artifacts/candidates/baseline/model.onnx` from C03.1 Step 4; `scripts/seed_cluster_model.py` makes one if it is missing);
+`pip install "ray[serve]"` for Ray, and then `pip install "protobuf<7"` (Ray pulls protobuf 7, which breaks `kfp`).
+
+**CPU laptop route.** The Triton image is 9.5 GB (arm64), and KServe's predictor runs the same image, pinned by digest
+in `kserve/inferenceservice-triton.yaml` (C04.2's digest policy refuses tags in `team-a`): Steps 2 and 3 are read-only
+unless the class VM has them pre-pulled. On a laptop you compare **Ray Serve and the reference server** (`--target ref`,
+`mlopslab.serve`) at the same declared CPUs and replicas, and score the batch with `--target local`: see the "CPU route" lines
+in Steps 4-6. The evidence then records Ray against the reference, not against Triton.
+
+Pinning: Linux pins the server and the load generator to separate cores; macOS has no `taskset`, so leave the pins empty
+and declare `--cpus unpinned` on every run (server and generator then share cores: the curves fall after the knee because
+of client contention, not only the server).
+
+```bash
+SRV_PIN=(taskset -c 0,1); LOAD_PIN=(taskset -c 2,3); CPUS=2        # Linux
+# macOS:  SRV_PIN=(); LOAD_PIN=(); CPUS=unpinned
+```
 
 ## Step 1 - Build the repository and read it (15 min)
 
@@ -48,8 +65,8 @@ docker run -d --name triton --cpuset-cpus 0,1 -p 8000:8000 -p 8001:8001 -p 8002:
   tritonserver --model-repository=/models --strict-model-config=true
 curl -s localhost:8000/v2/health/ready -o /dev/null -w '%{http_code}\n'      # 200
 curl -s localhost:8000/v2/models/icop_intent | jq .
-taskset -c 2,3 python bench/load.py --target triton --url http://localhost:8000 \
-  --model-file model_repository/icop_intent_onnx/1/model.onnx --cpus 2 --replicas 2 --out results/triton.json
+"${LOAD_PIN[@]}" python bench/load.py --target triton --url http://localhost:8000 \
+  --model-file model_repository/icop_intent_onnx/1/model.onnx --cpus "$CPUS" --replicas 2 --out results/triton.json
 curl -s localhost:8002/metrics | grep -E 'nv_inference_(count|exec_count)\{model="icop_intent_onnx"'
 ```
 
@@ -61,6 +78,7 @@ for `icop_intent_onnx`. For gRPC numbers use `perf_analyzer -m icop_intent_onnx
 ## Step 3 - KServe (25 min)
 
 ```bash
+kubectl create ns team-a --dry-run=client -o yaml | kubectl apply -f -      # C01.1 creates it; harmless if it exists
 kubectl apply -f kserve/inferenceservice-triton.yaml
 kubectl -n team-a wait pod/repo-loader --for=condition=Ready --timeout=120s
 kubectl -n team-a cp model_repository repo-loader:/mnt/models/
@@ -82,11 +100,13 @@ Service hop), and do they matter at your knee?
 ## Step 4 - Ray Serve (20 min)
 
 ```bash
-docker stop triton                                   # one platform at a time; Ray uses port 8000 too
-cd ray && MODEL_PATH=../../../artifacts/candidates/baseline/model.onnx taskset -c 0,1 serve run app:app &
-cd .. && taskset -c 2,3 python bench/load.py --target ray --url http://localhost:8000 \
-  --model-file ../../artifacts/candidates/baseline/model.onnx --cpus 2 --replicas 2 --out results/ray.json
-serve shutdown -y && docker start triton             # Triton back for Step 5
+docker stop triton                                   # one platform at a time; Ray uses port 8000 too (no Triton on the CPU route: skip)
+(cd ray && MODEL_PATH=../../../artifacts/candidates/baseline/model.onnx "${SRV_PIN[@]}" serve run app:app) &
+sleep 20                                             # wait for "Deployed app"
+"${LOAD_PIN[@]}" python bench/load.py --target ray --url http://localhost:8000 \
+  --model-file ../../artifacts/candidates/baseline/model.onnx --cpus "$CPUS" --replicas 2 --out results/ray.json
+kill %1; ray stop --force                            # `serve shutdown` fails with token authentication on Ray 2.60
+docker start triton                                  # Triton back for Step 5 (not on the CPU route)
 ```
 
 Ray's batching lives in your code (`@serve.batch(max_batch_size=32,
@@ -99,12 +119,15 @@ per-model version policy and metrics?
 
 ```bash
 python contracts/batch_score.py --input ../../data/fixtures/test.parquet --out results/scored.parquet \
-  --target triton --url http://localhost:8000 --batch 64
-(cd ../.. && MODEL_PATH=artifacts/candidates/baseline/model.onnx uvicorn mlopslab.serve:app --port 8080 &)
-MODEL_URL=http://localhost:8080 uvicorn contracts.async_jobs:app --port 8090 &
-python contracts/check_contracts.py --online http://localhost:8080 --online-target ref \
+  --target triton --url http://localhost:8000 --batch 64                     # CPU route: --target local
+# port 8081, not 8080: 8080 is the Airflow/other labs' port
+(cd ../.. && MODEL_PATH=artifacts/candidates/baseline/model.onnx uvicorn mlopslab.serve:app --port 8081 --workers 2 &)
+MODEL_URL=http://localhost:8081 uvicorn contracts.async_jobs:app --port 8090 &
+python contracts/check_contracts.py --online http://localhost:8081 --online-target ref \
   --jobs http://localhost:8090 --batch-meta results/scored.json --out results/contracts.json
 ```
+
+Stop the two servers when you are done (`kill %2 %3`, or `pkill -f "uvicorn mlopslab.serve"`; the first one was started in a subshell, so use the pkill form if `jobs` does not list it).
 
 Online: answer within a deadline or fail fast (`504` in milliseconds, not a
 hang). Batch: throughput, idempotent output digest. Async: `202` + `Location`,
@@ -114,6 +137,10 @@ and a retried submit with the same `Idempotency-Key` returns the same job.
 
 ```bash
 python compare.py --results results/triton.json results/kserve.json results/ray.json \
+  --repo model_repository/REPOSITORY.json --contracts results/contracts.json
+# CPU route: the reference server (started with --workers 2 above) is the second platform, declared with the same replicas
+"${LOAD_PIN[@]}" python bench/load.py --target ref --url http://localhost:8081 --cpus "$CPUS" --replicas 2 --out results/ref.json
+python compare.py --results results/ray.json results/ref.json \
   --repo model_repository/REPOSITORY.json --contracts results/contracts.json
 make -C ../.. evidence-check LAB=C05.1
 ```

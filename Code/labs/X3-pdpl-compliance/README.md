@@ -21,6 +21,14 @@ draft amendments to the Implementing Regulation were in public consultation
 from 6 October to 5 November 2026 (in-Kingdom storage, mandatory breach
 notification, wider DPIA triggers, registration for transfers abroad).
 
+**Prerequisites** (from earlier labs; run the fallbacks from the `Code/` folder):
+
+- Step 2: the C05.2 gateway with its keys (C05.2 Step 1, fallback `(cd labs/C05.2-secure-serving && python tools/issue_token.py keys)`),
+  the C03.1 model (fallback in the C09.1 README) and the C09.1 trace demo, which writes the two log files.
+- Step 3: the C03.1 model for the label queue (same fallback), and the customer feature table:
+  `python capstone/features/make_customer_features.py` (plain pandas, no Feast needed).
+- Step 4: nothing, the tabletop below creates its own timeline.
+
 ## Step 1 - The record of processing activities (20 min)
 
 Read `capstone/governance/ropa.yaml`. For each activity: purpose, lawful basis,
@@ -48,7 +56,10 @@ python pdpl_check.py --logs ../C05.2-secure-serving/gateway.log ../../model.log
 
 Expected: clean, because the gateway logs `pii_kinds` and never values. Add a
 debug `print(body)` to the gateway, send the PII request again, rerun: the
-check fails on `national_id` and `phone`. Remove the print.
+check fails on `national_id` and `phone`. Remove the print, then restart the gateway
+into a fresh log (`pkill -f "gateway.app:app"` and start it again with `> gateway.log`, as in C09.1) and rescan:
+the leaked line stays in the old log until you purge it, and that purge is part of the remediation. Epoch
+timestamps in the JSON log lines (`"ts": 1795682779.664`) are not national ids; the scanner skips them.
 
 ## Step 3 - A data subject request across the ML stores (35 min)
 
@@ -57,8 +68,13 @@ make -C ../../capstone label-queue        # builds the label queue store (C10.2 
 python dsr_drill.py init                   # copies stores to data/work/x3; fixtures are never edited
 python dsr_drill.py access --customer C0042
 python dsr_drill.py erase  --customer C0042 --by "<your name>"
-python dsr_drill.py access --customer C0042   # all stores: 0 rows
+python dsr_drill.py access --customer C0042 --record-as dsr_access_after   # all stores: 0 rows
 ```
+
+`init` lists any store it could not copy ("skipped ..."). The erasure receipt names the stores it
+did not cover (`stores_missing`, `complete: false`): build the missing one and repeat from `init`
+rather than submitting a receipt for 3 of 4 stores. The second `access` is recorded under its own
+name so the evidence keeps what was found before the erasure.
 
 Read the receipt in `evidence/X3/dsr_erasure.json`: rows removed per store,
 digests before and after, and the model versions trained on a snapshot that
@@ -70,10 +86,16 @@ the data) retire the adapter. What would make "retrain now" mandatory?
 ## Step 4 - The breach clock (20 min)
 
 Play C09.2 scenario S6 (personal data in a debug log) as a tabletop, using the
-incident timeline, then:
+incident timeline. A self-contained version (the roles, not your login, go in `--by`):
 
 ```bash
-export INCIDENT_LOG=../C09.2-incident-response/incident.jsonl
+export INCIDENT_LOG=$PWD/incident-x3.jsonl
+T=../C09.2-incident-response/incident/timeline.py
+python $T inject --scenario S6 --by instructor
+python $T declare --sev 2 --by incident-commander
+python $T note --text "debug print wrote request bodies to gateway.log" --by scribe
+python $T mitigate --action "removed the print, purged and rotated the logs" --by engineer
+python $T resolve --by incident-commander
 python breach_clock.py --incident-log $INCIDENT_LOG --personal-data --likely-harm \
   --subjects 1200 --categories "message text" "phone number"
 ```

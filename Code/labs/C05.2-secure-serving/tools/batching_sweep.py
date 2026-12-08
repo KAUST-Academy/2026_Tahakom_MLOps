@@ -80,11 +80,18 @@ def main() -> None:
         rows.append(row)
         print(f"batch {mb:3d} wait {wait:4.1f} ms: {r['throughput_rps']:7.1f} rps  p99 {r['p99_ms']:7.2f} ms  "
               f"{'OK' if row['meets_slo'] else 'over SLO'}")
-    ok = [r for r in rows if r["meets_slo"]] or rows
-    best = max(ok, key=lambda r: r["throughput_rps"])
-    print(f"chosen: batch {best['max_batch']} wait {best['max_wait_ms']} ms")
+    ok = [r for r in rows if r["meets_slo"]]
+    slo_met = bool(ok)
+    best = max(ok or rows, key=lambda r: r["throughput_rps"])
+    if slo_met:
+        print(f"chosen: batch {best['max_batch']} wait {best['max_wait_ms']} ms")
+    else:
+        print(f"WARNING: no configuration meets the {a.slo_ms:g} ms p99 SLO at concurrency {a.concurrency}. "
+              f"Best throughput was batch {best['max_batch']} wait {best['max_wait_ms']} ms, which does NOT meet it. "
+              "Relax the SLO (e.g. --slo-ms 100 on a laptop), lower the concurrency, or add capacity.")
     record("C05.2", "batching_sweep", {"slo_ms": a.slo_ms, "concurrency": a.concurrency, "configs": rows,
-                                       "chosen": best})
+                                       "slo_met": slo_met, "chosen": best,
+                                       "note": "" if slo_met else "no config met the SLO; chosen = best throughput"})
 
 
 if __name__ == "__main__":

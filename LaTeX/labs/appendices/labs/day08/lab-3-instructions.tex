@@ -21,21 +21,21 @@
 \slidetablesmall
 \begin{tabularx}{\linewidth}{@{}lY@{}}\toprule
 \headrow \colhead{Route} & \colhead{What runs}\\ \midrule
-\textbf{CPU} & Two local registries (\inlinecode{crane registry serve}) stand in for the internet and the enclave; kind with \inlinecode{platform/kind/airgap{-}registry.sh}.\\
+\textbf{CPU} & A local registry (\inlinecode{crane registry serve}) stands in for the internet, the course registry \inlinecode{kind{-}registry} (\inlinecode{localhost:5001}) for the enclave; kind with \inlinecode{platform/kind/airgap{-}registry.sh}.\\
 \lightrow \textbf{Cloud / on-prem} & Real upstream registries from \inlinecode{platform/list{-}images.sh}; Harbor, Quay or the enclave registry; the customer cluster.\\
 \bottomrule
 \end{tabularx}
 \renewcommand{\mlopscodesize}{\fontsize{6.4bp}{7.6bp}\selectfont}
 \begin{shell}
 crane registry serve --address localhost:5011 &     # "upstream"
-crane registry serve --address localhost:5012 &     # "internal"
-python platform/airgap/bundle.py --out /tmp/bundle --images-file images.txt --insecure \
-  --skip-charts
-python platform/airgap/load.py --bundle /tmp/bundle --verify-only
-echo x >> /tmp/bundle/versions.env && python platform/airgap/load.py --bundle /tmp/bundle \
-  --verify-only                                     # MISMATCH, exit 1
-python platform/airgap/load.py --bundle /tmp/bundle --registry localhost:5012 --insecure --record
-platform/kind/airgap-registry.sh mlops-airgap
+python platform/airgap/bundle.py --out data/work/x1/bundle --images-file data/work/x1/images.txt \
+  --insecure --skip-charts --skip-wheels
+python platform/airgap/load.py --bundle data/work/x1/bundle --verify-only
+echo x >> data/work/x1/bundle/versions.env && python platform/airgap/load.py \
+  --bundle data/work/x1/bundle --verify-only        # MISMATCH, exit 1
+platform/kind/local-registry.sh                     # the internal registry, localhost:5001
+python platform/airgap/load.py --bundle data/work/x1/bundle --registry localhost:5001 --insecure --record
+platform/kind/airgap-registry.sh mlops              # undo: airgap-registry.sh --remove mlops
 \end{shell}
 {\scriptsize Every command, expected output and troubleshooting: \file{labs/X1-airgapped-delivery/README.md}.}
 \end{frame}

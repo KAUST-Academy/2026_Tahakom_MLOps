@@ -110,4 +110,19 @@ def test_quarantine_gate_end_to_end(tmp_path):
     assert rg.gate_one(root, "2026-04-01")["action"].startswith("no-op")
     manifest = json.loads((root / "published/_manifest.json").read_text())
     assert "2026-04-05" not in manifest["partitions"]
+    # audit trail survives a successful repair; manifest paths are relative to --root
+    rec = json.loads((root / "quarantine/date=2026-04-02/record.json").read_text())
+    assert rec["status"] == "published-after-repair" and rec["repairs"]
+    assert manifest["partitions"]["2026-04-02"]["path"] == "published/date=2026-04-02/part-000.parquet"
+    # a reject decision survives a rerun
+    sys.argv = ["repair", "--root", str(root), "--partition", "2026-04-05", "--fix", "reject", "--by", "t"]
+    rp.main()
+    assert rg.gate_one(root, "2026-04-05")["action"].startswith("no-op")
+    rec5 = json.loads((root / "quarantine/date=2026-04-05/record.json").read_text())
+    assert rec5["status"] == "rejected-request-upstream-resend"
+    # make_landing refuses to wipe a root that holds a repo
+    (root / ".dvc").mkdir()
+    sys.argv = ["make_landing", "--root", str(root)]
+    with pytest.raises(SystemExit):
+        ml.main()
     shutil.rmtree(root)

@@ -45,6 +45,7 @@ def test_batcher_survives_an_expired_request(server):
 def gateway(tmp_path, monkeypatch, server):
     keys = tmp_path / "keys"
     monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("KEYS_DIR", str(keys))
     subprocess.check_call([sys.executable, str(C052 / "tools/issue_token.py"), "keys"])
     monkeypatch.setenv("GATEWAY_PUBLIC_KEY", str(keys / "public.pem"))
     monkeypatch.setenv("GATEWAY_POLICY", str(C052 / "gateway/policy.yaml"))

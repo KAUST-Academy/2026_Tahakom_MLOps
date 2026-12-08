@@ -11,9 +11,15 @@ edit, and roll back with `git revert`.
 | Route | Terraform | Kyverno, Helm, Argo CD |
 |---|---|---|
 | Cloud | plan against the team sandbox account (read-only OIDC role), apply via the `infra` environment | team EKS cluster |
-| CPU | `terraform init -backend=false && terraform validate`, scan, read the instructor's plan | kind cluster |
+| CPU | `terraform init -backend=false && terraform validate`, scan, an offline plan (`starter/terraform/plan-offline`) | kind cluster |
 
-Tools: `terraform` 1.10+ (or OpenTofu), `trivy`, `cosign` v3, `crane`, `helm` 3, `kyverno` CLI, `argocd` CLI, `ct`.
+Tools: `terraform` 1.10+ (or OpenTofu), `trivy`, `cosign` v3, `crane`, `helm` 3, `kyverno` CLI, `argocd` CLI,
+`ct` (chart-testing; `brew install chart-testing` also installs the config files it needs; from the release
+tarball, copy them yourself: `mkdir -p ~/.ct && cp etc/chart_schema.yaml etc/lintconf.yaml ~/.ct/`) and `pip install yamale`.
+Match the platform: `kyverno` v1.18.x and `argocd` v3.5.x (`platform/versions.env`).
+Prerequisites from earlier labs: namespace `team-a` (C01.1 `00-namespaces.yaml`), and for Steps 5-6 the model
+`icop-intent` registered in the *cluster's* MLflow (C04.1; see Step 6). CPU route: `export REGISTRY=localhost:5001`
+after `platform/kind/local-registry.sh`. Run the shell blocks in bash or zsh; `supply-chain/README.md` uses arrays for both.
 
 ## Step 1 - Write the GPU pool module (20 min)
 
@@ -33,6 +39,15 @@ parking the pool at zero, owns it; otherwise every apply fights it.)
 Copy `workflows/iac.yml` to `.github/workflows/`. Ask the instructor for the
 two role ARNs (`TF_PLAN_ROLE_ARN` read-only, `TF_APPLY_ROLE_ARN`) and set them
 as repository variables. Open a PR that changes `gpu_max` in your `team.tfvars`.
+CPU route (no fork, no AWS account): plan your module offline instead, then scan it.
+
+```bash
+export TF_PLUGIN_CACHE_DIR=${TF_PLUGIN_CACHE_DIR:-$HOME/.terraform.d/plugin-cache}; mkdir -p "$TF_PLUGIN_CACHE_DIR"
+(cd starter/terraform/plan-offline && terraform init -backend=false && terraform plan -no-color | tee ../../../plan.txt)
+trivy config ../../platform/terraform > trivy.txt           # findings in third-party modules: list them, ignore with a reason
+python tools/record.py plan --plan-text plan.txt --trivy trivy.txt --offline    # labelled demonstrated-offline-plan
+```
+
 
 - the plan is posted on the PR; read it: what will change, what would be replaced?
 - the PR job has no apply step and its role cannot write
@@ -40,17 +55,22 @@ as repository variables. Open a PR that changes `gpu_max` in your `team.tfvars`.
 
 ```bash
 gh run view --log | sed -n '/terraform plan/,/Plan:/p' > plan.txt
-trivy config platform/terraform > trivy.txt
+trivy config ../../platform/terraform > trivy.txt         # path is relative to this lab folder
 python tools/record.py plan --plan-text plan.txt --trivy trivy.txt
 ```
+The scan reports findings in the upstream `terraform-aws-modules` EKS/VPC modules (2 CRITICAL and 3 MEDIUM in December 2026;
+the count moves as Trivy's checks are updated).
+Those are not yours to fix: list them in `.trivyignore` with an owner and a review date, or record them as accepted risk.
 
 ## Step 3 - Admission rules that CI cannot bypass (20 min)
 
 ```bash
 kyverno test policies/tests                          # offline: 6 expectations
 kubectl apply -f policies/
-kubectl -n team-a run tagged --image=nginx:latest    # denied: tag, not digest
-kubectl apply -f policies/tests/resources.yaml 2>&1 | tee denials.txt   # no-card-server denied
+kubectl -n team-a run tagged --image=nginx:latest \
+  --overrides='{"spec":{"securityContext":{"runAsNonRoot":true,"runAsUser":10001,"seccompProfile":{"type":"RuntimeDefault"}},"containers":[{"name":"tagged","image":"nginx:latest","securityContext":{"allowPrivilegeEscalation":false,"capabilities":{"drop":["ALL"]}}}]}}'
+#   denied by Kyverno: tag, not digest. (Without the --overrides, Pod Security `restricted` refuses it first.)
+kubectl apply -f policies/tests/resources.yaml 2>&1 | tee denials.txt   # no-card-server denied; the tag pod too
 python tools/record.py admission --denials denials.txt
 ```
 
@@ -98,7 +118,11 @@ from which workflow and branch, logged in a transparency log.)
 ```bash
 helm lint charts/intent-serving | tee lint.txt
 helm template x charts/intent-serving --set image.digest=latest 2>&1 | tee schema_fail.txt   # schema rejects it
-ct lint-and-install --config charts/ct.yaml                                                   # kind or team cluster
+# kind or team cluster. Needs the course image (COURSE_IMAGE from C02.1) and the model from Step 6's note in the
+# cluster MLflow; --charts avoids the git-branch detection (a fresh copy has no origin/main).
+ct lint-and-install --config charts/ct.yaml --charts charts/intent-serving --check-version-increment=false \
+  --helm-extra-set-args "--set=image.repository=${COURSE_IMAGE%@*} --set=image.digest=${COURSE_IMAGE#*@}"
+# no cluster model yet: lint only      ct lint --config charts/ct.yaml --charts charts/intent-serving --check-version-increment=false
 python tools/record.py chart --lint-log lint.txt --schema-failure-log schema_fail.txt
 ```
 
@@ -106,25 +130,50 @@ python tools/record.py chart --lint-log lint.txt --schema-failure-log schema_fai
 
 Edit `deploy/serving/values-staging.yaml`: your registry, the course image
 digest, and `model.version` = the version C04.1 registered. Replace
-`TEAM-ORG/TEAM-REPO` in `argocd/*.yaml`. Commit, then:
+`TEAM-ORG/TEAM-REPO` in `argocd/*.yaml`. Commit.
+
+The chart's `fetch-model` init container needs `icop-intent` version N, with the tag `onnx.digest`, in the
+**cluster's** MLflow (`mlflow.mlops.svc:5000`), not the laptop's. If C04.1 registered it elsewhere, register it
+there too (MLflow 3: `MlflowClient().create_model_version(name, source, run_id)`; `register_model("runs:/..")` fails
+on a logged model).
+
+CPU route, no GitHub fork: Argo CD needs a Git URL it can reach from inside the cluster. Serve your copy of the
+code from a throwaway git server on the kind network and point `repoURL` at it. The Application's `path` starts at
+`labs/`, so the repository is the `Code` folder; the first line makes it one if it is not yet (Code.zip has no git history):
 
 ```bash
-kubectl apply -f argocd/project.yaml -f argocd/application.yaml
-argocd app wait team-a-intent-staging --health --timeout 300
-tools/selfheal_timer.sh team-a-staging team-a-intent-staging-intent    # about 2-3 min
+(cd ../.. && git rev-parse --git-dir >/dev/null 2>&1 || { git init -q -b main && git config user.email "$(whoami)@course.local" && git config user.name "$(whoami)" && git add -A && git commit -qm "course code"; })
+../../platform/kind/git-server.sh               # prints the repoURL, e.g. git://course-git/team-repo.git
+# in argocd/project.yaml and argocd/application.yaml: repoURL / sourceRepos = that URL (no TEAM-ORG)
+git add -A && git commit -m "values for staging" && ../../platform/kind/git-server.sh --push   # push after each commit
 ```
 
-Why minutes, not seconds? (Argo CD compares on its reconciliation interval,
-default 180 s, unless a webhook or a watch event triggers it sooner.)
-
-Now release a "bad" change: bump `model.version` to a version that does not
-exist, push, watch the init container fail and the old ReplicaSet keep serving
-(`maxUnavailable: 0`). Roll back without touching the cluster:
+Argo CD's in-cluster controller needs about 750 MB once it manages an application. On a 16 GB laptop with the full
+CPU platform that exhausts the Docker VM (API server restarts): either give Docker 12 GB or more, or free memory
+first with `kubectl -n kubeflow scale deploy --all --replicas=0; kubectl -n kafka scale deploy --all --replicas=0`.
 
 ```bash
-git revert --no-edit HEAD && git push
+# Namespaces belong to the platform: the team project allows no cluster-scoped objects, so Argo CD may not create one.
+kubectl create namespace team-a-staging --dry-run=client -o yaml | kubectl apply -f -
+kubectl apply -f argocd/project.yaml -f argocd/application.yaml
+kubectl config set-context --current --namespace=argocd    # lets the argocd CLI talk to the cluster directly
+argocd app wait team-a-intent-staging --core --sync --health --timeout 300   # --health alone passes before the first sync
+tools/selfheal_timer.sh team-a-staging team-a-intent-staging-intent    # a few seconds (2 s in the dry run)
+```
+
+Why seconds for drift, when a new commit below takes up to 3 minutes to deploy? (Argo CD watches the
+objects it manages, so a manual edit triggers a comparison at once. Git is polled every 180 s unless a
+webhook calls Argo CD.)
+
+Now release a "bad" change: bump `model.version` to a version that does not
+exist, commit and push (CPU route: `../../platform/kind/git-server.sh --push`), watch the init container fail
+and the old ReplicaSet keep serving (`maxUnavailable: 0`). Roll back without touching the cluster:
+
+```bash
+git revert --no-edit HEAD && git push              # CPU route: git revert --no-edit HEAD && ../../platform/kind/git-server.sh --push
 python tools/record.py gitops --app team-a-intent-staging --self-heal-seconds "$SELF_HEAL_S" --rollback-commit $(git rev-parse HEAD)
 make -C ../.. evidence-check LAB=C04.2
+kubectl config set-context --current --namespace=default   # undo the namespace switch above
 ```
 
 ## Evidence
@@ -141,4 +190,11 @@ the self-heal and the revert are that evidence.
 
 - `terraform validate` cannot download providers: on the CPU route use the instructor's provider mirror (`TF_CLI_CONFIG_FILE=platform/terraform/mirror.tfrc`) or validate in CI.
 - Argo CD `ComparisonError ... values file outside repository`: the value file must be inside the same repo; check the relative path.
+- Argo CD `resource :Namespace is not permitted in project team-a`: create `team-a-staging` first (Step 6). Argo CD does not
+  retry a failed automated sync of the same commit: run `argocd app sync team-a-intent-staging --core` or push a new commit.
+- Argo CD `repository contains out-of-bounds symlinks`: a symlink in the repository points outside it (a symlinked `.venv`
+  committed by `git add -A`): `git rm --cached` it and push again.
+- `ct`: `chart_schema.yaml neither specified nor found`: install ct with Homebrew (config files included), or copy the release tarball's `etc/chart_schema.yaml` and `etc/lintconf.yaml` to `~/.ct/`; `yamale not found`: `pip install yamale`.
+- `argocd app wait`: `server address unspecified`: use `--core` (and the namespace switch above) or `argocd login` through a port-forward.
+- `kyverno-reports-controller requires permissions ... InferenceService` warning on apply: harmless here (it only affects Kyverno background reports for KServe objects).
 - Kyverno blocks the helm test pod: it must also use the image digest (the chart does).

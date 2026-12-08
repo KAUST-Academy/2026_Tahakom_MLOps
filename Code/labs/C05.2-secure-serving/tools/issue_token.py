@@ -11,6 +11,7 @@ claims contract (sub, tenant, models, aud, iss, exp) is what matters.
 """
 import argparse
 import json
+import os
 import time
 from pathlib import Path
 
@@ -19,11 +20,12 @@ from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 
 ISS, AUD = "https://idp.course.local", "icop-inference"
-KEYS = Path("keys")
+# next to the lab, whatever the cwd is (override with KEYS_DIR)
+KEYS = Path(os.environ.get("KEYS_DIR") or Path(__file__).resolve().parents[1] / "keys")
 
 
 def make_keys(d: Path) -> rsa.RSAPrivateKey:
-    d.mkdir(exist_ok=True)
+    d.mkdir(parents=True, exist_ok=True)
     key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
     (d / "private.pem").write_bytes(key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8,
                                                       serialization.NoEncryption()))
@@ -48,7 +50,7 @@ def main() -> None:
     a = ap.parse_args()
     if a.cmd == "keys":
         make_keys(KEYS)
-        print("wrote keys/private.pem keys/public.pem keys/jwks.json")
+        print(f"wrote {KEYS}/private.pem {KEYS}/public.pem {KEYS}/jwks.json")
         return
     if a.wrong_key:
         key = rsa.generate_private_key(public_exponent=65537, key_size=2048)

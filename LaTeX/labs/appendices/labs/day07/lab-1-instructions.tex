@@ -22,7 +22,7 @@
 \begin{tabularx}{\linewidth}{@{}lY@{}}\toprule
 \headrow \colhead{Route} & \colhead{What runs}\\ \midrule
 \textbf{GPU} & vLLM (pinned image) on one L4 with Qwen3-0.6B and three rank-8 adapters; two GPUs for TP2 vs DP2.\\
-\lightrow \textbf{CPU} & \inlinecode{llama{-}server} with a Q4 GGUF Qwen3-0.6B: \inlinecode{{-}{-}cache{-}reuse} for prefix reuse, \inlinecode{{-}{-}lora} for adapters. Rehearsal: the mock LLM (never a benchmark).\\
+\lightrow \textbf{CPU} & \inlinecode{llama{-}server} with a Q4 GGUF Qwen3-0.6B: prompt caching on by default and \inlinecode{{-}{-}no{-}cache{-}prompt} for the OFF run, \inlinecode{{-}{-}lora} for adapters. Rehearsal: the mock LLM (never a benchmark).\\
 \bottomrule
 \end{tabularx}
 \renewcommand{\mlopscodesize}{\fontsize{6.4bp}{7.6bp}\selectfont}

@@ -10,6 +10,30 @@ All data is synthetic and deterministic (ICOP, a fictional bank-and-telco
 support centre, English and Arabic), so every team sees the same numbers and
 the reference answers in the instructor notes hold.
 
+## Fixes after the dry run (December 2026)
+
+Every lab was run on the CPU route (macOS, Docker, kind) before delivery. Fixed:
+
+- Platform: the scripts are executable; `platform/bootstrap.sh` runs on macOS's
+  bash 3.2, installs KServe 0.20's CRDs before KServe, and creates the PostgreSQL
+  secret, the `observability` namespace and the `eg` GatewayClass; MLflow accepts
+  in-cluster clients and uses half the memory; the CPU route has one local
+  registry (`platform/kind/local-registry.sh`); the kind ingress moved to host
+  port 8088 so it no longer clashes with the labs' servers on 8080.
+- Labs that crashed or gave wrong results: C02.2 lost its quarantine evidence
+  after a repair; FSDP2 crashed on macOS and peak memory read 1024 times too high
+  (C03.1); C08.1's ingress returned 500 when the predictor stopped; X3's PII scan
+  matched the timestamp in every log line; `make -C capstone train` failed on a
+  fresh checkout; C10.1's cluster route aborted every release, even a clean one;
+  C09.2's injections failed the chart's schema; C08.2's `break_metric.sh` could not
+  restore the query; X1's bundle shipped the participant's signing key.
+- Evidence: records no longer say `measured` for steps that did not run (C01.2,
+  C06.1, C06.2, C07.2, C08.1, X2, the capstone soak); placeholder CI run URLs are
+  refused (C04.1); labs no longer overwrite each other's records (C08.2, C09.1, X3).
+- READMEs: prerequisites from earlier labs, with a fallback command; the macOS
+  form of Linux-only commands; how to stop the servers a lab starts; expected
+  results that match the output.
+
 ## What changed in version 2.1
 
 - Evidence: `evidence/requirements.yaml` now also covers the capstone records
@@ -49,7 +73,7 @@ the reference answers in the instructor notes hold.
 
 | Route | Needs | What it proves |
 |---|---|---|
-| **CPU** | a laptop or a CPU VM, Python 3.11+, Docker; `kind` for the cluster steps | every concept, gate and evidence record, with a tiny intent model and teaching doubles (mock LLM, fake GPU capacity, recorded DCGM trace) |
+| **CPU** | a laptop or a CPU VM with 16 GB of RAM, Python 3.11+, Docker (10 GB of memory and about 30 GB of free disk for Docker); `kind` and the [tools below](#tools) for the cluster steps | every concept, gate and evidence record, with a tiny intent model and teaching doubles (mock LLM, fake GPU capacity, recorded DCGM trace) |
 | **GPU** | the cloud sandbox: an EKS cluster with one NVIDIA L4 node per team (`g6.xlarge`), A100 optional | the same steps on real GPUs: MIG/time-slicing, DCGM, TensorRT, Triton, vLLM, DeepStream |
 
 Each lab README has a "Routes" table saying exactly which steps differ.
@@ -86,17 +110,59 @@ Cluster route (sandbox or kind):
 aws eks update-kubeconfig --name mlops-team-a
 platform/bootstrap.sh && platform/verify-platform.sh
 
-# CPU route
+# CPU route (details, ports and the Docker 29 image workaround: platform/kind/README.md)
 kind create cluster --config platform/kind/cluster.yaml
+platform/kind/local-registry.sh          # the course-wide registry on localhost:5001
 platform/kind/fake-gpus.sh
 platform/bootstrap.sh --cpu && platform/verify-platform.sh
+export REGISTRY=localhost:5001           # in every shell you use for the labs
 ```
+
+The full CPU platform uses about 8.5 GB of Docker's memory and about 19 GB of its disk
+(27 GB once C02.1 builds the course image; Docker Desktop: Settings > Resources). The bootstrap
+pulls the images from github.com, ghcr.io, quay.io, docker.io and
+registry.k8s.io (15-25 minutes on a good connection). The cluster's ingress is
+published on host port 8088, because the labs run their own servers on 8080.
+
+C08.2, C09.2 and C10.1 deploy the serving chart, which needs the `icop-intent`
+model versions in the cluster's MLflow and, for C08.2 and C09.2, the C04.2
+staging release. On a cluster where C04.1 and C04.2 did not run that way (for
+example a fresh kind cluster), `scripts/seed_cluster_model.py` registers the
+versions and `scripts/staging_release.sh` installs the release without Argo CD;
+both explain their usage at the top.
+
+## Tools
+
+`make venv` installs every Python dependency. The cluster steps also need these
+command-line tools on your `PATH` (versions as tested; the ones that match a
+platform component follow `platform/versions.env`):
+
+| Tool | Version | Used in |
+|---|---|---|
+| Docker | 25+ (Docker Desktop: 10 GB memory or more, about 30 GB free disk) | image builds, the kind cluster |
+| kind | v0.30.0 | the CPU-route cluster |
+| kubectl | v1.34 | every cluster step |
+| helm | v3.19 | bootstrap, C04.2, C09.2 |
+| jq, yq (mikefarah) | jq 1.7, yq v4.47 | C01.1 and several READMEs |
+| k6 | v1.3 | C10.1, capstone soak on the cluster |
+| terraform | 1.13.0 | C04.2 |
+| argocd CLI | v3.5.0 | C04.2 |
+| kyverno CLI | v1.18.0 | C04.2 |
+| kubectl-argo-rollouts | v1.9.0 | C10.1 |
+| crane | v0.20 | C04.2, X1 |
+| cosign | v3.1 | C04.2 |
+| trivy | v0.76 | C04.2 |
+| ct (chart-testing) | v3.15 | C04.2 (uses yamale and yamllint from `make venv`) |
+| act | latest | C04.1 offline route only |
+| llama.cpp `llama-server` | see the C07.1 README | C07.1, C07.2 and the capstone assistant with a real LLM on the CPU route |
+| kcat | latest | C06.2, GPU route only |
 
 ## Schedule (5 hours of lab time per day)
 
 Two labs of about 2 hours each, then a 30-minute capstone thread; the rest is
 buffer for setup problems and discussion. Day 10 is one lab plus the capstone
-demo.
+demo. (In a 09:00-16:00 day, each lab has 90 minutes and the capstone thread 15:
+see the course timetable.)
 
 | Day | Lab | Folder |
 |---|---|---|

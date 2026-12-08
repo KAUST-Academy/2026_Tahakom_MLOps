@@ -31,7 +31,8 @@ python pdpl_check.py --logs ../C05.2-secure-serving/gateway.log ../../model.log
 make -C ../../capstone label-queue
 python dsr_drill.py init && python dsr_drill.py access --customer C0042
 python dsr_drill.py erase --customer C0042 --by "<your name>"
-python breach_clock.py --incident-log ../C09.2-incident-response/incident.jsonl \
+python dsr_drill.py access --customer C0042 --record-as dsr_access_after
+python breach_clock.py --incident-log "$INCIDENT_LOG" \
   --personal-data --likely-harm --subjects 1200 --categories "message text" "phone number"
 \end{shell}
 {\scriptsize Every command, expected output and troubleshooting: \file{labs/X3-pdpl-compliance/README.md}.}

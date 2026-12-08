@@ -5,6 +5,7 @@
     python bench/cache_bench.py cache    --cached http://localhost:9300 --uncached http://localhost:9310
     python bench/cache_bench.py version  --ingress http://localhost:9300 --predictor http://localhost:8080
     python bench/cache_bench.py failure  --ingress http://localhost:9300 --replaced-by triton
+    python bench/cache_bench.py failure  --ingress http://localhost:9300 --not-run "no Triton image on this laptop"
 
 Workload: Zipf-distributed repeats over the test-set messages (a few questions
 are very common, most are rare), which is what support traffic looks like.
@@ -43,7 +44,10 @@ async def drive(url: str, texts: list[str], conc: int = 16) -> list[dict]:
             t0 = time.perf_counter()
             try:
                 r = await c.post(f"{url}/v1/intent", json={"texts": [t]})
-                body = r.json()
+                try:
+                    body = r.json()
+                except ValueError:                         # e.g. a plain-text 500: count the status, do not crash
+                    body = {}
                 out.append({"status": r.status_code, "ms": (time.perf_counter() - t0) * 1000,
                             "cache": body.get("cache"), "version": body.get("model_version")})
             except httpx.HTTPError:
@@ -68,6 +72,8 @@ def main() -> None:
     ap.add_argument("--predictor", default="http://localhost:8080")
     ap.add_argument("--requests", type=int, default=3000)
     ap.add_argument("--replaced-by", default="")
+    ap.add_argument("--not-run", default="", metavar="REASON",
+                    help="Step 5 was skipped (e.g. no Triton image on a laptop): record that, with the reason")
     a = ap.parse_args()
 
     if a.phase == "contracts":
@@ -136,7 +142,14 @@ def main() -> None:
         obs = {"codes": codes, "p95_ms_of_503": q(fail_ms, 0.95), "breaker_rejections": st["breaker_rejections"],
                "retries": st["retries"], "served_from_cache_while_down": st.get("degraded_served", 0)}
         print(json.dumps(obs, indent=2))
-        record("C08.1", "tier_replacement", {"replaced": a.replaced_by or "not yet", "failure_observation": obs})
+        if a.replaced_by:
+            rep = {"replaced": a.replaced_by}
+        elif a.not_run:
+            rep = {"replaced": f"not run: {a.not_run}", "evidence_label": "not-run"}
+        else:   # Step 4 on its own: the record stays incomplete until Step 5 runs or is declared skipped
+            rep = {"replaced": None, "evidence_label": "not-run"}
+            print("note: tier_replacement is incomplete until Step 5 (--replaced-by) or --not-run REASON")
+        record("C08.1", "tier_replacement", {**rep, "failure_observation": obs})
 
 
 if __name__ == "__main__":

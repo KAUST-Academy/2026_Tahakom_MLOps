@@ -126,6 +126,10 @@ def main() -> None:
     ap.add_argument("--candidate", default=str(ROOT / "artifacts/candidates/selected"))
     ap.add_argument("--out", default="report")
     a = ap.parse_args()
+    for d in (a.baseline, a.candidate):
+        if not Path(d).exists():
+            raise SystemExit(f"missing candidate {d}: run C03.1 Step 4 first (python train/hpo.py export --study c031 "
+                             "in labs/C03.1-training-hpo-recovery; see the C03.2 README for the fallback)")
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     fx = ROOT / "data" / "fixtures"

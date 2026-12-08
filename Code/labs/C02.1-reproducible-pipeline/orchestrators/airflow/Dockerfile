@@ -8,3 +8,6 @@ RUN pip install --no-cache-dir --index-url https://download.pytorch.org/whl/cpu 
 COPY --chown=airflow pyproject.toml /opt/course/pyproject.toml
 COPY --chown=airflow src /opt/course/src
 RUN pip install --no-cache-dir /opt/course
+# The work volume is mounted here: create it as airflow, or Docker creates it owned by root and every task
+# fails with "Permission denied: '/opt/airflow/work/validate'".
+RUN mkdir -p /opt/airflow/work

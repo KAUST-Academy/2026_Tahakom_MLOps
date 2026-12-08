@@ -56,18 +56,34 @@ kernels do. Day 3 returns to that.)
 Run the orchestrator your route has; read the other one's definition and fill
 its column of the Step 6 table from the code.
 
-Cluster route, Kubeflow Pipelines v2:
+Cluster route, Kubeflow Pipelines v2. First the course image, pinned by digest (GPU route: your
+instructor gives you `COURSE_IMAGE`; CPU/kind route: build it once, about 6 min and 2.8 GB, from the repo root
+with the registry from `platform/kind/local-registry.sh`). Build it BEFORE `platform/bootstrap.sh` if you can: building next to the
+full platform takes Docker's memory, and the cluster's controllers crash-loop for about 10 minutes afterwards (they recover on their own):
 
 ```bash
-export COURSE_IMAGE="$REGISTRY/mlops-labs@$COURSE_DIGEST"   # digest from the course image build
+export REGISTRY=localhost:5001                                 # CPU/kind route
+docker build -t $REGISTRY/mlops-labs:dev ../.. && docker push $REGISTRY/mlops-labs:dev
+export COURSE_IMAGE=$(docker buildx imagetools inspect $REGISTRY/mlops-labs:dev --format '{{json .Manifest}}' \
+    | jq -r '"'$REGISTRY'/mlops-labs@" + .digest')
+echo $COURSE_IMAGE            # must contain @sha256:; --compile AND --submit read it, so export it in the shell you submit from
+pip install kfp-kubernetes                                     # if the compile says "kfp-kubernetes is missing"
+```
+
+```bash
 kubectl apply -f orchestrators/kfp/work-pvc.yaml
 python orchestrators/kfp/pipeline.py --compile intent_pipeline.yaml
 grep -n "maxRetryCount\|image:" intent_pipeline.yaml | head       # every component pinned by digest
 kubectl -n kubeflow port-forward svc/ml-pipeline-ui 8888:80 &
 python orchestrators/kfp/pipeline.py --submit --host http://localhost:8888 --fail-once transform
+# prints "run id: <uuid>"; copy it:  export KFP_RUN_ID=<uuid>   (a FutureWarning from kfp is harmless)
 python pipeline/record_orchestrator.py --engine kfp --artifact intent_pipeline.yaml \
-  --trigger manual --run-id "$KFP_RUN_ID" --retry-observed transform --config-lines 120   # run id from the UI
+  --trigger manual --run-id "$KFP_RUN_ID" --retry-observed transform --config-lines 120
+kill %1                                      # stop the port-forward when you are done
 ```
+
+Keep the id of the *first* run (the one with `--fail-once`): only that run shows the retried pod.
+A second run with the same flag cache-hits `validate` and `transform` and shows no retry.
 
 In the UI open the run graph: typed artifacts (Dataset, Model, Metrics), the
 retried pod for `transform`, and the artifact lineage. Submit a second run with
@@ -77,15 +93,17 @@ from the step cache inside `steps.py`?
 CPU route, Airflow 3 in Docker:
 
 ```bash
-docker compose -f orchestrators/airflow/docker-compose.yaml up --build -d
+docker compose -f orchestrators/airflow/docker-compose.yaml up --build -d   # first build: about 10 min (torch, course deps)
 docker compose -f orchestrators/airflow/docker-compose.yaml logs airflow | grep -i "password"
-# UI: http://localhost:8080 -> c021_intent_pipeline -> Trigger with config {"fail_once": "transform"}
+# UI: http://localhost:8080 (the kind cluster uses host port 8088, so there is no clash) -> c021_intent_pipeline -> Trigger with config {"fail_once": "transform"}
 python pipeline/record_orchestrator.py --engine airflow --artifact orchestrators/airflow/intent_pipeline_dag.py \
   --trigger manual --run-id "$DAG_RUN_ID" --retry-observed transform --config-lines 70   # run id from the UI
 ```
 
 Watch `transform` go to `up_for_retry`, then succeed. In the run's XCom, find
-the digests: they match Step 2. Then compile the KFP pipeline
+the digests: `validate`, `transform` and the metrics match Step 2. The model digest can differ: the image
+trains on Linux with its own torch build, whose floating-point kernels change the last bits of the weights
+(on a Mac in the dry run: same metrics digest, different model digest). Then compile the KFP pipeline
 (`python orchestrators/kfp/pipeline.py --compile intent_pipeline.yaml`) and
 answer the KFP questions above from the IR YAML.
 
@@ -101,7 +119,7 @@ python streaming/ingest.py reset
 python streaming/ingest.py produce                       # 2060 events, 2000 unique
 python streaming/ingest.py consume --crash-after 3       # dies like kill -9 after landing batch 3
 python streaming/ingest.py consume                       # resumes from the committed offset
-python streaming/ingest.py verify --record               # PASS: lost 0, duplicates written 0
+python streaming/ingest.py verify --record               # PASS: no loss, no duplicate rows, every invalid event in the DLQ
 ```
 
 Cluster route: `kubectl apply -f streaming/topic.yaml`, then add
@@ -191,7 +209,9 @@ choose your orchestrator for the capstone in `docs/decisions/0001-orchestrator.m
 
 ## Troubleshooting
 
-- KFP pods `ImagePullBackOff`: `COURSE_IMAGE` still the placeholder digest, or the registry needs an imagePullSecret in `kubeflow`.
+- KFP pods `ImagePullBackOff`: `COURSE_IMAGE` still the placeholder digest (re-export it, recompile and resubmit), or the registry needs an imagePullSecret in `kubeflow`.
+- `ImportError: cannot import name 'kubernetes' from 'kfp'`: `pip install kfp-kubernetes`.
+- KFP `train` Pending with `Insufficient memory`: give Docker more memory (the full CPU platform needs 10 GB or more); the lab asks only 1 GiB for `train`.
 - KFP retry loops forever on `transform`: the PVC is not mounted, so the fail-once flag is lost with each pod.
 - Airflow DAG import error `No module named steps`: the compose file mounts `steps.py` next to the DAG; check the volume paths.
 - `verify` reports `lost` after a clean run: an earlier `--commit-before-write` run used the same root; `reset` and start again.

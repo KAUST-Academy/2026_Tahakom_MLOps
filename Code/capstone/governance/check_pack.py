@@ -23,6 +23,11 @@ for f in files:
                       "digest": file_digest(f) if f.exists() else None}
 complete = all(v["exists"] and v["todos"] == 0 for v in report.values())
 for k, v in report.items():
-    print(f"{'OK ' if v['exists'] and not v['todos'] else 'TODO'} {k:26} todos={v['todos']}")
+    if not v["exists"]:
+        hint = ("  <- generate it with labs/C03.2-candidate-evaluation/eval/model_card.py (C03.2 Step 5), fill every TODO, "
+                "save it as capstone/docs/model_card.md") if k == Path(a.model_card).name else ""
+        print(f"MISSING {k:26} file not found{hint}")
+    else:
+        print(f"{'OK ' if not v['todos'] else 'TODO'} {k:26} todos={v['todos']}")
 record("capstone", "governance_pack", {"files": report, "complete": complete})
 print("complete" if complete else "incomplete: a card or datasheet with blanks scores zero")

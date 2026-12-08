@@ -13,3 +13,9 @@ evidence/*/
 mlflow.db
 **/.terraform
 **/*.tfstate*
+# Keys the labs generate (C04.2 cosign.key has no password, C05.2 keys/ signs gateway tokens): an image
+# built after those labs must not carry them. Checkpoints are large and not needed in the image.
+**/cosign.key
+**/*.pem
+labs/*/keys/
+labs/*/ckpt/

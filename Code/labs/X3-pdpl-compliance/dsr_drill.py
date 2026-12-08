@@ -4,6 +4,7 @@
     python dsr_drill.py init                         # copy the stores into data/work/x3 (the drill never edits fixtures)
     python dsr_drill.py access --customer C0042      # what do we hold about this person?
     python dsr_drill.py erase  --customer C0042      # remove it, with before/after digests
+    python dsr_drill.py access --customer C0042 --record-as dsr_access_after    # prove it is gone
 
 The PDPL gives data subjects rights of access, correction and destruction,
 answered within 30 days (extendable). In an ML platform the hard part is not
@@ -61,6 +62,8 @@ def cmd_init(_a) -> None:
             print(f"copied {name:20} <- {src.relative_to(ROOT)}")
         else:
             print(f"skipped {name:19} (not built yet: {src.relative_to(ROOT)})")
+            if name == "customer_features":
+                print("  -> build it first, from Code/: python capstone/features/make_customer_features.py ; then init again")
 
 
 def stores():
@@ -90,8 +93,9 @@ def cmd_access(a) -> dict:
                                   (["text (message content, exported separately)"] if "text" in df.columns else [])}
         if name == "training_snapshot" and m.any():
             report["models_trained_with_subject"] = models_trained_on(frame_digest(pd.read_parquet(SOURCES[name][0])))
+    report["stores_missing"] = [n for n in SOURCES if n not in report["stores"]]
     print(json.dumps(report, indent=2))
-    record("X3", "dsr_access", report, route="cpu")
+    record("X3", a.record_as, report, route="cpu")
     return report
 
 
@@ -112,6 +116,11 @@ def cmd_erase(a) -> None:
         print(f"{name:20} removed {int(m.sum()):4d} rows")
     still = sum(int(subject_mask(pd.read_parquet(p), k, a.customer).sum()) for _, k, p in stores())
     receipt["verified_absent"] = still == 0
+    receipt["stores_missing"] = [n for n in SOURCES if n not in receipt["stores"]]
+    receipt["complete"] = not receipt["stores_missing"]
+    if receipt["stores_missing"]:
+        print(f"WARNING: receipt is INCOMPLETE, stores not covered: {receipt['stores_missing']} "
+              "(build them, run init again and repeat the erasure)")
     receipt["models_trained_with_subject"] = affected
     receipt["model_decision"] = a.model_decision
     print(f"verified absent: {still == 0}; models trained with this subject: {[m['candidate'] for m in affected]}")
@@ -125,6 +134,8 @@ def main() -> None:
     sub.add_parser("init")
     acc = sub.add_parser("access")
     acc.add_argument("--customer", required=True)
+    acc.add_argument("--record-as", default="dsr_access",
+                     help="evidence name; use dsr_access_after for the check after erasure so the first record is kept")
     er = sub.add_parser("erase")
     er.add_argument("--customer", required=True)
     er.add_argument("--by", default="dpo-delegate")

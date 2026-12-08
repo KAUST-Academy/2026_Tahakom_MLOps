@@ -1,7 +1,7 @@
 # Shared PostgreSQL for MLflow tracking, Optuna studies (C03.1) and LangGraph
 # checkpoints (C07.2). The password Secret is created by ESO in the capstone; for
-# Day 1 create it once:  kubectl -n mlops create secret generic postgres-auth \
-#   --from-literal=password="$(openssl rand -hex 16)"
+# Day 1, platform/bootstrap.sh creates it when it is missing (random password, never in git):
+#   kubectl -n mlops create secret generic postgres-auth --from-literal=password="$(openssl rand -hex 16)"
 apiVersion: v1
 kind: Service
 metadata:

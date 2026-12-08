@@ -48,8 +48,9 @@ def main() -> None:
              "## Rubric coverage", "", "| Area | Weight | Evidence present | Missing |", "|---|---|---|---|"]
     missing_any = False
     for area, spec in rubric.items():
-        have = [e for e in spec["evidence"] if e in records]
-        miss = [e for e in spec["evidence"] if e not in records]
+        # "A|B" means either record satisfies the item
+        have = [e for e in spec["evidence"] if any(alt in records for alt in e.split("|"))]
+        miss = [e for e in spec["evidence"] if e not in have]
         missing_any |= not have
         lines.append(f"| {area} | {spec['weight']} | {len(have)}/{len(spec['evidence'])} | {', '.join(miss) or '-'} |")
     lines += ["", "## Records", "", "| Record | Recorded | Route | Label | Key identities |", "|---|---|---|---|---|"]

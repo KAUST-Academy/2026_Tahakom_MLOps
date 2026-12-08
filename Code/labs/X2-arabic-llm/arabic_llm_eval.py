@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -47,8 +48,18 @@ def main() -> None:
     ap.add_argument("--assist", default="http://localhost:8200")
     ap.add_argument("--adapters", nargs="+", default=["Qwen/Qwen3-0.6B"])
     ap.add_argument("--out", default="results/arabic_llm_eval.json")
-    ap.add_argument("--label", default="measured", help="use 'demonstrated' when the LLM is the mock")
+    ap.add_argument("--llm-url", default=os.environ.get("LLM_URL", "http://localhost:8000/v1"),
+                    help="the LLM behind the assist service; used to detect the mock")
+    ap.add_argument("--label", default=None, help="default: 'demonstrated' when --llm-url serves the mock, else 'measured'")
     a = ap.parse_args()
+    try:
+        served = httpx.get(f"{a.llm_url}/models", timeout=3).json()["data"][0]["id"]
+    except Exception:
+        served = None
+    label = a.label or ("demonstrated" if served == "mock" else "measured")
+    if served == "mock":
+        print("LLM is the mock: results are mechanics only (fact correctness = Arabic top-1 retrieval precision); "
+              f"label '{label}'. The mock ignores the adapter name, so the adapters will score the same.")
     qa = [json.loads(x) for x in (ROOT / "capstone/eval/rag_qa.jsonl").read_text().splitlines()]
     ar = [q for q in qa if q["lang"] == "ar"]
     results = {}
@@ -83,7 +94,8 @@ def main() -> None:
             print(adapter, results[adapter])
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     Path(a.out).write_text(json.dumps(results, indent=2))
-    record("X2", "arabic_llm_eval", {"assist": a.assist, "results": results, "label": a.label})
+    record("X2", "arabic_llm_eval", {"assist": a.assist, "results": results, "label": label, "evidence_label": label,
+                                    "llm_served_model": served})
 
 
 if __name__ == "__main__":

@@ -36,7 +36,8 @@ python ci/gate.py --eval build/eval.json --min-f1 0.95 ; echo "exit=$?"     # 1
 cp workflows/model-ci.yml ../../.github/workflows/      # in the team fork
 python ci/record_ci.py --failed-run "$RED_RUN" --passed-run "$GREEN_RUN" \
   --docs-only-run-skipped
-act pull_request -W .github/workflows/model-ci.yml -j fast-checks          # offline
+act -C ../.. pull_request -W .github/workflows/model-ci.yml -j fast-checks \
+  -P ubuntu-24.04=catthehacker/ubuntu:act-24.04                          # offline
 \end{shell}
 {\scriptsize Every command, expected output and troubleshooting: \file{labs/C04.1-gated-registry-release/README.md}.}
 \end{frame}

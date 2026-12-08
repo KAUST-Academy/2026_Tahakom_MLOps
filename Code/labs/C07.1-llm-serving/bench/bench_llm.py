@@ -108,7 +108,10 @@ async def scrape(url: str | None) -> dict:
     async with httpx.AsyncClient(timeout=5) as c:
         text = (await c.get(url)).text
     keys = ["vllm:kv_cache_usage_perc", "vllm:gpu_cache_usage_perc", "vllm:num_preemptions_total",
-            "vllm:prefix_cache_hits_total", "vllm:prefix_cache_queries_total", "vllm:num_requests_waiting"]
+            "vllm:prefix_cache_hits_total", "vllm:prefix_cache_queries_total", "vllm:num_requests_waiting",
+            # llama-server (started with --metrics)
+            "llamacpp:kv_cache_usage_ratio", "llamacpp:prompt_tokens_total", "llamacpp:requests_processing",
+            "llamacpp:requests_deferred"]
     out = {}
     for k in keys:
         vals = [float(m) for m in re.findall(rf"^{re.escape(k)}(?:{{[^}}]*}})? ([0-9.eE+-]+)$", text, re.M)]

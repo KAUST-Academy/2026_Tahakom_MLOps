@@ -9,6 +9,10 @@ services:
     ports: ["8080:8080"]
     environment:
       AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      # Triggered runs only: a paused DAG leaves a triggered run queued, and the daily schedule would start a run for
+      # the latest day on unpause, which fills the step cache so the triggered run never shows the injected retry.
+      AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "false"
+      AIRFLOW__SCHEDULER__USE_JOB_SCHEDULE: "false"
       AIRFLOW__CORE__DAGS_FOLDER: /opt/airflow/dags
       C021_WORK: /opt/airflow/work
       C021_RAW: /opt/airflow/data/fixtures/train.parquet

@@ -15,7 +15,12 @@ across retried pods.
 import argparse
 import os
 
-from kfp import compiler, dsl, kubernetes
+from kfp import compiler, dsl
+
+try:
+    from kfp import kubernetes
+except ImportError:  # the PVC mount lives in a separate package
+    raise SystemExit("kfp-kubernetes is missing: pip install kfp-kubernetes") from None
 
 IMAGE = os.environ.get("COURSE_IMAGE", "registry.example.com/mlops-labs@sha256:" + "0" * 64)
 STEPS = "/course/labs/C02.1-reproducible-pipeline/pipeline"
@@ -101,8 +106,10 @@ def intent_pipeline(raw: str = "/course/data/fixtures/train.parquet", epochs: in
                     seed: int = 0, fail_once: str = ""):
     v = _harden(validate_op(raw=raw, fail_once=fail_once))
     t = _harden(transform_op(validated=v.outputs["validated"], fail_once=fail_once, seed=seed))
+    # The model is tiny: 1 CPU / 1 GiB (measured run) fits next to the full CPU-route platform on a
+    # 16 GB laptop; a 4 GiB request stays Pending there ("Insufficient memory") and the run never ends.
     m = _harden(train_op(features=t.outputs["features"], fail_once=fail_once, epochs=epochs, lr=lr, seed=seed),
-                cpu="2", memory="4Gi")
+                cpu="1", memory="1Gi")
     _harden(evaluate_op(features=t.outputs["features"], model=m.outputs["model"], fail_once=fail_once))
 
 

@@ -1,5 +1,7 @@
 # Enable the Gateway API traffic-router plugin for Argo Rollouts (once per cluster).
-# Pin the plugin release to the one listed for your Rollouts version.
+# Pin the plugin release to the one listed for your Rollouts version. The asset is per CPU architecture:
+# apply with  sed "s#linux-amd64#linux-$ARCH#" rollouts/plugin-config.yaml | kubectl apply -f -
+# (ARCH = the nodes' architecture: amd64, or arm64 on Apple Silicon kind nodes; see the README).
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -18,6 +20,10 @@ rules:
   - apiGroups: [gateway.networking.k8s.io]
     resources: [httproutes]
     verbs: [get, list, watch, update, patch]
+  # The plugin keeps its state in a ConfigMap in the Rollout's namespace.
+  - apiGroups: [""]
+    resources: [configmaps]
+    verbs: [get, list, watch, create, update, patch]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding

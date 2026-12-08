@@ -83,20 +83,23 @@ def main() -> None:
         result[name] = g["value"]
         by_policy[name] = {"ci95_policy_bootstrap": g["ci95_group_bootstrap"], "design_effect": g["design_effect"],
                            "effective_n": g["effective_n"], "policies_all_failed": g["groups_all_failed"]}
+    analyzer = index.analyzer
     mode = "raw" if a.raw else "normalized"
+    key = mode if analyzer == "light" else f"{mode}_{analyzer}"      # never overwrite the default config's result
     print(f"Arabic hit@3 ({mode}, {len(ar)} questions in {len({q['fact'] for q in ar})} policies): "
           + "  ".join(f"{k}={v} {by_policy[k]['ci95_policy_bootstrap']}" for k, v in result.items()))
     print("example:", ar[0]["question"], "->", diacritize(ar[0]["question"]))
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     out = Path(a.out)
     prev = json.loads(out.read_text()) if out.exists() else {}
-    prev[mode] = result
-    prev[f"{mode}_uncertainty_by_policy"] = by_policy
+    prev[key] = result
+    prev[f"{key}_uncertainty_by_policy"] = by_policy
     out.write_text(json.dumps(prev, indent=2, ensure_ascii=False))
     from mlopslab.evidence import record
 
     record("X2", "arabic_robustness", {"questions": len(ar), "policies": len({q["fact"] for q in ar}),
-                                       "uncertainty_unit": "policy (cluster bootstrap)", "results": prev},
+                                       "uncertainty_unit": "policy (cluster bootstrap)", "default_analyzer": "light",
+                                       "last_run": {"analyzer": analyzer, "raw": a.raw, "key": key}, "results": prev},
            route="cpu")
 
 

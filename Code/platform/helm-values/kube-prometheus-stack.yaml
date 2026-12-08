@@ -13,17 +13,18 @@ prometheus:
 alertmanager:
   config:
     route:
-      receiver: course-webhook
+      receiver: "null"   # the default kube-prometheus rules fire permanently on kind: keep them out of the incident log
       group_by: [alertname, service]
       group_wait: 10s
       group_interval: 1m
       repeat_interval: 30m
       routes:
-        - matchers: ['severity="page"']
-          receiver: course-webhook
         - matchers: ['alertname="ModelInputDrift"']
           receiver: ct-trigger
+        - matchers: ['service=~"icop-intent|gpu-platform"']   # the course alerts only (pages and tickets)
+          receiver: course-webhook
     receivers:
+      - name: "null"
       - name: course-webhook
         webhook_configs:
           - url: http://incident-log.observability.svc:8080/alert   # C09.2 timeline recorder

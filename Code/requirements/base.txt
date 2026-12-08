@@ -25,6 +25,7 @@ opentelemetry-exporter-otlp-proto-http>=1.28
 redis>=5.2
 great_expectations>=1.2
 kfp>=2.10
+kfp-kubernetes>=2.10      # C02.1: kfp.kubernetes (PVC, secret and resource helpers) for the KFP pipeline
 langgraph>=0.2.60
 langgraph-checkpoint-sqlite>=2.0
 psycopg2-binary>=2.9     # Optuna/LangGraph/MLflow against the course PostgreSQL

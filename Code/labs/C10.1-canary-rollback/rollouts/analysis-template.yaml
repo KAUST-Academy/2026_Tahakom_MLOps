@@ -1,4 +1,5 @@
 # Two service questions per analysis run: does the canary fail more, is it slower?
+# `or vector(0)`: a canary with no 5xx has no such series, and an empty vector is an error, not 0 %.
 # Step 4 adds analysis-template-quality.yaml for the third: is it wrong?
 apiVersion: argoproj.io/v1alpha1
 kind: AnalysisTemplate
@@ -19,7 +20,7 @@ spec:
         prometheus:
           address: http://kps-kube-prometheus-stack-prometheus.monitoring.svc:9090
           query: |
-            sum(rate(intent_requests_total{namespace="team-a-staging", code=~"5..", pod=~".*-{{args.canary-hash}}-.*"}[1m]))
+            (sum(rate(intent_requests_total{namespace="team-a-staging", code=~"5..", pod=~".*-{{args.canary-hash}}-.*"}[1m])) or vector(0))
             / clamp_min(sum(rate(intent_requests_total{namespace="team-a-staging", pod=~".*-{{args.canary-hash}}-.*"}[1m])), 1e-9)
     - name: p95-latency-ms
       interval: 30s

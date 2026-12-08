@@ -1,7 +1,7 @@
-# Each object here must be REJECTED or stay UNSCHEDULED. scripts/verify.sh applies
+# Each object here must be REJECTED or stay UNSCHEDULED. scripts/denial_tests.sh applies
 # them one at a time and records the exact refusal.
 #
-# D1: quota - team-a asks for 2 GPUs with a quota of 1 (plain Pod, admitted by the API server only)
+# D1: quota - team-a asks for 3 GPUs with a quota of 2 (plain Pod, refused by the API server)
 apiVersion: v1
 kind: Pod
 metadata:
@@ -15,8 +15,8 @@ spec:
     - name: c
       image: IMAGE_DIGEST
       resources:
-        requests: {nvidia.com/gpu: 2}
-        limits: {nvidia.com/gpu: 2}
+        requests: {nvidia.com/gpu: 3}
+        limits: {nvidia.com/gpu: 3}
       securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
 ---
 # D2: placement - no toleration for the GPU taint: stays Pending (untolerated taint)
@@ -60,7 +60,8 @@ spec:
             limits: {nvidia.com/gpu: 1}
           securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
 ---
-# D4: invalid quota - extended resources cannot be quota'd on limits
+# D4: a quota on limits.nvidia.com/gpu - Kubernetes 1.34 accepts it but never enforces it
+# (extended resources are quota'd on requests only), so it is NOT a safeguard
 apiVersion: v1
 kind: ResourceQuota
 metadata:

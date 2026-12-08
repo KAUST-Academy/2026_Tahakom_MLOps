@@ -13,6 +13,9 @@ written gate reject the one whose aggregate accuracy looks fine.
 | GPU | CPU, CUDA, TensorRT EPs + `gpu/trt_lane.sh` (trtexec FP16/INT8, ModelOpt, Polygraphy) | ORT static INT8 + ModelOpt INT8 |
 | CPU | CPU EP | ORT static INT8 (identical gate) |
 
+Prerequisite: C03.1 Step 4 (`artifacts/candidates/baseline/model.onnx`; `make fixtures` does not create it).
+If you skipped it: `(cd ../C03.1-training-hpo-recovery && python train/hpo.py search --study c031 --trials 6 && python train/hpo.py export --study c031)`.
+
 ## Step 1 - The EP ladder (30 min)
 
 ```bash
@@ -23,8 +26,8 @@ python opt/ep_ladder.py --model $M --providers CPU CUDA TensorRT --trt-cache /tm
 ```
 
 TensorRT runs twice: `first` (builds the engine) and `cached-engine`. Record
-both cold starts. Why is the INT8 gain at batch 1 much smaller than at batch 16?
-(At batch 1 the GPU is launch- and memory-bound; Day 6 GPU optimization explains.)
+both cold starts. On the CPU route there is no engine cache:
+the evidence records `warm_start_s` as not applicable, not as a cold start relabelled.
 
 GPU route, the same with trtexec and an explicit build time:
 
@@ -56,11 +59,12 @@ python opt/gate.py --quant results/quant --ladder results/ladder.json results/la
 
 Reference result: `mismatched` has the *highest* macro F1 of the three and
 fails anyway: 2 % of messages change prediction and the output distribution
-moved (KL about 1000x the in-domain recipe). Averages hid it; per-item
-comparison caught it. Commit `recipe.json` and re-run: if the calibration hash
+moved (KL about 1000-1800x the in-domain recipe). Averages hid it; per-item
+comparison caught it. Keep `recipe.json` (`results/` is gitignored: `git add -f` it or copy it next to the artifact) and re-run: if the calibration hash
 were missing, the next retrain could not reproduce this artifact.
 
-Also read the ladder for the INT8 file on CPU: it is *not* faster for this
+GPU route question: why is the INT8 gain at batch 1 much smaller than at batch 16? (At batch 1
+the GPU is launch- and memory-bound.) On CPU, read the ladder for the INT8 file: it is *not* faster for this
 model, whose cost is the embedding gather, not the matrix multiplies. Smaller
 (3.2 MB instead of 12.6 MB) is a real gain for cold start and memory; speed is
 not, here. When would you switch to QAT? (When PTQ fails the gate with an
@@ -70,11 +74,25 @@ in-domain calibration set.)
 
 Rebuild the C05.1 repository with the accepted INT8 file and rerun the same
 load sweep. The capstone asks for "an optimized variant with a measured speedup":
-if the speedup is not there on your hardware, record that, with the numbers.
+if the speedup is not there on your hardware, record that, with the numbers
+(a measured "no speedup" is a valid result; an unrun sweep is "not run").
 
 ```bash
 python ../C05.1-serving-platforms/build_repository.py --model results/quant/indomain_all/model.int8.onnx --out model_repository_int8
+# the sweep needs the Triton image from C05.1 (multi-GB; pull it before Day 5/6)
+source ../../platform/versions.env
+docker run -d --name triton-int8 --cpuset-cpus 0,1 -p 8000:8000 -p 8001:8001 -p 8002:8002 \
+  -v $PWD/model_repository_int8:/models nvcr.io/nvidia/tritonserver:${TRITON}-py3 \
+  tritonserver --model-repository=/models --strict-model-config=true
+python ../C05.1-serving-platforms/bench/load.py --target triton --url http://localhost:8000 \
+  --model-file model_repository_int8/icop_intent_onnx/1/model.onnx \
+  --cpus 2 --replicas 2 --quick --out results/triton_int8.json
+docker rm -f triton-int8
 ```
+
+`taskset -c 2,3` (C05.1) does not exist on macOS: the command above runs without it; write
+`unpinned` in your notes. `--quick` is a one-repeat rehearsal (about 2 minutes); drop it for the
+full 8-minute sweep. `model_repository_int8/` holds a model binary: do not `git add .` it.
 
 ## Evidence
 
