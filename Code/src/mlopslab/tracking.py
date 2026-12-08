@@ -7,6 +7,8 @@ server (http://mlflow.mlops.svc:5000); nothing else changes.
 from __future__ import annotations
 
 import os
+import random
+import time
 from pathlib import Path
 
 ROOT = Path(os.environ.get("MLOPS_LABS_ROOT", Path(__file__).resolve().parents[2]))   # as mlopslab.evidence
@@ -24,7 +26,15 @@ def setup_mlflow(experiment: str):
     from mlflow.exceptions import MlflowException
 
     mlflow.set_tracking_uri(tracking_uri())
-    if mlflow.get_experiment_by_name(experiment) is None:
+    for attempt in range(5):   # parallel workers on a brand-new sqlite file race to create its tables: retry
+        try:
+            exists = mlflow.get_experiment_by_name(experiment) is not None
+            break
+        except Exception:
+            if attempt == 4:
+                raise
+            time.sleep(0.5 + random.random())
+    if not exists:
         artifact_location = None
         if tracking_uri().startswith("sqlite"):
             artifact_location = (ROOT / "mlartifacts" / experiment).as_uri()
