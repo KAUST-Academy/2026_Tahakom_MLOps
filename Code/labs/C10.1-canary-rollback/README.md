@@ -37,7 +37,11 @@ Cluster route prerequisites (a fresh kind cluster has none of them):
   one on the laptop only). One-line fallback, from `Code/`:
   `kubectl -n mlops port-forward svc/mlflow 5000:5000 & sleep 3; MLFLOW_TRACKING_URI=http://localhost:5000 python scripts/seed_cluster_model.py --versions 2; kill %1`
 - CPU sizing on kind: `REPLICAS=2` (the Rollout asks for 4 pods of about 200 MB; the Docker VM has no room).
-  Scale `kubeflow`, `kafka/strimzi-cluster-operator` and `argocd` to 0 for this lab and back afterwards.
+  Scale Kubeflow, Kafka and Argo CD to 0 for this lab (Argo CD's controller is a StatefulSet):
+  `for ns in kubeflow kafka argocd; do kubectl -n $ns scale deploy,statefulset --all --replicas=0; done`.
+  Scale them back (`--replicas=1`) only with 12 GB or more for Docker: in the dry run, on 10 GB with C04.2's release
+  still deployed, the control plane ran out of memory and its controllers crash-looped until Kubeflow and Kafka
+  went back to 0 (the cluster recovered within 3 minutes).
 
 ```bash
 cd labs/C10.1-canary-rollback
@@ -78,11 +82,18 @@ python tools/canary_local.py --fault latency
 ```
 
 Why did the abort trigger on the latency metric and not on errors? What did
-the HTTPRoute weights look like during the abort? Then fix, `kubectl argo
-rollouts retry rollout intent`, promote, and finally `undo` to the previous
-revision and time the return. If a retry aborts again at once with the old
-message, delete the failed analysis runs first (`kubectl -n team-a-staging
-delete analysisrun --all`) or ship a new revision with `tools/ship.sh`.
+the HTTPRoute weights look like during the abort? Then use each control once:
+
+```bash
+kubectl -n team-a-staging delete analysisrun --all            # without this, retry re-reads the failed run and stays aborted
+kubectl argo rollouts retry rollout intent -n team-a-staging  # the same slow release runs again, and aborts again
+tools/ship.sh 1                                               # the fix, as a new release: version 1, no injected latency
+kubectl argo rollouts promote intent -n team-a-staging        # skips the 10 % pause; once more at 50 % to reach 100 %
+kubectl argo rollouts undo intent -n team-a-staging           # back to the previous revision: time the return (about 4 min)
+```
+
+`undo` goes through every step and analysis again. Shipping the stable release again (`tools/ship.sh 2`) is
+not a rollback to time: its template matches the stable revision, so the Rollout returns to it at once, with no canary.
 
 ## Step 4 - Fast, error-free and wrong (25 min)
 
@@ -93,8 +104,18 @@ python tools/canary_local.py --fault wrong            # promoted: every service 
 python tools/canary_local.py --fault wrong --golden   # aborted: golden-set accuracy about 0.6
 ```
 
-Cluster: add `rollouts/analysis-template-quality.yaml` to the Rollout's
-`analysis.templates` and repeat. Which signal caught it, and why can't latency
+Cluster: the wrong release is promoted (every service metric green). Undo it, add the golden-set probe to the
+Rollout's analysis (a Job on the course image, substituted as in Step 2), and ship it again:
+
+```bash
+kubectl argo rollouts undo intent -n team-a-staging           # a good stable first: re-shipping the stable template starts no canary
+sed "s#COURSE_IMAGE_DIGEST#$COURSE_IMAGE#" rollouts/analysis-template-quality.yaml | kubectl apply -f -
+kubectl -n team-a-staging patch rollout intent --type=json \
+  -p '[{"op":"add","path":"/spec/strategy/canary/analysis/templates/-","value":{"templateName":"intent-canary-quality"}}]'
+tools/ship.sh 2 0 0 0.3                                       # aborted on golden-set-accuracy (0.65 in the dry run)
+```
+
+Which signal caught it, and why can't latency
 or error metrics ever catch it? Where does the golden set come from, who owns
 it, and how often must it be refreshed?
 
@@ -131,8 +152,9 @@ line and its owner, then revert and rerun until it says PROMOTE (or BLOCK on `mo
 
 Questions:
 
-1. The access drill found the customer in four stores and named two model
-   versions trained on a snapshot containing them. Which of those answers
+1. The access drill searched every ML store that exists (the training and evaluation snapshots and the label
+   queue; the capstone's feature table too, once you build it) and named two model versions trained on a
+   snapshot containing the customer. Which of those answers
    could your team produce today for its own system, and within 30 days?
 2. Retention drifted in a config file nobody thought of as "privacy". Who
    owns the fix, and why must the gate fail rather than warn?
