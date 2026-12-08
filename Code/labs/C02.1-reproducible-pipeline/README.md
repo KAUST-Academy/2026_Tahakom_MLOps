@@ -93,7 +93,7 @@ from the step cache inside `steps.py`?
 CPU route, Airflow 3 in Docker:
 
 ```bash
-docker compose -f orchestrators/airflow/docker-compose.yaml up --build -d
+docker compose -f orchestrators/airflow/docker-compose.yaml up --build -d   # first build: about 10 min (torch, course deps)
 docker compose -f orchestrators/airflow/docker-compose.yaml logs airflow | grep -i "password"
 # UI: http://localhost:8080 (the kind cluster uses host port 8088, so there is no clash) -> c021_intent_pipeline -> Trigger with config {"fail_once": "transform"}
 python pipeline/record_orchestrator.py --engine airflow --artifact orchestrators/airflow/intent_pipeline_dag.py \
@@ -101,7 +101,9 @@ python pipeline/record_orchestrator.py --engine airflow --artifact orchestrators
 ```
 
 Watch `transform` go to `up_for_retry`, then succeed. In the run's XCom, find
-the digests: they match Step 2. Then compile the KFP pipeline
+the digests: `validate`, `transform` and the metrics match Step 2. The model digest can differ: the image
+trains on Linux with its own torch build, whose floating-point kernels change the last bits of the weights
+(on a Mac in the dry run: same metrics digest, different model digest). Then compile the KFP pipeline
 (`python orchestrators/kfp/pipeline.py --compile intent_pipeline.yaml`) and
 answer the KFP questions above from the IR YAML.
 
