@@ -11,6 +11,8 @@ checkpoint stall it implies, and a per-team showback table.
 | GPU | live DCGM from two Jobs | fake Xid in the node kernel log, NPD sets the condition | Job on the GPU pool PVC | live Prometheus |
 | CPU | `fixtures/recorded_dcgm.csv` (reference trace, labelled as such) | `--simulate-xid` patches the condition | laptop/kind disk | same CSV |
 
+**Your own NVIDIA GPU (GeForce or RTX, on Windows with WSL2):** follow [OWN_GPU.md](OWN_GPU.md) together with this README.
+
 Prerequisites: C01.1 done (namespaces `team-a`/`team-b`, LocalQueues, queues). Keep them after C01.1; if you
 cleaned up, re-apply from the lab folder: `kubectl apply -f ../C01.1-gpu-container-isolation/manifests/00-namespaces.yaml -f ../C01.1-gpu-container-isolation/manifests/10-quota.yaml -f ../C01.1-gpu-container-isolation/manifests/20-kueue.yaml -f ../C01.1-gpu-container-isolation/manifests/30-priority.yaml`.
 GPU route only: `platform/bootstrap.sh` with monitoring and GPU Operator, then

@@ -24,7 +24,7 @@ are not tested yet.
 | You need | Why | How to get it |
 |---|---|---|
 | An NVIDIA card, RTX 20 series or newer (GTX 16 also) | the lab's GPU program is compiled for these generations | - |
-| NVIDIA driver 570.26 or newer | the lab image uses CUDA 12.8 | update it in Windows, with the NVIDIA app |
+| NVIDIA driver 580.65 or newer (this lab alone: 570.26) | this lab's image uses CUDA 12.8; the next labs use PyTorch for CUDA 13 | update it in Windows, with the NVIDIA app |
 | WSL2 with Ubuntu 24.04 | the lab's commands and scripts are written for Linux | `wsl --install -d Ubuntu-24.04` in PowerShell as administrator, then restart |
 | Docker Desktop with Docker Engine 25 or newer, using WSL2 | builds and runs the containers | `winget install -e --id Docker.DockerDesktop` |
 | 16 GB RAM or more, with 10 GB for Docker | the Kubernetes steps | - |
