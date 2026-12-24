@@ -11,6 +11,7 @@ DVC dataset version you can restore exactly, which is what lets a training run
 name the data it was trained on.
 
 Route: identical on CPU and GPU (pure data work). Time on a laptop: under a minute per run.
+Your own Windows PC: set it up with [C01.1's OWN_GPU.md](../C01.1-gpu-container-isolation/OWN_GPU.md) (prerequisites and Python environment).
 
 ## Step 1 - Read the contract (10 min)
 
