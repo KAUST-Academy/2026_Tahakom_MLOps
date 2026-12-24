@@ -5,7 +5,9 @@
 #
 #   kubectl label node <gpu-node> nvidia.com/device-plugin.config=time-sliced-4 --overwrite
 #
-# Then run four of these at once and compare their GPU UUIDs (all identical):
+# Then run four of these, two at a time, and compare their GPU UUIDs (all identical).
+# Two at a time because team-a may hold 2 GPUs (10-quota.yaml, 20-kueue.yaml): with
+# parallelism 4 Kueue refuses the Job ("request (4) > maximum capacity (2)").
 apiVersion: batch/v1
 kind: Job
 metadata:
@@ -15,7 +17,7 @@ metadata:
     kueue.x-k8s.io/queue-name: gpu
 spec:
   suspend: true
-  parallelism: 4
+  parallelism: 2
   completions: 4
   template:
     spec:

@@ -11,6 +11,8 @@ boundaries, a denied request of each kind, and a restart you can explain.
 | GPU | Team sandbox (`platform/terraform/sandbox`), one L4 node, Docker 25+, NVIDIA Container Toolkit 1.17+ on a build VM | Everything runs for real |
 | CPU | kind cluster with fake GPUs (`platform/kind`), Docker | Steps 1.3 and 4 are read-and-explain; the probe reports `route: cpu`; quota, Kueue, taints and network steps are identical |
 
+**Your own NVIDIA GPU (GeForce or RTX, on Windows with WSL2):** follow [OWN_GPU.md](OWN_GPU.md) instead of the two routes above.
+
 Prerequisites: `make venv fixtures`, a working `kubectl` context, `platform/bootstrap.sh --only kueue` done by the instructor.
 CPU route: besides the kind cluster, you need the course-wide local registry (one container,
 `localhost:5001`, used by every lab that pushes an image). If `curl -s localhost:5001/v2/` prints
@@ -142,12 +144,13 @@ NODE=$(kubectl get nodes -l course.mlops/pool=gpu -o name | head -1)
 kubectl get $NODE -o jsonpath='{.status.allocatable.nvidia\.com/gpu}'; echo      # 1
 kubectl label $NODE nvidia.com/device-plugin.config=time-sliced-4 --overwrite
 sleep 60; kubectl get $NODE -o jsonpath='{.status.allocatable.nvidia\.com/gpu}'; echo  # 4
-scripts/render.sh $IMG | yq 'select(.metadata.name == "shared-probe")' | kubectl apply -f -
+scripts/render.sh $IMG | yq 'select(.metadata.name == "shared-probe")' | kubectl apply -f -   # 4 pods, 2 at a time (team-a's limit)
+kubectl -n team-a wait --for=condition=Complete job/shared-probe --timeout=180s
 kubectl -n team-a logs -l job-name=shared-probe | jq -r '.gpus[0].uuid' | sort | uniq -c   # 4 x same UUID
 kubectl label $NODE nvidia.com/device-plugin.config=exclusive --overwrite
 ```
 
-The quota and Kueue counted four GPUs. What isolation did the tenants lose?
+The node counts four GPUs, and the quota and Kueue count two in use, but there is only one card. What isolation did the tenants lose?
 (Memory, fault and performance isolation. MIG would keep them; time slicing does not.)
 
 ## Evidence

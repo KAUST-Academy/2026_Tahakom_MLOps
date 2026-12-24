@@ -4,8 +4,8 @@ Use this guide with the lab's [README](README.md) when you have an NVIDIA GeForc
 The README's GPU route expects an AWS cluster with an L4, and its CPU route never touches a real GPU.
 Here Step 1 runs on your card, and Steps 2 and 3 run in a small cluster on your PC.
 
-**Status: Steps 1, 2 and 3 are tested and the evidence check passes.** Step 4 (time slicing) is being tested and will be
-added.
+**Status: every step below was run on the test PC and the evidence check passes.** Other cards and Linux without Windows
+are not tested yet.
 
 ## Tested on
 
@@ -303,6 +303,44 @@ make -C ../.. evidence-check LAB=C01.1
 ```
 
 It must end with `C01.1: evidence complete`.
+
+## Step 4 - Share one GPU between four programs
+
+The README's Step 4 uses NVIDIA's GPU Operator, which the course sets up only on AWS. Docker shows the same lesson on your
+own card. This starts four containers on it at the same moment:
+
+```bash
+for i in 1 2 3 4; do docker run --rm --gpus all -e PROBE_SLEEP=15 gpu-probe:runtime > ~/lab-results/shared-$i.json & done; wait
+jq -r '.gpus[0].uuid' ~/lab-results/shared-*.json | sort | uniq -c
+jq -c '{started_at, memory: .gpus[0].memory, ok: .kernel.ok}' ~/lab-results/shared-*.json
+```
+
+| What you see | Meaning |
+|---|---|
+| one GPU UUID with a `4` in front | all four used the same card |
+| the same `started_at`, and `"ok": true` four times | they shared it at the same time, and all worked |
+| `"memory": "8192 MiB"` four times | each one sees the **whole** card: nothing divides the memory |
+
+What isolation is lost? Memory, faults and performance: one program that takes too much memory can make the other three
+fail. MIG gives each program its own slice, but only data center cards such as the A100 have it, not GeForce cards.
+
+In Kubernetes this kind of sharing is called time slicing: one card is advertised as four. Read
+`manifests/70-time-slicing.yaml` and the README's Step 4 to see how.
+
+## Clean up
+
+Keep the cluster for the next labs. To free disk space now, remove the largest image; it can be rebuilt with Step 1.1:
+
+```bash
+docker rmi gpu-probe:build
+```
+
+When you no longer need the cluster:
+
+```bash
+kind delete cluster --name mlops
+docker rm -f kind-registry
+```
 
 ## Troubleshooting
 
