@@ -58,14 +58,19 @@ def git_sha() -> str:
 
 
 def setup():
+    # One GPU per local process, or the CPU: with 2 processes and 1 GPU, rank 1 would ask for a cuda:1 that does not exist.
+    need = int(os.environ.get("LOCAL_WORLD_SIZE", 1))
+    cuda = torch.cuda.is_available() and torch.cuda.device_count() >= need
+    if torch.cuda.is_available() and not cuda and os.environ.get("RANK") == "0":
+        print(f"{need} processes but {torch.cuda.device_count()} GPU(s): training on the CPU (gloo)", flush=True)
     if "RANK" in os.environ:
-        backend = "nccl" if torch.cuda.is_available() else "gloo"
+        backend = "nccl" if cuda else "gloo"
         dist.init_process_group(backend)
         rank, world = dist.get_rank(), dist.get_world_size()
         local = int(os.environ.get("LOCAL_RANK", 0))
     else:
         rank, world, local = 0, 1, 0
-    dev = torch.device(f"cuda:{local}") if torch.cuda.is_available() else torch.device("cpu")
+    dev = torch.device(f"cuda:{local}") if cuda else torch.device("cpu")
     if dev.type == "cuda":
         torch.cuda.set_device(dev)
     return rank, world, dev
