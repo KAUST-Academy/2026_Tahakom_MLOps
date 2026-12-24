@@ -17,6 +17,9 @@ and serving answers you prove identical, and then break.
 
 The training here is CPU-only by design: orchestration is the subject, not FLOPs.
 
+**Your own Windows PC:** set it up with [C01.1's OWN_GPU.md](../C01.1-gpu-container-isolation/OWN_GPU.md) (prerequisites and
+Python environment), then follow the CPU route. If you use conda, run `make venv-feast PY=/usr/bin/python3` in Step 5.
+
 ## Read first (10 min)
 
 `pipeline/steps.py`. Find, for each step: its typed inputs, its outputs, the
