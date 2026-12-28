@@ -34,13 +34,17 @@ jobs:
       - name: Build offline classroom bundle
         run: python3 build.py --offline
 
+      # The build above runs every time, so a broken bundle still fails CI. The
+      # upload is manual only (Actions -> Run workflow): a copy per push fills
+      # the free plan's 500 MB of artifact storage for private repos.
       - name: Upload offline bundle
+        if: github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@v7
         with:
           name: offline-bundle
           path: dist/*.zip
           if-no-files-found: error
-          retention-days: 90
+          retention-days: 7
 
       - name: Package site for Pages
         if: >-
