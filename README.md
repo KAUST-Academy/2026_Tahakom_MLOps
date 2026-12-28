@@ -258,8 +258,9 @@ environment needs before an offline course. Read it before the course.
 
 1. `python3 build.py --check` — **a broken link fails the build before it can
    reach the site.**
-2. `python3 build.py --offline` — the bundle is uploaded as a workflow
-   artifact, so you can download the exact bundle for any commit for 90 days.
+2. `python3 build.py --offline` — a bundle that does not build fails CI. To
+   download one, start the workflow by hand (Actions → Build and deploy site →
+   Run workflow): it uploads the bundle as an artifact and keeps it for 7 days.
 3. Deploys `_site/` to GitHub Pages — **only when enabled**, see below.
 
 CI does not run LaTeX: it publishes the PDFs as committed. Rebuild them with
