@@ -207,9 +207,10 @@
 }
 
 % Source line at bottom-left of the frame (overlay, does not affect layout)
+\newcommand{\mlopsSourceFont}{\sffamily\mdseries\upshape\tiny}
 \newcommand{\source}[1]{%
   \begin{tikzpicture}[remember picture,overlay]
-    \node[anchor=south west, font=\sffamily\tiny, text=mlGray, text width=\mlopsCoverTitleWidth, align=left] at ([xshift=\mlopsMargin,yshift=\mlopsSourceOffset]current page.south west) {Source: #1};
+    \node[anchor=south west, font=\mlopsSourceFont, text=mlGray, text width=\mlopsCoverTitleWidth, align=left] at ([xshift=\mlopsMargin,yshift=\mlopsSourceOffset]current page.south west) {Source: #1};
   \end{tikzpicture}}
 % Frame-local speaker cue (visible only in notes builds)
 \newcommand{\cue}[1]{\note{#1}}

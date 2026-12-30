@@ -9,6 +9,7 @@
 \mlopsFrameContext{v7-day01-restored-007}
 
 \begin{frame}[label=v7-day01-restored-007]{Discovering and Allocating GPU Devices}
+\courseIntro{The choice between a device plugin and DRA depends on whether a workload needs a GPU count or specific device capabilities.}
 \begin{mlfigure}
 \begin{tikzpicture}[node distance=3.5mm and 10mm, font=\sffamily\scriptsize]
   \node[tag] (t1) {DEVICE PLUGIN (today's default)};
@@ -24,7 +25,7 @@
 \end{tikzpicture}
 \end{mlfigure}
 \begin{keypoint}
-The vast majority of production clusters still use device plugins. DRA is the long-term approach for letting the scheduler select devices by their attributes.
+Device plugins expose countable resources. With DRA, a workload can request devices that match specific attributes.
 \end{keypoint}
 \end{frame}
 
@@ -146,7 +147,7 @@ The vast majority of production clusters still use device plugins. DRA is the lo
 
 \begin{frame}[label=v30-intro-yunikorn,optional]{Queue-Based Scheduling with YuniKorn}
 \begin{referencecanvas}
-\schedBackdrop{CAPACITY MANAGEMENT}{Hierarchical queues guarantee capacity for tenants and let applications use spare capacity within configured limits.}
+\schedBackdrop{CAPACITY MANAGEMENT}{YuniKorn uses queue guarantees and limits to share cluster capacity while letting applications use idle resources.}
 \schedPanel{0}{1.00}{8.00}{4.80}{refPale}
 \node[ref text,font=\schedLabel] at (0.25,1.25) {DYNAMIC QUEUE HIERARCHY AND CAPACITY QUOTAS};
 \node[ref text,font=\schedSmall,text width=7.40cm] at (0.25,1.65) {Illustrative configured resource shares, expressed as percentages of cluster capacity.};
@@ -183,7 +184,7 @@ The vast majority of production clusters still use device plugins. DRA is the lo
 
 \begin{frame}[label=v30-intro-kai,optional]{KAI GPU Workload Scheduling}
 \begin{referencecanvas}
-\schedBackdrop{HARDWARE OPTIMIZATION}{GPU-aware policies coordinate PodGroups, resource fairness and configured topology placement.}
+\schedBackdrop{HARDWARE OPTIMIZATION}{KAI balances fair access to GPUs with the need to place cooperating workers close together.}
 \schedPanel{0}{1.00}{8.00}{4.80}{refPale}
 \node[ref text,font=\schedLabel] at (0.25,1.25) {TOPOLOGY-AWARE NODE PLACEMENT};
 \schedPanel{0.25}{1.92}{7.50}{2.24}{white}
@@ -239,13 +240,13 @@ The vast majority of production clusters still use device plugins. DRA is the lo
 \mlopsFrameContext{v7-day01-restored-026}
 
 \begin{frame}[label=v7-day01-restored-026]{Choosing GPU Sharing Models}
-\begin{referencecanvas}
+\begin{referencecanvas}\hyphenpenalty=10000\relax
 \toolLead{When choosing how to share GPUs, weigh utilization against the workload's needs for address-space isolation, predictable compute, and fault containment.}
-\toolNode{mig}{0}{1.05}{4.35}{2.45}{refPurplePale}{MIG hardware partitions}{Supported profiles reserve SM, cache and memory resources. Isolation and instance count depend on the GPU/profile. Reconfiguration requires planned draining.}
-\toolNode{mps}{5.1}{1.05}{4.35}{2.45}{refSkyPale}{MPS concurrent clients}{Volta+ clients retain separate GPU address spaces. Kernels overlap with configurable resource limits. Client limits and fatal-fault scope depend on version and configuration.}
-\toolNode{timeslice}{10.2}{1.05}{4.35}{2.45}{refGreenPale}{Time-sliced contexts}{The driver gives each context a turn on the GPU. Overcommit reserves neither framebuffer capacity nor compute QoS. An ordinary allocation OOM differs from a fatal device fault.}
+\toolNode{mig}{0}{1.05}{4.35}{2.45}{refPurplePale}{MIG hardware partitions}{MIG reserves SMs, cache and memory. The GPU and profile set isolation and instance limits. Plan a drain before changing profiles.}
+\toolNode{mps}{5.1}{1.05}{4.35}{2.45}{refSkyPale}{MPS concurrent clients}{Volta and newer GPUs isolate client address spaces. Kernels can overlap. Resource limits and fault scope vary by version and setup.}
+\toolNode{timeslice}{10.2}{1.05}{4.35}{2.45}{refGreenPale}{Time-sliced contexts}{Contexts take turns. Time slicing guarantees neither memory nor compute capacity. An out-of-memory error differs from a fatal GPU fault.}
 \toolNote{0}{3.65}{7.0}{Workload choice}{MIG can fit isolated tenant resources. MPS fits trusted small processes. Time-slicing fits best-effort notebooks and CI. Validate interference and recovery.}
-\toolNote{7.6}{3.65}{6.95}{Distributed training}{Prefer dedicated GPU sets when training needs predictable memory, collectives or SLOs. Validate the topology before sharing.}
+\toolNote{7.6}{3.65}{6.95}{Distributed training}{Use dedicated GPUs for strict timing and memory needs. Test the topology before sharing.}
 \toolTakeaway{Evaluate address-space protection, memory capacity, compute interference and fatal-fault containment separately.}
 \end{referencecanvas}
 \end{frame}
@@ -253,7 +254,8 @@ The vast majority of production clusters still use device plugins. DRA is the lo
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-03-d01-t03}
 \begin{frame}[fragile,label=v64-code-03-d01-t03]{In Code: Quota and Borrowing with Kueue}
-\renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
+\vspace*{-2bp}\compactIntro{A team can temporarily exceed its nominal GPU quota when its cohort has spare capacity and the borrowing policy allows it.}
+\renewcommand{\mlopscodesize}{\fontsize{6.55bp}{7.2bp}\selectfont\lineskiplimit=-2pt}\renewcommand{\mlopsCodeGap}{1.5pt}\renewcommand{\mlopsCodeVerticalPadding}{1.75pt}
 \begin{code}[title={\file{labs/C01.1-gpu-container-isolation/manifests/20-kueue.yaml}}]{yaml}
   cohort: course
   # ...
@@ -273,11 +275,11 @@ The vast majority of production clusters still use device plugins. DRA is the lo
               nominalQuota: 1
               borrowingLimit: 1
 \end{code}
-\vspace{3pt}
+\vspace{5.5pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Team A can use one nominal GPU and borrow one idle GPU from the cohort.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Set the namespace cap to two GPUs so borrowed work can run. Reclaim policy governs preemption.\par}
+\column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{1}\enspace Team A can use one nominal GPU and borrow one idle GPU from the cohort.\par}
+\column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{2}\enspace Set the namespace cap to two GPUs so borrowed work can run. Reclaim policy governs preemption.\par}
 \end{columns}
-\source{Course repository excerpt, C01.1. File and line references are in Code-examples.csv.}
+\renewcommand{\mlopsSourceOffset}{0.52cm}\source{Course repository excerpt, C01.1. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

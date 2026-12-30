@@ -1,0 +1,24 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AnalysisTemplate
+metadata:
+  name: intent-preview-quality
+  namespace: team-a-staging
+spec:
+  metrics:
+    - name: golden-set-accuracy
+      count: 1
+      failureLimit: 0
+      provider:
+        job:
+          spec:
+            backoffLimit: 0
+            template:
+              spec:
+                restartPolicy: Never
+                securityContext: {runAsNonRoot: true, runAsUser: 10001, seccompProfile: {type: RuntimeDefault}}
+                containers:
+                  - name: probe
+                    image: COURSE_IMAGE_DIGEST
+                    command: ["python", "-m", "mlopslab.golden_probe", "--url", "http://intent-preview.team-a-staging/v1/predict",
+                              "--n", "300", "--min-accuracy", "0.85"]
+                    securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}

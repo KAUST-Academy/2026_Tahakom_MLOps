@@ -30,7 +30,7 @@
 \begin{frame}[label=v7-day06-core-223]{Interpreting Percentiles and Sample Sizes}
 \begingroup
 \overviewstyle
-\overviewlead{Latency percentiles describe different parts of the request distribution and require consistent sampling and failure accounting for comparison.}
+\overviewlead{To compare latency percentiles fairly, sample requests consistently and report how timeouts and failures are counted.}
 \begin{traininggrid}{2}
 \trainingcard[\mlopsCardGridHeight]{Median}{A median describes the middle of the observations.}
 \trainingcard[\mlopsCardGridHeight]{Tail percentile}{With 100 requests, only about one observation lies in the upper 1\%. A p99 estimate is unstable at that size.}
@@ -48,7 +48,7 @@
 \overviewlead{A controlled load sweep reveals saturation through queue growth and tail latency, establishing where to reserve headroom and reject excess work.}
 \begin{trainingflowrow}[standard]
 \trainingflowcard{1 Increase offered load}{Increase offered load until additional arrivals stop increasing completed throughput.}
-\trainingflowcard{2 Observe queue and tail}{Watch queue wait and tail latency near that point.}
+\trainingflowcard{2 Track queue and tail}{Watch queue wait and tail latency near that point.}
 \trainingflowcard{3 Reserve headroom}{Leave operating headroom for traffic variability and dependency slowdowns.}
 \trainingflowcard{4 Shed excess work}{Reject or shed work when the service cannot meet the contract.}
 \end{trainingflowrow}
@@ -60,7 +60,7 @@
 \begin{frame}[label=v7-day06-core-225]{Applying Little's Law to Inference}
 \begingroup
 \overviewstyle
-\overviewlead{Little's law relates average work in the system to average arrival rate and time; percentiles cannot replace those means.}
+\overviewlead{How many requests will be in flight on average at the expected arrival rate?}
 \trainingband{Stable system relationship}{For a stable system, average work in progress equals average arrival rate multiplied by average time in the system.}
 \vspace{\mlopsGapBlock}
 \begin{traininggrid}{3}
@@ -79,9 +79,9 @@
 \overviewlead{Trace one request across the service to check whether speeding up one stage reduces the caller's total wait.}
 \begin{trainingflowrow}[standard]
 \trainingflowcard{1 Account for segments}{Account for gateway time, queue wait, preprocessing, prediction, and postprocessing.}
-\trainingflowcard{2 Correlate request identity}{Trace the segments for the same request identity.}
-\trainingflowcard{3 Target limiting segment}{Optimize the segment that constrains the service objective.}
-\trainingflowcard{4 Verify complete improvement}{Confirm that reducing one segment improves the complete request path.}
+\trainingflowcard{2 Match request IDs}{Trace the segments for the same request identity.}
+\trainingflowcard{3 Find the bottleneck}{Optimize the segment that constrains the service objective.}
+\trainingflowcard{4 Retest end to end}{Confirm that reducing one segment improves the complete request path.}
 \end{trainingflowrow}
 \endgroup
 \end{frame}
@@ -89,6 +89,7 @@
 \mlopsFrameContext{v7-day06-core-230}
 
 \begin{frame}[label=v7-day06-core-230]{Budgeting Inference Request Latency}
+\courseIntro{Assign each stage a share of the end-to-end deadline so a queue or downstream call cannot consume the entire budget unnoticed.}
 \begingroup
 \begin{trainingflowrow}[standard]
 \trainingflowcard{1 Deadline}{Divide the time available before the deadline among the caller, gateway, queue, and prediction stages.}
@@ -102,30 +103,32 @@
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-04-d06-t07}
 \begin{frame}[fragile,label=v64-code-04-d06-t07]{In Code: A Gate on Per-Item Agreement}
-\renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
-\renewcommand{\mlopsCodeGap}{1.5pt}
-\renewcommand{\mlopsCodeVerticalPadding}{2pt}
+\vspace*{-2bp}\courseIntro{Two models can have similar aggregate scores while disagreeing on individual predictions.}
+\renewcommand{\mlopscodesize}{\fontsize{6.55bp}{7.2bp}\selectfont\lineskiplimit=-2pt}\renewcommand{\mlopsCodeGap}{1.5pt}\renewcommand{\mlopsCodeVerticalPadding}{1.75pt}
 \begin{code}[listing options app={breakatwhitespace=true},title={\file{labs/C06.1-optimization-gates/opt/gate.py}}]{python}
 recipes, verdicts = {}, {}
 for d in sorted(p for p in q.iterdir() if (p / "eval.json").exists()):
     ev, rc = json.loads((d / "eval.json").read_text()), json.loads((d / "recipe.json").read_text())
     drop = max(fp32["per_class_f1"][k] - ev["per_class_f1"][k] for k in fp32["per_class_f1"])
     checks = {
-        "f1_ratio": (round(ev["macro_f1"] / fp32["macro_f1"], 4), ev["macro_f1"] >= g["min_f1_ratio_to_fp32"] * fp32["macro_f1"]),
+        "f1_ratio": (round(ev["macro_f1"] / fp32["macro_f1"], 4),
+            ev["macro_f1"] >= g["min_f1_ratio_to_fp32"] * fp32["macro_f1"]),
         "worst_class_drop": (round(drop, 4), drop <= g["max_class_drop"]),
-        "disagreement": (ev["disagreement_vs_fp32"], ev["disagreement_vs_fp32"] <= g["max_disagreement"]),
+        "disagreement": (ev["disagreement_vs_fp32"],
+            ev["disagreement_vs_fp32"] <= g["max_disagreement"]),
         "mean_kl": (ev["mean_kl_to_fp32"], ev["mean_kl_to_fp32"] <= g["max_mean_kl"]),
     }
     ok = all(v[1] for v in checks.values())
-    verdicts[d.name] = {"pass": ok, "checks": {k: {"value": v[0], "pass": v[1]} for k, v in checks.items()},
+    verdicts[d.name] = {"pass": ok,
+        "checks": {k: {"value": v[0], "pass": v[1]} for k, v in checks.items()},
                         "size_bytes": ev["size_bytes"], "model_digest": ev["model_digest"]}
     recipes[d.name] = rc
 \end{code}
-\vspace{3pt}
+\vspace{5.5pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Check disagreement and KL divergence alongside macro F1.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace The hash identifies calibration data. Rebuilds also need the model, procedure, versions, hardware and build settings.\par}
+\column{0.48\textwidth}{\fontsize{6.45bp}{7.1bp}\selectfont\textbf{1}\enspace Check disagreement and KL divergence alongside macro F1.\par}
+\column{0.48\textwidth}{\fontsize{6.45bp}{7.1bp}\selectfont\textbf{2}\enspace The hash identifies calibration data. Rebuilds also need the model, procedure, versions, hardware and build settings.\par}
 \end{columns}
-\source{Course repository excerpt, C06.1. File and line references are in Code-examples.csv.}
+\renewcommand{\mlopsSourceOffset}{0.52cm}\source{Course repository excerpt, C06.1. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

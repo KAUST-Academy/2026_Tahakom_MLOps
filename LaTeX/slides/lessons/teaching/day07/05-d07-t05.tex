@@ -27,6 +27,7 @@
 \mlopsFrameContext{v7-day07-restored-048}
 
 \begin{frame}[label=v7-day07-restored-048]{Matching Quantization to Serving Bottlenecks}
+\courseIntro{Choose what to quantize according to whether weights, cache memory or computation limits the service.}
 \begin{mlfigurefit}[1.0]% --- inlined from figures/day07/quant-decision.tikz ---
 \begin{tikzpicture}[node distance=3mm and 6mm, font=\sffamily\scriptsize]
   \node[box=navy, align=center, minimum width=34mm] (root) {serving traffic profile?};
@@ -75,6 +76,7 @@ W8A8 & 85 ms & 17 ms & 238 ms & 1,768 ms\\
 \mlopsFrameContext{v7-day07-restored-050}
 
 \begin{frame}[label=v7-day07-restored-050,optional]{Loading Quantized Checkpoints into Engines}
+\courseIntro{Check that the serving engine can interpret the checkpoint format and scaling metadata before deploying a quantized model.}
 \begin{itemize}
   \item \tool{llm-compressor} 0.13.0: \inlinecode{compressed-tensors} checkpoints - FP8, INT8, W4A16, NVFP4, MXFP4, plus FP8/NVFP4 KV and attention scales; vLLM loads them directly
   \item \tool{TensorRT Model Optimizer} 0.45.0: HF-format exports for TRT-LLM, vLLM and SGLang
@@ -109,6 +111,7 @@ With default scales of 1.0, 128k needle-in-a-haystack accuracy collapsed from \t
 \mlopsFrameContext{v7-day07-restored-053}
 
 \begin{frame}[label=v7-day07-restored-053]{Gating Quantized Model Releases}
+\courseIntro{Evaluate quantized candidates on critical tasks as well as the overall score before accepting memory savings.}
 \begin{checklist}
   \item Illustrative higher-is-better gate: retain $\geq$99\% of the BF16 primary score and limit each task to a 2-percentage-point absolute drop
   \item A \emphk{long-context retrieval slice} (needle-in-a-haystack or RULER) whenever KV quantization is on
@@ -155,7 +158,8 @@ HARDWARE = {
     "l4x4": Hardware("4x L4 24GB (PCIe)", "L4", 24, 4, 1, True, "PCIe", "-"),
     "h100x4": Hardware("4x H100 80GB", "H100", 80, 4, 1, True, "NVLink", "-"),
     "a100-40x8": Hardware("8x A100 40GB", "A100", 40, 8, 1, False, "NVLink", "-"),
-    "h200x8x2": Hardware("2 nodes x 8x H200 141GB", "H200", 141, 8, 2, True, "NVLink", "InfiniBand/RoCE 400G"),
+    "h200x8x2": Hardware("2 nodes x 8x H200 141GB", "H200", 141, 8, 2, True,
+        "NVLink", "InfiniBand/RoCE 400G"),
 }
 BYTES = {"bf16": 2.0, "fp8": 1.0, "int8-w8a8": 1.0, "int4-awq": 0.5}
 \end{code}

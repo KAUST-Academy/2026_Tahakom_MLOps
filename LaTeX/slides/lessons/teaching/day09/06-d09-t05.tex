@@ -9,6 +9,7 @@
 \mlopsFrameContext{v7-day09-core-351}
 
 \begin{frame}[label=v7-day09-core-351]{Understanding Distribution Changes Behind Drift}
+\courseIntro{Identify which distribution changed to determine what can be detected from inputs alone and what requires labels.}
 \begin{mlfigure}\begin{adjustbox}{max totalheight=0.66\textheight}%
 % --- inlined from figures/day09/drift-taxonomy.tikz ---
 \begin{tikzpicture}[node distance=6mm and 10mm, font=\sffamily\scriptsize]
@@ -38,6 +39,7 @@
 \mlopsFrameContext{v7-day09-core-352}
 
 \begin{frame}[label=v7-day09-core-352]{Matching Drift Statistics to Data}
+\courseIntro{Choose a drift statistic that suits the data type and the change you need to detect.}
 \slidetablesmall
 \begin{tabularx}{\linewidth}{@{}lYY@{}}\toprule
 \headrow \colhead{Statistic} & \colhead{Regime and default} & \colhead{Caveat}\\ \midrule
@@ -61,8 +63,8 @@ MMD (RBF, permutation) & multivariate and embeddings, $p < 0.05$ & kernel bandwi
 \begin{trainingflowrow}[standard]
 \trainingflowcard{1 Choose populations}{Choose a reference population and a comparison window.}
 \trainingflowcard{2 Account for statistics}{Account for sample size, seasonality, and the number of simultaneous tests.}
-\trainingflowcard{3 Set versioned thresholds}{Use an explicit threshold and retain the method and data identities.}
-\trainingflowcard{4 Follow response playbook}{Route a detected change through a playbook before deciding to retrain.}
+\trainingflowcard{3 Version thresholds}{Use an explicit threshold and retain the method and data identities.}
+\trainingflowcard{4 Follow the playbook}{Route a detected change through a playbook before deciding to retrain.}
 \end{trainingflowrow}
 \endgroup
 \end{frame}
@@ -70,6 +72,7 @@ MMD (RBF, permutation) & multivariate and embeddings, $p < 0.05$ & kernel bandwi
 \mlopsFrameContext{v7-day09-core-354}
 
 \begin{frame}[label=v7-day09-core-354]{Turning Drift Scores into Decisions}
+\courseIntro{A drift score should trigger a defined investigation before the team decides whether to retrain.}
 \begin{mlfigure}\begin{adjustbox}{max totalheight=0.66\textheight}%
 % --- inlined from figures/day09/drift-playbook.tikz ---
 \begin{tikzpicture}[x=1mm,y=-1mm,
@@ -105,6 +108,7 @@ MMD (RBF, permutation) & multivariate and embeddings, $p < 0.05$ & kernel bandwi
 \mlopsFrameContext{v7-day09-core-355}
 
 \begin{frame}[label=v7-day09-core-355]{Alerting on Actionable Data Quality}
+\courseIntro{For each data check, decide which failure should stop processing and which should alert an owner.}
 \begin{itemize}
   \item Schema and type, nulls and unseen categories, ranges, freshness, volume, uniqueness
   \item Run these checks at ingestion and feature materialization, then validate incoming requests at serving time.
@@ -133,7 +137,8 @@ Versioned reference; seasonality-aligned windows with a minimum $N$; importance-
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-06-d09-t05}
 \begin{frame}[fragile,label=v64-code-06-d09-t05]{In Code: PSI and Jensen–Shannon}
-\renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
+\vspace*{-2bp}\courseIntro{Compare the same bins in two distributions to measure how far the observed data has moved from its reference.}
+\renewcommand{\mlopscodesize}{\fontsize{6.55bp}{7.2bp}\selectfont\lineskiplimit=-2pt}\renewcommand{\mlopsCodeGap}{1.5pt}\renewcommand{\mlopsCodeVerticalPadding}{1.75pt}
 \begin{code}[title={\file{src/mlopslab/metrics.py}}]{python}
 def psi(expected: np.ndarray, actual: np.ndarray, eps: float = 1e-4) -> float:
     """Population stability index between two frequency vectors over the same bins."""
@@ -153,10 +158,10 @@ def js_distance(p: np.ndarray, q: np.ndarray) -> float:
     q = np.asarray(q, dtype=float)
     return float(jensenshannon(p / p.sum(), q / q.sum(), base=2))
 \end{code}
-\vspace{3pt}
+\vspace{5.5pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Both vectors need positive totals. After normalization, PSI uses epsilon to protect individual zero bins.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace PSI and Jensen–Shannon distance measure effect size. Their thresholds can stay fixed even when large samples yield low p-values for small changes.\par}
+\column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{1}\enspace Both vectors need positive totals. After normalization, PSI uses epsilon to protect individual zero bins.\par}
+\column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{2}\enspace PSI and Jensen–Shannon distance measure effect size. Their thresholds can stay fixed even when large samples yield low p-values for small changes.\par}
 \end{columns}\renewcommand{\mlopsSourceOffset}{0.52cm}
 \source{Course repository excerpt, Src. File and line references are in Code-examples.csv.}
 \end{frame}

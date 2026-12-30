@@ -10,7 +10,7 @@
 
 \begin{frame}[label=v56-gate-evidence-coverage]{Release Gate Evidence Coverage}
 \begin{referencecanvas}
-\refineLead{A release gate needs independent evidence for model behavior, executable compatibility, artifact trust and operational recovery.}
+\refineLead{Before releasing a model, verify its behavior, check its origin, test it in the target runtime and rehearse recovery.}
 \path[fill=refSkyPale] (0,1.1) rectangle (14.6,1.72);
 \node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.860cm] at (0.170,1.28) {Evidence class};
 \node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=4.910cm] at (3.370,1.28) {Required comparison};
@@ -39,9 +39,9 @@
 \begin{frame}[label=v56-gate-serving-compatibility]{Serving Compatibility Gate}
 \begin{referencecanvas}
 \refineLead{Before deciding to deploy a model based on its offline score, verify that the production runtime can load it and serve requests correctly.}
-\refineBox{flow0}{0.0}{1.2}{4.45}{2.55}{refPurplePale}{\mlopsCompactNumberBadge{1}\mlopsCardBreak Resolve and verify}{Select the exact model and image digests. Verify the expected artifact identity and origin.}
-\refineBox{flow1}{5.075}{1.2}{4.45}{2.55}{refSkyPale}{\mlopsCompactNumberBadge{2}\mlopsCardBreak Load and exercise}{Check operators, shapes, dtypes and dependencies. Run a golden request and rejection cases.}
-\refineBox{flow2}{10.15}{1.2}{4.45}{2.55}{refGreenPale}{\mlopsCompactNumberBadge{3}\mlopsCardBreak Measure target behavior}{Test startup, latency, throughput and resource demand under the agreed workload.}
+\refineBox{flow0}{0.0}{1.2}{4.45}{2.55}{refPurplePale}{\inlineStepTitle{1}{Resolve and verify}}{Select the exact model and image digests. Verify the expected artifact identity and origin.}
+\refineBox{flow1}{5.075}{1.2}{4.45}{2.55}{refSkyPale}{\inlineStepTitle{2}{Load and exercise}}{Check operators, shapes, dtypes and dependencies. Run a golden request and rejection cases.}
+\refineBox{flow2}{10.15}{1.2}{4.45}{2.55}{refGreenPale}{\inlineStepTitle{3}{Measure target behavior}}{Test startup, latency, throughput and resource demand under the agreed workload.}
 \draw[refine arrow] (flow0.east) -- (flow1.west);
 \draw[refine arrow] (flow1.east) -- (flow2.west);
 \refineText{0}{4.18}{7.0}{Failure example}{A candidate uses an operator unsupported by the production provider. Offline evaluation passed, but the load test must fail.}
@@ -54,23 +54,23 @@
 \mlopsFrameContext{v56-gate-evaluation-triage}
 
 \begin{frame}[label=v56-gate-evaluation-triage]{Evaluation Gate Failure Triage}
-\begin{referencecanvas}
-\refineLead{Classify each failed or inconclusive evaluation so automation can distinguish a regression from missing evidence or an invalid comparison.}
+\begin{referencecanvas}\hyphenpenalty=10000\relax
+\refineLead{Identify why an evaluation failed before deciding whether to reject the candidate or repeat the test.}
 \path[fill=refSkyPale] (0,1.1) rectangle (14.6,1.72);
 \node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.860cm] at (0.170,1.28) {Observed result};
 \node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=4.910cm] at (3.370,1.28) {Underlying issue};
 \node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=5.810cm] at (8.620,1.28) {Release response};
 \path[fill=refPale] (0,1.720) rectangle (14.6,2.953);
-\node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.860cm] at (0.170,1.870) {Quality below target in a valid comparison};
-\node[ref text,font=\refineBodyFont,text=refMuted,text width=4.910cm] at (3.370,1.870) {Overall or critical-slice performance violates a required threshold};
+\node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.860cm] at (0.170,1.870) {Below target};
+\node[ref text,font=\refineBodyFont,text=refMuted,text width=4.910cm] at (3.370,1.870) {A valid test misses the overall or critical-slice target};
 \node[ref text,font=\refineBodyFont,text=refMuted,text width=5.810cm] at (8.620,1.870) {Reject the candidate and retain the accepted baseline.};
-\node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.860cm] at (0.170,3.103) {Evidence is insufficient};
+\node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.860cm] at (0.170,3.103) {Too little evidence};
 \node[ref text,font=\refineBodyFont,text=refMuted,text width=4.910cm] at (3.370,3.103) {Labels, sample size, slices or required measurements are missing};
-\node[ref text,font=\refineBodyFont,text=refMuted,text width=5.810cm] at (8.620,3.103) {Hold the decision and collect the specified evidence.};
+\node[ref text,font=\refineBodyFont,text=refMuted,text width=5.810cm] at (8.620,3.103) {Pause the release and collect the missing data.};
 \path[fill=refPale] (0,4.187) rectangle (14.6,5.420);
-\node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.860cm] at (0.170,4.337) {Comparison is invalid};
+\node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.860cm] at (0.170,4.337) {Invalid comparison};
 \node[ref text,font=\refineBodyFont,text=refMuted,text width=4.910cm] at (3.370,4.337) {Dataset, judge, rubric or workload changed between candidates};
-\node[ref text,font=\refineBodyFont,text=refMuted,text width=5.810cm] at (8.620,4.337) {Re-establish comparability and rerun the affected comparison.};
+\node[ref text,font=\refineBodyFont,text=refMuted,text width=5.810cm] at (8.620,4.337) {Restore the same test conditions and rerun both candidates.};
 \refineBand{5.65}{Changing a threshold requires a reviewed policy change. Rerunning until a noisy metric passes is not a valid release method.}
 \end{referencecanvas}
 
@@ -79,6 +79,7 @@
 \mlopsFrameContext{v7-day04-core-153}
 
 \begin{frame}[label=v7-day04-core-153]{Recording Versioned Release Gate Decisions}
+\hyphenpenalty=10000\relax\exhyphenpenalty=10000\relax
 \begin{referencecanvas}
 \refineLead{Apply the reviewed policy to the complete set of evidence for the exact candidate version.}
 \path[fill=refSkyPale] (0,1.05) rectangle (14.6,1.67);
@@ -107,10 +108,10 @@
 
 \begin{frame}[label=v56-gate-decision-workflow]{Release Decision Workflow}
 \begin{referencecanvas}
-\refineLead{A reproducible gate evaluates a fixed evidence set under a versioned policy and records the result before release authority is used.}
-\refineBox{flow0}{0.0}{1.2}{4.45}{2.55}{refPurplePale}{\mlopsCompactNumberBadge{1}\mlopsCardBreak Assemble evidence}{Bind model, image, configuration and schema identities to complete evaluation and operating reports.}
-\refineBox{flow1}{5.075}{1.2}{4.45}{2.55}{refSkyPale}{\mlopsCompactNumberBadge{2}\mlopsCardBreak Evaluate policy}{Decide whether to approve, hold, or reject the candidate and record why. Escalate exceptions through the defined owner.}
-\refineBox{flow2}{10.15}{1.2}{4.45}{2.55}{refGreenPale}{\mlopsCompactNumberBadge{3}\mlopsCardBreak Record and enforce}{Persist policy/evidence identities and approval. Release only the reviewed tuple while authorization remains valid.}
+\refineLead{Record which policy version and test results led to the release decision so another reviewer can reproduce it.}
+\refineBox{flow0}{0.0}{1.2}{4.45}{2.55}{refPurplePale}{\inlineStepTitle{1}{Assemble evidence}}{Bind model, image, configuration and schema identities to complete evaluation and operating reports.}
+\refineBox{flow1}{5.075}{1.2}{4.45}{2.55}{refSkyPale}{\inlineStepTitle{2}{Evaluate policy}}{Decide whether to approve, hold, or reject the candidate and record why. Escalate exceptions through the defined owner.}
+\refineBox{flow2}{10.15}{1.2}{4.45}{2.55}{refGreenPale}{\inlineStepTitle{3}{Record and enforce}}{Persist policy/evidence identities and approval. Release only the reviewed tuple while authorization remains valid.}
 \draw[refine arrow] (flow0.east) -- (flow1.west);
 \draw[refine arrow] (flow1.east) -- (flow2.west);
 \refineText{0}{4.18}{7.0}{Changed inputs}{A different artifact, threshold or required report invalidates the old decision and requires a new evaluation.}
@@ -133,7 +134,8 @@ match:
           matchExpressions:
             - {key: course.mlops/tenant, operator: Exists}
 validate:
-  message: "Image {{ request.object.spec.containers[].image }} must be referenced by digest (repo@sha256:...), not a tag."
+  message: "Image {{ request.object.spec.containers[].image }}
+    must be referenced by digest (repo@sha256:...), not a tag."
   foreach:
     - list: "request.object.spec.[containers, initContainers][]"
       deny:

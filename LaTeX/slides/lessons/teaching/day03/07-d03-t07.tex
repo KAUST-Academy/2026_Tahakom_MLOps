@@ -9,6 +9,7 @@
 \mlopsFrameContext{v7-day03-core-115}
 
 \begin{frame}[label=v7-day03-core-115]{Automating Governed Model Promotion}
+\courseIntro{A promotion workflow must connect the exact candidate under review to the evidence and approval authorizing its release.}
 \begin{mlfigure}
 \begin{tikzpicture}[node distance=4mm and 7mm, font=\sffamily\scriptsize]
   \node[comp, wide] (dev) {dev\\experiments};
@@ -23,7 +24,7 @@
   \draw[flow] (ci) -- (stg); \draw[flow] (stg) -- (app);
   \draw[flow] (app) -- (prod); \draw[flow] (prod) -- (mon);
   \draw[flow red, dashed] (mon) -- (rb);
-  \draw[flow red, dashed] (rb.south) -- ++(0,-5mm) -| node[edge label,pos=0.25,below=0.4mm]{\texttt{@previous}} (prod.south);
+  \draw[flow red, dashed] (rb.south) -- ++(0,-5mm) -| node[edge label,font=\sffamily\small,pos=0.25,below=0.4mm]{\texttt{@previous}} (prod.south);
 \end{tikzpicture}
 \end{mlfigure}
 \begin{itemize}
@@ -54,7 +55,7 @@ Gates are code; results are version tags; humans approve \emph{evidence}.
 
 \begin{frame}[label=v56-promotion-state-machine]{Model Promotion Decision States}
 \begin{referencecanvas}
-\refineLead{Promotion is a recorded state transition for an immutable candidate, with explicit outcomes for failure and incomplete evidence.}
+\refineLead{Record the decision for each model version and distinguish a failed check from missing evidence.}
 \refineBox{candidate}{0}{1.3}{3.5}{1.4}{refPurplePale}{Candidate version}{Resolve model, image, configuration and data-contract identities.}
 \refineBox{evaluate}{4.25}{1.3}{4.0}{1.4}{refSkyPale}{Evaluate required gates}{Apply the versioned policy to comparable evidence.}
 \refineBox{approved}{9.0}{1.0}{5.6}{1.12}{refGreenPale}{Approve exact version}{Record the decision before changing deployment intent.}
@@ -129,6 +130,7 @@ Gates are code; results are version tags; humans approve \emph{evidence}.
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-07-d03-t07}
 \begin{frame}[fragile,label=v64-code-07-d03-t07]{In Code: Promotion Moves Aliases}
+\courseIntro{Moving a registry alias changes which version the name resolves to without changing the stored artifacts.}
 \renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
 \renewcommand{\mlopsCodeGap}{1.5pt}
 \renewcommand{\mlopsCodeVerticalPadding}{2pt}

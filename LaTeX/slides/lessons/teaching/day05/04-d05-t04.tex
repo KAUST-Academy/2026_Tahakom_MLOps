@@ -16,7 +16,7 @@
 \trainingflowcard{1 Resolve model}{Resolve the requested model identity to a reviewed version.}
 \trainingflowcard{2 Authorize tenant}{Check tenant access before loading or invoking the model.}
 \trainingflowcard{3 Load or reuse artifact}{Load the needed artifact and reuse a cached copy with a versioned key.}
-\trainingflowcard{4 Record serving evidence}{Record cold-start time, cache behavior, and the model used for the prediction.}
+\trainingflowcard{4 Log serving evidence}{Record cold-start time, cache behavior, and the model used for the prediction.}
 \end{trainingflowrow}
 \endgroup
 \end{frame}
@@ -40,6 +40,7 @@
 \mlopsFrameContext{v7-day05-restored-048}
 
 \begin{frame}[label=v7-day05-restored-048]{Comparing Model Composition Execution Paths}
+\courseIntro{Compare where each pipeline passes intermediate results and how those transfers affect latency and failure handling.}
 \begin{mlfigure}[0.9]
 % --- inlined from figures/day05/composition-options.tikz ---
 \begin{tikzpicture}[node distance=4mm and 19mm, font=\sffamily\scriptsize]
@@ -114,7 +115,7 @@
 \begin{frame}[fragile,label=v7-day05-core-188]{Branching and Routing with InferenceGraph}
 \begingroup
 \overviewstyle
-\overviewlead{InferenceGraph routing and traffic splitting make different decisions, and every resulting branch needs an explicit operating budget.}
+\overviewlead{Decide whether a request must follow a specific rule or can go to any eligible branch.}
 \small
 \begin{columns}[T,onlytextwidth]
 \column{0.317\textwidth}
@@ -141,9 +142,8 @@
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-04-d05-t04}
 \begin{frame}[fragile,label=v64-code-04-d05-t04]{In Code: A Tokenizer and Model Ensemble}
-\renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
-\renewcommand{\mlopsCodeGap}{1.5pt}
-\renewcommand{\mlopsCodeVerticalPadding}{2pt}
+\vspace*{-2bp}\courseIntro{The tokenizer’s outputs must match the model’s expected inputs for Triton to run both steps as one request.}
+\renewcommand{\mlopscodesize}{\fontsize{6.55bp}{7.2bp}\selectfont\lineskiplimit=-2pt}\renewcommand{\mlopsCodeGap}{1.5pt}\renewcommand{\mlopsCodeVerticalPadding}{1.75pt}
 \begin{code}[title={\file{labs/C05.1-serving-platforms/triton/icop\_intent/config.pbtxt}}]{pbtxt}
 # Ensemble: TEXT -> icop_tokenizer -> icop_intent_onnx -> logits. One request, two models.
 name: "icop_intent"
@@ -164,11 +164,11 @@ ensemble_scheduling {
       model_name: "icop_intent_onnx"
       model_version: 1
 \end{code}
-\vspace{3pt}
+\vspace{5.5pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Clients send text; tokenization is versioned with the model inside the server.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Each step maps named tensors, so either stage can be replaced independently.\par}
+\column{0.48\textwidth}{\fontsize{6.45bp}{7.1bp}\selectfont\textbf{1}\enspace Clients send text; tokenization is versioned with the model inside the server.\par}
+\column{0.48\textwidth}{\fontsize{6.45bp}{7.1bp}\selectfont\textbf{2}\enspace Each step maps named tensors, so either stage can be replaced independently.\par}
 \end{columns}
-\source{Course repository excerpt, C05.1. File and line references are in Code-examples.csv.}
+\renewcommand{\mlopsSourceOffset}{0.52cm}\source{Course repository excerpt, C05.1. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

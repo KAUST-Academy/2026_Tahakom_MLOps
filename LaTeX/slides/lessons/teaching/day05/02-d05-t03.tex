@@ -11,7 +11,7 @@
 \begin{frame}[label=v7-day05-core-177]{Choosing RPC Transports and Client Behavior}
 \begingroup
 \overviewstyle
-\overviewlead{Transport selection determines payload encoding and client behavior, while deadlines and failure handling remain part of the application contract.}
+\overviewlead{Choose a transport that suits the client and payload, then define how the application handles deadlines and failures.}
 \begin{traininggrid}{2}
 \trainingcard[\mlopsCardGridHeight]{HTTP and JSON}{HTTP and JSON provide broad reach for browsers and external integrations.}
 \trainingcard[\mlopsCardGridHeight]{gRPC}{gRPC provides typed contracts and a binary message representation.}
@@ -55,6 +55,7 @@
 \mlopsFrameContext{v7-day05-core-169}
 
 \begin{frame}[label=v7-day05-core-169]{Defining Asynchronous Inference Contracts}
+\courseIntro{After accepting a job, the service must give callers a reliable way to check its status and retrieve the result.}\vspace{6bp}
 \begin{columns}[T,onlytextwidth]
 \column{0.47\textwidth}
 \begin{itemize}
@@ -79,6 +80,7 @@ OpenAI Batch API & 24\,h window, 50\,\% discount, at most 50{,}000 requests and 
 \mlopsFrameContext{v7-day05-core-182}
 
 \begin{frame}[label=v7-day05-core-182]{Defining Compatible Generation API Contracts}
+\courseIntro{Clients depend on consistent request fields, streaming events and error behavior when switching generation backends.}
 \begin{itemize}
   \item \inlinecode{/v1/chat/completions} with SSE token streaming, \inlinecode{/v1/completions}, \inlinecode{/v1/embeddings}, \inlinecode{/v1/models}
   \item Served by vLLM, Triton's OpenAI frontend, Ray Serve LLM, KServe HF/vLLM runtime
@@ -123,9 +125,8 @@ Design the gateway so OIP for tensors and OpenAI-compatible endpoints for genera
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-02-d05-t03}
 \begin{frame}[fragile,label=v64-code-02-d05-t03]{In Code: Deadlines in the Online Contract}
-\renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
-\renewcommand{\mlopsCodeGap}{1.5pt}
-\renewcommand{\mlopsCodeVerticalPadding}{2pt}
+\vspace*{-2bp}\courseIntro{A request deadline limits how long the caller can wait for work to complete, including time spent in a queue.}
+\renewcommand{\mlopscodesize}{\fontsize{6.55bp}{7.2bp}\selectfont\lineskiplimit=-2pt}\renewcommand{\mlopsCodeGap}{1.5pt}\renewcommand{\mlopsCodeVerticalPadding}{1.75pt}
 \begin{code}[title={\file{src/mlopslab/serve.py}}]{python}
 async def submit(self, texts: list[str], deadline: float):
     if self.pending + len(texts) > cfg["max_queue"]:
@@ -146,11 +147,11 @@ except asyncio.TimeoutError:
     code = 504
     result = {"error": "deadline exceeded", "request_id": request_id, "trace_id": trace_id}
 \end{code}
-\vspace{3pt}
+\vspace{5.5pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace The handler passes the remaining time to wait\_for. A timeout returns 504.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace A full queue returns 503 with Retry-After instead of queueing forever.\par}
+\column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{1}\enspace The handler passes the remaining time to wait\_for. A timeout returns 504.\par}
+\column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{2}\enspace A full queue returns 503 with Retry-After instead of queueing forever.\par}
 \end{columns}
-\source{Course repository excerpt, Src. File and line references are in Code-examples.csv.}
+\renewcommand{\mlopsSourceOffset}{0.52cm}\source{Course repository excerpt, Src. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

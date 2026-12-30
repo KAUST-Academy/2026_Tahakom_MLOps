@@ -9,9 +9,10 @@
 \mlopsFrameContext{v7-day08-core-306}
 
 \begin{frame}[label=v7-day08-core-306]{Calculating End-to-End Availability}
+\courseIntro{Translate the availability target into allowable downtime before deciding how much of that budget each dependency can consume.}
 \slidetablesmall
 \begin{tabularx}{\linewidth}{@{}lYYY@{}}\toprule
-\headrow \colhead{Availability} & \colhead{Per year} & \colhead{Per quarter} & \colhead{Per 30 days}\\ \midrule
+\headrow \colhead{Availability} & \colhead{Per year} & \colhead{Per 90 days} & \colhead{Per 30 days}\\ \midrule
 99.9\,\% & 8.76 hours & 2.16 hours & 43.2 minutes\\
 \lightrow 99.95\,\% & 4.38 hours & 1.08 hours & 21.6 minutes\\
 99.99\,\% & 52.6 minutes & 12.96 minutes & 4.32 minutes\\
@@ -29,6 +30,7 @@
 \mlopsFrameContext{v7-day08-core-307}
 
 \begin{frame}[label=v7-day08-core-307]{Strengthening the Weakest Availability Tier}
+\courseIntro{A request that requires several services can be less reliable than any one service considered alone.}
 \begin{example}[An availability budget across tiers]
 Gateway 99.99\,\% \(\rightarrow\) router 99.99\,\% \(\rightarrow\) model tier 99.9\,\% \(\rightarrow\) feature store 99.95\,\% in an independent-state series approximation gives \(\approx\) \textbf{99.83\,\%} - 73 minutes per 30 days, however good the gateway is.
 \end{example}
@@ -44,7 +46,8 @@ Gateway 99.99\,\% \(\rightarrow\) router 99.99\,\% \(\rightarrow\) model tier 99
 \mlopsFrameContext{v7-day08-core-308}
 
 \begin{frame}[label=v7-day08-core-308]{Designing Regional and Zonal Redundancy}
-\renewcommand{\mlopsFigureMaxHeight}{0.66\textheight}\begin{mlfigure}[0.73]% --- inlined from figures/day08/ha-topology.tikz ---
+\compactIntro{Trace what happens when a zone or region fails to see which requests can continue and which data must be restored.}
+\renewcommand{\mlopsFigureMaxHeight}{0.66\textheight}\renewcommand{\mlopsFigureMaxHeight}{142bp}\begin{mlfigure}[0.73]% --- inlined from figures/day08/ha-topology.tikz ---
 \begin{tikzpicture}[node distance=4mm and 6mm, font=\sffamily\scriptsize,every node/.append style={execute at begin node={\fontsize{8.5bp}{9.3bp}\selectfont}}]
   \node[svc, wide] (gslb) {global steering\\anycast / DNS / GSLB};
   % - region A
@@ -121,6 +124,7 @@ Gateway 99.99\,\% \(\rightarrow\) router 99.99\,\% \(\rightarrow\) model tier 99
 \mlopsFrameContext{v7-day08-core-310}
 
 \begin{frame}[label=v7-day08-core-310]{Protecting Inference Paths Through Resilience}
+\courseIntro{Choose a resilience pattern according to how a dependency fails and how long the caller can wait.}
 \slidetablesmall
 \begin{tabularx}{\linewidth}{@{}lYY@{}}\toprule
 \headrow \colhead{Pattern} & \colhead{Mechanism and defaults} & \colhead{Rule for ML}\\ \midrule
@@ -138,6 +142,7 @@ Outlier detection & 5 consecutive 5xx, 10\,s interval, 30\,s ejection, 10\,\% ma
 \mlopsFrameContext{v7-day08-core-311}
 
 \begin{frame}[label=v7-day08-core-311]{Shedding Excess Load Before Latency Spikes}
+\courseIntro{Decide which requests to defer or reject before an overloaded queue threatens deadlines for all users.}
 \begin{itemize}
   \item Admission control: bounded queues per model, per-tenant token buckets, 429/503 with \inlinecode{Retry-After}
   \item Priority shedding drops shadow and batch traffic before user traffic
@@ -178,6 +183,7 @@ Stateless tiers are only as available as the stateful ones behind them: feature 
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-06-d08-t06}
 \begin{frame}[fragile,label=v64-code-06-d08-t06]{In Code: A Disruption Budget}
+\courseIntro{A PodDisruptionBudget limits voluntary evictions made through the Kubernetes Eviction API.}
 \renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
 \begin{code}[title={\file{labs/C04.2-gpu-infrastructure-delivery/charts/intent-serving/templates/pdb.yaml}}]{yaml}
 apiVersion: policy/v1
@@ -192,7 +198,7 @@ spec:
 \end{code}
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace A PodDisruptionBudget sets a minimum level of replica availability during node drains.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Node drains respect this budget when they use the Eviction API. Direct Pod deletions bypass it.\par}
 \column{0.48\textwidth}{\scriptsize\textbf{2}\enspace maxUnavailable 0 in the rollout keeps the old version serving until the new one is ready.\par}
 \end{columns}
 \source{Course repository excerpt, C04.2. File and line references are in Code-examples.csv.}

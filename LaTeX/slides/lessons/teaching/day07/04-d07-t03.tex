@@ -84,6 +84,7 @@
 \mlopsFrameContext{v7-day07-restored-030}
 
 \begin{frame}[label=v7-day07-restored-030]{Selecting LLM Engines and Platforms}
+\courseIntro{Compare engines against the model features, hardware and traffic patterns your service actually needs.}
 \slidetablesmall
 \begin{center}
 \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.2cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}\toprule
@@ -121,6 +122,7 @@ Hardware & NVIDIA, AMD, Intel, TPU, CPU & NVIDIA, AMD & NVIDIA only\\
 \mlopsFrameContext{v30-intro-dynamo}
 
 \begin{frame}[label=v30-intro-dynamo,optional]{NVIDIA Dynamo Distributed Serving}
+\hyphenpenalty=10000\relax\exhyphenpenalty=10000\relax
 \begin{referencecanvas}
 \toolLead{NVIDIA Dynamo coordinates the serving system around supported engines, including separate prefill and decode workers.}
 \toolNode{n1}{0}{1.12}{4.2}{1.15}{refSkyPale}{Frontend and router}{Accept the request and place work using available serving signals}
@@ -207,7 +209,7 @@ Hardware & NVIDIA, AMD, Intel, TPU, CPU & NVIDIA, AMD & NVIDIA only\\
 
 \begin{frame}[label=v7-day07-restored-031]{Assembling the Kubernetes LLM Stack}
 \begin{referencecanvas}
-\refineLead{The gateway forwards requests to serving engines. The gateway makes a separate control call to the Endpoint Picker, which returns the selected endpoint.}
+\refineLead{The gateway asks the Endpoint Picker which engine should serve a request, then sends the request directly to that engine.}
 \refineBox{client}{0}{1.1}{2.6}{1.12}{refPale}{Client}{Sends an inference request.}
 \refineBox{gateway}{3.35}{1.1}{4.45}{1.12}{refSkyPale}{Gateway and HTTPRoute}{Authenticate and route to the selected engine endpoint.}
 \refineBox{engine}{10.1}{1.1}{4.5}{1.12}{refGreenPale}{Serving engine pool}{vLLM replicas. Use LWS groups for supported multi-node execution.}
@@ -229,6 +231,7 @@ Hardware & NVIDIA, AMD, Intel, TPU, CPU & NVIDIA, AMD & NVIDIA only\\
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-04-d07-t03}
 \begin{frame}[fragile,label=v64-code-04-d07-t03]{In Code: Choosing a Layout and Precision}
+\courseIntro{A layout that fits the weights may still leave too little memory for the requested number of concurrent sequences.}
 \renewcommand{\mlopscodesize}{\fontsize{6.25bp}{7.6bp}\selectfont}
 \begin{code}[title={\file{labs/C07.1-llm-serving/plan/placement.py}}]{python}
 order = ["fp8", "int8-w8a8", "bf16", "int4-awq"]

@@ -9,6 +9,7 @@
 \mlopsFrameContext{v7-day01-restored-038}
 
 \begin{frame}[label=v7-day01-restored-038]{Mapping HGX Node Interconnects}
+\courseIntro{Trace the path between GPUs, network adapters and storage to identify which transfers share PCIe bandwidth.}
 \begin{mlfigure}
 \begin{tikzpicture}[x=1mm,y=-1mm,
   cell/.style={inner sep=2pt,minimum height=9mm,font=\sffamily\fontsize{8.4bp}{9.58bp}\selectfont,align=center},
@@ -61,6 +62,7 @@
 \mlopsFrameContext{v7-day01-restored-039}
 
 \begin{frame}[label=v7-day01-restored-039]{Separating GPU Cluster Network Fabrics}
+\courseIntro{Compare the links used within a node, between nodes and for storage before estimating how fast data can move.}
 \slidetablesmall
 \begin{center}
 \begin{tabular}{@{}llll@{}}\toprule
@@ -113,7 +115,7 @@ RoCE without lossless config (PFC/ECN) or default MTU; training and storage on o
 \begin{frame}[label=v30-intro-network-operator,optional]{NVIDIA Network Operator}
 \lefthyphenmin=3\relax\righthyphenmin=3\relax\uchyph=0\relax
 \begin{referencecanvas}
-\infraBackdrop{INFRASTRUCTURE AUTOMATION}{Automating node networking software for high-speed GPU cluster fabrics}
+\infraBackdrop{INFRASTRUCTURE AUTOMATION}{The NVIDIA Network Operator manages networking software on Kubernetes nodes while network teams manage the physical fabric.}
 \infraPanel{0}{1.00}{7.05}{4.80}{refPale}
 \node[ref text,font=\refLabel,text=refSlate] at (0.25,1.28) {SOFTWARE STACK ISOLATION};
 \infraNode{net-control}{3.525}{2.18}{6.45}{0.85}{white}{Kubernetes Control Plane}{Orchestrates Pods, workloads and policies}
@@ -122,7 +124,7 @@ RoCE without lossless config (PFC/ECN) or default MTU; training and storage on o
 \infraEdge{net-control}{south}{net-operator}{north}
 \infraEdge{net-operator}{south}{net-fabric}{north}
 \infraCard{7.40}{1.00}{7.20}{2.20}{refPale}{What It Solves}{Network Operator is a Kubernetes operator for node network software. Central reconciliation reduces driver and plugin drift and enables configured RDMA and GPUDirect paths.}
-\infraCard{7.40}{3.55}{7.20}{2.25}{refPale}{When to Deploy}{Use Network Operator to manage node networking software centrally on Kubernetes clusters with supported NVIDIA hardware. Keep physical switches, fabric policy and performance validation under separate ownership.}
+\infraCard{7.40}{3.55}{7.20}{2.25}{refPale}{When to Deploy}{Use the operator when drivers and plugins need coordinated upgrades across supported nodes. Network teams still validate fabric performance and manage switch policies.}
 \infraSource{Source: NVIDIA Network Operator documentation}
 \end{referencecanvas}
 
@@ -131,6 +133,7 @@ RoCE without lossless config (PFC/ECN) or default MTU; training and storage on o
 \mlopsFrameContext{v7-day01-restored-043}
 
 \begin{frame}[label=v7-day01-restored-043]{Accelerating Transfers with GPUDirect RDMA}
+\courseIntro{Compare the transfer paths to see when data can move directly to GPU memory without first passing through host RAM.}
 \begin{mlfigure}
 \begin{tikzpicture}[node distance=3mm and 10mm, font=\sffamily\scriptsize]
   \node[tag red] (t1) {WITHOUT};
@@ -159,17 +162,17 @@ RoCE without lossless config (PFC/ECN) or default MTU; training and storage on o
 
 \begin{frame}[label=v30-intro-nccl]{NCCL Collective Communication}
 \lefthyphenmin=3\relax\righthyphenmin=3\relax\uchyph=0\relax
-\begin{referencecanvas}
-\infraBackdrop{DISTRIBUTED INTERCONNECT}{High-throughput tensor exchange tailored to hardware topology}
+\begin{referencecanvas}\hyphenpenalty=10000\relax
+\infraBackdrop{DISTRIBUTED INTERCONNECT}{NCCL uses the available GPU and network links to exchange tensors among distributed training processes.}
 \infraPanel{0}{1.00}{14.60}{1.75}{refPurplePale}
 \infraNode{nccl-framework}{2.35}{1.88}{4.10}{1.00}{refPurplePale}{Distributed Framework}{PyTorch / Megatron}
 \infraNode{nccl-primitives}{7.30}{1.88}{3.95}{1.10}{white}{NCCL Primitives}{All-Reduce / All-Gather\par Collective and point-to-point operations}
 \infraNode{nccl-hardware}{12.25}{1.88}{4.10}{1.00}{refPurplePale}{Physical Hardware}{NVLink / RoCE / InfiniBand}
 \infraEdge{nccl-framework}{east}{nccl-primitives}{west}
 \infraEdge{nccl-primitives}{east}{nccl-hardware}{west}
-\infraCard{0}{3.10}{4.66}{2.65}{refPale}{Purpose}{Distributed frameworks use the NVIDIA Collective Communications Library to synchronize gradients and other tensors efficiently across GPUs. Choose it as a supported NVIDIA GPU communication backend.}
-\infraCard{4.97}{3.10}{4.66}{2.65}{refPale}{Bottleneck Focus}{Large model updates exchange large tensors. NCCL reduces collective overhead, while slow or congested interconnects can still stall workers and dominate training iteration time.}
-\infraCard{9.94}{3.10}{4.66}{2.65}{refPale}{Best Practice}{Validate the underlying transport topology and communication performance before attributing slowdowns to model computation. Match the backend and transport to the supported hardware.}
+\infraCard{0}{3.10}{4.66}{2.65}{refPale}{Purpose}{PyTorch can use the NVIDIA Collective Communications Library (NCCL) to share gradients and other tensors across GPUs.}
+\infraCard{4.97}{3.10}{4.66}{2.65}{refPale}{Bottleneck Focus}{NCCL reduces collective overhead, but a slow or busy link can still delay every worker.}
+\infraCard{9.94}{3.10}{4.66}{2.65}{refPale}{Best Practice}{Match the transport to the hardware. Test the links and topology before tuning model compute.}
 \infraSource{Source: NVIDIA NCCL user guide}
 \end{referencecanvas}
 
@@ -198,7 +201,7 @@ RoCE without lossless config (PFC/ECN) or default MTU; training and storage on o
 
 \begin{frame}[label=v7-day01-core-022]{Matching Storage to Access Patterns}
 \begin{referencecanvas}
-\refineLead{For each dataset, checkpoint, model distribution workflow, and telemetry stream, specify the durable source of record, the working storage tier, and the exact consumer identity.}
+\refineLead{Identify each workload’s authoritative data source, processing location and access identity.}
 \path[fill=refSkyPale] (0,1.1) rectangle (14.6,1.72);
 \node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.860cm] at (0.170,1.28) {Storage layer};
 \node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=4.910cm] at (3.370,1.28) {Production role};
@@ -228,9 +231,9 @@ RoCE without lossless config (PFC/ECN) or default MTU; training and storage on o
 \begin{frame}[label=v7-day01-core-026]{Budgeting Training Checkpoint Stalls}
 \begin{referencecanvas}
 \refineLead{Decide what state to save, how long training can pause, and when the checkpoint counts as durable.}
-\refineBox{flow0}{0.0}{1.2}{4.45}{2.55}{refPurplePale}{\mlopsCompactNumberBadge{1}\mlopsCardBreak Estimate write demand}{Count the actual model, optimizer and other saved state. Divide bytes by effective shared write throughput.}
-\refineBox{flow1}{5.075}{1.2}{4.45}{2.55}{refSkyPale}{\mlopsCompactNumberBadge{2}\mlopsCardBreak Compare pause budget}{0.98 TB / 20 GB/s takes 49 s. For 1,800 s of work, a 2\% wall-time cap allows 36.7 s of pause.}
-\refineBox{flow2}{10.15}{1.2}{4.45}{2.55}{refGreenPale}{\mlopsCompactNumberBadge{3}\mlopsCardBreak Measure the whole path}{Include serialization, synchronization and contention. Before staging or sharding asynchronously, test completion checks and restores.}
+\refineBox{flow0}{0.0}{1.2}{4.45}{2.55}{refPurplePale}{\inlineStepTitle{1}{Estimate write demand}}{Count the actual model, optimizer and other saved state. Divide bytes by effective shared write throughput.}
+\refineBox{flow1}{5.075}{1.2}{4.45}{2.55}{refSkyPale}{\inlineStepTitle{2}{Compare pause budget}}{0.98 TB / 20 GB/s takes 49 s. For 1,800 s of work, a 2\% wall-time cap allows 36.7 s of pause.}
+\refineBox{flow2}{10.15}{1.2}{4.45}{2.55}{refGreenPale}{\inlineStepTitle{3}{Measure the whole path}}{Include serialization, synchronization and contention. Before staging or sharding asynchronously, test completion checks and restores.}
 \draw[refine arrow] (flow0.east) -- (flow1.west);
 \draw[refine arrow] (flow1.east) -- (flow2.west);
 \refineText{0}{4.18}{7.0}{Durability boundary}{A host-memory or local-NVMe staging copy is not the same as a completed durable checkpoint.}
@@ -257,7 +260,8 @@ RoCE without lossless config (PFC/ECN) or default MTU; training and storage on o
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-05-d01-t05}
 \begin{frame}[fragile,label=v64-code-05-d01-t05]{In Code: The Checkpoint Stall Budget}
-\renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
+\vspace*{-2bp}\courseIntro{Compare the time training pauses during a checkpoint with the useful work completed between checkpoints.}
+\renewcommand{\mlopscodesize}{\fontsize{6.55bp}{7.2bp}\selectfont\lineskiplimit=-2pt}\renewcommand{\mlopsCodeGap}{1.5pt}\renewcommand{\mlopsCodeVerticalPadding}{1.75pt}
 \begin{code}[title={\file{labs/C01.2-gpu-platform-evidence/tools/stall\_budget.py}}]{python}
 def budget(params: float, write_mbps: float, interval_min: float, kind: str = "adam-mixed",
            host_copy_gbps: float = 10.0, overhead_mb: float = 50.0) -> dict:
@@ -276,10 +280,10 @@ def budget(params: float, write_mbps: float, interval_min: float, kind: str = "a
         "async_stall_pct": round(100 * async_s / (interval_s + async_s), 3),
     }
 \end{code}
-\vspace{3pt}
+\vspace{5.5pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Each checkpoint saves 14 B per parameter (2 B BF16 weight, 4 B FP32 master weight, 8 B Adam moments). Gradients add 2 B in memory (Day 3).\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Stall share = pause / (useful interval + pause). A 49 s pause after 1,800 s of work costs 2.65\%.\par}
+\column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{1}\enspace Each checkpoint saves 14 B per parameter (2 B BF16 weight, 4 B FP32 master weight, 8 B Adam moments). Gradients add 2 B in memory (Day 3).\par}
+\column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{2}\enspace Stall share = pause / (useful interval + pause). A 49 s pause after 1,800 s of work costs 2.65\%.\par}
 \end{columns}
 \vspace*{0bp}
 \renewcommand{\mlopsSourceOffset}{0.52cm}\source{Course repository excerpt, C01.2. File and line references are in Code-examples.csv.}

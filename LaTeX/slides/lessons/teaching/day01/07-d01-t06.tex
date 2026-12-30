@@ -78,7 +78,7 @@
 
 \begin{frame}[label=v7-day01-restored-060]{Operating the Node Lifecycle}
 \begin{referencecanvas}
-\refineLead{Control node admission through validation, evidence-based containment and verified recovery.}
+\refineLead{Test new nodes before admitting workloads, isolate degraded nodes and verify repairs before returning them to service.}
 \refineBox{provision}{0}{.65}{4.3}{1.7}{refSkyPale}{Provisioning}{Allocate the reviewed node configuration. Keep production workloads off new nodes until validation passes.}
 \refineBox{burn}{5.15}{.65}{4.3}{1.7}{refPurplePale}{Burn-in}{Run supported dcgmi diagnostics, nccl-tests and HBM stress. Validate the node before admission.}
 \refineBox{service}{10.3}{.65}{4.3}{1.7}{refGreenPale}{In service}{After all checks pass, uncordon the node and admit approved workloads.}
@@ -96,7 +96,7 @@
 
 \begin{frame}[label=v7-day01-restored-061]{Responding to GPU Xid Failures}
 \begingroup\overviewstyle
-\overviewlead{An Xid identifies a GPU error event. Correlated evidence determines its cause and the safe recovery action.}
+\overviewlead{Use the Xid code as a starting point, then check logs and device health before choosing a recovery action.}
 \trainingledger[dense]{
 \rowcolor{mlBg}
 \trainingrowlabel{13 / 31 / 43 / 45} & Engine/page/processing errors; 45 can be cleanup Correlate first failure, rank/app logs and driver events. App defects, driver or device faults can contribute.\\[\mlopsLedgerGap]
@@ -164,6 +164,7 @@
 \mlopsFrameContext{v7-day01-restored-066}
 
 \begin{frame}[label=v7-day01-restored-066,optional]{Planning the GPU Capacity Portfolio}
+\courseIntro{Compare GPU-hour prices and commitment periods against the amount of training demand you can predict.}\vspace{6bp}
 \twocol[0.47]{%
 \slidetablesmall
 \begin{tabular}{@{}lll@{}}\toprule
@@ -198,7 +199,7 @@ p6-b300 (8x B300) & 112.32 & 14.04\\
 \begin{frame}[label=v7-day01-core-034,optional]{Defining Infrastructure Service Objectives}
 \begingroup
 \overviewstyle
-\overviewlead{For each availability, queue wait, restore, and artifact access objective, name an owner and specify what to do if the objective is missed.}
+\overviewlead{A service objective is useful only if the team can measure it and respond when it is missed.}
 \trainingledger[standard]{
 \rowcolor{mlBg}
 \trainingrowlabel{Service objectives} & Define objectives for availability, queue wait, and artifact access.\\[\mlopsLedgerGap]
@@ -215,7 +216,7 @@ p6-b300 (8x B300) & 112.32 & 14.04\\
 \begin{frame}[label=v7-day01-core-035]{Rehearsing Infrastructure Recovery and Restore}
 \begingroup
 \overviewstyle
-\overviewlead{Test whether the service stays available after a replica fails, interrupted jobs resume safely, and restored artifacts match their recorded digests.}
+\overviewlead{Use recovery drills to check whether service and data recovery meet the agreed targets.}
 \begin{traininggrid}{2}
 \trainingcard[\mlopsCardGridHeight]{Replica failure}{Stop a replica and confirm that the service stays available.}
 \trainingcard[\mlopsCardGridHeight]{Job interruption}{Interrupt a Job and verify a safe retry or checkpoint resume.}
@@ -228,6 +229,7 @@ p6-b300 (8x B300) & 112.32 & 14.04\\
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-07-d01-t06}
 \begin{frame}[fragile,label=v64-code-07-d01-t06]{In Code: From Xid to Quarantine}
+\courseIntro{When a node reports a GPU fault, stop new placements and preserve diagnostic evidence before attempting recovery.}
 \renewcommand{\mlopscodesize}{\fontsize{6.7bp}{7.6bp}\selectfont}
 \begin{code}[title={\file{labs/C01.2-gpu-platform-evidence/tools/remediate.py}}]{python}
 cond = kube.condition(node)
@@ -240,7 +242,8 @@ kube.cordon(node)
 step("quarantined", taint=QUARANTINE_TAINT)
 kube.drain(node)
 step("drained")
-kube.annotate(node, "course.mlops/last-reboot", datetime.now(timezone.utc).isoformat(timespec="seconds"))
+kube.annotate(node, "course.mlops/last-reboot",
+    datetime.now(timezone.utc).isoformat(timespec="seconds"))
 step("reboot-requested", mock=True, seconds=reboot_seconds)
 \end{code}
 \vspace{3pt}

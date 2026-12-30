@@ -26,7 +26,7 @@
 \begin{frame}[label=v7-day01-core-018,optional]{Defining Container Build Boundaries}
 \begingroup
 \overviewstyle
-\overviewlead{Keep build tools separate from the production runtime. Include only the files and privileges the model needs to run.}
+\overviewlead{A lean runtime image gives the model access only to the software and privileges it needs in production.}
 \begin{traininggrid}{2}
 \trainingcard[\mlopsCardGridHeight]{Build environment}{Separate build tools from the runtime environment.}
 \trainingcard[\mlopsCardGridHeight]{Runtime files}{Copy only the files needed to serve the model into the runtime image.}
@@ -39,6 +39,7 @@
 \mlopsFrameContext{v7-day01-restored-015}
 
 \begin{frame}[label=v7-day01-restored-015]{Separating Host Drivers from CUDA}
+\courseIntro{When a GPU container fails to start, check which libraries come from the image and which depend on the host driver.}\vspace{6bp}
 \twocol[0.46]{%
 \begin{itemize}
   \item Host owns \inlinecode{nvidia.ko} and \inlinecode{libcuda.so} (driver 580.x/595.x branches)
@@ -106,6 +107,7 @@
 \mlopsFrameContext{v7-day01-restored-017}
 
 \begin{frame}[label=v7-day01-restored-017]{Enabling GPU Containers with CDI}
+\courseIntro{CDI tells the container runtime which devices and supporting files to make available to a GPU workload.}\vspace{6bp}
 \twocol[0.5]{%
 \begin{itemize}
   \item Components: \inlinecode{nvidia-container-runtime} (shim over runc/crun), \cmd{nvidia-ctk}, \inlinecode{libnvidia-container} (legacy hook)
@@ -135,7 +137,8 @@
 \mlopsFrameContext{v7-day01-restored-021}
 
 \begin{frame}[label=v7-day01-restored-021]{Understanding GPU Operator Components}
-\begin{mlfigure}
+\compactIntro{Trace how the GPU Operator prepares each node so you can identify which component to check when GPUs are unavailable.}
+\renewcommand{\mlopsFigureMaxHeight}{143bp}\begin{mlfigure}
 \begin{tikzpicture}[font=\sffamily\scriptsize]
   \node[svc,text width=28mm,minimum height=14mm] (op) at (0,0) {GPU Operator\\reconciles \inlinecode{ClusterPolicy}\\+ \inlinecode{NVIDIADriver} CRs};
   \node[comp,text width=32mm,minimum height=10mm] (drv) at (4.9,1.5) {driver DaemonSet\\(or host-installed)};
@@ -162,6 +165,7 @@
 \mlopsFrameContext{v7-day01-restored-023}
 
 \begin{frame}[label=v7-day01-restored-023,optional]{Hardening GPU Container Images}
+\courseIntro{A production GPU image must run on the target hardware and be traceable to a trusted build.}\vspace{6bp}
 \twocol[0.5]{%
 \begin{bestpractice}
 \begin{itemize}
@@ -185,9 +189,8 @@
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-02-d01-t02}
 \begin{frame}[fragile,label=v64-code-02-d01-t02]{In Code: A Two-Stage GPU Image}
-\renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
-\renewcommand{\mlopsCodeGap}{1.5pt}
-\renewcommand{\mlopsCodeVerticalPadding}{2pt}
+\vspace*{-2bp}\courseIntro{A two-stage build lets you compile GPU code without shipping the compiler in the runtime image.}
+\renewcommand{\mlopscodesize}{\fontsize{6.55bp}{7.2bp}\selectfont\lineskiplimit=-2pt}\renewcommand{\mlopsCodeGap}{1.5pt}\renewcommand{\mlopsCodeVerticalPadding}{1.75pt}
 \begin{code}[title={\file{labs/C01.1-gpu-container-isolation/docker/Dockerfile}}]{docker}
 ARG CUDA_VERSION=12.8.1
 ARG UBUNTU=ubuntu24.04
@@ -208,11 +211,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends python3 \
     && rm -rf /var/lib/apt/lists/* \
     && useradd --uid 10001 --create-home probe
 \end{code}
-\vspace{3pt}
+\vspace{5.5pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Only the runtime stage ships; nvcc and headers stay in the build stage.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace The CUDA base tag is a build argument pinned in the course version matrix.\par}
+\column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{1}\enspace Only the runtime stage ships; nvcc and headers stay in the build stage.\par}
+\column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{2}\enspace The CUDA base tag is a build argument pinned in the course version matrix.\par}
 \end{columns}
-\source{Course repository excerpt, C01.1. File and line references are in Code-examples.csv.}
+\renewcommand{\mlopsSourceOffset}{0.52cm}\source{Course repository excerpt, C01.1. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

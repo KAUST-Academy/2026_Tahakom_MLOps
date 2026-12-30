@@ -9,6 +9,7 @@
 \mlopsFrameContext{v7-day09-restored-086}
 
 \begin{frame}[label=v7-day09-restored-086]{AI Incident Response Lifecycle}
+\courseIntro{Start with the user impact, choose a mitigation that limits harm and verify recovery before closing the incident.}
 \begin{mlfigure}\begin{adjustbox}{max totalheight=0.66\textheight}%
 % --- inlined from figures/day09/incident-lifecycle.tikz ---
 \begin{tikzpicture}[node distance=5mm and 6mm, font=\sffamily\scriptsize]
@@ -45,7 +46,7 @@
 \begin{frame}[label=v7-day09-restored-087]{Declaring Incident Severity and Roles}
 \begingroup
 \overviewstyle
-\overviewlead{Incident response assigns severity and distinct coordination roles so technical mitigation and stakeholder communication remain effective across shifts.}
+\overviewlead{Assign an incident lead, technical responders and a communications owner so the response can continue across shifts.}
 \begin{coursevisual}[dense]{3}
 \visualbar{severity}{(0,0)}{Severity}{SEV-1 critical and customer-facing; SEV-2 major impact; SEV-3 minor, needs attention now}
 \visualnode{commander}{([yshift=-\mlopsVisualRowGap]severity.south west)}{Commander}{\emphk{Incident commander} runs the response and does not debug; a deputy manages escalation}
@@ -62,6 +63,7 @@
 \mlopsFrameContext{v7-day09-restored-088}
 
 \begin{frame}[label=v7-day09-restored-088]{Choosing Safe Incident Mitigations}
+\courseIntro{Check that the fallback is safe for the affected workload before using it to reduce user impact.}
 \begin{coursevisual}[dense]{2}
 \visualcaption{(0,0)}{Question / Mitigation (minutes) / Precondition}
 \visualnode{n1}{(0.0,-0.38)}{Is the serving tier consuming its error budget too quickly?}{\textbf{Precondition:} N$-$1 warm and schema-compatible\par\textcolor{mlBlue}{\(\rightarrow\)}\ \textbf{Mitigation (minutes):} roll back the deploy \emph{or the retrain}; scale; shed load}
@@ -106,6 +108,7 @@
 \mlopsFrameContext{v7-day09-restored-091}
 
 \begin{frame}[label=v7-day09-restored-091]{Documenting a Retraining Regression Postmortem}
+\courseIntro{Trace how a retrained model passed release checks and still caused incorrect declines in this illustrative incident.}
 \begin{casestudy}[PM-2026-08-14: v42 raised the false-positive rate 3$\times$ (SEV-2, illustrative)]
 Impact 09:12-11:40 UTC: 41k transactions wrongly declined (0.9\,\% of volume), support tickets +240. Detection at 09:41 by the \emphk{decline-rate guardrail} - MTTD 29 min; the SLO burn alert never fired because availability and latency were fine. Rollback started at 09:55, seven minutes after SEV declaration. Healthy v41 traffic was verified at 10:05; delayed retries and affected-transaction reconciliation ended at 11:40.
 \end{casestudy}
@@ -120,6 +123,7 @@ Impact 09:12-11:40 UTC: 41k transactions wrongly declined (0.9\,\% of volume), s
 \mlopsFrameContext{v7-day09-restored-092}
 
 \begin{frame}[label=v7-day09-restored-092]{Responding to LLM Production Incidents}
+\courseIntro{Different LLM failures can produce similar user complaints, so use the observed signal to choose the first response.}
 \begin{coursevisual}[dense]{2}
 \visualcaption{(0,0)}{Incident / Signal / First response}
 \visualnode{n1}{(0.0,-0.38)}{Jailbreak wave}{\textbf{Signal:} guardrail hit rate per 1k spikes; new intent clusters\par\textcolor{mlBlue}{\(\rightarrow\)}\ \textbf{First response:} tighten filters by flag; rate-limit; page security if exfiltration is plausible}
@@ -137,6 +141,7 @@ Impact 09:12-11:40 UTC: 41k transactions wrongly declined (0.9\,\% of volume), s
 \mlopsFrameContext{v7-day09-restored-093}
 
 \begin{frame}[label=v7-day09-restored-093]{Measuring Detection and Pruning Alerts}
+\courseIntro{Compare detection and recovery times by incident type to identify alerts that arrive too late or prompt no useful action.}
 \begin{itemize}
   \item MTTD, MTTA, MTTM, MTTR reported \emph{per incident class}, not as one average
   \item Share of incidents detected by monitoring rather than by users - the best observability proxy
@@ -153,6 +158,7 @@ Diagnosing before mitigating; rolling forward a retrain to fix a retrain; silenc
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-08-d09-t08}
 \begin{frame}[fragile,label=v64-code-08-d09-t08]{In Code: Predicting When the Page Fires}
+\courseIntro{Replay an error burst against the alert rules to estimate how long users are affected before the on-call engineer is paged.}
 \renewcommand{\mlopscodesize}{\fontsize{6.45bp}{7.6bp}\selectfont}
 \begin{code}[title={\file{labs/C09.2-incident-response/incident/predict\_alert.py}}]{python}
 def window_ratio(series: list[float], t: int, w: int) -> float:
@@ -164,7 +170,8 @@ def window_ratio(series: list[float], t: int, w: int) -> float:
     series = [a.error_rate if t < a.duration_min else 0.0 for t in range(a.horizon_min)]
     out = {"error_rate": a.error_rate, "duration_min": a.duration_min,
            "burn_rate_during_fault": round(a.error_rate / SLO_BUDGET, 1),
-           "budget_consumed_pct_of_28d": round(100 * a.error_rate * a.duration_min / (SLO_BUDGET * 28 * 24 * 60), 2)}
+           "budget_consumed_pct_of_28d": round(100 * a.error_rate * a.duration_min
+               / (SLO_BUDGET * 28 * 24 * 60), 2)}
     for name, (burn, long_w, short_w) in RULES.items():
         thr = burn * SLO_BUDGET
         fire = next((t for t in range(a.horizon_min) if window_ratio(series, t, long_w) > thr

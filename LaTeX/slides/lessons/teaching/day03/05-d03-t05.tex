@@ -9,6 +9,7 @@
 \mlopsFrameContext{v7-day03-core-104}
 
 \begin{frame}[label=v7-day03-core-104]{Governing Deployable Model Versions}
+\courseIntro{Separate the identity of a model version from its deployment alias so a release can change without rewriting its history.}
 \begin{mlfigure}
 \begin{tikzpicture}[node distance=4mm and 9mm, font=\sffamily\scriptsize]
   \node[comp, wide] (rm) {registered model\\name, owner, tags};
@@ -35,6 +36,7 @@
 \mlopsFrameContext{v7-day03-core-108}
 
 \begin{frame}[label=v7-day03-core-108]{Versioning Model Release Contracts}
+\courseIntro{Choose the version increment according to what downstream consumers must change to use the release.}
 \slidetablesmall
 \begin{center}
 \begin{tabular}{@{}lll@{}}\toprule
@@ -78,7 +80,7 @@ PATCH & repackaging, dependency fix, identical weights & CVE bump; runtime image
 \refineLead{Verification must cover the exact model package and the authorized release identity before a loader accepts it.}
 \refineBox{manifest}{0}{1.1}{4.3}{1.8}{refSkyPale}{Signed package}{An illustrative model directory contains weights, tokenizer and configuration. Its signed manifest identifies the approved files.}
 \refineBox{verify}{5.15}{1.1}{4.3}{1.8}{refPurplePale}{Verification policy}{Resolve the model identity and verify file digests, signature, expected signer and issuer. Retain the trust evidence.}
-\refineBox{gate}{10.3}{1.1}{4.3}{1.8}{refGreenPale}{Loader admission}{Load the reviewed package only after verifying its identity and confirming that it passes all applicable release gates. Preserve its provenance record.}
+\refineBox{gate}{10.3}{1.1}{4.3}{1.8}{refGreenPale}{Loader admission}{Verify package identity and release gates before loading. Keep the provenance record.}
 \draw[refine arrow] (manifest.east)--(verify.west);\draw[refine arrow] (verify.east)--(gate.west);
 \refineText{0}{3.4}{4.45}{Changed tokenizer}{Weights match, but another signed file changed. Verification must reject the package mismatch.}
 \refineText{5.05}{3.4}{4.45}{Unexpected signer}{A cryptographically valid signature from an unapproved identity fails release policy.}
@@ -92,6 +94,7 @@ PATCH & repackaging, dependency fix, identical weights & CVE bump; runtime image
 \mlopsFrameContext{v7-day03-core-110}
 
 \begin{frame}[label=v7-day03-core-110]{Retaining and Securing Registry Artifacts}
+\courseIntro{A rollback depends on being able to retrieve and verify the exact artifact that previously served traffic.}\vspace{6bp}
 \twocol[0.5]{%
 \begin{bestpractice}
 \begin{itemize}
@@ -118,6 +121,7 @@ PATCH & repackaging, dependency fix, identical weights & CVE bump; runtime image
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-05-d03-t05}
 \begin{frame}[fragile,label=v64-code-05-d03-t05]{In Code: Registering a Challenger}
+\courseIntro{Register a candidate separately so it can be evaluated without changing the model currently serving users.}
 \renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
 \begin{code}[title={\file{labs/C04.1-gated-registry-release/ci/register.py}}]{python}
 mv = mlflow.register_model(f"models:/{meta['model_id']}", MODEL_NAME)

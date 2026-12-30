@@ -9,6 +9,7 @@
 \mlopsFrameContext{v7-day02-core-045}
 
 \begin{frame}[label=v7-day02-core-045]{Comparing Workflow Orchestrator Families}
+\courseIntro{Choose an orchestrator by deciding whether the workflow revolves around tasks, data assets or model artifacts.}
 \begin{mlfigure}
 \begin{tikzpicture}[font=\sffamily\scriptsize]
   \draw[link] (-4.6,0) -- (4.6,0);
@@ -59,7 +60,8 @@
 \mlopsFrameContext{v7-day02-core-046}
 
 \begin{frame}[label=v7-day02-core-046]{Compiling Portable Kubeflow Pipelines}
-\begin{mlfigure}
+\courseIntro{Follow a Python pipeline through compilation to see what the portable specification describes and what the execution platform supplies.}
+\renewcommand{\mlopsFigureMaxHeight}{141bp}\begin{mlfigure}
 \begin{tikzpicture}[node distance=4mm and 9mm, font=\sffamily\scriptsize]
   \node[comp, wide] (sdk) {Python DSL\\\texttt{@dsl.component}, \texttt{@dsl.pipeline}};
   \node[storage, right=13mm of sdk, wide] (ir) {IR YAML\\platform-neutral spec};
@@ -93,7 +95,7 @@
 \begin{frame}[label=v7-day02-core-047]{Pinning Components and Typing Artifacts}
 \begingroup
 \overviewstyle
-\overviewlead{A pipeline component becomes reproducible when its interface, runtime, artifact types, and execution identities are explicit.}
+\overviewlead{To rerun a component reliably, specify its inputs, outputs, runtime and execution identity.}
 \begin{traininggrid}{2}
 \trainingcard[\mlopsCardGridHeight]{Component interfaces}{A component declares the data and artifacts it consumes and produces.}
 \trainingcard[\mlopsCardGridHeight]{Pinned runtime}{Pin its runtime image and dependency identity.}
@@ -124,6 +126,7 @@
 \mlopsFrameContext{v7-day02-core-049}
 
 \begin{frame}[label=v7-day02-core-049]{Separating Airflow Services and Tasks}
+\courseIntro{Follow one Airflow task from scheduling to execution to see which service owns each step.}
 \begin{mlfigure}
 \begin{tikzpicture}[node distance=5mm and 7mm, font=\sffamily\scriptsize]
   \node[svc, wide] (api) {API server\\REST + React UI};
@@ -150,6 +153,7 @@
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-01-d02-t01}
 \begin{frame}[fragile,label=v64-code-01-d02-t01]{In Code: The Pipeline in Airflow 3}
+\courseIntro{Trace the task dependencies to see how Airflow passes the result of one pipeline step to the next.}
 \renewcommand{\mlopscodesize}{\fontsize{6.6bp}{7.6bp}\selectfont}
 \begin{code}[title={\file{labs/C02.1-reproducible-pipeline/orchestrators/airflow/intent\_pipeline\_dag.py}}]{python}
 def c021_intent_pipeline():

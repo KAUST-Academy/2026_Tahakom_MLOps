@@ -9,6 +9,7 @@
 \mlopsFrameContext{v7-day04-core-124}
 
 \begin{frame}[label=v7-day04-core-124]{Identifying ML System Change Triggers}
+\courseIntro{Changes to code, data or configuration can trigger different checks even when the model architecture stays the same.}
 \begin{mlfigure}% --- inlined from figures/day04/slide-change-cube.tikz ---
 \begin{tikzpicture}[node distance=3mm and 8mm, font=\sffamily\scriptsize]
   \node[tag] (t1) {CODE};
@@ -33,6 +34,7 @@
 \mlopsFrameContext{v7-day04-core-125}
 
 \begin{frame}[label=v7-day04-core-125]{Connecting CI, CD, and CT}
+\courseIntro{Follow a code change through deployment and a data change through retraining to see where the two workflows meet.}
 \begin{mlfigurefit}[0.72]% --- inlined from figures/day04/three-loops.tikz ---
 \begin{tikzpicture}[font=\sffamily\scriptsize]
   % - CI row
@@ -82,6 +84,7 @@
 \mlopsFrameContext{v7-day04-core-126}
 
 \begin{frame}[label=v7-day04-core-126]{Defining Pipeline Triggers and Artifacts}
+\courseIntro{For each trigger, identify what the pipeline must validate and which artifact it can publish.}
 \slidetablesmall
 \begin{coursevisual}[small]{1}
 \visualcaption{(0,0)}{Pipeline}
@@ -126,13 +129,14 @@
 \draw[refine control] (identity.north) -- ++(0,-.25) -| ([xshift=5mm]worker.south west);
 \draw[refine arrow] (worker.south) -- (artifacts.north);
 \refineBand{5.4}{Bound job duration, restrict egress and pin actions to commit SHAs. Retain test evidence with the exact model and runtime identities.}
-\refineSource{\href{https://docs.github.com/en/actions/reference/security/secure-use}{GitHub secure-use guidance, ephemeral runners and OIDC documentation}}
+\refineSource{Source: \href{https://docs.github.com/en/actions/reference/security/secure-use}{GitHub secure-use guidance, ephemeral runners and OIDC documentation}}
 \end{referencecanvas}
 \end{frame}
 
 \mlopsFrameContext{v7-day04-core-128}
 
 \begin{frame}[label=v7-day04-core-128]{Structuring Repositories Around Ownership}
+\courseIntro{Choose repository boundaries that let each team review, test and release the components it owns.}
 \slidetablesmall
 \begin{tabularx}{\linewidth}{@{}lYY@{}}\toprule
 \headrow \colhead{Concern} & \colhead{Monorepo} & \colhead{Multi-repo per deployable}\\ \midrule
@@ -179,6 +183,7 @@ One repository per deployable plus a shared internal feature package, so trainin
 \mlopsFrameContext{v7-day04-restored-015-b}
 
 \begin{frame}[fragile,label=v7-day04-restored-015-b]{Preserving Reproducibility and Artifact Identity}
+\courseIntro{Rebuilding a release requires both a repeatable dependency set and a way to verify the resulting artifacts.}
 
 \begin{itemize}
   \item \tool{uv} 0.12.5 (Aug 14, 2026) is the working standard
@@ -195,6 +200,7 @@ NVIDIA discontinued CUDA 10.x and 11.2.1 images in 2023 and broke every pipeline
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-01-d04-t01}
 \begin{frame}[fragile,label=v64-code-01-d04-t01]{In Code: CI with an Approval Gate}
+\courseIntro{A successful build can produce a candidate while an approval gate still prevents it from entering the registry.}
 \renewcommand{\mlopscodesize}{\fontsize{6.5bp}{7.6bp}\selectfont}
 \begin{code}[title={\file{labs/C04.1-gated-registry-release/workflows/model-ci.yml}}]{yaml}
 register:
@@ -209,13 +215,15 @@ register:
     - uses: astral-sh/setup-uv@v6
     # ...
     - name: register and alias
-      run: .venv/bin/python $CI_DIR/register.py --candidate build/candidate --eval build/eval.json --approved-by "${{ github.actor }}"
+      run: >-
+        .venv/bin/python "$CI_DIR/register.py" --candidate build/candidate
+        --eval build/eval.json --initiated-by "$GITHUB_ACTOR"
 \end{code}
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]
 \column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Configure required reviewers and scope secrets to the environment. A failed training gate blocks registration.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace \inlinecode{github.actor} is the initiator. Record the reviewer, decision and timestamp from deployment approval evidence.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace \inlinecode{GITHUB\_ACTOR} identifies the initiator. Use the linked run’s environment review for the approver, decision and time.\par}
 \end{columns}
-\source{Course repository excerpt, C04.1. File and line references are in Code-examples.csv.}
+\source{Course lab C04.1. See lab-updates/ and Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

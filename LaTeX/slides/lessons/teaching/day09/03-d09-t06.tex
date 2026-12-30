@@ -9,6 +9,7 @@
 \mlopsFrameContext{v7-day09-restored-064}
 
 \begin{frame}[label=v7-day09-restored-064]{Connecting Telemetry to Remediation}
+\courseIntro{Follow a GPU signal from collection to the person or controller responsible for acting on it.}
 \begin{mlfigure}\begin{adjustbox}{max totalheight=0.66\textheight}%
 % --- inlined from figures/day09/gpu-stack.tikz ---
 \begin{tikzpicture}[font=\sffamily\scriptsize]
@@ -44,9 +45,9 @@
 \begin{frame}[label=v7-day09-restored-065]{Interpreting GPU Utilization Signals}
 \begingroup
 \overviewstyle
-\overviewlead{GPU utilization signals describe different execution states and must be correlated before an operator infers a bottleneck or unused capacity.}
+\overviewlead{Compare GPU activity with request throughput and latency before concluding that the GPU is overloaded or underused.}
 \begin{coursevisual}[dense]{1}
-\visualnode{n1}{(0,0)}{NVML meaning / H100 example}{NVML defines GPU utilization as the fraction of the sampling window during which at least one kernel ran.\par GPU utilization reads 100\% even if a kernel uses just 3 of the H100's 132 SMs for the entire window.}
+\visualnode{n1}{(0,0)}{NVML GPU utilization}{GPU utilization measures the fraction of the sampling interval during which any kernel ran. It does not show how many SMs were active.}
 \visualnode{n2}{([yshift=-\mlopsVisualBarGap]n1.south west)}{SM activity / Use thresholds / Tensor and DRAM}{\inlinecode{PROF\_SM\_ACTIVE}: time at least one warp was active, averaged over all SMs\par SM-active is a device-activity signal. Calibrate thresholds to the workload and correlate with useful throughput and latency\par \inlinecode{PROF\_PIPE\_TENSOR\_ACTIVE} and \inlinecode{PROF\_DRAM\_ACTIVE} expose different limits. Their numerical scales are not interchangeable}
 \visualnode{n3}{([yshift=-\mlopsVisualBarGap]n2.south west)}{Model FLOPs}{MFU compares model computation with peak throughput. In vLLM, use \inlinecode{--enable-mfu-metrics} to collect the supporting metrics.}
 \end{coursevisual}
@@ -57,11 +58,13 @@
 \mlopsFrameContext{v7-day09-restored-066}
 
 \begin{frame}[label=v7-day09-restored-066]{Distinguishing GPU Activity from Useful Work}
-\renewcommand{\mlopsFigureMaxHeight}{0.69\textheight}\begin{mlfigure}\begin{adjustbox}{max totalheight=0.69\textheight}%
+\courseIntro{Compare GPU busy time with the average share of SMs with at least one active warp.}
+\renewcommand{\mlopsFigureMaxHeight}{0.68\textheight}\begin{mlfigure}\begin{adjustbox}{max totalheight=0.68\textheight}%
 % --- inlined from figures/day09/gpu-util.tikz ---
+\renewcommand{\scriptsize}{\fontsize{8.3bp}{9bp}\selectfont}
 \begin{tikzpicture}[font=\sffamily\scriptsize]
   % - left: SM grid over one sampling window
-  \node[title, anchor=west] at (0,1.2) {one sampling window (1 s), 132 SMs on an H100};
+  \node[title, anchor=west] at (0,0.85) {one sampling window (1 s), 132 SMs on an H100};
   \foreach \i in {0,...,21}{
     \ifnum\i<3
       \fill[mlTeal!70!black] (\i*0.32,0) rectangle ++(0.26,0.26);
@@ -77,16 +80,16 @@
   \node[lbl dark, anchor=west] at (0.1,-0.32) {A kernel keeps 3 SMs busy for 1 s.};
   \node[note, anchor=north west, align=left] at (0,-1.3)
     {DCGM\_FI\_DEV\_GPU\_UTIL = 100\% (a kernel ran during the whole window)\\
-     DCGM\_FI\_PROF\_SM\_ACTIVE $\approx$ 3/132 = 0.02 (share of SMs with an active warp, time-averaged)};
+     DCGM\_FI\_PROF\_SM\_ACTIVE $\approx$ 3/132 $\approx$ 0.023 (share of SMs with an active warp, time-averaged)};
   % - right: illustrative metric bars
-  \begin{scope}[shift={(0,-3.9)}]
-    \node[title, anchor=west] at (0,1.2) {illustrative field report: ``busy'' H100 inference pod};
+  \begin{scope}[shift={(0,-3.62)}]
+    \node[title, anchor=west] at (0,0.85) {illustrative field report: ``busy'' H100 inference pod};
     \foreach \y/\name/\v/\col in {0/GPU\_UTIL/100/mlRed, -0.5/SM\_ACTIVE/18/mlTeal!80!black, -1.0/SM\_OCCUPANCY/11/mlTeal!80!black, -1.5/PIPE\_TENSOR\_ACTIVE/6/mlPurple, -2.0/DRAM\_ACTIVE/22/mlAmber!85!black}{
       \node[lbl dark, anchor=east] at (3.0,\y) {\name};
       \fill[color=\col] (3.1,\y-0.15) rectangle ++(\v*0.05,0.3);
       \node[lbl dark, anchor=west] at (3.15+\v*0.05,\y) {\v\,\%};
     }
-    \node[lbl dark,anchor=west,align=left] at (8.5,-1.2) {Fields describe different activities.\\Compare these measurements with queue depth,\\clock speeds, latency, and goodput.};
+    \node[lbl dark,anchor=west,align=left] at (8.5,-1.2) {Each field measures a different activity.\\Check queue depth, clock speed,\\latency and goodput together.};
     % No universal cross-field effectiveness threshold.
   \end{scope}
 \end{tikzpicture}
@@ -98,6 +101,7 @@
 \mlopsFrameContext{v7-day09-restored-067}
 
 \begin{frame}[label=v7-day09-restored-067]{Diagnosing GPU and Serving Bottlenecks}
+\courseIntro{Start with the symptom users experience, then choose measurements that distinguish GPU limits from queueing or other delays.}
 \slidetablesmall
 \begin{tabularx}{\linewidth}{@{}lYY@{}}\toprule
 \headrow \colhead{Question} & \colhead{Measurement source} & \colhead{Reading}\\ \midrule
@@ -134,7 +138,7 @@ How much does each team spend? & DCGM: power and energy. Kubernetes: Pod and nam
 \begin{frame}[fragile,label=v7-day09-restored-069]{Classifying GPU Alerts by Action}
 \begingroup
 \overviewstyle
-\overviewlead{GPU alert routing depends on the required action, separating hardware repair from performance investigation and efficiency work.}
+\overviewlead{Route each GPU alert to the team that can repair the hardware, investigate slow requests or reclaim idle capacity.}
 \small
 \begin{columns}[T,onlytextwidth]
 \column{0.317\textwidth}
@@ -172,34 +176,28 @@ Dashboards showing only \inlinecode{GPU\_UTIL}; alerting on temperature alone; r
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-03-d09-t06}
 \begin{frame}[fragile,label=v64-code-03-d09-t06]{In Code: Utilization That Means Work}
-\renewcommand{\mlopscodesize}{\fontsize{6.7bp}{7.6bp}\selectfont}
-\renewcommand{\mlopsCodeGap}{1.5pt}
-\renewcommand{\mlopsCodeVerticalPadding}{2pt}
+\vspace*{-2bp}\courseIntro{Use GPU and SM readings together. If either is missing or invalid, report the gap before interpreting the workload.}
+\renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont\lineskiplimit=-2pt}\renewcommand{\mlopsCodeGap}{1.5pt}\renewcommand{\mlopsCodeVerticalPadding}{1.75pt}
 \begin{code}[listing options app={breakatwhitespace=true},title={\file{labs/C01.2-gpu-platform-evidence/tools/util\_report.py}}]{python}
-def from_prom(window: str) -> dict[str, dict]:
-    from promql import query
-
-    out: dict[str, dict] = defaultdict(dict)
-    for metric, field in [("DCGM_FI_DEV_GPU_UTIL", "gpu_util_pct"), ("DCGM_FI_PROF_SM_ACTIVE", "sm_active"),
-                          ("DCGM_FI_DEV_FB_USED", "fb_used_mib")]:
-        for s in query(f'avg by (namespace, pod) (avg_over_time({metric}{{pod!=""}}[{window}]))'):
-            key = f"{s['metric'].get('namespace')}/{s['metric'].get('pod')}"
-            out[key][field] = float(s["value"][1])
-    return dict(out)
-
+import math
 
 def classify(r: dict) -> str:
+    for key, limit in (("gpu_util_pct", 100), ("sm_active", 1)):
+        x = r.get(key)
+        if type(x) not in (float, int) or not math.isfinite(x) or not 0 <= x <= limit:
+            return f"insufficient telemetry: check {key}"
     if r["gpu_util_pct"] < 5:
-        return "idle allocation: GPU held but unused (efficiency ticket, not an outage)"
-    if r["sm_active"] < 0.2:
-        return "busy but starved: kernels resident, SMs mostly idle (launch-bound or tiny batches)"
-    return "compute-bound: SMs genuinely busy"
+        return "low GPU utilization: check allocation and demand"
+    sm = r["sm_active"]
+    if sm < 0.20:
+        return f"SM activity {sm:.3f} below 0.20: check launch gaps and batch size"
+    return f"SM activity {sm:.3f} at or above 0.20: profile compute, memory and stalls"
 \end{code}
-\vspace{3pt}
+\vspace{5.5pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace \inlinecode{SM\_ACTIVE} tracks the share of time SMs have an active warp, averaged across SMs. \inlinecode{GPU\_UTIL} tracks the share of time any kernel runs.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Treat these labels as triage hints. Check memory traffic, compute throughput and stalls before concluding that compute is the bottleneck.\par}
-\end{columns}\renewcommand{\mlopsSourceOffset}{0.52cm}
-\source{Course repository excerpt, C01.2. File and line references are in Code-examples.csv.}
+\column{0.48\textwidth}{\fontsize{6.45bp}{7.1bp}\selectfont\textbf{1}\enspace GPU utilization is a percentage. SM activity is a fraction. Missing or invalid readings prevent classification.\par}
+\column{0.48\textwidth}{\fontsize{6.45bp}{7.1bp}\selectfont\textbf{2}\enspace The 0.20 cutoff is illustrative. Compare activity with throughput, latency and profiler data before diagnosing a bottleneck.\par}
+\end{columns}\renewcommand{\mlopsSourceOffset}{0.46cm}
+\source{Version 3.3 lab files. See lab-updates/ and Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

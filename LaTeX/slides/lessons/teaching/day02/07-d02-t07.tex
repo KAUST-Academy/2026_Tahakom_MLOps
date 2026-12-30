@@ -11,11 +11,11 @@
 \begin{frame}[label=v7-day02-core-074]{Making Pipeline Operations Idempotent}
 \begingroup
 \overviewstyle
-\overviewlead{Idempotent execution makes repeated attempts converge on one published result even when intermediate work fails.}
+\overviewlead{An idempotent step produces the same published result when retried after a partial failure.}
 \begin{trainingflowrow}[standard]
 \trainingflowcard{1 Identify operation}{Choose a stable key from the logical interval, input version and transformation version.}
-\trainingflowcard{2 Write intermediate results}{Write each attempt into isolated staging under the logical operation key.}
-\trainingflowcard{3 Select one result across attempts}{Attempts A and B may finish together. Validate their outputs before either can publish.}
+\trainingflowcard{2 Stage results}{Write each attempt into isolated staging under the logical operation key.}
+\trainingflowcard{3 Select one result}{Attempts A and B may finish together. Validate their outputs before either can publish.}
 \trainingflowcard{4 Publish atomically}{Use a transaction or conditional manifest update to accept one result. Other attempts read the result that was accepted.}
 \end{trainingflowrow}
 \endgroup
@@ -24,6 +24,7 @@
 \mlopsFrameContext{v7-day02-core-075}
 
 \begin{frame}[label=v7-day02-core-075]{Routing Pipeline Failures by Type}
+\courseIntro{Decide whether another attempt could succeed before retrying a failed pipeline step.}
 \slidetablesmall
 \begin{coursevisual}[dense]{1}
 \visualcaption{(0,0)}{Failure class $\rightarrow$ Right response / Mechanism}
@@ -78,6 +79,7 @@
 \mlopsFrameContext{v7-day02-core-077}
 
 \begin{frame}[label=v7-day02-core-077]{Tracing Pipeline Incidents with OpenLineage}
+\courseIntro{To assess the impact of a bad dataset, trace which runs consumed it and which outputs they produced.}\vspace{6bp}
 \twocol[0.55]{%
 \begin{itemize}
   \item Spec: JSON \inlinecode{RunEvent}s (START / COMPLETE / FAIL) carrying \inlinecode{Job}, \inlinecode{Run}, \inlinecode{Dataset} + facets: schema, column lineage, data-quality assertions
@@ -105,10 +107,12 @@ def with_retry(fn, *args, retries: int = 2, backoff_s: float = 1.0, attempts_log
     for attempt in range(1, retries + 2):
         try:
             res = fn(*args, **kw)
-            attempts_log.append({"step": fn.__name__, "attempt": attempt, "status": "success", "cached": res.cached})
+            attempts_log.append({"step": fn.__name__, "attempt": attempt,
+                "status": "success", "cached": res.cached})
             return res
-        except RuntimeError as exc:      # transient: retry. ValueError (bad data) is never retried.
-            attempts_log.append({"step": fn.__name__, "attempt": attempt, "status": "failed", "error": str(exc)})
+        except RuntimeError as exc:  # Retry transient errors only. Never retry ValueError.
+            attempts_log.append({"step": fn.__name__, "attempt": attempt,
+                "status": "failed", "error": str(exc)})
             if attempt > retries:
                 raise
             time.sleep(backoff_s * attempt)

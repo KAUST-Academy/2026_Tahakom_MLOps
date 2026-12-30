@@ -43,6 +43,7 @@ The serving techniques covered earlier on Day 7 support each model call. AgentOp
 \mlopsFrameContext{v7-day07-core-267}
 
 \begin{frame}[label=v7-day07-core-267]{Separating Agent Workers from State}
+\courseIntro{Store task progress outside the worker Pod so another worker can resume after a restart or an approval pause.}
 \begin{mlfigure}% --- inlined from figures/day07/agent-runtime.tikz ---
 \begin{tikzpicture}[x=1mm,y=1mm,
   unit/.style={font=\sffamily\fontsize{9.25bp}{10.3bp}\selectfont,align=center,inner sep=3pt},
@@ -61,7 +62,7 @@ The serving techniques covered earlier on Day 7 support each model call. AgentOp
   \node[db,unit] (ckpt) at (119,-43) {Checkpointer\\Postgres / Redis\\State after each step};
   \begin{scope}[on background layer]
     \node[group filled,fit={(llmcall)(gate)(tool)(done)(61,15)(174,-20)},inner sep=3mm,
-     label={[group label]north west:Agent worker in a stateless Pod. Resume a task from its checkpoint.}] (worker) {};
+     label={[group label,font=\sffamily\bfseries\fontsize{10bp}{11bp}\selectfont]north west:Stateless agent worker}] (worker) {};
   \end{scope}
   \draw[flow] (client) -- (gw);
   \draw[flow] (gw) -- (llmcall);
@@ -127,10 +128,10 @@ The serving techniques covered earlier on Day 7 support each model call. AgentOp
 \begin{frame}[label=v7-day07-core-272]{Authorizing MCP Tool Integrations}
 \begin{referencecanvas}
 \refineLead{For each MCP tool, document its identity, permissions, transport, and execution records.}
-\refineBox{mcp-protocol}{0}{1.25}{3.3}{3.20}{refPurplePale}{\mlopsCompactNumberBadge{1}\mlopsCardBreak Protocol}{MCP exposes tools, resources, and prompts through a client-server protocol.}
-\refineBox{mcp-trust}{3.75}{1.25}{3.3}{3.20}{refSkyPale}{\mlopsCompactNumberBadge{2}\mlopsCardBreak Trust boundary}{Local and remote transports have different trust and authorization boundaries.}
-\refineBox{mcp-token}{7.50}{1.25}{3.3}{3.20}{refPale}{\mlopsCompactNumberBadge{3}\mlopsCardBreak Token validation}{Validate tokens for the intended resource when using authenticated remote transport.}
-\refineBox{mcp-permissions}{11.25}{1.25}{3.3}{3.20}{refGreenPale}{\mlopsCompactNumberBadge{4}\mlopsCardBreak Permissions}{Apply tool permissions and input validation in the server.}
+\refineBox{mcp-protocol}{0}{1.25}{3.3}{3.20}{refPurplePale}{\inlineStepTitle{1}{Protocol}}{MCP exposes tools, resources, and prompts through a client-server protocol.}
+\refineBox{mcp-trust}{3.75}{1.25}{3.3}{3.20}{refSkyPale}{\inlineStepTitle{2}{Trust boundary}}{Local and remote transports have different trust and authorization boundaries.}
+\refineBox{mcp-token}{7.50}{1.25}{3.3}{3.20}{refPale}{\inlineStepTitle{3}{Token validation}}{Validate tokens for the intended resource when using authenticated remote transport.}
+\refineBox{mcp-permissions}{11.25}{1.25}{3.3}{3.20}{refGreenPale}{\inlineStepTitle{4}{Permissions}}{Apply tool permissions and input validation in the server.}
 \draw[tool guide] (mcp-protocol.east) -- (mcp-trust.west);
 \draw[refine control] (mcp-trust.east) -- (mcp-token.west);
 \end{referencecanvas}
@@ -139,6 +140,7 @@ The serving techniques covered earlier on Day 7 support each model call. AgentOp
 \mlopsFrameContext{v7-day07-core-275}
 
 \begin{frame}[label=v7-day07-core-275,optional]{Separating Agent Memory from Checkpoints}
+\courseIntro{A paused task needs a record of where to resume, while a later conversation may need facts learned during earlier sessions.}
 \slidetablesmall
 \begin{center}
 \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}\toprule
@@ -156,7 +158,8 @@ Letta (MemGPT) & core / recall / archival tiers managed by the agent & self-mana
 \mlopsFrameContext{v7-day07-core-276}
 
 \begin{frame}[label=v7-day07-core-276]{Tracing Agent Tasks and Operations}
-\begin{mlfigurefit}[0.87]% --- inlined from figures/day07/agent-trace-tree.tikz ---
+\courseIntro{Trace one task across model and tool calls to identify which operations account for its latency and cost.}
+\begin{mlfigurefit}[0.84]% --- inlined from figures/day07/agent-trace-tree.tikz ---
 \begin{tikzpicture}[x=1mm,y=-1mm,
   cell/.style={inner sep=2pt,minimum height=7mm,font=\sffamily\fontsize{7.6bp}{8.66bp}\selectfont,align=center},
   flow/.append style={-{Stealth[length=1.75mm,width=1.25mm]},line width=.67pt}]
@@ -203,7 +206,8 @@ Letta (MemGPT) & core / recall / archival tiers managed by the agent & self-mana
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-09-d07-t09}
 \begin{frame}[fragile,label=v64-code-09-d07-t09]{In Code: Idempotent Tools, Human Approval}
-\renewcommand{\mlopscodesize}{\fontsize{6.3bp}{7.5bp}\selectfont}
+\vspace*{-2bp}\courseIntro{A tool call may be retried after approval, so check both authorization and whether the action has already occurred.}
+\renewcommand{\mlopscodesize}{\fontsize{6.3bp}{7.2bp}\selectfont\lineskiplimit=-2pt}\renewcommand{\mlopsCodeGap}{1.5pt}\renewcommand{\mlopsCodeVerticalPadding}{1.75pt}
 \begin{code}[title={\file{labs/C07.2-agent-operations/agent/agent.py}}]{python}
     def approve(state: State, config) -> dict:
         last = state["messages"][-1]
@@ -224,11 +228,11 @@ Letta (MemGPT) & core / recall / archival tiers managed by the agent & self-mana
                         and not state.get("approval", {}).get("approved"):
                     content = {"error": "refund rejected by human reviewer"}
 \end{code}
-\vspace{3pt}
+\vspace{5.5pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Only refunds above the configured threshold pause for approval. The default is SAR 100.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Replay uses a stable call key. The receiving tool must enforce deduplication before issuing a refund.\par}
+\column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{1}\enspace Only refunds above the configured threshold pause for approval. The default is SAR 100.\par}
+\column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{2}\enspace Replay uses a stable call key. The receiving tool must enforce deduplication before issuing a refund.\par}
 \end{columns}
-\source{Course repository excerpt, C07.2. File and line references are in Code-examples.csv.}
+\renewcommand{\mlopsSourceOffset}{0.52cm}\source{Course repository excerpt, C07.2. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

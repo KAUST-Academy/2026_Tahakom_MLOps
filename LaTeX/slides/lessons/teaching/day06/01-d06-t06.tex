@@ -11,7 +11,7 @@
 \begin{frame}[label=v7-day06-core-218]{Defining Reproducible Benchmark Contracts}
 \begingroup
 \overviewstyle
-\overviewlead{A benchmark supports a release decision only when artifacts, hardware, offered load, response accounting, and reproduction evidence are explicit.}
+\overviewlead{Record the model, hardware, load and treatment of failed requests so another team can reproduce the benchmark.}
 \begin{traininggrid}{2}
 \trainingcard[\mlopsCardGridHeight]{Artifacts and hardware}{Specify model identity, runtime version, input distribution, and hardware.}
 \trainingcard[\mlopsCardGridHeight]{Load and warmup}{State concurrency, arrival pattern, batch size, and warm-up policy.}
@@ -108,7 +108,7 @@
 
 \begin{frame}[label=v30-intro-nsight-compute,optional]{Nsight Compute Kernel Analysis}
 \begin{referencecanvas}
-\toolLead{Nsight Compute explains a selected CUDA kernel through hardware metrics and focused replay-based analysis.}
+\toolLead{Use Nsight Compute to measure a selected kernel and determine what limits its performance.}
 \node[ref text,font=\toolSmallFont,text=brandaccent,text width=3.55cm] at (0.2,.85) {Bottleneck};
 \node[ref text,font=\toolSmallFont,text=brandaccent,text width=4.05cm] at (4.05,.85) {Evidence};
 \node[ref text,font=\toolSmallFont,text=brandaccent,text width=5.75cm] at (8.6,.85) {Investigation};
@@ -135,6 +135,7 @@
 \mlopsFrameContext{v7-day06-restored-073}
 
 \begin{frame}[label=v7-day06-restored-073]{Selecting the Right Profiling Tools}
+\courseIntro{Match the profiling tool to the question you need to answer about the model, runtime or GPU.}
 \slidetablesmall
 \begin{center}
 \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.2cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}\toprule
@@ -153,9 +154,8 @@ Nsight Systems 2026.4.1 & process timeline, GPU metrics, PyTorch shapes & \inlin
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-01-d06-t06}
 \begin{frame}[fragile,label=v64-code-01-d06-t06]{In Code: Cold Start, Latency, Throughput}
-\renewcommand{\mlopscodesize}{\fontsize{6.7bp}{7.6bp}\selectfont}
-\renewcommand{\mlopsCodeGap}{1.5pt}
-\renewcommand{\mlopsCodeVerticalPadding}{2pt}
+\vspace*{-2bp}\courseIntro{Measure startup separately from repeated inference so the first request does not distort steady-state latency.}
+\renewcommand{\mlopscodesize}{\fontsize{6.55bp}{6.94bp}\selectfont\lineskiplimit=-2pt}\renewcommand{\mlopsCodeGap}{1.5pt}\renewcommand{\mlopsCodeVerticalPadding}{1.75pt}
 \begin{code}[listing options app={breakatwhitespace=true},title={\file{labs/C06.1-optimization-gates/opt/ep\_ladder.py}}]{python}
 def lane(model: str, ep: str, batches: list[int], warmup: int, iters: int, trt_cache: str) -> dict:
     """Runs inside a child process."""
@@ -164,7 +164,9 @@ def lane(model: str, ep: str, batches: list[int], warmup: int, iters: int, trt_c
     name, opts = PROVIDERS[ep]
     if ep == "TensorRT":
         opts = {**opts, "trt_engine_cache_path": trt_cache, "trt_timing_cache_path": trt_cache}
-    providers = [(name, opts)] + ([("CUDAExecutionProvider", {})] if ep == "TensorRT" else []) + ["CPUExecutionProvider"]
+    providers = ([(name, opts)]
+                 + ([("CUDAExecutionProvider", {})] if ep == "TensorRT" else [])
+                 + ["CPUExecutionProvider"])
     t0 = time.perf_counter()
     sess = ort.InferenceSession(model, providers=providers)
     sess.run(["logits"], feeds(1))
@@ -176,11 +178,11 @@ def lane(model: str, ep: str, batches: list[int], warmup: int, iters: int, trt_c
             sess.run(["logits"], f)
         lat = []
 \end{code}
-\vspace{3pt}
+\vspace{5.5pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Cold start includes session creation, the first inference and any engine build during that interval.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Warm-up iterations are excluded; p50 and p95 come from timed iterations only.\par}
+\column{0.48\textwidth}{\fontsize{6.45bp}{7.1bp}\selectfont\textbf{1}\enspace Cold start includes session creation, the first inference and any engine build during that interval.\par}
+\column{0.48\textwidth}{\fontsize{6.45bp}{7.1bp}\selectfont\textbf{2}\enspace Warm-up iterations are excluded; p50 and p95 come from timed iterations only.\par}
 \end{columns}
-\source{Course repository excerpt, C06.1. File and line references are in Code-examples.csv.}
+\renewcommand{\mlopsSourceOffset}{0.52cm}\source{Course repository excerpt, C06.1. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

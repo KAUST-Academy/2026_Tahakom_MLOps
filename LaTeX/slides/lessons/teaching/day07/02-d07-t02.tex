@@ -9,6 +9,7 @@
 \mlopsFrameContext{v7-day07-core-245}
 
 \begin{frame}[label=v7-day07-core-245]{Separating LLM Application Service Tiers}
+\courseIntro{Follow a request from the client to the model to see where authentication, application logic and token generation belong.}
 \begin{mlfigure}% --- inlined from figures/day07/reference-architecture.tikz ---
 \begin{tikzpicture}[node distance=5mm and 7mm, font=\sffamily\scriptsize]
   % main request path, left to right
@@ -23,7 +24,7 @@
   \draw[flow] (rails) -- (engines);
   % fallback
   \node[external, above=9mm of engines, align=center] (saas) {fallback provider\\(SaaS)};
-  \draw[flow red, dashed] (gw.north) |- node[edge label, pos=0.75]{fallback on 5xx / 429 / policy} (saas.west);
+  \draw[flow red, dashed] (gw.north) |- node[edge label,font=\sffamily\small, pos=0.75]{fallback on 5xx / 429 / policy} (saas.west);
   % caches row
   \node[storage, below=9mm of gw, align=center] (c2) {gateway cache\\exact / semantic};
   \node[storage, below=9mm of engines, align=center] (c3) {engine KV / prefix cache\\(PagedAttention, radix)};
@@ -99,6 +100,7 @@
 \mlopsFrameContext{v7-day07-core-249}
 
 \begin{frame}[label=v7-day07-core-249]{Versioning and Evaluating Prompt Artifacts}
+\courseIntro{A prompt change can alter responses without changing model weights, so test and track the exact prompt used for each release.}
 \begin{itemize}
   \item Registry model: immutable versions plus mutable labels (\inlinecode{production}, \inlinecode{staging}, per tenant)
   \item Reassigning a label changes the prompt version it points to in the registry without redeploying code. SDK caches and refresh policies determine when each client adopts it.
@@ -133,6 +135,7 @@ Apply Day 3's model release process to prompts. Evaluate the new version before 
 \mlopsFrameContext{v7-day07-core-250}
 
 \begin{frame}[label=v7-day07-core-250,optional]{Budgeting Retrieval Latency Within TTFT}
+\courseIntro{Retrieval consumes part of the time-to-first-token budget before the model can begin responding.}\vspace{6bp}
 \twocol[0.56]{%
 \begin{mlfigure}% --- inlined from figures/day07/rag-pipeline.tikz ---
 \begin{tikzpicture}[x=1mm,y=-1mm,
@@ -144,7 +147,7 @@ Apply Day 3's model release process to prompts. Evaluate the new version before 
   \node[box=blue,cell,minimum width=30mm] (rr) at (0,18) {Rerank top 50\\30--150 ms};
   \node[box=amber,cell,minimum width=30mm] (asm) at (0,36) {Fit top-$k$ passages\\to the token budget};
   \node[llm,cell,minimum width=30mm] (llm) at (40,36) {LLM prefill\\Then first token};
-  \node[tag teal,above=3mm of emb] (version) {Compatible encoders};
+  \node[tag teal,font=\sffamily\scriptsize\bfseries,above=3mm of emb] (version) {Compatible encoders};
   \draw[link dashed] (version) -- (emb);
   \draw[flow] (q) -- (emb);
   \draw[flow] (emb) -- (ann);
@@ -170,6 +173,7 @@ Apply Day 3's model release process to prompts. Evaluate the new version before 
 \mlopsFrameContext{v30-intro-nemo-guardrails}
 
 \begin{frame}[label=v30-intro-nemo-guardrails,optional]{NeMo Guardrails Application Controls}
+\hyphenpenalty=10000\relax\exhyphenpenalty=10000\relax
 \begin{referencecanvas}
 \toolLead{NeMo Guardrails adds programmable controls around the interactions inside an LLM application.}
 \toolNode{n0}{0}{1.65}{3.65}{1.4}{refSkyPale}{Application input}{Receive a prompt and relevant application context}
@@ -190,6 +194,7 @@ Apply Day 3's model release process to prompts. Evaluate the new version before 
 \mlopsFrameContext{v7-day07-core-251}
 
 \begin{frame}[label=v7-day07-core-251]{Enforcing Guardrails Around Model Execution}
+\courseIntro{Check inputs, retrieved content, tool calls and outputs separately because each can introduce a different failure.}
 \begin{mlfigure}% --- inlined from figures/day07/guardrails-layers.tikz ---
 \begin{tikzpicture}[node distance=5mm and 8mm, font=\sffamily\scriptsize]
   \node[actor] (user) {\faUser\ user};
@@ -207,9 +212,9 @@ Apply Day 3's model release process to prompts. Evaluate the new version before 
   \draw[flow] (out) -- (down);
   \draw[flow both] (model) -- (exec);
   \draw[flow both] (exec) -- (tools);
-  \node[tag, above=3mm of in] {gateway};
-  \node[tag, above=3mm of ret] {orchestrator};
-  \node[tag, above=3mm of out] {app};
+  \node[tag,font=\sffamily\scriptsize\bfseries, above=3mm of in] {gateway};
+  \node[tag,font=\sffamily\scriptsize\bfseries, above=3mm of ret] {orchestrator};
+  \node[tag,font=\sffamily\scriptsize\bfseries, above=3mm of out] {app};
   \coordinate (b) at (exec.south -| user.west);
   \node[note, below=3mm of b, anchor=north west, align=left] {Measure each guardrail's latency, block rate and false-positive and false-negative rates on this workload.\\Give users a way to appeal incorrect blocks.};
 \end{tikzpicture}
@@ -226,7 +231,7 @@ Apply Day 3's model release process to prompts. Evaluate the new version before 
 \begin{frame}[label=v7-day07-core-253,optional]{Caching LLM Application Results}
 \begingroup
 \overviewstyle
-\overviewlead{Application response, retrieval, and runtime caches reuse different artifacts and therefore need distinct identities and authorization boundaries.}
+\overviewlead{Before reusing a cached result, check what it contains, which inputs produced it and who may access it.}
 \begin{traininggrid}{3}
 \trainingcard[\mlopsCardChainHeight]{Response cache}{A response cache stores a completed answer and defines which equivalent requests may reuse it.}
 \trainingcard[\mlopsCardChainHeight]{Retrieval cache}{A retrieval cache stores versioned retrieval results or intermediate work.}
@@ -240,6 +245,7 @@ Apply Day 3's model release process to prompts. Evaluate the new version before 
 \mlopsFrameContext{v7-day07-core-254}
 
 \begin{frame}[label=v7-day07-core-254,optional]{Hardening LLM Application Architecture}
+\courseIntro{Protect provider credentials and keep routing and failure handling consistent when applications use multiple model backends.}\vspace{6bp}
 \twocol[0.5]{%
 \begin{bestpractice}
 \begin{itemize}
@@ -266,6 +272,7 @@ Apply Day 3's model release process to prompts. Evaluate the new version before 
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-02-d07-t02}
 \begin{frame}[fragile,label=v64-code-02-d07-t02]{In Code: Grounded Drafts with Guardrails}
+\courseIntro{A generated reply can fail language or privacy checks even when the model returns a valid response.}
 \renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
 \renewcommand{\mlopsCodeGap}{1.5pt}
 \renewcommand{\mlopsCodeVerticalPadding}{2pt}
@@ -276,12 +283,13 @@ def arabic_share(s: str) -> float:
 
 
 def guardrails(message: str, draft: str) -> dict:
-    # Heuristic: count Arabic-block characters (including digits and punctuation) and ASCII letters.
+    # Count Arabic-block characters (including digits and punctuation) and ASCII A-Z/a-z.
     # Arabic-Indic digits alone score 1.0. This is not a reliable language detector.
     lang_ok = (arabic_share(message) >= 0.5) == (arabic_share(draft) >= 0.5) or not draft.strip()
     pii_echo = sorted(set(redact(draft)[1]))
     return {"language_matches": lang_ok, "no_credential_request": not UNSAFE.search(draft),
-            "no_pii_echo": not pii_echo, "passed": lang_ok and not UNSAFE.search(draft) and not pii_echo}
+            "no_pii_echo": not pii_echo,
+                "passed": lang_ok and not UNSAFE.search(draft) and not pii_echo}
 \end{code}
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]

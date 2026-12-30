@@ -9,6 +9,7 @@
 \mlopsFrameContext{v7-day02-core-069}
 
 \begin{frame}[label=v7-day02-core-069]{Identifying Dataset Versions with Hashes}
+\courseIntro{A path can point to different data after a backfill, so record a content hash to identify the exact input used for training.}\vspace{6bp}
 \twocol[0.54]{%
 \begin{itemize}
   \item Reproducing a model needs the exact \emph{bytes} of data, code, environment, and config
@@ -33,7 +34,7 @@
 \begin{frame}[label=v7-day02-core-070]{Recording the Pipeline Run Manifest}
 \begingroup
 \overviewstyle
-\overviewlead{The run manifest links exact inputs and executable versions to output identities so an operator can reconstruct a pipeline decision.}
+\overviewlead{A run manifest records which data, code and environment produced each output so operators can reconstruct the run.}
 \begin{traininggrid}{3}
 \trainingcard[\mlopsCardChainHeight]{Input identity}{Data identity describes the exact input snapshot or content.}
 \trainingcard[\mlopsCardChainHeight]{Executable identity}{Record which code and environment versions ran the transformation.}
@@ -107,7 +108,7 @@
 \begin{frame}[label=v7-day02-core-073]{Governing Dataset Versioning Practices}
 \begingroup
 \overviewstyle
-\overviewlead{Dataset governance makes accepted data states reproducible and reviewable instead of relying on mutable storage paths.}
+\overviewlead{Record which dataset version passed review so later runs can retrieve it even if the storage path changes.}
 \begin{trainingflowrow}[standard]
 \trainingflowcard{1 Retain immutable data}{Retain immutable snapshots or content digests.}
 \trainingflowcard{2 Link training lineage}{Link the snapshot to the training run and the produced model.}
@@ -120,6 +121,7 @@
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-06-d02-t05}
 \begin{frame}[fragile,label=v64-code-06-d02-t05]{In Code: Content-Addressed Pipeline Steps}
+\courseIntro{This key hashes step code, inputs and parameters. Include helper and environment versions if they affect results.}
 \renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
 \begin{code}[title={\file{labs/C02.1-reproducible-pipeline/pipeline/steps.py}}]{python}
 def _key(step_fn, inputs: dict[str, str], params: dict) -> str:

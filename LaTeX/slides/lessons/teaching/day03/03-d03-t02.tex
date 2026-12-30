@@ -30,6 +30,7 @@
 \mlopsFrameContext{v7-day03-core-084}
 
 \begin{frame}[label=v7-day03-core-084]{Designing Hyperparameter Search Spaces}
+\courseIntro{A well-defined search space keeps trials focused on plausible values and valid combinations of parameters.}
 \begin{itemize}
   \item Log-scale for LR, weight decay, regularization strengths; categorical for architecture choices
   \item Conditional/hierarchical spaces: parameters that exist only under a choice (define-by-run); Optuna 5.0 defaults Conditional PED-ANOVA for importance in such spaces
@@ -44,6 +45,7 @@ A short run on a data subset costs less, but the ranking can change at full scal
 \mlopsFrameContext{v7-day03-core-085}
 
 \begin{frame}[label=v7-day03-core-085]{Selecting Scalable Search Algorithms}
+\courseIntro{Choose a search algorithm based on the cost of each trial and how many trials can run concurrently.}
 \slidetablesmall
 \begin{center}
 \begin{tabular}{@{}llll@{}}\toprule
@@ -82,6 +84,7 @@ PBT / PB2 & population & inherent & schedules, not fixed values\\
 \mlopsFrameContext{v7-day03-core-087}
 
 \begin{frame}[label=v7-day03-core-087]{Distributing Hyperparameter Search Studies}
+\courseIntro{Parallel workers need a shared study record so they can coordinate trials and recover progress after a failure.}
 \begin{mlfigure}
 \begin{tikzpicture}[node distance=4mm and 12mm, font=\sffamily\scriptsize]
   \node[db, minimum width=26mm] (db) {study store\\Postgres / Journal};
@@ -155,14 +158,16 @@ How do you make an HPO study auditable? - Persist storage, seeds, code SHA, data
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-03-d03-t02}
 \begin{frame}[fragile,label=v64-code-03-d03-t02]{In Code: Two Workers, One Audited Study}
-\renewcommand{\mlopscodesize}{\fontsize{6.3bp}{7.5bp}\selectfont}
+\vspace*{-2bp}\courseIntro{Two workers can contribute to one search while keeping a separate record of every trial in MLflow.}
+\renewcommand{\mlopscodesize}{\fontsize{6.3bp}{7.2bp}\selectfont\lineskiplimit=-2pt}\renewcommand{\mlopsCodeGap}{1.5pt}\renewcommand{\mlopsCodeVerticalPadding}{1.75pt}
 \begin{code}[title={\file{labs/C03.1-training-hpo-recovery/train/hpo.py}}]{python}
     study = optuna.create_study(
         study_name=a.study, storage=storage(a.storage), direction="maximize", load_if_exists=True,
         sampler=optuna.samplers.TPESampler(seed=SAMPLER_SEED + a.worker),
         pruner=optuna.pruners.HyperbandPruner(min_resource=1, max_resource=MAX_EPOCHS, reduction_factor=2),
     )
-    tags = {"study": a.study, "optuna.version": optuna.__version__, "data.train_digest": frame_digest(train_df),
+    tags = {"study": a.study, "optuna.version": optuna.__version__,
+        "data.train_digest": frame_digest(train_df),
             "data.val_digest": frame_digest(val_df), "sampler": f"TPESampler(seed={SAMPLER_SEED}+worker)",
             "pruner": "Hyperband(1..4, eta=2)"}
     with mlflow.start_run(run_name=f"{a.study}-worker{a.worker}", tags=tags):
@@ -176,11 +181,11 @@ How do you make an HPO study auditable? - Persist storage, seeds, code SHA, data
                     mlflow.log_metric("val_macro_f1", f1, step=epoch)
                     trial.report(f1, epoch)
 \end{code}
-\vspace{3pt}
+\vspace{5.5pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Workers coordinate through shared storage: a journal file or PostgreSQL.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace The pruner stops weak trials early; every trial is a nested MLflow run.\par}
+\column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{1}\enspace Workers coordinate through shared storage: a journal file or PostgreSQL.\par}
+\column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{2}\enspace The pruner stops weak trials early; every trial is a nested MLflow run.\par}
 \end{columns}
-\source{Course repository excerpt, C03.1. File and line references are in Code-examples.csv.}
+\renewcommand{\mlopsSourceOffset}{0.52cm}\source{Course repository excerpt, C03.1. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

@@ -9,6 +9,7 @@
 \mlopsFrameContext{v7-day03-core-095}
 
 \begin{frame}[label=v7-day03-core-095]{Designing the Model Evaluation Pyramid}
+\courseIntro{Start with inexpensive checks and reserve live traffic for questions that offline evaluation cannot answer.}
 \begin{mlfigure}
 \begin{tikzpicture}[node distance=1.4mm, font=\sffamily\scriptsize]
   \node[layer, minimum height=8mm, minimum width=30mm, fill=mlPurple!12] (l5) {online: shadow, canary, A/B};
@@ -29,6 +30,7 @@
 \mlopsFrameContext{v7-day03-core-096}
 
 \begin{frame}[label=v7-day03-core-096]{Versioning Model Evaluation Datasets}
+\courseIntro{Keep a stable comparison set and separate high-risk cases so an average score cannot hide important regressions.}
 \begin{itemize}
   \item \emphk{Golden set}: fixed, representative, statistically sized; every candidate runs it
   \item \emphk{Hard-slice sets}: cohorts where failure is expensive; minimum support per slice
@@ -78,6 +80,7 @@ Calibration ECE & 0.025 /0.021 & ECE at most 0.030 on stated bins & Pass\\
 \mlopsFrameContext{v7-day03-core-099}
 
 \begin{frame}[label=v7-day03-core-099]{Calibrating and Auditing LLM Judges}
+\courseIntro{Test whether a judge changes its scores when presentation changes but answer quality stays the same.}
 \slidetablesmall
 \begin{center}
 \begin{tabular}{@{}lll@{}}\toprule
@@ -125,7 +128,7 @@ Self-preference & favors own model family & different judge family; human audit\
 \overviewlead{For a fair comparison, freeze the evaluation data, version the evaluation method, and record the release decision.}
 \begin{trainingflowrow}[standard]
 \trainingflowcard{1 Freeze evaluation data}{Freeze the evaluation set and record its identity.}
-\trainingflowcard{2 Version evaluation logic}{Version the metric implementation and any judge configuration.}
+\trainingflowcard{2 Version the scorer}{Version the metric implementation and any judge configuration.}
 \trainingflowcard{3 Compare consistently}{Apply the same protocol to the baseline and candidate.}
 \trainingflowcard{4 Retain decisions}{Keep acceptance rules and decision evidence with the model card.}
 \end{trainingflowrow}
@@ -135,6 +138,7 @@ Self-preference & favors own model family & different judge family; human audit\
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-04-d03-t04}
 \begin{frame}[fragile,label=v64-code-04-d03-t04]{In Code: A Paired Bootstrap CI}
+\courseIntro{Resampling the same examples for both models estimates uncertainty in the difference between their scores.}
 \renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
 \begin{code}[title={\file{src/mlopslab/metrics.py}}]{python}
 def paired_bootstrap_delta(y_true, pred_a, pred_b, metric=macro_f1, n: int = 1000, seed: int = 0):
@@ -151,7 +155,7 @@ def paired_bootstrap_delta(y_true, pred_a, pred_b, metric=macro_f1, n: int = 100
 \end{code}
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Score both models on the same resampled items so differences in item difficulty between samples do not distort the comparison.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Draw indices with replacement. Use the same index array $s$ for the labels and both models’ predictions.\par}
 \column{0.48\textwidth}{\scriptsize\textbf{2}\enspace This needs per-item predictions; aggregates are not enough.\par}
 \end{columns}
 \source{Course repository excerpt, Src. File and line references are in Code-examples.csv.}

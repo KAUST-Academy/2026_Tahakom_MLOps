@@ -15,8 +15,8 @@
 \fill[white] (0,0) rectangle (14.55,6.00);
 \trainingrefpill{0}{0}{refPurple}{KUBERNETES ORCHESTRATION}
 \node[ref text,font=\refLead,text width=14.45cm] at (0,.48) {To run a model across nodes on Kubernetes, reuse framework launch settings, synchronize workers, and coordinate the Jobs' lifecycles.};
-\refineBox{trainer-overview}{0}{1.50}{7.05}{2.50}{refPurplePale}{\mlopsCompactNumberBadge{1}\mlopsCardBreak Kubeflow Trainer}{\textbf{Unified APIs and training runtimes}\\Define a reusable launch contract for distributed training and fine-tuning across supported frameworks.}
-\refineBox{jobset-overview}{7.50}{1.50}{7.05}{2.50}{refSkyPale}{\mlopsCompactNumberBadge{2}\mlopsCardBreak JobSet Controller}{\textbf{Multi-job coordinated workloads}\\Group related Kubernetes Jobs and apply shared startup, completion, and failure policies.}
+\refineBox{trainer-overview}{0}{1.50}{7.05}{2.50}{refPurplePale}{\inlineStepTitle{1}{Kubeflow Trainer}}{\textbf{Unified APIs and training runtimes}\\Define a reusable launch contract for distributed training and fine-tuning across supported frameworks.}
+\refineBox{jobset-overview}{7.50}{1.50}{7.05}{2.50}{refSkyPale}{\inlineStepTitle{2}{JobSet Controller}}{\textbf{Multi-job coordinated workloads}\\Group related Kubernetes Jobs and apply shared startup, completion, and failure policies.}
 \refineText{0}{4.62}{14.55}{Distributed training architecture}{Trainer defines the launch contract; JobSet coordinates Job lifecycles. Admission, Pod placement, framework synchronization, and checkpoint recovery remain distinct responsibilities.}
 \end{referencecanvas}
 \endgroup
@@ -32,7 +32,7 @@
 \path[fill=refPaper,rounded corners=4pt] (-.10,-.10) rectangle (14.65,6.08);
 \trainingrefpill{0}{0}{refPurple}{KUBEFLOW TRAINER}
 \trainingrefpill{11.52}{0}{refPurpleInk}{Training Runtime Layer}
-\node[ref text,text width=14.3cm,font=\refLead] at (0,.45) {Distributed training needs a reusable launch contract rather than a collection of individually managed worker Pods.};
+\node[ref text,text width=14.3cm,font=\refLead] at (0,.45) {A Kubeflow training runtime defines how to launch workers so multiple TrainJobs can reuse the same setup.};
 \trainingcontractdiagram
 \node[ref text,font=\evidenceHeading,text=refPurpleInk] at (0,3.13) {One training API, explicit execution responsibilities};
 \trainingEvidenceRow{3.55}{TrainJob intent}{Describe the training or fine-tuning workload and select an approved runtime.}
@@ -83,7 +83,7 @@
 \node[ref text,text width=14.3cm,font=\refLead] at (0,.45) {Use Trainer to configure the framework, JobSet to coordinate Jobs, and Kubernetes to place and run workers on GPU nodes.};
 \trainingstackdiagram
 \trainingrefpanel{0}{5.35}{14.55}{.66}{refPale}
-\node[ref text,text width=13.95cm,font=\refSmall] at (.23,5.48) {\textcolor{refAmber}{\textbf{Key point}}\quad Use Trainer for reusable framework launch contracts and JobSet for coordinated Job lifecycle policies. Scheduling and application recovery remain distinct responsibilities.};
+\node[ref text,text width=13.95cm,font=\refSmall] at (.23,5.48) {\textcolor{mlBlue!65!black}{{\fontsize{7.8bp}{8.5bp}\selectfont\bfseries Key point}}\hspace{.8em} Use Trainer for reusable framework launch contracts and JobSet for coordinated Job lifecycle policies. Scheduling and application recovery remain distinct responsibilities.};
 \end{referencecanvas}
 \endgroup
 \source{\href{https://trainer.kubeflow.org/en/latest/operator-guides/job-template.html}{Trainer/JobSet integration}; \href{https://kueue.sigs.k8s.io/docs/overview/}{Kueue admission}}
@@ -150,6 +150,7 @@
 \mlopsFrameContext{v7-day01-restored-034}
 
 \begin{frame}[label=v7-day01-restored-034]{Prioritizing Training and Inference Placement}
+\courseIntro{Training workers often benefit from fast local links, while serving replicas may need separate failure domains to stay available.}
 \begin{itemize}
   \item Training: bin-pack (\inlinecode{MostAllocated} / \inlinecode{RequestedToCapacityRatio} scoring) to keep whole NVLink sets free
   \item Inference: spread across nodes/zones with \inlinecode{PodTopologySpread} + PDBs; pack \emph{within} MIG/MPS pools for utilization
@@ -167,12 +168,12 @@ Guarantee = configured entitlement; borrowing = opportunistic. Preempt only work
 \begin{frame}[label=v7-day01-core-015]{Controlling Queueing and Admission}
 \begingroup
 \overviewstyle
-\overviewlead{Before work starts, admission applies sharing rules so workloads receive usable capacity. Track waiting time separately from execution time.}
+\overviewlead{Admission determines which workloads may start, so measure time in the queue separately from time spent running.}
 \begin{traininggrid}{2}
 \trainingcard[\mlopsCardGridHeight]{Queue decision}{A queue decides which waiting workload may consume capacity next.}
 \trainingcard[\mlopsCardGridHeight]{Sharing policy}{Quotas and priorities express the policy for sharing a cluster.}
 \trainingcard[\mlopsCardGridHeight]{Whole workload admission}{Admission should account for the whole workload rather than admitting unusable fragments.}
-\trainingcard[\mlopsCardGridHeight]{Queue wait}{Measure queue wait separately from execution time.}
+\trainingcard[\mlopsCardGridHeight]{Queue wait}{Track submission to admission, admission to start and start to finish.}
 \end{traininggrid}
 \endgroup
 \end{frame}
@@ -204,14 +205,14 @@ Guarantee = configured entitlement; borrowing = opportunistic. Preempt only work
 \begin{frame}[label=v30-intro-slurm,optional]{Slurm Cluster Workload Management}
 \begin{referencecanvas}
 \refineLead{Slurm turns queued HPC work into a complete resource allocation, then launches the cooperating training processes.}
-\refineBox{flow0}{0.0}{1.2}{4.45}{2.55}{refPurplePale}{\mlopsCompactNumberBadge{1}\mlopsCardBreak Queue and prioritize}{Apply configured job priorities, fair-share accounting and queue policy.}
-\refineBox{flow1}{5.075}{1.2}{4.45}{2.55}{refSkyPale}{\mlopsCompactNumberBadge{2}\mlopsCardBreak Reserve requested resources}{Allocate the requested CPU/GPU resources across nodes. Partial-node allocation is supported; exclusivity is optional.}
-\refineBox{flow2}{10.15}{1.2}{4.45}{2.55}{refGreenPale}{\mlopsCompactNumberBadge{3}\mlopsCardBreak Launch parallel workers}{Start distributed tasks inside the allocation. The training framework coordinates model state and synchronization.}
+\refineBox{flow0}{0.0}{1.2}{4.45}{2.55}{refPurplePale}{\inlineStepTitle{1}{Queue and prioritize}}{Apply configured job priorities, fair-share accounting and queue policy.}
+\refineBox{flow1}{5.075}{1.2}{4.45}{2.55}{refSkyPale}{\inlineStepTitle{2}{Reserve requested resources}}{Allocate the requested CPU/GPU resources across nodes. Partial-node allocation is supported; exclusivity is optional.}
+\refineBox{flow2}{10.15}{1.2}{4.45}{2.55}{refGreenPale}{\inlineStepTitle{3}{Launch parallel workers}}{Start distributed tasks inside the allocation. The training framework coordinates model state and synchronization.}
 \draw[refine arrow] (flow0.east) -- (flow1.west);
 \draw[refine arrow] (flow1.east) -- (flow2.west);
 \refineText{0}{4.18}{7.0}{Architectural role}{Slurm manages cluster resources and job lifecycles. Allocation, process launch and application-level recovery have distinct responsibilities.}
 \refineText{7.55}{4.18}{7.05}{Selection context}{Consider Slurm when the team already operates HPC systems and most training runs as batch jobs. The following comparison considers mixed training, inference and data services.}
-\refineSource{\href{https://slurm.schedmd.com/overview.html}{SchedMD Slurm overview and resource allocation}}
+\refineSource{Source: \href{https://slurm.schedmd.com/overview.html}{SchedMD Slurm overview and resource allocation}}
 \end{referencecanvas}
 
 
@@ -221,7 +222,7 @@ Guarantee = configured entitlement; borrowing = opportunistic. Preempt only work
 
 \begin{frame}[fragile,label=v7-day01-restored-046]{Comparing Slurm and Kubernetes Placement}
 \begin{referencecanvas}
-\infraBackdrop{ORCHESTRATION SELECTION}{Matching workload patterns and operating expertise to the orchestration engine}
+\infraBackdrop{ORCHESTRATION SELECTION}{Choose between Slurm and Kubernetes by comparing the jobs you run and the platforms your team can operate.}
 \infraPanel{0}{1.00}{14.60}{3.30}{white}
 \fill[refPale] (0,1.00) rectangle (3.25,1.65);
 \fill[refSkyPale] (3.25,1.00) rectangle (8.925,1.65);
@@ -251,6 +252,7 @@ Guarantee = configured entitlement; borrowing = opportunistic. Preempt only work
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-04-d01-t04}
 \begin{frame}[fragile,label=v64-code-04-d01-t04]{In Code: One Training Job, Two Ranks}
+\courseIntro{One Kubernetes Job can launch multiple training processes, so distinguish the number of Pods from the number of ranks.}
 \renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
 \begin{code}[title={\file{labs/C03.1-training-hpo-recovery/manifests/ddp-single-node.yaml}}]{yaml}
 containers:
@@ -258,7 +260,8 @@ containers:
     image: COURSE_GPU_IMAGE
     command: ["torchrun", "--standalone", "--nproc_per_node", "2", "--max-restarts", "1",
               "labs/C03.1-training-hpo-recovery/train/train.py",
-              "--strategy", "STRATEGY", "--model", "distilbert", "--model-path", "/assets/distilbert",
+              "--strategy", "STRATEGY", "--model", "distilbert",
+              "--model-path", "/assets/distilbert",
               "--bf16", "--epochs", "2", "--ckpt-dir", "/ckpt/STRATEGY", "--ckpt-every", "100",
               "--kill-at-step", "KILL_AT", "--summary", "/ckpt/STRATEGY/summary.json"]
   # ...

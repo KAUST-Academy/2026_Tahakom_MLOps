@@ -13,7 +13,7 @@
 \overviewstyle
 \overviewlead{Use the same feature definitions for training and serving. Training must respect historical availability, and serving must meet freshness requirements.}
 \begin{traininggrid}{2}
-\trainingcard[\mlopsCardGridHeight]{Feature definition}{Use a versioned feature definition for the training dataset and the serving path.}
+\trainingcard[\mlopsCardGridHeight]{Feature definition}{Check that both paths use the same version of each transformation.}
 \trainingcard[\mlopsCardGridHeight]{Time and source identity}{Record event time, materialization time, and source identity.}
 \trainingcard[\mlopsCardGridHeight]{Historical correctness}{Use point-in-time joins to keep future information out of historical examples.}
 \trainingcard[\mlopsCardGridHeight]{Parity and freshness}{Test online-offline parity and freshness before publishing features.}
@@ -40,6 +40,7 @@
 \mlopsFrameContext{v7-day02-core-058}
 
 \begin{frame}[label=v7-day02-core-058]{Unifying Online and Offline Features}
+\courseIntro{Training and serving need the same feature definitions even though they retrieve values in different ways.}
 \begin{mlfigure}
 \begin{tikzpicture}[node distance=4mm and 9mm, font=\sffamily\scriptsize]
   \node[comp, wide, tall] (def) {declarative definitions\\entities, features,\\sources, transforms};
@@ -68,6 +69,7 @@
 \mlopsFrameContext{v10-day02-feature-scale-1}
 
 \begin{frame}[label=v10-day02-feature-scale-1]{Distributing Feature Computation by Entity}
+\courseIntro{Partitioning keeps each account’s transactions together while workers process different accounts in parallel.}
 \begin{mlfigure}
 \begin{tikzpicture}[node distance=5mm]
   \node[queue,inner ysep=3.5pt,path picture={\foreach \i in {1,...,4}{\draw[mlAmber!85!black,line width=.5pt] ([xshift=\i*3.2mm-8mm]path picture bounding box.south) -- ++(0,.7mm);}},text width=25mm] (events) {validated\\transactions};
@@ -91,6 +93,7 @@
 \mlopsFrameContext{v10-day02-feature-scale-3}
 
 \begin{frame}[label=v10-day02-feature-scale-3]{Publishing Feature Backfills Safely}
+\courseIntro{Recomputing historical features must preserve what was known at prediction time and protect newer online values.}\vspace{6bp}
 \begin{columns}[T,onlytextwidth]
 \column{0.49\textwidth}
 \begin{panel}[1. Bound and pin]
@@ -144,6 +147,7 @@
 \mlopsFrameContext{v7-day02-core-062}
 
 \begin{frame}[label=v7-day02-core-062]{Managing Feature Freshness and Identity}
+\courseIntro{Feature parity checks need to compare the same entity at the same time using the same definition.}\vspace{6bp}
 \twocol[0.5]{%
 \begin{bestpractice}
 \begin{itemize}
@@ -168,6 +172,7 @@
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-04-d02-t03}
 \begin{frame}[fragile,label=v64-code-04-d02-t03]{In Code: A Feast Feature View}
+\courseIntro{A Feast feature view specifies which historical values are eligible for each entity at a given prediction time.}
 \renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
 \renewcommand{\mlopsCodeGap}{1.5pt}
 \renewcommand{\mlopsCodeVerticalPadding}{2pt}
@@ -175,7 +180,7 @@
 customer_activity = FeatureView(
     name="customer_activity",
     entities=[customer],
-    ttl=timedelta(days=2),          # Treat values more than two days old as missing during historical retrieval.
+    ttl=timedelta(days=2),  # Missing after two days in historical retrieval.
     schema=[
         Field(name="msgs_7d", dtype=Int64),
         Field(name="complaint_share_30d", dtype=Float32),

@@ -14,5 +14,5 @@
 \newcommand{\infraNode}[8]{%
   \node[ref node,fill=#6,minimum width=#4cm,minimum height=#5cm,text width=#4cm-0.40cm,inner sep=4pt,align=left] (#1) at (#2,#3) {\refHeading #7\mlopsCardBreak{\mdseries\refBody #8}};}
 \newcommand{\infraEdge}[4]{\draw[ref arrow] (#1.#2) -- (#3.#4);}
-\newcommand{\infraSource}[1]{\node[ref text,font=\refLabel,text=refSlate,text width=14.4cm] at (0,6.02) {#1};}
+\newcommand{\infraSource}[1]{\node[ref text,font=\mlopsSourceFont,text=refSlate,text width=14.4cm] at (0,6.02) {#1};}
 \endinput

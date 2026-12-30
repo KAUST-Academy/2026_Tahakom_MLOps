@@ -63,7 +63,7 @@ Fits enrichment, document and vision pipelines, batch scoring, and agent workflo
 \begin{frame}[label=v7-day08-core-290]{Designing Event-Driven Inference Topologies}
 \begingroup
 \overviewstyle
-\overviewlead{Event-driven inference separates durable work publication from model execution and publishes identified results that downstream consumers can reconcile.}
+\overviewlead{A durable queue lets workers process requests independently of producers, while request IDs let consumers match results to the original work.}
 \begin{traininggrid}{3}
 \trainingcard[\mlopsCardChainHeight]{Publish work}{Producers publish identified work to a durable log or queue.}
 \trainingcard[\mlopsCardChainHeight]{Process records}{A bounded worker pool loads the reviewed CPU model and processes records.}
@@ -92,6 +92,7 @@ Fits enrichment, document and vision pipelines, batch scoring, and agent workflo
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-02-d08-t02}
 \begin{frame}[fragile,label=v64-code-02-d08-t02]{In Code: At-Least-Once with a DLQ}
+\courseIntro{When a consumer retries a failed record, it must avoid losing work or letting one bad record stall the queue.}
 \renewcommand{\mlopscodesize}{\fontsize{6.2bp}{7.6bp}\selectfont}
 \begin{code}[title={\file{capstone/services/stream.py}}]{python}
 good = [(k, v) for k, v in batch if isinstance(v.get("text"), str) and 0 < len(v["text"]) <= 512]

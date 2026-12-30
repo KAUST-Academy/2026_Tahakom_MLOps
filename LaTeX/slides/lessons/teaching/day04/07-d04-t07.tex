@@ -9,6 +9,7 @@
 \mlopsFrameContext{v7-day04-core-155}
 
 \begin{frame}[label=v7-day04-core-155]{Rolling Back Complete Release Artifacts}
+\courseIntro{A rollback can fail if the previous model no longer works with the current image, configuration or feature definitions.}
 \begin{mlfigure}[0.80]% --- inlined from figures/day04/rollback-tuple.tikz ---
 \begin{tikzpicture}[font=\sffamily\scriptsize]
   \node[title, anchor=south] at (58mm,3mm) {deployed unit = (image digest, model version, config / prompt version, feature / schema version)\\- every element immutable and versioned};
@@ -24,7 +25,7 @@
   \begin{scope}[on background layer]
     \node[group, fit=(e1)(e4)] {};
   \end{scope}
-  \node[note, text width=84mm, anchor=north] at (58mm,-37mm)
+  \node[note,font=\sffamily\small, text width=113mm, anchor=north] at (58mm,-37mm)
     {roll back the tuple, not one element: model v41 needs feature schema v17; a prompt rollback may need the previous index; every lever is tested on a game day};
 \end{tikzpicture}
 % --- end figures/day04/rollback-tuple.tikz ---
@@ -42,7 +43,7 @@
 \begin{frame}[fragile,label=v7-day04-core-156]{Verifying Recovery Across System Layers}
 \begingroup
 \overviewstyle
-\overviewlead{Rollback restores a compatible release across system layers and verifies recovery after risky traffic exposure has stopped.}
+\overviewlead{Stop sending traffic to the failing release, restore compatible versions of its components and verify service recovery.}
 \small
 \begin{columns}[T,onlytextwidth]
 \column{0.317\textwidth}
@@ -68,6 +69,7 @@
 \mlopsFrameContext{v56-rollback-work-ownership}
 
 \begin{frame}[label=v56-rollback-work-ownership]{Rollback Work Ownership}
+\hyphenpenalty=10000\relax\exhyphenpenalty=10000\relax
 \begin{referencecanvas}
 \refineLead{Stopping new traffic does not resolve requests already running, queued jobs, or external side effects.}
 \path[fill=refSkyPale] (0,1.1) rectangle (14.6,1.72);
@@ -117,6 +119,7 @@
 \mlopsFrameContext{v7-day04-core-157}
 
 \begin{frame}[label=v7-day04-core-157]{Rehearsing Runbooks and Compatible Rollbacks}
+\courseIntro{A rollback rehearsal tests whether the team can restore a working release within the recovery target.}\vspace{6bp}
 \twocol[0.52]{%
 \begin{itemize}
   \item Six parts: detect, decide, execute, verify, communicate, post-mortem
@@ -134,6 +137,7 @@
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-07-d04-t07}
 \begin{frame}[fragile,label=v64-code-07-d04-t07]{In Code: The Release Tuple}
+\courseIntro{Pin the model, image and configuration so a rollback restores the exact combination you tested.}
 \renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
 \begin{code}[title={\file{labs/C04.2-gpu-infrastructure-delivery/deploy/serving/values-staging.yaml}}]{yaml}
 # The only file a release changes. A PR that bumps model.version (or image.digest)

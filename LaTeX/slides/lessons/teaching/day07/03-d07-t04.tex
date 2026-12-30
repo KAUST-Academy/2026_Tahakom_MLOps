@@ -9,6 +9,7 @@
 \mlopsFrameContext{v7-day07-restored-035}
 
 \begin{frame}[label=v7-day07-restored-035]{Separating Prefill and Decode Bottlenecks}
+\courseIntro{Processing a prompt and generating tokens stress different resources, so measure the two phases separately.}
 \begin{mlfigure}% --- inlined from figures/day07/prefill-decode.tikz ---
 \begin{tikzpicture}[node distance=4mm and 4mm, font=\sffamily\scriptsize]
   \node[box=gray, small] (tok) {tokenize};
@@ -50,6 +51,7 @@
 \mlopsFrameContext{v7-day07-restored-036}
 
 \begin{frame}[label=v7-day07-restored-036]{Calculating LLM KV Cache Memory}
+\courseIntro{Start with the memory needed for one token to estimate how much GPU memory active conversations will occupy.}
 \[
 \text{KV bytes/token} = 2 \times n_{\text{layers}} \times n_{\text{kv heads}} \times d_{\text{head}} \times \text{bytes/element}
 \]
@@ -85,11 +87,13 @@ Attention architecture sets KV bytes per token. Memory left after weights and ru
 \mlopsFrameContext{v7-day07-restored-040}
 
 \begin{frame}[label=v7-day07-restored-040]{Managing KV Memory with PagedAttention}
+\courseIntro{As sequences grow and finish at different times, allocating cache space in blocks can reduce wasted memory.}
 \begin{mlfigurefit}[0.76]% --- inlined from figures/day07/kv-paged-blocks.tikz ---
+\renewcommand{\scriptsize}{\fontsize{9.2bp}{10bp}\selectfont}
 \begin{tikzpicture}[font=\sffamily\scriptsize]
-  \node[box=blue,minimum width=40mm] (a) at (0,0) {Sequence A\\system prompt + user question};
+  \node[box=blue,minimum width=40mm] (a) at (0,0) {Sequence A\\system prompt + query 1};
   \node[box=teal,minimum width=40mm] (f) at (0,-1.4) {Sequence A$'$\\sampling fork of A};
-  \node[box=purple,minimum width=40mm] (b) at (0,-2.8) {Sequence B\\system prompt + other question};
+  \node[box=purple,minimum width=40mm] (b) at (0,-2.8) {Sequence B\\system prompt + query 2};
   \node[gpu,minimum width=21mm] (prefix) at (4,-1.4) {Block 3\\shared prefix};
   \node[comp,minimum width=22mm] (shared) at (7.5,-0.70) {Block 7\\A and A$'$};
   \node[box=blue,minimum width=24mm] (one) at (11,0) {Block 1\\A, partial};
@@ -115,7 +119,8 @@ Attention architecture sets KV bytes per token. Memory left after weights and ru
 \mlopsFrameContext{v7-day07-restored-041}
 
 \begin{frame}[label=v7-day07-restored-041]{Scheduling Requests with Continuous Batching}
-\begin{mlfigurefit}[0.84]% --- inlined from figures/day07/continuous-batching.tikz ---
+\courseIntro{As requests finish, continuous batching lets new requests use the freed capacity at the next scheduling opportunity.}
+\begin{mlfigurefit}[0.82]% --- inlined from figures/day07/continuous-batching.tikz ---
 \begin{tikzpicture}[font=\sffamily\scriptsize, x=8mm, y=-4.6mm]
   % - static batching panel
   \node[title, anchor=west] at (0,-1.1) {static batching: the batch runs until R1 finishes; freed slots idle, new requests wait};
@@ -125,9 +130,9 @@ Attention architecture sets KV bytes per token. Memory left after weights and ru
   }
   \foreach \r/\s/\e in {1/3/8, 2/5/8, 3/2/8} {
     \draw[mlGray, dashed, line width=0.4pt, fill=mlGrayLight] (\s,\r) rectangle (\e,\r+0.85);
-    \node[anchor=west, font=\sffamily\tiny, text=mlGray] at (\s+0.1,\r+0.42) {idle slot};
+    \node[anchor=west, font=\sffamily\fontsize{5.8bp}{6bp}\selectfont, text=mlGray] at (\s+0.1,\r+0.42) {idle slot};
   }
-  \node[anchor=west, font=\sffamily\tiny, text=mlRed] at (0,4.3) {R5–R8 wait until step 8 while freed batch slots sit idle, increasing TTFT.};
+  \node[anchor=west, font=\sffamily\scriptsize, text=mlRed] at (0,4.3) {R5–R8 wait until step 8 while freed batch slots sit idle, increasing TTFT.};
   % - continuous batching panel
   \node[title, anchor=west] at (0,5.5) {continuous batching: requests join and leave every iteration; chunked prefill (P) rides with decodes};
   \foreach \r/\s/\e/\c/\t in {6.6/0/8/mlBlue/R1, 7.6/0/3/mlPurple/R2, 7.6/3/6/mlTeal/R5, 7.6/6/8/mlAmber/R7, 8.6/0/5/mlPurple/R3, 8.6/5/8/mlTeal/R6, 9.6/0/2/mlPurple/R4, 9.6/2/8/mlTeal/R8} {
@@ -138,7 +143,7 @@ Attention architecture sets KV bytes per token. Memory left after weights and ru
     \fill[mlAmber!70, draw=mlAmber!85!black, line width=0.4pt] (\x+0.55,\y+0.1) rectangle (\x+0.95,\y+0.75);
     \node[font=\sffamily\tiny] at (\x+0.75,\y+0.42) {P};
   }
-  \node[anchor=west, font=\sffamily\tiny, text=mlTeal!70!black] at (0,10.9) {Slots can refill each step; short requests can still queue; tune prefill/decode budgets against TTFT and ITL};
+  \node[anchor=west, font=\sffamily\scriptsize, text=mlTeal!70!black] at (0,10.9) {Refill slots each step. Tune prefill and decode budgets to limit TTFT and ITL for queued requests.};
   % time axis
   \draw[flow gray] (0,11.9) -- (8.4,11.9) node[anchor=west, lbl]{decode iterations (steps)};
   \foreach \x in {0,...,8} { \draw[mlGray] (\x,11.75) -- (\x,12.05); }
@@ -170,16 +175,16 @@ The chain is measurable: \inlinecode{kv\_cache\_usage\_perc} saturates, \inlinec
 \mlopsFrameContext{v30-intro-sglang}
 
 \begin{frame}[label=v30-intro-sglang,optional]{SGLang Inference Serving}
-\begin{referencecanvas}
+\begin{referencecanvas}\hyphenpenalty=10000\relax
 \toolLead{SGLang serves supported language and multimodal models with scheduling and attention-state reuse.}
-\toolNode{n0}{0.0}{1.35}{4.467}{1.65}{refSkyPale}{Request admission}{Validate supported model and generation features}
-\toolNode{n1}{5.067}{1.35}{4.467}{1.65}{refPurplePale}{Scheduler and prefix reuse}{Batch active work and reuse compatible prefix KV state}
-\toolNode{n2}{10.133}{1.35}{4.467}{1.65}{refGreenPale}{Inference runtime}{Execute generation and stream outputs}
+\toolNode{n0}{0.0}{1.35}{4.467}{1.65}{refSkyPale}{Request admission}{Check the model and generation options}
+\toolNode{n1}{5.067}{1.35}{4.467}{1.65}{refPurplePale}{Scheduler and prefix reuse}{Batch work and reuse prefix KV state when inputs match}
+\toolNode{n2}{10.133}{1.35}{4.467}{1.65}{refGreenPale}{Inference runtime}{Generate tokens and stream results}
 \draw[tool arrow] (n0.east) -- (n1.west);
 \draw[tool arrow] (n1.east) -- (n2.west);
-\toolNote{0}{3.8}{7.0}{Workload fit}{Repeated prefixes and structured-generation workloads can benefit from supported cache and execution mechanisms.}
-\toolNote{7.6}{3.8}{7.0}{Comparison protocol}{Use identical models, request distributions and quality requirements when comparing engines. Feature and hardware support vary.}
-\toolTakeaway{Choose SGLang when its supported execution features improve the measured workload, rather than assuming a universal speedup.}
+\toolNote{0}{3.8}{7.0}{Workload fit}{Test repeated prefixes and structured output to see where caching and decoding help.}
+\toolNote{7.6}{3.8}{7.0}{Comparison protocol}{Use the same model, request mix and quality targets. Check hardware and feature support.}
+\toolTakeaway{Benchmark SGLang on the target workload before assuming a speedup.}
 \toolSource{\href{https://github.com/sgl-project/sglang}{Source: official SGLang Inference Serving documentation}}
 \end{referencecanvas}
 
@@ -247,9 +252,8 @@ The chain is measurable: \inlinecode{kv\_cache\_usage\_perc} saturates, \inlinec
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-03-d07-t04}
 \begin{frame}[fragile,label=v64-code-03-d07-t04]{In Code: KV Cache by Arithmetic}
-\renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
-\renewcommand{\mlopsCodeGap}{1.5pt}
-\renewcommand{\mlopsCodeVerticalPadding}{2pt}
+\vspace*{-2bp}\compactIntro{Estimate cache memory per token before deciding which precision and GPU layout can support the required sequence count.}
+\renewcommand{\mlopscodesize}{\fontsize{6.55bp}{7.2bp}\selectfont\lineskiplimit=-2pt}\renewcommand{\mlopsCodeGap}{1.5pt}\renewcommand{\mlopsCodeVerticalPadding}{1.75pt}
 \begin{code}[title={\file{labs/C07.1-llm-serving/plan/placement.py}}]{python}
 def kv_bytes_per_token(m: Model, dtype_bytes: float = 2.0) -> float:
     if m.mla_kv_dim:
@@ -270,10 +274,10 @@ def options(m: Model, hw: Hardware, max_len: int, min_seqs: int = 8) -> list[dic
             per_gpu_w = weights / tp
             pool = hw.mem_gib * GiB * UTIL - per_gpu_w - RUNTIME_OVERHEAD_GIB * GiB
 \end{code}
-\vspace{3pt}
+\vspace{5.5pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace KV bytes/token: layers $\times$ bytes/element $\times$ (2 $\times$ KV heads $\times$ head dimension). For MLA, replace the parenthesis with mla\_kv\_dim.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Find the smallest TP per precision that fits the target (default 8 full sequences). Rank by precision, then TP.\par}
+\column{0.48\textwidth}{\fontsize{6.45bp}{7.1bp}\selectfont\textbf{1}\enspace KV bytes/token: layers $\times$ bytes/element $\times$ (2 $\times$ KV heads $\times$ head dimension). For MLA, replace the parenthesis with mla\_kv\_dim.\par}
+\column{0.48\textwidth}{\fontsize{6.45bp}{7.1bp}\selectfont\textbf{2}\enspace Find the smallest TP per precision that fits the target (default 8 full sequences). Rank by precision, then TP.\par}
 \end{columns}
 \renewcommand{\mlopsSourceOffset}{0.52cm}\source{Course repository excerpt, C07.1. File and line references are in Code-examples.csv.}
 \end{frame}

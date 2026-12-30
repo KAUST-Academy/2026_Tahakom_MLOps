@@ -9,6 +9,7 @@
 \mlopsFrameContext{v7-day10-core-387}
 
 \begin{frame}[label=v7-day10-core-387]{Recording Model Governance Evidence}
+\courseIntro{A reviewer should be able to trace any deployed model back to its intended use, evaluation results and approval.}
 \begin{mlfigurefit}[0.68]% --- inlined from figures/day10/governance-record.tikz ---
 \begin{tikzpicture}[node distance=7mm and 10mm, font=\sffamily\scriptsize]
   \node[box=navy, wide, tall] (inv) {model inventory\\owner, purpose,\\risk tier, retirement};
@@ -63,7 +64,7 @@
 \begin{frame}[label=v7-day10-core-389]{Matching Governance Depth to Risk}
 \begingroup
 \overviewstyle
-\overviewlead{Match documentation and independent challenge to model risk. Assign separate responsibilities for development, validation, approval, and deployment.}
+\overviewlead{Use the model’s risk level to decide how much documentation and independent review it needs. Assign separate responsibilities for development, validation, approval, and deployment.}
 \trainingledger[dense]{
 \rowcolor{mlBg}
 \trainingrowlabel{Risk controls} & The tier sets documentation depth, validation independence, approval quorum, monitoring cadence and retention\\[\mlopsLedgerGap]
@@ -82,6 +83,7 @@
 \mlopsFrameContext{v7-day10-core-390}
 
 \begin{frame}[label=v7-day10-core-390]{Separating Model Governance Duties}
+\courseIntro{Separate development, validation and approval so the person proposing a release cannot authorize it alone.}
 \begin{mlfigure}% --- inlined from figures/day10/approval-workflow.tikz ---
 \begin{tikzpicture}[node distance=10mm and 18mm, font=\sffamily\scriptsize]
   \node[actor] (dev) {\faUser\ developer};
@@ -111,7 +113,7 @@
 \begin{frame}[label=v7-day10-core-391]{Managing the Governance Evidence Lifecycle}
 \begingroup
 \overviewstyle
-\overviewlead{Governance evidence follows the model from reproducible development through retained operational records to controlled retirement.}
+\overviewlead{Keep records of how a model was built, approved, monitored and retired so later reviewers can reconstruct its history.}
 \begin{trainingflowrow}[dense]
 \trainingflowcard{Reproduction}{Reproducibility: pinned code SHA, data snapshot, locked environment, seeds, hardware notes, and a re-train test in CI for tier-1 models}
 \trainingflowcard{Sources}{Assemble the trail from sources that already exist: registry events, Git commits, Argo CD and Rollouts events, Kubernetes audit logs, cloud IAM logs}
@@ -126,7 +128,8 @@
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-04-d10-t04}
 \begin{frame}[fragile,label=v64-code-04-d10-t04,optional]{In Code: A Governance Pack Check}
-\renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
+\vspace*{-2bp}\courseIntro{Check whether the required records exist before sending a release package for review.}
+\renewcommand{\mlopscodesize}{\fontsize{6.55bp}{7.2bp}\selectfont\lineskiplimit=-2pt}\renewcommand{\mlopsCodeGap}{1.5pt}\renewcommand{\mlopsCodeVerticalPadding}{1.75pt}
 \begin{code}[title={\file{capstone/governance/check\_pack.py}}]{python}
 files = [Path(a.model_card), HERE / "datasheet.md", HERE / "prr.md", HERE / "risk_register.yaml",
          HERE / "owasp_llm_controls.md", HERE / "pdpl_mapping.md", HERE / "ropa.yaml"]
@@ -138,25 +141,27 @@ for f in files:
 complete = all(v["exists"] and v["todos"] == 0 for v in report.values())
 for k, v in report.items():
     if not v["exists"]:
-        hint = ("  <- generate it with labs/C03.2-candidate-evaluation/eval/model_card.py (C03.2 Step 5), fill every TODO, "
+        hint = ("  <- generate it with labs/C03.2-candidate-evaluation/eval/model_card.py"
+                " (C03.2 Step 5), fill every TODO, "
                 "save it as capstone/docs/model_card.md") if k == Path(a.model_card).name else ""
         print(f"MISSING {k:26} file not found{hint}")
     else:
         print(f"{'OK ' if not v['todos'] else 'TODO'} {k:26} todos={v['todos']}")
 record("capstone", "governance_pack", {"files": report, "complete": complete})
 \end{code}
-\vspace{3pt}
+\vspace{5.5pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace The check reports missing files and counts literal TODO markers. Even an empty file can pass.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace A reviewer must assess accuracy, coverage and evidence before signing off.\par}
+\column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{1}\enspace The check reports missing files and counts literal TODO markers. Even an empty file can pass.\par}
+\column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{2}\enspace A reviewer must assess accuracy, coverage and evidence before signing off.\par}
 \end{columns}
-\source{Course repository excerpt, Capstone. File and line references are in Code-examples.csv.}
+\renewcommand{\mlopsSourceOffset}{0.52cm}\source{Course repository excerpt, Capstone. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame
 
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-04-d10-t04-2}
 \begin{frame}[fragile,label=v64-code-04-d10-t04-2]{In Code: The Governance Gate}
+\courseIntro{Use the recorded checks to decide whether the candidate may advance or must remain blocked.}
 \renewcommand{\mlopscodesize}{\fontsize{6.6bp}{7.6bp}\selectfont}
 \begin{code}[title={\file{labs/C10.1-canary-rollback/tools/governance\_gate.py}}]{python}
 code, out = run([sys.executable, "pdpl_check.py", *(["--logs", *a.logs] if a.logs else [])])
@@ -164,7 +169,8 @@ pdpl = evidence("X3", "pdpl_check")
 failed = [c for c in pdpl.get("checks", []) if not c["pass"]]
 ropa_fail = [c for c in failed if c["check"] != "logs free of raw PII"]
 checks["ropa"] = {"pass": code in (0, 1) and not ropa_fail and bool(pdpl),
-                  "detail": [f"{c['check']}: {c['detail']}" for c in ropa_fail] or "RoPA matches deployment",
+                  "detail": [f"{c['check']}: {c['detail']}" for c in ropa_fail]
+                      or "RoPA matches deployment",
                   "readiness": pdpl.get("readiness", [])}
 # ...
 ok = all(c["pass"] for c in checks.values())

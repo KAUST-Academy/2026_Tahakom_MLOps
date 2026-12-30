@@ -1,4 +1,4 @@
-# MLOps classroom slides v3.0, student edition: Overleaf project
+# MLOps classroom slides v3.4, student edition: Overleaf project
 
 1. Overleaf: **New Project > Upload Project**, choose this zip (files are at the zip root).
 2. **Menu > Compiler: XeLaTeX** (the included `latexmkrc` forces XeLaTeX anyway).
@@ -23,4 +23,7 @@ Student edition: the sources contain no speaker notes. Cross-day links in a sing
 
 For local compilation run `latexmk -xelatex main.tex` from this directory. The first pass collects positions and navigation targets. Let latexmk finish all passes. Use a daily entry point if the combined build exceeds the available compile time.
 
-The project bundles the original fonts and artwork. XeLaTeX embeds each logo once and reuses it on the remaining pages. No shell escape is needed. Review-notes.md lists the technical and layout changes. Code-examples.csv maps 86 excerpts to the supplied repository snapshot. Use the complete repository files to run the labs.
+The project bundles the original fonts and artwork. XeLaTeX embeds each logo once and reuses it on the remaining pages. No shell escape is needed. Review-notes.md lists the technical and layout changes. Code-examples.csv maps 86 excerpts to the supplied snapshot and the included Version 3.4 lab updates. Use the complete repository files to run the labs.
+
+
+For slides 235, 240, 414, 433, 575, 583, 600, 651 and 707 see lab-updates/README.md. The slide build does not run the labs.

@@ -8,6 +8,7 @@
 
 \mlopsFrameContext{v65-sa-map}
 \begin{frame}[label=v65-sa-map]{Saudi Instruments for ML Platforms}
+\courseIntro{Check who issued each instrument, whom it covers and whether it imposes obligations or provides guidance.}
 \slidetablesmall
 \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}p{0.09\linewidth}>{\raggedright\arraybackslash}p{0.20\linewidth}Y@{}}\toprule
 \headrow \colhead{Instrument} & \colhead{Issuer} & \colhead{Status} & \colhead{What it asks of the platform}\\ \midrule
@@ -19,13 +20,14 @@ Generative AI Guidelines (2024) & SDAIA & government: binding checklist & output
 \lightrow AI Adoption Framework; draft Responsible AI Policy (2026) & SDAIA & framework; draft & governance structure, lifecycle documentation\\
 \bottomrule
 \end{tabularx}
-\vspace{\mlopsGapBlock}
-\trainingband{There is no AI-specific law yet}{AI systems are governed through data protection, cybersecurity, sector regulators and SDAIA guidance. Sector rules (for example in finance or telecom) add to this list.}
-\source{PDPL (Royal Decree M/19, 2021, amended 2023); law-firm trackers (Herbert Smith Freehills, Clyde \& Co, Al Tamimi), checked November 2026. Not legal advice.}
+\vspace{\dimexpr\mlopsGapBlock-4pt\relax}
+\trainingband{Saudi scope (Nov 2026)}{Check which data protection, cybersecurity and sector rules apply. Distinguish binding requirements from guidance such as the AI Ethics Principles.}
+\vspace{4pt}\renewcommand{\mlopsSourceOffset}{0.46cm}\source{PDPL (Royal Decree M/19, 2021, amended 2023); law-firm trackers (Herbert Smith Freehills, Clyde \& Co, Al Tamimi), checked November 2026. Not legal advice.}
 \end{frame}
 
 \mlopsFrameContext{v65-sa-pdpl}
 \begin{frame}[label=v65-sa-pdpl]{PDPL Obligations as Controls}
+\courseIntro{For each applicable PDPL duty, identify the platform control and record that demonstrate how the team addresses it.}\vspace{3bp}
 \slidetablesmall
 \begin{tabularx}{\linewidth}{@{}lYl@{}}\toprule
 \headrow \colhead{Obligation} & \colhead{Control in the course platform} & \colhead{Evidence}\\ \midrule
@@ -37,13 +39,14 @@ Breach notification & Potential harm to data or people, or conflict with rights 
 \lightrow Transfers abroad & Record destinations, legal mechanism and applicable risk assessment triggers. & X3 \inlinecode{pdpl\_check}\\
 \bottomrule
 \end{tabularx}
-\vspace{\mlopsGapBlock}
+\vspace{\dimexpr\mlopsGapBlock-4pt\relax}
 \trainingband{Penalties}{Administrative fines can reach SAR 5 million and may double for repeats. Unlawful sensitive data disclosure intended to harm or benefit personally can bring up to two years in prison, SAR 3 million, or both.}
-\source{Saudi PDPL Arts. 35–36 and Implementing Regulation Arts. 3, 24. Notify affected people without undue delay if their data may be damaged or rights or interests affected.}
+\vspace{4pt}\renewcommand{\mlopsSourceOffset}{0.46cm}\source{Saudi PDPL Arts. 35–36 and Implementing Regulation Arts. 3, 24. Notify affected people without undue delay if their data may be damaged or rights or interests affected.}
 \end{frame}
 
 \mlopsFrameContext{v65-sa-draft}
 \begin{frame}[label=v65-sa-draft,optional]{PDPL Consultation and Existing Duties}
+\courseIntro{Distinguish consultation proposals from existing requirements before changing the platform’s compliance controls.}
 \slidetablesmall
 \begin{tabularx}{\linewidth}{@{}lYY@{}}\toprule
 \headrow \colhead{Consultation proposal} & \colhead{Existing regulation} & \colhead{Engineering response}\\ \midrule
@@ -77,6 +80,7 @@ Requests deemed rejected after 30 days & 30 days, extendable & request tracking 
 
 \mlopsFrameContext{v65-sa-nca}
 \begin{frame}[label=v65-sa-nca]{NCA Controls, NDMO Levels}
+\courseIntro{Identify which cybersecurity controls apply to the organization and how the data is classified before choosing where to operate the workload.}\vspace{6bp}
 \begin{columns}[T,onlytextwidth]
 \column{0.52\textwidth}
 \footnotesize
@@ -104,6 +108,7 @@ Low & Restricted\\
 
 \mlopsFrameContext{v65-sa-ethics}
 \begin{frame}[label=v65-sa-ethics]{SDAIA AI Ethics in Practice}
+\courseIntro{Translate each ethical principle into a test or review that the team can document for the deployed system.}
 \slidetablesmall
 \begin{tabularx}{\linewidth}{@{}lY@{}}\toprule
 \headrow \colhead{Principle} & \colhead{How the course tests each principle}\\ \midrule
@@ -122,6 +127,7 @@ Accountability and responsibility & PR-only releases with named approvers, PRR, 
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-10-d10-saudi}
 \begin{frame}[fragile,label=v64-code-10-d10-saudi]{In Code: Checking RoPA Configuration}
+\courseIntro{Compare declared processing activities with the actual platform settings to find gaps in retention or location records.}
 \renewcommand{\mlopscodesize}{\fontsize{6.2bp}{7.6bp}\selectfont}
 \begin{code}[title={\file{labs/X3-pdpl-compliance/pdpl\_check.py}}]{python}
 for st in act["stores"]:

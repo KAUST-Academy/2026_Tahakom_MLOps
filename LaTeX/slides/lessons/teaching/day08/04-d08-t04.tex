@@ -68,7 +68,7 @@
 
 \begin{frame}[label=v7-day08-core-302]{Matching Autoscalers to Workload Behavior}
 \begin{referencecanvas}
-\refineBox{question}{4.3}{0.35}{6.0}{0.65}{refSkyPale}{What kind of workload needs to scale?}{}
+\refineBox{question}{0}{0.08}{14.6}{1.0}{refSkyPale}{Choose an autoscaler that can observe the demand signal for the workload and adjust the right unit of capacity.}{}
 \refineBox{w0}{0.0}{1.65}{2.64}{1.1}{refPurplePale}{Queue / Kafka consumers}{}
 \refineBox{a0}{0.0}{3.25}{2.64}{1.52}{refGreenPale}{KEDA ScaledObject}{Kafka lag, SQS or Pub/Sub}
 \draw[refine arrow] (question.south) -- (7.3,1.48) -| (w0.north);
@@ -95,7 +95,7 @@
 \draw[refine arrow] (w4.south) -- (a4.north);
 \draw[refine arrow] (a4.south) -- (a4.south |- 0,5.24);
 \refineBand{5.24}{Node capacity: Karpenter NodePools, CapacityBuffers or static capacity; alternatively Cluster Autoscaler node groups.}
-\refineSource{KEDA, Knative, KServe, Ray Serve and Karpenter documentation (2026).}
+\refineSource{Source: KEDA, Knative, KServe, Ray Serve and Karpenter documentation (2026).}
 \end{referencecanvas}
 \end{frame}
 
@@ -125,32 +125,34 @@
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-04-d08-t04}
 \begin{frame}[fragile,label=v64-code-04-d08-t04]{In Code: Scaling on a Serving Signal}
+\courseIntro{Count each in-flight HTTP request once, including its time in the queue.}
 \renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
 \renewcommand{\mlopsCodeGap}{1.5pt}
 \renewcommand{\mlopsCodeVerticalPadding}{2pt}
 \begin{code}[title={\file{labs/C08.2-autoscaling-recovery/keda/scaledobject-intent.yaml}}]{yaml}
-apiVersion: keda.sh/v1alpha1
-kind: ScaledObject
-metadata:
-  name: intent-model
-  namespace: team-a-staging
 spec:
   scaleTargetRef:
     name: team-a-intent-staging-intent
-  minReplicaCount: 2              # Two replicas minimum. Configure zone spreading separately.
+  minReplicaCount: 2              # availability floor, configure zone spreading separately
   maxReplicaCount: 10             # cost ceiling, and the GPU/CPU quota you hold
-  pollingInterval: 10
-  cooldownPeriod: 120
+  # ...
   fallback:
     failureThreshold: 3
-    replicas: 6                   # Fallback floor. Keep more replicas if already running.
+    replicas: 6                   # fallback floor, validate capacity under load
     behavior: currentReplicasIfHigher
+  # ...
+  triggers:
+    - type: prometheus
+      metadata:
+        # ...
+        query: sum(intent_inflight_requests{namespace="team-a-staging"})
+        threshold: "8"  # Illustrative only. Calibrate with representative traffic.
 \end{code}
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace The Prometheus trigger targets eight in-flight plus queued texts per replica. Scale up quickly and down slowly.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace After three consecutive metric failures, target the higher of six replicas and the current count.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Load-test the example target of eight requests per replica with the actual batch mix.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace When failures exceed the threshold, KEDA targets six replicas or the current count if higher. Readiness can lag.\par}
 \end{columns}\renewcommand{\mlopsSourceOffset}{0.52cm}
-\source{Course repository excerpt, C08.2. File and line references are in Code-examples.csv.}
+\source{Version 3.4 lab files. See lab-updates/ and Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

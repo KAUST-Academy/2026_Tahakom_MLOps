@@ -9,6 +9,7 @@
 \mlopsFrameContext{v7-day03-core-111}
 
 \begin{frame}[label=v7-day03-core-111]{Turning Production Feedback into Training Data}
+\courseIntro{Production feedback becomes useful training data only after it has been selected, checked and linked to the original prediction.}
 \begin{mlfigure}
 \begin{tikzpicture}[node distance=4mm and 8mm, font=\sffamily\scriptsize]
   \node[good, wide] (prod) {production\\traffic};
@@ -55,7 +56,7 @@
 
 \begin{frame}[label=v7-day03-core-113]{Active Learning Query Budget Example}
 \begin{referencecanvas}
-\refineLead{A fixed labeling budget should buy new information while an independent holdout measures the gain.}
+\refineLead{Compare labeling strategies on an independent holdout to see which delivers more improvement for the same budget.}
 \path[fill=refSkyPale] (0,1.05) rectangle (14.6,1.67);
 \node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.960cm] at (0.170,1.20) {Candidate group};
 \node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=4.860cm] at (3.470,1.20) {Uncertainty-only choice};
@@ -129,7 +130,7 @@
 \begin{frame}[label=v34-synthetic-data-red-teaming]{Synthetic Data and Red-Teaming}
 \begingroup
 \toolcontextstyle
-\overviewlead{Costly domain annotation and rare safety failures need targeted examples plus independent evaluation before promotion.}
+\overviewlead{When expert labels are costly or failures are rare, generate targeted examples and evaluate the resulting model independently.}
 \begin{traininggrid}{2}
 \trainingcard[3.75cm]{Generate and curate}{%
 \textbf{Teacher models} simulate domain tasks, edge cases and adversarial dialogues.\par\vspace{\mlopsGapSmall}
@@ -157,7 +158,7 @@ def select(probs: np.ndarray, budget: int, per_intent: int, random_share: float,
            seed: int = 0) -> tuple[np.ndarray, int]:
     """Return (indices, n_uncertain); the uncertain picks come first, the rest is a random slice."""
     top2 = np.sort(probs, axis=1)[:, -2:]
-    margin = top2[:, 1] - top2[:, 0]                       # A small margin means the two highest predicted probabilities are close.
+    margin = top2[:, 1] - top2[:, 0]  # Small gap between the two best scores.
     pred = probs.argmax(1)
     n_random = int(budget * random_share)
     picked, per = [], {}
@@ -169,7 +170,7 @@ def select(probs: np.ndarray, budget: int, per_intent: int, random_share: float,
             per[pred[i]] = per.get(pred[i], 0) + 1
     n_unc = len(picked)
     rest = np.setdiff1d(np.arange(len(probs)), picked)
-    rng = np.random.default_rng(seed)                       # Fill the remaining budget randomly, including slots left by the cap.
+    rng = np.random.default_rng(seed)  # Fill unused slots randomly after the cap.
     picked += list(rng.choice(rest, size=min(budget - n_unc, len(rest)), replace=False))
 \end{code}
 \vspace{3pt}
@@ -184,27 +185,30 @@ def select(probs: np.ndarray, budget: int, per_intent: int, random_share: float,
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-06-d03-t06-2}
 \begin{frame}[fragile,label=v64-code-06-d03-t06-2]{In Code: Active Learning Against Random}
-\renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
+\vspace*{-2bp}\courseIntro{Compare active and random sampling at equal labeling budgets to isolate the effect of the selection strategy.}
+\renewcommand{\mlopscodesize}{\fontsize{6.55bp}{7.2bp}\selectfont\lineskiplimit=-2pt}\renewcommand{\mlopsCodeGap}{1.5pt}\renewcommand{\mlopsCodeVerticalPadding}{1.75pt}
 \begin{code}[title={\file{labs/C03.2-candidate-evaluation/active/al\_round.py}}]{python}
     al_idx, n_unc = select(probs, a.budget, a.per_intent, a.random_share)
     rnd_idx = np.random.default_rng(42).choice(len(pool), size=a.budget, replace=False)
     arms = {"active": al_idx, "random": rnd_idx}
     picks = {k: {"n": len(v), "model_errors_found": int(wrong[v].sum()),
-                 "arabic_share": round(float((pool.lang.iloc[v] == "ar").mean()), 3)} for k, v in arms.items()}
+                 "arabic_share": round(float((pool.lang.iloc[v] == "ar").mean()), 3)}
+                     for k, v in arms.items()}
     # ...
     for seed in a.seeds:
         base, _ = train_tiny({}, train, val, epochs=EPOCHS, seed=seed)
         results["no_new_labels"].append(evaluate(base, holdout))
         for k, idx in arms.items():
-            m, _ = train_tiny({}, pd.concat([train, pool.iloc[idx]], ignore_index=True), val, epochs=EPOCHS, seed=seed)
+            m, _ = train_tiny({}, pd.concat([train, pool.iloc[idx]], ignore_index=True),
+                val, epochs=EPOCHS, seed=seed)
             results[k].append(evaluate(m, holdout))
         print(f"seed {seed}: " + ", ".join(f"{k} {v[-1]['macro_f1']:.4f}" for k, v in results.items()))
 \end{code}
-\vspace{3pt}
+\vspace{5.5pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Same pool, same budget, same seed and epochs: only the choice of items differs.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace In the reference run, the active and random selections captured 64 and 22 model errors, respectively. After retraining, the F1 gain was within the variation across seeds.\par}
+\column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{1}\enspace Same pool, same budget, same seed and epochs: only the choice of items differs.\par}
+\column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{2}\enspace In the reference run, the active and random selections captured 64 and 22 model errors, respectively. After retraining, the F1 gain was within the variation across seeds.\par}
 \end{columns}
-\source{Course repository excerpt, C03.2. File and line references are in Code-examples.csv.}
+\renewcommand{\mlopsSourceOffset}{0.52cm}\source{Course repository excerpt, C03.2. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

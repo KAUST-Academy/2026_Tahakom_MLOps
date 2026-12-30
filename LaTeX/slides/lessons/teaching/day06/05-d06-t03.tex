@@ -9,24 +9,25 @@
 \mlopsFrameContext{v7-day06-restored-032}
 
 \begin{frame}[label=v7-day06-restored-032]{Diagnosing GPU Roofline Bottlenecks}
-\begin{mlfigure}[1.0]% --- inlined from figures/day06/slide-roofline.tikz ---
+\courseIntro{Compare arithmetic intensity with the ridge point to identify the limiting resource.}
+\renewcommand{\mlopsFigureMaxHeight}{156bp}\begin{mlfigure}[1.0]% --- inlined from figures/day06/slide-roofline.tikz ---
 % Slide variant of day06/roofline.tikz: the legend moves into the empty upper-left
 % region and drops the peak/bandwidth text (it is on the GPU reference table two
 % frames earlier), so the workload annotations stay visible. Same data.
 \begin{tikzpicture}
 \begin{axis}[
-    width=16cm, height=7.3cm,
+    width=16cm, height=6.9cm,
     xmode=log, ymode=log,
     xmin=0.5, xmax=5000, ymin=1, ymax=20000,
     xlabel={arithmetic intensity (FLOP per byte from HBM)},
     ylabel={attainable TFLOP/s},
-    xlabel style={font=\sffamily\small}, ylabel style={font=\sffamily\small},
-    tick label style={font=\sffamily\small},
+    xlabel style={font=\sffamily\fontsize{9.65bp}{10.5bp}\selectfont}, ylabel style={font=\sffamily\fontsize{9.65bp}{10.5bp}\selectfont},
+    tick label style={font=\sffamily\fontsize{9.65bp}{10.5bp}\selectfont},
     xtick={1,10,100,1000}, xticklabels={1,10,100,1000},
     ytick={1,10,100,1000,10000}, yticklabels={1,10,100,1000,10000},
     grid=major, grid style={mlGrayLight},
     axis lines*=left,
-    legend style={font=\sffamily\small, at={(0.5,-0.16)}, anchor=north, legend columns=3, draw=mlGrayLight, fill=white, /tikz/every even column/.append style={column sep=4mm}},
+    legend style={font=\sffamily\fontsize{9.65bp}{10.5bp}\selectfont, at={(0.5,-0.22)}, anchor=north, legend columns=3, draw=mlGrayLight, fill=white, /tikz/every even column/.append style={column sep=4mm}},
     legend cell align=left,
     every axis plot/.append style={line width=1pt, mark=none},
     cycle list={{oiBlue},{oiVermilion},{oiGreen},{oiPurple},{oiOrange}},
@@ -51,10 +52,10 @@
 % workload regions
 \draw[mlRed, dashed, line width=0.7pt] (axis cs:1,1) -- (axis cs:1,20000);
 \draw[mlRed, dashed, line width=0.7pt] (axis cs:4,1) -- (axis cs:4,20000);
-\node[font=\sffamily\small, text=mlRed, anchor=south west, align=left] at (axis cs:4.2,950) {LLM decode, batch 1\\Arithmetic intensity\\$\approx$1--4 FLOP/byte\\(memory-bound)};
+\node[font=\sffamily\fontsize{9.65bp}{10.5bp}\selectfont, text=mlRed, anchor=south west, align=left] at (axis cs:4.2,730) {LLM decode, batch 1\\Arithmetic intensity\\$\approx$1--4 FLOP/byte\\(memory-bound)};
 \draw[mlTeal!80!black, dashed, line width=0.7pt] (axis cs:300,1) -- (axis cs:300,20000);
-\node[font=\sffamily\small, text=mlTeal!80!black, anchor=south west, align=left] at (axis cs:330,1.4) {convs, prefill,\\batch GEMM:\\check the ridge};
-\node[font=\sffamily\small, text=mlNavy, anchor=north west] at (axis cs:33,45) {ridge points 153 / 295 / 206 / 562 / 1,125};
+\node[font=\sffamily\fontsize{9.65bp}{10.5bp}\selectfont, text=mlTeal!80!black, anchor=south west, align=left] at (axis cs:540,1.4) {convs, prefill,\\batch GEMM:\\check the ridge};
+\node[font=\sffamily\fontsize{9.65bp}{10.5bp}\selectfont, text=mlNavy, align=left, anchor=north west] at (axis cs:14,17) {ridge points\\153 / 295 / 206 / 562 / 1,125};
 \end{axis}
 \end{tikzpicture}
 % --- end figures/day06/slide-roofline.tikz ---
@@ -84,6 +85,7 @@
 \mlopsFrameContext{v7-day06-restored-034}
 
 \begin{frame}[label=v7-day06-restored-034]{Optimizing GPU Execution Techniques}
+\courseIntro{Choose an optimization based on whether kernel launches, memory transfers or computation account for most of the delay.}
 \begin{itemize}
   \item Fusion reduces kernel launches and round trips to HBM.
   \item Canonical fusions: GEMM+bias+activation, LayerNorm/RMSNorm, attention, Q/DQ folded into the GEMM
@@ -101,6 +103,7 @@ A graph-on/off comparison is a clue. Confirm host enqueue time, GPU execution, s
 \mlopsFrameContext{v7-day06-restored-036}
 
 \begin{frame}[label=v7-day06-restored-036]{Choosing GPU Concurrency and Sharing}
+\courseIntro{Decide how much isolation and predictable performance each workload needs before sharing a GPU.}
 \slidetablesmall
 \begin{tabularx}{\linewidth}{@{}YYYY@{}}\toprule
 \headrow \colhead{Mechanism} & \colhead{Execution behavior} & \colhead{Isolation and limits} & \colhead{Suitable workload}\\ \midrule
@@ -117,6 +120,7 @@ MIG + MPS & MPS clients inside a MIG instance & MIG boundary plus MPS sharing co
 \mlopsFrameContext{v7-day06-restored-037}
 
 \begin{frame}[label=v7-day06-restored-037]{Interpreting GPU Utilization Metrics}
+\courseIntro{Two workloads can keep a GPU busy for the same amount of time while using very different fractions of its compute resources.}
 \lefthyphenmin=3\relax\righthyphenmin=3\relax\uchyph=0\relax
 \begin{mlfigure}% --- inlined from figures/day06/gpu-util-vs-sm-active.tikz ---
 \begin{tikzpicture}[font=\sffamily\scriptsize, x=1mm, y=1mm]
@@ -145,7 +149,7 @@ MIG + MPS & MPS clients inside a MIG instance & MIG boundary plus MPS sharing co
 \begin{frame}[fragile,label=v7-day06-restored-038]{Measuring Work with DCGM Profiling}
 \begingroup
 \overviewstyle
-\overviewlead{GPU tuning decisions require allocation and activity measurements to be interpreted alongside useful service throughput and latency.}
+\overviewlead{Compare GPU activity with completed requests and latency before deciding whether a tuning change helped.}
 \small
 \begin{columns}[T,onlytextwidth]
 \column{0.317\textwidth}
@@ -230,32 +234,34 @@ MIG + MPS & MPS clients inside a MIG instance & MIG boundary plus MPS sharing co
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-05-d06-t03}
 \begin{frame}[fragile,label=v64-code-05-d06-t03]{In Code: The TensorRT Build Lane}
-\renewcommand{\mlopscodesize}{\fontsize{6.3bp}{7.5bp}\selectfont}
+\vspace*{-2bp}\courseIntro{Building an engine for the target GPU lets you test whether the converted model meets the release requirements.}
+\renewcommand{\mlopscodesize}{\fontsize{6.3bp}{7bp}\selectfont\lineskiplimit=-2pt}\renewcommand{\mlopsCodeGap}{1.5pt}\renewcommand{\mlopsCodeVerticalPadding}{1.75pt}
 \begin{code}[title={\file{labs/C06.1-optimization-gates/gpu/trt\_lane.sh}}]{bash}
 polygraphy surgeon sanitize "$MODEL" --fold-constants -o "$OUT/model.sanitized.onnx"
-
-# FP16 engine; time the build (it is the cold start you would pay at every pod start without a cache)
+# Time the FP16 build.
 /usr/bin/time -f "fp16 build %e s" trtexec --onnx="$OUT/model.sanitized.onnx" --fp16 \
+  --skipInference \
   --minShapes=$SHAPES --optShapes=$OPT --maxShapes=$MAX --saveEngine="$OUT/fp16.plan" \
   --timingCacheFile="$OUT/timing.cache" 2>&1 | tail -3
 for B in 1 16 64; do
   trtexec --loadEngine="$OUT/fp16.plan" --shapes=input_ids:${B}x64,attention_mask:${B}x64 \
     --warmUp=500 --iterations=1000 2>&1 | grep -E "Throughput|Latency: min" | sed "s/^/batch $B: /"
 done
-
-# INT8 via ModelOpt (explicit QDQ, calibration from in-domain token ids saved by opt/save_calib.py)
+# Optional INT8 calibration and comparison.
 if [[ -n "$CALIB" ]]; then
   python -m modelopt.onnx.quantization --onnx_path="$OUT/model.sanitized.onnx" --quantize_mode=int8 \
     --calibration_data="$CALIB" --output_path="$OUT/model.int8.qdq.onnx"
-  trtexec --onnx="$OUT/model.int8.qdq.onnx" --int8 --fp16 --minShapes=$SHAPES --optShapes=$OPT --maxShapes=$MAX \
+  trtexec --onnx="$OUT/model.int8.qdq.onnx" --int8 --fp16 --minShapes=$SHAPES \
+    --optShapes=$OPT --maxShapes=$MAX \
     --saveEngine="$OUT/int8.plan" 2>&1 | tail -2
   polygraphy run "$OUT/model.int8.qdq.onnx" --trt --onnxrt --int8 --atol 1e-2 --rtol 1e-2 | tail -5
+fi
 \end{code}
-\vspace{3pt}
+\vspace{5.5pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Use Polygraphy to compare TensorRT engine outputs with ONNX Runtime outputs before accepting any speedup.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Build time and engine size are recorded with the latency results.\par}
+\column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{1}\enspace Time the FP16 build without inference. Benchmark the saved plan and measure its size separately in bytes.\par}
+\column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{2}\enspace Supply calibration data for INT8. Use Polygraphy to check TensorRT outputs against ONNX Runtime.\par}
 \end{columns}
-\source{Course repository excerpt, C06.1. File and line references are in Code-examples.csv.}
+\renewcommand{\mlopsSourceOffset}{0.52cm}\source{Version 3.4 lab files. See lab-updates/ and Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

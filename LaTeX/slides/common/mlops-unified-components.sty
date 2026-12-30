@@ -63,6 +63,8 @@
     colback=\mlopsActiveStepInk,coltext=white,left=2pt,right=2pt,top=1bp,bottom=1bp,
     fontupper=\sffamily\bfseries\fontsize{7.2bp}{8bp}\selectfont]
     {\makebox[\dimexpr\mlopsCompactNumberWidth-4pt\relax][c]{\strut#1}}\endgroup}
+\newcommand{\inlineStepTitle}[2]{%
+  \leavevmode\adjustbox{max width=\linewidth}{\mlopsCompactNumberBadge{#1}\hspace{2.5bp}#2}}
 \ExplSyntaxOn
 \seq_new:N \l_mlops_component_heading_seq
 \NewDocumentCommand{\mlopsChooseCardPalette}{m}{
@@ -76,9 +78,7 @@
     {\group_begin:
      \mlopsSelectStepPalette{\seq_item:Nn\l_mlops_component_heading_seq{2}}
      \color{\mlopsActiveStepInk}
-     \mlopsCompactNumberBadge{\seq_item:Nn\l_mlops_component_heading_seq{2}}
-     \mlopsCardBreak
-     \seq_item:Nn\l_mlops_component_heading_seq{3}
+     \inlineStepTitle{\seq_item:Nn\l_mlops_component_heading_seq{2}}{\seq_item:Nn\l_mlops_component_heading_seq{3}}
      \group_end:}
     {#1}}
 \ExplSyntaxOff

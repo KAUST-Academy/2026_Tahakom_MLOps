@@ -9,6 +9,7 @@
 \mlopsFrameContext{v7-day07-restored-057}
 
 \begin{frame}[label=v7-day07-restored-057]{Identifying Multi-GPU Serving Requirements}
+\courseIntro{Identify whether weights, active requests or latency limits are driving the need for more GPUs.}
 \begin{enumerate}
   \item \emphk{The weights do not fit} $\rightarrow$ shard with tensor or pipeline parallelism, or quantize
   \item \emphk{The KV pool or concurrency is insufficient} $\rightarrow$ replicate with data parallelism, or disaggregate
@@ -171,6 +172,7 @@ Ideal BF16 KV token pool & no fit & 387.6k & 156.9k\\
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-06-d07-t06}
 \begin{frame}[fragile,label=v64-code-06-d07-t06]{In Code: TP2 versus DP2}
+\courseIntro{Two GPUs can split one model or serve independent copies, with different effects on latency and throughput.}
 \renewcommand{\mlopscodesize}{\fontsize{6.1bp}{7.6bp}\selectfont}
 \begin{code}[title={\file{labs/C07.1-llm-serving/manifests/vllm-tp2-vs-dp2.md}}]{text}
 # TP2 versus DP2 on a two-GPU node (Step 3)

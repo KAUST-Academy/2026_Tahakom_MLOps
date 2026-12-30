@@ -9,6 +9,7 @@
 \mlopsFrameContext{v7-day09-core-347}
 
 \begin{frame}[label=v7-day09-core-347]{Choosing Online Evaluation Designs}
+\courseIntro{Choose the evaluation design according to what you need to learn and how much user traffic you can expose to the change.}
 \begin{coursevisual}[dense]{3}
 \visualcaption{(0,0)}{Design / Measures / Use when}
 \visualnode{shadow}{(0,-0.35)}{Shadow}{\textbf{Measures:} agreement, latency, cost. Discard shadow replies, isolate side effects and monitor shared capacity.\par\textbf{Use when:} first exposure of any new model or provider}
@@ -28,7 +29,7 @@
 \begin{frame}[label=v56-evaluation-sampling-contract]{Production Evaluation Sampling}
 \lefthyphenmin=3\relax\righthyphenmin=3\relax\uchyph=0\relax
 \begin{referencecanvas}
-\refineLead{Production evaluation needs an explicit sampling and comparison design before collected scores can support a population-level claim.}
+\refineLead{Decide how to sample and compare requests before drawing conclusions about the wider user population.}
 \path[fill=refSkyPale] (0,1.1) rectangle (14.6,1.72);
 \node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.860cm] at (0.170,1.28) {Design choice};
 \node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=4.910cm] at (3.370,1.28) {Record before collection};
@@ -51,6 +52,7 @@
 \mlopsFrameContext{v7-day09-core-348}
 
 \begin{frame}[label=v7-day09-core-348]{Evaluating LLM Systems in Production}
+\courseIntro{Follow a production response from logging to human review to see how the team checks whether automated scores remain reliable.}
 \begin{mlfigure}\begin{adjustbox}{max totalheight=0.68\textheight}%
 % --- inlined from figures/day09/eval-loop.tikz ---
 \begin{tikzpicture}[font=\sffamily\scriptsize]
@@ -89,7 +91,7 @@
 
 \begin{frame}[label=v7-day09-core-349]{Production Judge Calibration Monitoring}
 \begin{referencecanvas}
-\refineLead{A production judge-score change needs a controlled comparison before the team attributes it to model quality.}
+\refineLead{Before attributing a score change to the application, check whether the judge, rubric or sampled traffic changed.}
 \refineBox{identity}{0}{1.08}{4.3}{2.05}{refSkyPale}{Pin the measurement}{Record judge model/version, rubric prompt hash, application release, cohort, sampling policy and label provenance with each score.}
 \refineBox{agreement}{5.15}{1.08}{4.3}{2.05}{refPurplePale}{Monitor agreement}{Use representative random or stratified human-reviewed samples. Track agreement, uncertainty and performance on important slices over time.}
 \refineBox{change}{10.3}{1.08}{4.3}{2.05}{refGreenPale}{When to recalibrate}{Replay a fixed labeled anchor set when the judge or rubric changes. Review disagreements and version the accepted measurement contract.}
@@ -105,10 +107,10 @@
 
 \begin{frame}[label=v56-evaluation-delayed-outcomes]{Evaluation With Delayed Outcomes}
 \begin{referencecanvas}
-\refineLead{Delayed labels require a stable prediction-to-outcome join and mature cohorts so the quality metric reflects comparable observation windows.}
-\refineBox{flow0}{0.0}{1.2}{4.45}{2.55}{refPurplePale}{\mlopsCompactNumberBadge{1}\mlopsCardBreak Record the prediction}{Retain request/entity identity, time, release, score and permitted evaluation metadata.}
-\refineBox{flow1}{5.075}{1.2}{4.45}{2.55}{refSkyPale}{\mlopsCompactNumberBadge{2}\mlopsCardBreak Wait and reconcile}{Join authorized labels by identity. Track label delay, missingness, coverage and provenance.}
-\refineBox{flow2}{10.15}{1.2}{4.45}{2.55}{refGreenPale}{\mlopsCompactNumberBadge{3}\mlopsCardBreak Evaluate mature cohorts}{Give each cohort the same amount of time for outcomes to arrive. Report uncertainty and results for critical slices.}
+\refineLead{Match predictions to outcomes and give each group the same time to collect labels.}
+\refineBox{flow0}{0.0}{1.2}{4.45}{2.55}{refPurplePale}{\inlineStepTitle{1}{Record the prediction}}{Retain request/entity identity, time, release, score and permitted evaluation metadata.}
+\refineBox{flow1}{5.075}{1.2}{4.45}{2.55}{refSkyPale}{\inlineStepTitle{2}{Wait and reconcile}}{Join authorized labels by identity. Track label delay, missingness, coverage and provenance.}
+\refineBox{flow2}{10.15}{1.2}{4.45}{2.55}{refGreenPale}{\inlineStepTitle{3}{Evaluate mature cohorts}}{Give each cohort the same amount of time for outcomes to arrive. Report uncertainty and results for critical slices.}
 \draw[refine arrow] (flow0.east) -- (flow1.west);
 \draw[refine arrow] (flow1.east) -- (flow2.west);
 \refineText{0}{4.18}{7.0}{Early evidence}{Service SLIs and validated quality proxies remain useful while labels mature. They do not directly prove task accuracy.}
@@ -120,7 +122,8 @@
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-05-d09-t04}
 \begin{frame}[fragile,label=v64-code-05-d09-t04]{In Code: A Golden-Set Probe}
-\renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
+\vspace*{-2bp}\courseIntro{A fixed set of labeled requests can reveal a quality regression even when the endpoint remains fast and available.}
+\renewcommand{\mlopscodesize}{\fontsize{6.55bp}{7.2bp}\selectfont\lineskiplimit=-2pt}\renewcommand{\mlopsCodeGap}{1.5pt}\renewcommand{\mlopsCodeVerticalPadding}{1.75pt}
 \begin{code}[title={\file{src/mlopslab/golden\_probe.py}}]{python}
 def main() -> int:
     ap = argparse.ArgumentParser()
@@ -141,10 +144,10 @@ def main() -> int:
     gs["pred"] = preds
     acc = float((gs.pred == gs.intent).mean())
 \end{code}
-\vspace{3pt}
+\vspace{5.5pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace A fixed, labelled set is replayed against the live endpoint.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace The probe catches incorrect predictions even when requests complete quickly without service errors.\par}
+\column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{1}\enspace Compare each prediction in \inlinecode{gs.pred} with the expected intent in the same labeled row.\par}
+\column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{2}\enspace Each match contributes 1 and each error contributes 0. Their mean is the accuracy compared with the 0.85 default.\par}
 \end{columns}\renewcommand{\mlopsSourceOffset}{0.52cm}
 \source{Course repository excerpt, Src. File and line references are in Code-examples.csv.}
 \end{frame}

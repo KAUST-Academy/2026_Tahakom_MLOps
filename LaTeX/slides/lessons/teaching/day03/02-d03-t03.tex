@@ -30,6 +30,7 @@
 \mlopsFrameContext{v7-day03-core-090}
 
 \begin{frame}[label=v7-day03-core-090]{Tracking Models with MLflow}
+\courseIntro{Use the run record to connect a model’s reported metrics to its parameters, dataset and saved artifacts.}
 \begin{mlfigure}
 \begin{tikzpicture}[node distance=4mm and 9mm, font=\sffamily\scriptsize]
   \node[comp, wide] (exp) {experiment\\\texttt{nlp/intent-classifier}};
@@ -55,6 +56,7 @@
 \mlopsFrameContext{v7-day03-restored-033}
 
 \begin{frame}[label=v7-day03-restored-033]{Logging Reproducible Training Evidence}
+\courseIntro{Record enough information for another engineer to reproduce the run and explain any difference in results.}
 \begin{checklist}
   \item Hyperparameters and the full resolved config (as artifact); seeds
   \item Metrics per step (loss, throughput, MFU); eval metrics per dataset digest
@@ -68,6 +70,7 @@
 \mlopsFrameContext{v7-day03-core-091}
 
 \begin{frame}[label=v7-day03-core-091]{Tracing Dataset to Deployment Lineage}
+\courseIntro{Start from a deployed model and trace it back to the dataset, code and training run that produced it.}
 \begin{mlfigure}
 \begin{tikzpicture}[node distance=4mm and 7mm, font=\sffamily\scriptsize]
   \node[db, minimum width=20mm] (ds) {dataset\\v12, digest};
@@ -92,6 +95,7 @@
 \mlopsFrameContext{v7-day03-core-093}
 
 \begin{frame}[label=v7-day03-core-093]{Operating Production Experiment Tracking}
+\courseIntro{Concurrent users need reliable access to both run metadata and large artifacts, which place different demands on storage.}
 \begin{mlfigure}
 \begin{tikzpicture}[node distance=4mm and 10mm, font=\sffamily\scriptsize]
   \node[actor] (cli) {\faUser\ SDK / UI clients};
@@ -119,6 +123,7 @@
 \mlopsFrameContext{v7-day03-core-094}
 
 \begin{frame}[label=v7-day03-core-094]{Maintaining Immutable Experiment Identities}
+\courseIntro{Shared experiment tracking needs stable identifiers so results remain traceable when names or locations change.}\vspace{6bp}
 \twocol[0.5]{%
 \begin{bestpractice}
 \begin{itemize}
@@ -144,6 +149,7 @@
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-02-d03-t03}
 \begin{frame}[fragile,label=v64-code-02-d03-t03]{In Code: Lineage Tags on Every Run}
+\courseIntro{Consistent run tags let you find every trial that used a particular dataset or code revision.}
 \renewcommand{\mlopscodesize}{\fontsize{6.3bp}{7.5bp}\selectfont}
 \begin{code}[title={\file{labs/C03.1-training-hpo-recovery/train/train.py}}]{python}
 mlflow = setup_mlflow(a.experiment)

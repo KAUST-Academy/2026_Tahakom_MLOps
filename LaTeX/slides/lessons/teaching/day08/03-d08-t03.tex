@@ -11,7 +11,7 @@
 \begin{frame}[label=v7-day08-core-293]{Dividing Edge and Cloud Responsibilities}
 \begingroup
 \overviewstyle
-\overviewlead{Edge devices keep working during outages. Central services distribute verified artifacts and check which versions devices are running.}
+\overviewlead{Plan which tasks must continue locally during an outage and which updates can wait until the device reconnects.}
 \begin{traininggrid}{2}
 \trainingcard[\mlopsCardGridHeight]{Local continuity}{Keep local work available when a connection is interrupted.}
 \trainingcard[\mlopsCardGridHeight]{Central telemetry}{Send versioned results and approved telemetry to central services.}
@@ -30,8 +30,8 @@
 \begin{trainingflowrow}[standard]
 \trainingflowcard{1 Build for the target}{Build and test the artifact for the intended runtime and architecture.}
 \trainingflowcard{2 Record compatibility}{Record runtime compatibility in the release manifest.}
-\trainingflowcard{3 Evaluate delivered artifact}{Evaluate the same artifact that will be delivered to the device or service.}
-\trainingflowcard{4 Retain rollback version}{Retain a compatible previous version for rollback.}
+\trainingflowcard{3 Test the artifact}{Evaluate the same artifact that will be delivered to the device or service.}
+\trainingflowcard{4 Keep a rollback copy}{Retain a compatible previous version for rollback.}
 \end{trainingflowrow}
 \endgroup
 \end{frame}
@@ -119,7 +119,7 @@ Design protections on the assumption that an attacker may extract the model. Sec
 \begin{frame}[label=v7-day08-core-298]{Placing Sovereign and Hybrid Workloads}
 \begingroup
 \overviewstyle
-\overviewlead{Hybrid placement must satisfy data residency and operating requirements across both storage and execution boundaries.}
+\overviewlead{Before placing a workload, check where its data may be stored and processed and how the service will operate across sites.}
 \begin{coursevisual}[dense]{3}
 \visualbar{placement}{(0,0)}{Placement}{Keep regulated workloads on premises or in a sovereign environment and use cloud capacity for demand spikes where permitted.}
 \visualbar{federation}{([yshift=-\mlopsVisualBarGap]placement.south west)}{Federation}{At Uber's scale, a federation layer across GCP, OCI, AWS and Azure keeps clouds interchangeable}
@@ -141,8 +141,10 @@ Design protections on the assumption that an attacker may extract the model. Sec
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-03-d08-t03}
 \begin{frame}[fragile,label=v64-code-03-d08-t03,optional]{In Code: Mirroring for Disconnected Sites}
-\renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
+\vspace*{-2bp}\compactIntro{A disconnected site needs local copies of every dependency that installation or startup would otherwise fetch remotely.}
+\renewcommand{\mlopscodesize}{\fontsize{6.55bp}{6.86bp}\selectfont\lineskiplimit=-2pt}\renewcommand{\mlopsCodeGap}{1.5pt}\renewcommand{\mlopsCodeVerticalPadding}{1.75pt}
 \begin{code}[title={\file{platform/list-images.sh}}]{bash}
+{
   grep -rhoE "^[[:space:]]*image:[[:space:]]*[\"']?[a-z0-9][a-z0-9._:/-]*(@sha256:[a-f0-9]+)?" \
     "$ROOT/labs" "$ROOT/capstone" "$ROOT/platform" | sed -E "s/^[[:space:]]*image:[[:space:]]*[\"']?//"
   grep -rhoE "^FROM[[:space:]]+[^ ]+" "$ROOT" --include='Dockerfile*' | awk '{print $2}' | grep -v '^\$'
@@ -151,25 +153,30 @@ Design protections on the assumption that an attacker may extract the model. Sec
     helm repo add prometheus-community https://prometheus-community.github.io/helm-charts >/dev/null
     helm repo add nvidia https://helm.ngc.nvidia.com/nvidia >/dev/null
     helm repo update >/dev/null
-    helm template kps prometheus-community/kube-prometheus-stack --version "$KUBE_PROMETHEUS_STACK" | grep -oE 'image: .*' | awk '{print $2}' | tr -d '"'
-    helm template gpu-operator nvidia/gpu-operator --version "$GPU_OPERATOR" | grep -oE 'image: .*' | awk '{print $2}' | tr -d '"'
+    helm template kps prometheus-community/kube-prometheus-stack \
+        --version "$KUBE_PROMETHEUS_STACK" |
+        grep -oE 'image: .*' | awk '{print $2}' | tr -d '"'
+    helm template gpu-operator nvidia/gpu-operator \
+        --version "$GPU_OPERATOR" |
+        grep -oE 'image: .*' | awk '{print $2}' | tr -d '"'
   fi
 } | grep -v 'registry.example.com' | grep -v 'AS ' | grep -v '${' | sort -u
 \end{code}
-\vspace{3pt}
+\vspace{5.5pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace The parser preserves registry ports. Add \inlinecode{--with-charts} to inspect the two rendered Helm charts.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace This is a starting inventory. Check site overrides, generated workloads and locally built images before mirroring.\par}
+\column{0.48\textwidth}{\fontsize{6.5bp}{6.86bp}\selectfont\textbf{1}\enspace The parser preserves registry ports. Add \inlinecode{--with-charts} to inspect the two rendered Helm charts.\par}
+\column{0.48\textwidth}{\fontsize{6.5bp}{6.86bp}\selectfont\textbf{2}\enspace This is a starting inventory. Check site overrides, generated workloads and locally built images before mirroring.\par}
 \end{columns}
-\vspace*{16bp}
-\source{Course repository excerpt, Platform. File and line references are in Code-examples.csv.}
+
+\renewcommand{\mlopsSourceOffset}{0.52cm}\source{Course repository excerpt, Platform. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame
 
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-03-d08-t03-2}
 \begin{frame}[fragile,label=v64-code-03-d08-t03-2]{In Code: Verified Updates at the Edge}
-\renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
+\vspace*{-2bp}\courseIntro{An edge device needs to verify a proposed update before replacing the version that currently works.}
+\renewcommand{\mlopscodesize}{\fontsize{6.55bp}{7.2bp}\selectfont\lineskiplimit=-2pt}\renewcommand{\mlopsCodeGap}{1.5pt}\renewcommand{\mlopsCodeVerticalPadding}{1.75pt}
 \begin{code}[title={\file{labs/C08.1-tiers-and-caching/edge/edge\_node.py}}]{python}
     def check_update(self) -> dict:
         """Pull the channel manifest; install only a newer version whose bytes match its digest."""
@@ -188,11 +195,11 @@ Design protections on the assumption that an attacker may extract the model. Sec
         except Exception as e:                         # verified but does not load: not installed
             return self._update("rejected", m["version"], f"smoke test failed: {e}")
 \end{code}
-\vspace{3pt}
+\vspace{5.5pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Uplink down: the update is deferred and the node keeps serving; results wait in the outbox.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace A digest mismatch or a failed smoke test leaves the current model in place.\par}
+\column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{1}\enspace Uplink down: the update is deferred and the node keeps serving; results wait in the outbox.\par}
+\column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{2}\enspace A digest mismatch or a failed smoke test leaves the current model in place.\par}
 \end{columns}
-\source{Course repository excerpt, C08.1. File and line references are in Code-examples.csv.}
+\renewcommand{\mlopsSourceOffset}{0.52cm}\source{Course repository excerpt, C08.1. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

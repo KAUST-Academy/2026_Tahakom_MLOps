@@ -11,7 +11,7 @@
 \begin{frame}[label=v7-day07-core-244]{Adapting Serving for LLM Workloads}
 \begingroup
 \overviewstyle
-\overviewlead{LLM requests vary in prompt and output length, so serving must manage token-dependent capacity and evaluate streaming behavior as well as application quality.}
+\overviewlead{Prompt length affects how soon generation starts, while output length affects how long the request occupies the service.}
 \begin{traininggrid}{2}
 \trainingcard[\mlopsCardShortHeight]{Variable lengths}{Prompt and output lengths vary across requests.}
 \trainingcard[\mlopsCardShortHeight]{Streaming measures}{Streaming introduces first-token and inter-token service measures.}
@@ -81,6 +81,7 @@ Ranking models by aggregate score, then discovering the license forbids your use
 \mlopsFrameContext{v7-day07-restored-011}
 
 \begin{frame}[label=v7-day07-restored-011]{LLM Production Readiness Criteria}
+\courseIntro{Before accepting live traffic, verify that the exact model configuration meets quality and latency targets under realistic requests.}
 \begin{checklist}
   \item Pin the engine, model snapshot, tokenizer, and template. Avoid aliases ending in \inlinecode{-latest}.
   \item \inlinecode{max\_tokens} and context caps; sampling defaults locked server-side
@@ -96,6 +97,7 @@ Image pull plus weight load runs 8-15 minutes unmitigated. Netflix materializes 
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-01-d07-t01}
 \begin{frame}[fragile,label=v64-code-01-d07-t01]{In Code: Configuring a vLLM Deployment}
+\courseIntro{The deployment settings determine which model vLLM loads and how much GPU memory remains for active requests.}
 \renewcommand{\mlopscodesize}{\fontsize{6.5bp}{7.6bp}\selectfont}
 \begin{code}[title={\file{labs/C07.1-llm-serving/manifests/vllm-l4.yaml}}]{yaml}
 image: VLLM_IMAGE_DIGEST         # vllm/vllm-openai@sha256:... for the VLLM pin in platform/versions.env

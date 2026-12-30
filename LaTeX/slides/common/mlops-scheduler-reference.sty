@@ -19,7 +19,7 @@
   \node[ref text,font=\schedBody,text width=#3cm-0.42cm] at (#1+0.21,#2+0.18) {{\schedHeading\color{refPurpleInk}#6}\mlopsCardBreak #7};}
 \newcommand{\schedNode}[8]{%
   \node[ref node,fill=#6,minimum width=#4cm,minimum height=#5cm,text width=#4cm-0.30cm,inner sep=3pt,align=center] (#1) at (#2,#3) {\schedHeading #7\mlopsCardBreak{\mdseries\schedSmall #8}};}
-\newcommand{\schedSource}[1]{\node[ref text,font=\schedLabel,text=refSlate,text width=14.4cm] at (0,6.02) {#1};}
+\newcommand{\schedSource}[1]{\node[ref text,font=\mlopsSourceFont,text=refSlate,text width=14.4cm] at (0,6.02) {#1};}
 \newcommand{\schedPod}[5]{%
   \node[ref node,font=\schedSmall,fill=#4,minimum width=2.38cm,minimum height=0.44cm,text width=2.24cm,inner sep=2pt,align=center] (#1) at (#2,#3) {#5};}
 \endinput

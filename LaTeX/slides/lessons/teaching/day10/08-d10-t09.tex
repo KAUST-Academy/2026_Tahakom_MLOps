@@ -89,6 +89,7 @@
 \mlopsFrameContext{v7-day10-restored-090}
 
 \begin{frame}[label=v7-day10-restored-090]{Prioritizing Dynamic Workload Credentials}
+\courseIntro{Compare how a workload obtains credentials, how long they remain valid and who can revoke them.}
 \begin{mlfigurefit}[1.0]% --- inlined from figures/day10/secrets-flow.tikz ---
 \begin{tikzpicture}[x=1mm,y=-1mm,
   cell/.style={inner sep=2pt,minimum height=9mm,font=\sffamily\fontsize{7.9bp}{9.01bp}\selectfont,align=center},
@@ -126,7 +127,7 @@
 \begin{frame}[fragile,label=v7-day10-restored-091,optional]{Synchronizing and Issuing Workload Secrets}
 \begingroup
 \overviewstyle
-\overviewlead{Secrets integration must match how the consumer receives credentials and how refresh and audit controls follow changes to those credentials.}
+\overviewlead{Trace how a renewed credential reaches the running application and how the team verifies that the application uses it.}
 \small
 \begin{columns}[T,onlytextwidth]
 \column{0.317\textwidth}
@@ -153,7 +154,8 @@
 \mlopsFrameContext{v7-day10-restored-094}
 
 \begin{frame}[label=v7-day10-restored-094]{Promoting Configuration Through Release Controls}
-\begin{mlfigurefit}[0.85]% --- inlined from figures/day10/config-promotion.tikz ---
+\courseIntro{A configuration change can alter live behavior even when the model stays the same, so it needs review and a rollback path.}
+\begin{mlfigurefit}[0.96]% --- inlined from figures/day10/config-promotion.tikz ---
 \begin{tikzpicture}[node distance=6mm and 9mm, font=\sffamily\scriptsize,
   env/.style={svc, minimum width=18mm}]
   \node[db] (base) {base config\\Helm chart or\\Kustomize base};
@@ -172,7 +174,7 @@
   \draw[flow teal, dashed] (eso) -- (stg);
   \draw[flow teal, dashed] (eso.east) -| (prod.south);
   \draw[flow teal, dashed] (eso.west) -| (dev.south);
-  \node[lbl, below=1mm of eso] {Every runtime change requires a commit, a reviewer, and a rollback path.};
+  \node[lbl,font=\sffamily\small, below=1mm of eso] {Commit and review each change. Prepare a rollback path.};
 \end{tikzpicture}
 % --- end figures/day10/config-promotion.tikz ---
 \end{mlfigurefit}
@@ -185,6 +187,7 @@
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-08-d10-t09}
 \begin{frame}[fragile,label=v64-code-08-d10-t09]{In Code: Secrets Through External Secrets}
+\courseIntro{Follow the external reference to the Kubernetes Secret to see what the operator refreshes and what the workload must reload.}
 \renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
 \begin{code}[title={\file{platform/addons/external-secrets.yaml}}]{yaml}
 apiVersion: external-secrets.io/v1

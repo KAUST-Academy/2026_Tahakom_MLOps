@@ -9,6 +9,7 @@
 \mlopsFrameContext{v7-day08-core-313}
 
 \begin{frame}[label=v7-day08-core-313]{Automating the Failure Recovery Lifecycle}
+\courseIntro{Follow a fault from detection to verified recovery to identify which actions can safely run automatically.}
 \begin{mlfigure}[1.0]% --- inlined from figures/day08/failure-recovery-loop.tikz ---
 \begin{tikzpicture}[x=1mm,y=-1mm,
   cell/.style={inner sep=2pt,minimum height=9mm,font=\sffamily\fontsize{7.9bp}{9.01bp}\selectfont,align=center},
@@ -44,10 +45,10 @@
 \begin{frame}[label=v7-day08-core-315]{Recovering Work Through Durable State}
 \begin{referencecanvas}
 \refineLead{Use durable progress records to identify completed operations and replay only the work that still needs to finish.}
-\refineBox{f0}{0.000}{1.1}{4.45}{2.5}{refPurplePale}{\mlopsCompactNumberBadge{1}\mlopsCardBreak Classify and retry}{Use bounded exponential backoff with jitter, delayed retry topics and a DLQ. Separate transient failures from poison records.}
-\refineBox{f1}{5.075}{1.1}{4.45}{2.5}{refSkyPale}{\mlopsCompactNumberBadge{2}\mlopsCardBreak Coordinate the effect}{Use one key for the effect, result and committed progress. Publish both outputs atomically where supported. Define concurrency and deduplication.}
+\refineBox{f0}{0.000}{1.1}{4.45}{2.5}{refPurplePale}{\inlineStepTitle{1}{Classify and retry}}{Use bounded exponential backoff with jitter, delayed retry topics and a DLQ. Separate transient failures from poison records.}
+\refineBox{f1}{5.075}{1.1}{4.45}{2.5}{refSkyPale}{\inlineStepTitle{2}{Coordinate the effect}}{Use one key for the effect, result and committed progress. Publish both outputs atomically where supported. Define concurrency and deduplication.}
 \draw[refine arrow] (f0.east) -- (f1.west);
-\refineBox{f2}{10.150}{1.1}{4.45}{2.5}{refGreenPale}{\mlopsCompactNumberBadge{3}\mlopsCardBreak Resume verified progress}{Restore the last durable training checkpoint or skip accepted batch chunks. Replay repaired DLQ work under the same contract.}
+\refineBox{f2}{10.150}{1.1}{4.45}{2.5}{refGreenPale}{\inlineStepTitle{3}{Resume verified progress}}{Restore the last durable training checkpoint or skip accepted batch chunks. Replay repaired DLQ work under the same contract.}
 \draw[refine arrow] (f1.east) -- (f2.west);
 \refineText{0}{4.08}{7.0}{Checkpoint failure domain}{Local staging is useful, but the only recovery copy must survive the targeted node/zone loss. Commit to durable object or suitable shared storage.}
 \refineText{7.55}{4.08}{7.05}{Controller and exercise}{Use podFailurePolicy, Kueue requeue, JobSet restart or Argo retry policy as appropriate. Rehearse restores and DLQ replay with named owners.}
@@ -100,7 +101,7 @@
 \begin{frame}[label=v7-day08-core-312]{Testing Inference Service Resilience Claims}
 \begingroup
 \overviewstyle
-\overviewlead{A resilience claim requires a controlled fault test that measures service behavior, recovery, and the validity of the claimed protection.}
+\overviewlead{Inject a controlled fault and measure whether the service stays within its limits and recovers as expected.}
 \trainingledger[dense]{
 \rowcolor{mlBg}
 \trainingrowlabel{Faults} & Chaos Mesh 2.8.3 and LitmusChaos 3.31.0 inject pod, network, I/O and stress faults\\[\mlopsLedgerGap]
@@ -119,13 +120,14 @@
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-07-d08-t07}
 \begin{frame}[fragile,label=v64-code-07-d08-t07]{In Code: Missing-Metric Policies}
+\courseIntro{The simulator scales on arrivals per second. KEDA uses concurrent requests. The policies can leave different backlogs after recovery.}
 \renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
 \renewcommand{\mlopsCodeGap}{1.5pt}
 \renewcommand{\mlopsCodeVerticalPadding}{2pt}
 \begin{code}[title={\file{labs/C08.2-autoscaling-recovery/sim/autoscale\_sim.py}}]{python}
 metric_ok = not (outage[0] <= t < outage[1])
 desired = replicas
-if metric_ok:   # the metric is the arrival rate (requests/s), as the KEDA query reports it
+if metric_ok:   # simulation input: arrival rate (requests/s)
     desired = min(rmax, max(rmin, math.ceil(lam / (mu * target_util))))
 elif policy == "fallback":
     desired = max(replicas, safe)
@@ -135,9 +137,9 @@ elif policy == "missing_as_zero":
 \end{code}
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace freeze, missing-as-zero and fallback differ only when the metric disappears.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Run the policy in a simulator before trusting it in production.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace The simulator defaults to a fallback floor of 10. Each removal requires another 300 seconds of lower demand.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace The manifest sets a fallback floor of 6. The HPA uses a 300-second stabilization window and removes at most one Pod per 60 seconds.\par}
 \end{columns}
-\source{Course repository excerpt, C08.2. File and line references are in Code-examples.csv.}
+\source{Version 3.4 lab files. See lab-updates/ and Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

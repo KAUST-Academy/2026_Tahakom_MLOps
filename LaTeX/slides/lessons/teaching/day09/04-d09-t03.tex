@@ -9,6 +9,7 @@
 \mlopsFrameContext{v7-day09-core-339}
 
 \begin{frame}[label=v7-day09-core-339]{Monitoring Without Timely Labels}
+\courseIntro{When outcomes arrive late or only for selected decisions, the available labels may give a misleading picture of current quality.}
 \begin{itemize}
   \item Fraud chargebacks arrive 30-90 days after the transaction
   \item You observe loan defaults only for approved loans, so the labeled subset is incomplete and biased.
@@ -46,13 +47,14 @@
 \node[ref text,font=\refineBodyFont,text=refMuted,text width=5.410cm] at (3.270,4.340) {Match mature labels to the correct cohort and record label coverage and delay.};
 \node[ref text,font=\refineBodyFont,text=refMuted,text width=5.410cm] at (9.020,4.340) {Compare estimated and realized metrics. Investigate and recalibrate when justified.};
 \refineBand{5.35}{Use provisional estimates to prioritize investigation. Release or incident decisions still need the evidence and harm policy appropriate to the service.}
-\refineSource{\href{https://nannyml.readthedocs.io/en/stable/how_it_works/performance_estimation.html}{NannyML performance estimation}}
+\refineSource{Source: \href{https://nannyml.readthedocs.io/en/stable/how_it_works/performance_estimation.html}{NannyML performance estimation}}
 \end{referencecanvas}
 \end{frame}
 
 \mlopsFrameContext{v7-day09-core-342}
 
 \begin{frame}[label=v7-day09-core-342]{Estimating Quality Before Labels Arrive}
+\courseIntro{Track estimates and confirmed outcomes separately so a provisional quality signal can be checked when labels arrive.}
 \begin{mlfigure}\begin{adjustbox}{max totalheight=0.68\textheight}%
 % --- inlined from figures/day09/delayed-labels.tikz ---
 \begin{tikzpicture}[font=\sffamily\scriptsize,every node/.append style={execute at begin node={\fontsize{8.4bp}{9.5bp}\selectfont}}]
@@ -88,6 +90,7 @@
 \mlopsFrameContext{v7-day09-core-343}
 
 \begin{frame}[label=v7-day09-core-343]{Using Quality Proxies Between Labels}
+\courseIntro{Choose an early signal that relates to the outcome you care about, then check that relationship when labels become available.}
 \begin{itemize}
   \item Recommenders: click-through, conversion, add-to-cart, watch time, acceptance rate
   \item LLM features: thumbs, regenerate rate, edit distance, follow-up rate, abandonment
@@ -105,7 +108,7 @@ Booking.com's KDD 2019 retrospective on 150 production models found that offline
 \begin{frame}[label=v30-intro-evidently,optional]{Evidently Production Quality Monitoring}
 \lefthyphenmin=3\relax\righthyphenmin=3\relax\uchyph=0\relax
 \begin{referencecanvas}
-\toolLead{Evidently compares production data with explicit expectations and references to produce repeatable quality evidence.}
+\toolLead{Evidently compares production data with a reference dataset or predefined checks to show what has changed.}
 \path[fill=refSkyPale,rounded corners=2.5pt] (0.0,1.25) rectangle (7.0,3.12);
 \toolNote{0.25}{1.55}{6.5}{Reference or expectations}{Choose the baseline dataset and task-specific tests}
 \path[fill=refPurplePale,rounded corners=2.5pt] (7.6,1.25) rectangle (14.6,3.12);
@@ -165,6 +168,7 @@ A model can improve on every slice while the traffic mix shifts to its worst sli
 \mlopsFrameContext{v7-day09-core-346}
 
 \begin{frame}[label=v7-day09-core-346]{Hardening Production Quality Monitoring}
+\courseIntro{Design monitoring around which predictions eventually receive labels and how representative those cases are.}
 \begin{bestpractice}
 Log an ID for every prediction and version the label-join logic. Monitor label delays and coverage. Estimate quality daily and verify it when labels arrive. Check protected groups and business segments separately. Define a KPI guardrail for each model and maintain a shadow comparison.
 \end{bestpractice}
@@ -176,11 +180,13 @@ If only approved transactions receive labels, errors on declined transactions ma
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-04-d09-t03}
 \begin{frame}[fragile,label=v64-code-04-d09-t03]{In Code: Pinned Drift Thresholds}
-\renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
+\vspace*{-2bp}\courseIntro{Fix the reference data, drift measure and response thresholds before comparing monitoring periods.}
+\renewcommand{\mlopscodesize}{\fontsize{6.55bp}{7.2bp}\selectfont\lineskiplimit=-2pt}\renewcommand{\mlopsCodeGap}{1.5pt}\renewcommand{\mlopsCodeVerticalPadding}{1.75pt}
 \begin{code}[title={\file{labs/C09.1-telemetry-drift-eval/drift/thresholds.yaml}}]{yaml}
-# Pinned drift method, reference and thresholds. Review any change to the drift method, reference, or thresholds.
+# Review changes to the pinned reference, method or thresholds.
 reference_window: replay_baseline       # fixture name (production: a frozen, versioned window)
-method: psi                             # PSI measures effect size. Large samples can yield small p-values even for small shifts.
+# PSI measures effect size. Large samples can give small p-values for tiny shifts.
+method: psi
 bins: {text_length_tokens: [0, 3, 5, 7, 9, 12, 16, 64]}
 features: [lang, channel, text_length_tokens, predicted_intent, confidence_bucket]
 psi_warn: 0.10
@@ -190,13 +196,13 @@ quality_drop_alert: 0.03                # realized macro-F1 drop vs reference wi
 owner: team-a-ml-oncall
 responses:
   input_drift_only: investigate         # population moved, model still fine: watch, check slices
-  invalid_data: block                   # schema or range broke upstream: quarantine (C02.2) and page data owner
+  invalid_data: block  # Quarantine bad data (C02.2) and page the owner.
   quality_drop: retrain_and_evaluate    # start CT; promotion still goes through the gate (C04.1/C03.2)
 \end{code}
-\vspace{3pt}
+\vspace{5.5pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Thresholds are effect sizes (PSI, JS) with warn and alert levels.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace The response depends on realized quality, not on drift alone.\par}
+\column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{1}\enspace Thresholds are effect sizes (PSI, JS) with warn and alert levels.\par}
+\column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{2}\enspace The response depends on realized quality, not on drift alone.\par}
 \end{columns}\renewcommand{\mlopsSourceOffset}{0.52cm}
 \source{Course repository excerpt, C09.1. File and line references are in Code-examples.csv.}
 \end{frame}

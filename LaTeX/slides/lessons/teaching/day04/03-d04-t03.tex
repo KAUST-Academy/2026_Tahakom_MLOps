@@ -110,7 +110,7 @@
 \begin{frame}[label=v30-intro-pytest]{pytest Automated Test Execution}
 \lefthyphenmin=3\relax\righthyphenmin=3\relax\uchyph=0\relax
 \begin{referencecanvas}
-\toolLead{pytest turns Python ML contracts into repeatable tests with isolated dependencies and useful failure reports.}
+\toolLead{Use pytest to check that ML code handles known inputs correctly and reports failures before release.}
 \toolNode{n0}{0.0}{1.35}{4.467}{1.65}{refSkyPale}{Arrange fixtures}{Create controlled inputs, services or test doubles}
 \toolNode{n1}{5.067}{1.35}{4.467}{1.65}{refPurplePale}{Execute assertions}{Exercise transformations, APIs and integration behavior}
 \toolNode{n2}{10.133}{1.35}{4.467}{1.65}{refGreenPale}{Report in CI}{Expose failures before candidate promotion}
@@ -148,6 +148,7 @@
 \mlopsFrameContext{v7-day04-core-143}
 
 \begin{frame}[label=v7-day04-core-143]{Validating Data Across CI and Pipelines}
+\courseIntro{Test the rules in CI and apply them to incoming data so invalid records cannot silently reach training.}
 \begin{itemize}
   \item Types, ranges, null rates, category sets, referential integrity, freshness
   \item Distribution distance to the last \emph{approved} training set: PSI, KS, JS
@@ -162,10 +163,11 @@ If two PRs use different evaluation sets, a change in test data can look like a 
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-03-d04-t03}
 \begin{frame}[fragile,label=v64-code-03-d04-t03]{In Code: A Written Acceptance Rule}
+\courseIntro{Agree on the conditions for accepting a candidate before examining its results.}
 \renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
 \begin{code}[title={\file{labs/C03.2-candidate-evaluation/gate/acceptance\_rule.yaml}}]{yaml}
 # The written acceptance rule for promoting an intent-model candidate.
-# Owner: model risk + product. Submit changes to the acceptance rule through a pull request for review.
+# Owner: model risk + product. Change the acceptance rule by reviewed PR.
 rule_version: 2026.1
 candidate_must:
   overall_macro_f1_min: 0.85              # absolute floor on the frozen test set

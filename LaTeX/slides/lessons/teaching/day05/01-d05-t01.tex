@@ -24,6 +24,7 @@
 \mlopsFrameContext{v7-day05-core-170}
 
 \begin{frame}[label=v7-day05-core-170]{Define SLOs Before Choosing a Serving Pattern}
+\courseIntro{Specify when a prediction must arrive and what happens if delivery fails before selecting a serving pattern.}
 \begin{bestpractice}
 Batch: idempotent, partitioned, versioned outputs. Streaming: bounded per-event latency, late-event handling, exactly-once sinks where money moves. Async: durable job id first, no caller blocked on a socket beyond \(\sim\)30\,s, signed webhooks, TTL, dead-letter queue.
 \end{bestpractice}
@@ -37,6 +38,7 @@ Batch: idempotent, partitioned, versioned outputs. Streaming: bounded per-event 
 \mlopsFrameContext{v7-day05-core-165}
 
 \begin{frame}[label=v7-day05-core-165]{Comparing Serving Pattern Cost Profiles}
+\courseIntro{Compare what keeps each serving pattern busy and what you pay for while it waits for work.}
 \slidetablesmall
 \begin{tabularx}{\linewidth}{@{}lYYY@{}}\toprule
 \headrow \colhead{Pattern} & \colhead{Trigger / latency} & \colhead{Freshness} & \colhead{Cost profile}\\ \midrule
@@ -91,6 +93,7 @@ Streaming & event on a topic; sub-second to seconds & continuous & throughput-op
 \mlopsFrameContext{v7-day05-core-168}
 
 \begin{frame}[label=v7-day05-core-168]{Placing Models in Streaming Pipelines}
+\courseIntro{Where the model runs determines how a streaming job handles latency, service failures and model updates.}
 \begin{mlfigure}% --- inlined from figures/day05/event-driven-inference.tikz ---
 \begin{tikzpicture}[node distance=4mm and 14mm, font=\sffamily\scriptsize]
   % (a) RPC from the stream processor
@@ -144,7 +147,8 @@ Streaming & event on a topic; sub-second to seconds & continuous & throughput-op
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-01-d05-t01}
 \begin{frame}[fragile,label=v64-code-01-d05-t01]{In Code: An Idempotent Async Contract}
-\renewcommand{\mlopscodesize}{\fontsize{6.7bp}{7.6bp}\selectfont}
+\vspace*{-2bp}\courseIntro{An asynchronous API must recognize repeated submissions so a client retry does not create a second job.}
+\renewcommand{\mlopscodesize}{\fontsize{6.55bp}{7.2bp}\selectfont\lineskiplimit=-2pt}\renewcommand{\mlopsCodeGap}{1.5pt}\renewcommand{\mlopsCodeVerticalPadding}{1.75pt}
 \begin{code}[title={\file{labs/C05.1-serving-platforms/contracts/async\_jobs.py}}]{python}
 @app.post("/v1/jobs", status_code=202)
 async def submit(body: JobIn, response: Response, idempotency_key: str | None = Header(default=None)):
@@ -165,11 +169,11 @@ async def submit(body: JobIn, response: Response, idempotency_key: str | None = 
         by_key[idempotency_key] = job_id
     await queue.put(job_id)
 \end{code}
-\vspace{3pt}
+\vspace{5.5pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace The lab stores keys and jobs in memory. Retries can duplicate work across workers or restarts.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Use a shared durable store with atomic key reservation, payload checks and transactional job enqueueing.\par}
+\column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{1}\enspace The lab stores keys and jobs in memory. Retries can duplicate work across workers or restarts.\par}
+\column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{2}\enspace Use a shared durable store with atomic key reservation, payload checks and transactional job enqueueing.\par}
 \end{columns}
-\source{Course repository excerpt, C05.1. File and line references are in Code-examples.csv.}
+\renewcommand{\mlopsSourceOffset}{0.52cm}\source{Course repository excerpt, C05.1. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

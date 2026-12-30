@@ -26,7 +26,7 @@
 \begin{frame}[label=v7-day01-core-009,optional]{Managing Pods and Deployments}
 \begingroup
 \overviewstyle
-\overviewlead{Kubernetes separates replaceable execution units from the controllers and durable state that keep a service operating.}
+\overviewlead{Pods run the application, controllers replace failed Pods, and durable storage preserves the data those replacements need.}
 \begin{traininggrid}{2}
 \trainingcard[\mlopsCardGridHeight]{Pod}{A Pod groups containers that share a local execution environment.}
 \trainingcard[\mlopsCardGridHeight]{Deployment}{A Deployment maintains a desired replica count and manages replacement Pods.}
@@ -45,7 +45,7 @@
 \begin{frame}[label=v7-day01-core-011]{Isolating Tenants with Namespaces}
 \begingroup
 \overviewstyle
-\overviewlead{Tenant isolation combines namespace boundaries with explicit resource permissions and network and application controls.}
+\overviewlead{To isolate tenants, combine namespaces with access permissions, network policies and application checks.}
 \trainingband{Namespace boundary}{Namespaces provide a useful boundary for names, access rules, and quotas.}
 \vspace{\mlopsGapBlock}
 \begin{traininggrid}{3}
@@ -140,7 +140,7 @@
 \draw[sync] (ctl.east) -- ++(.45,0) |- ([yshift=-3.7mm]api.east);
 \draw[refine arrow] (kubelet.south) -- node[right,font=\refineSmallFont]{CRI} (runtime.north);
 \draw[sync] (devices.west) -- ++(-.70,0) |- ([yshift=-3.7mm]kubelet.west);
-\refineSource{\href{https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/}{Kubernetes scheduler and binding}}
+\refineSource{Source: \href{https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/}{Kubernetes scheduler and binding}}
 \end{referencecanvas}
 \end{frame}
 
@@ -170,9 +170,8 @@ Request GPUs within quota; deploy models from approved templates through deliver
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-01-d01-t01}
 \begin{frame}[fragile,label=v64-code-01-d01-t01]{In Code: A Schedulable GPU Job}
-\renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
-\renewcommand{\mlopsCodeGap}{1.5pt}
-\renewcommand{\mlopsCodeVerticalPadding}{2pt}
+\vspace*{-2bp}\courseIntro{For a Job managed by Kueue, queue admission determines when the scheduler can begin placing its Pods.}
+\renewcommand{\mlopscodesize}{\fontsize{6.55bp}{7.2bp}\selectfont\lineskiplimit=-2pt}\renewcommand{\mlopsCodeGap}{1.5pt}\renewcommand{\mlopsCodeVerticalPadding}{1.75pt}
 \begin{code}[title={\file{labs/C01.1-gpu-container-isolation/manifests/50-probe-job.yaml}}]{yaml}
 kind: Job
 metadata:
@@ -194,10 +193,10 @@ spec:
       nodeSelector:
         course.mlops/pool: gpu
 \end{code}
-\vspace{3pt}
+\vspace{5.5pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Kueue can assign a default queue when LocalQueueDefaulting is enabled and a default queue exists.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace The scheduler places admitted Pods. The full manifest includes the GPU request, toleration and image placeholder.\par}
+\column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{1}\enspace Kueue can assign a default queue when LocalQueueDefaulting is enabled and a default queue exists.\par}
+\column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{2}\enspace The scheduler places admitted Pods. The full manifest includes the GPU request, toleration and image placeholder.\par}
 \end{columns}
 \renewcommand{\mlopsSourceOffset}{0.52cm}\source{Course repository excerpt, C01.1. File and line references are in Code-examples.csv.}
 \end{frame}

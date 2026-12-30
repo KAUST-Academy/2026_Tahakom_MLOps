@@ -9,6 +9,7 @@
 \mlopsFrameContext{v7-day08-core-284}
 
 \begin{frame}[label=v7-day08-core-284]{Scaling Across AI System Dimensions}
+\courseIntro{More traffic is only one reason a platform must grow, since each new model, tenant and region adds separate operating demands.}
 \begin{itemize}
   \item \emphk{Traffic} - requests and tokens per second; the axis autoscalers handle
   \item \emphk{Model count} - hundreds to thousands, each with its own release cadence
@@ -24,6 +25,7 @@ A design review should name, for every component, which axis drives its growth. 
 \mlopsFrameContext{v7-day01-restored-071}
 
 \begin{frame}[label=v7-day01-restored-071]{Separating Training and Inference Platforms}
+\courseIntro{Training needs coordinated resources for jobs, while inference needs ready capacity to meet request deadlines.}
 \slidetablesmall
 \begin{center}
 \begin{tabular}{@{}lll@{}}\toprule
@@ -44,6 +46,7 @@ A shared cluster needs explicit interference and capacity controls. Options incl
 \mlopsFrameContext{v7-day08-core-285}
 
 \begin{frame}[label=v7-day08-core-285]{Controlling Cost Through Scalable Design}
+\courseIntro{Separate long-lived state from replaceable workers so capacity can grow or shrink without losing work.}
 \begin{itemize}
   \item \emphk{Stateless serving}: weights immutable, sessions and features external, any replica serves any request
   \item \emphk{Decouple through a durable log}: buffer bounded bursts and scale on lag/age while retaining producer admission, consumer flow control and retention limits
@@ -92,28 +95,31 @@ LLM serving is the exception: the KV cache is \emph{soft} state that is expensiv
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-01-d08-t01}
 \begin{frame}[fragile,label=v64-code-01-d08-t01]{In Code: Ingress with a Circuit Breaker}
+\courseIntro{A circuit breaker lets the ingress stop calling an unhealthy prediction service while it recovers.}
 \renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
 \renewcommand{\mlopsCodeGap}{1.5pt}
 \renewcommand{\mlopsCodeVerticalPadding}{2pt}
 \begin{code}[title={\file{labs/C08.1-tiers-and-caching/tiers/ingress.py}}]{python}
 async def predict_upstream(texts: list[str]) -> list[dict]:
     if KIND == "triton":
-        body = {"inputs": [{"name": "TEXT", "shape": [len(texts), 1], "datatype": "BYTES", "data": texts}]}
+        body = {"inputs": [{"name": "TEXT", "shape": [len(texts), 1],
+            "datatype": "BYTES", "data": texts}]}
         r = await client.post(f"{PREDICTOR}/v2/models/icop_intent/infer", json=body)
         r.raise_for_status()
         out = r.json()["outputs"][0]
         logits = np.asarray(out["data"], dtype=np.float32).reshape(out["shape"])
         p = np.exp(logits - logits.max(1, keepdims=True))
         p /= p.sum(1, keepdims=True)
-        return [{"intent": INTENTS[int(x.argmax())], "confidence": round(float(x.max()), 4)} for x in p]
+        return [{"intent": INTENTS[int(x.argmax())], "confidence": round(float(x.max()), 4)}
+            for x in p]
     r = await client.post(f"{PREDICTOR}/v1/predict", json={"texts": texts})
     r.raise_for_status()
     return r.json()["predictions"]
 \end{code}
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace The ingress never runs a model; it calls the prediction tier with a timeout.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Consecutive failures open the breaker, which then fails fast.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace \inlinecode{predict\_upstream} makes the HTTP call. The caller, \inlinecode{intent()}, checks \inlinecode{open\_until}.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace After five consecutive failures, \inlinecode{\_fail()} opens the breaker for ten seconds.\par}
 \end{columns}
 \source{Course repository excerpt, C08.1. File and line references are in Code-examples.csv.}
 \end{frame}

@@ -2,7 +2,8 @@
 \begin{frame}[label=v54-day01-architecture]{GPU Platform Architecture}
 \begin{referencecanvas}
 
-\begin{scope}[shift={(0,-.80)}]
+\dayMapLead{Follow a workload from submission to GPU execution to see where platform teams enforce policy and monitor health.}
+\begin{scope}[shift={(0,-.36)}]
 \dayMapLayer{work}{0}{1.20}{10.2}{.85}{refPurplePale}{AI workloads}{Notebooks, distributed training and model-serving services.}
 \dayMapLayer{k8s}{0}{2.20}{10.2}{.85}{refSkyPale}{Kubernetes}{Control plane, controllers, node capabilities and network services.}
 \dayMapLayer{place}{0}{3.20}{10.2}{.85}{refGreenPale}{Admission}{Admission considers queues, quotas, topology, and GPU sharing. The selected scheduler places Pods.}

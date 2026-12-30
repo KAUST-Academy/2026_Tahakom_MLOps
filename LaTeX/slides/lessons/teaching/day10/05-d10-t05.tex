@@ -47,9 +47,10 @@
 \mlopsFrameContext{v7-day10-restored-053}
 
 \begin{frame}[label=v7-day10-restored-053]{Classifying AI Risk at Intake}
+\vspace*{-2bp}\courseIntro{Check each applicable category separately because a system can have several obligations at the same time.}
 % --- inlined from figures/day10/risk-tiering.tikz ---
 % Cumulative intake checks; branches do not erase independent obligations.
-\begin{coursevisual}[compact]{3}
+\begingroup\renewcommand{\mlopsVisualCompactPadding}{1.2pt}\renewcommand{\mlopsVisualCompactRowGap}{.12cm}\tikzset{every picture/.append style={scale=.955,transform shape}}\begin{coursevisual}[compact]{3}
 \visualnode{q1}{(0,0)}{1 Prohibited practices}{Check Art. 5 and its exceptions. If prohibited, \emphk{stop}. Art. 99 caps fines at \texteuro35M. For undertakings, compare this with 7\% of prior-year worldwide turnover. Use the higher cap, or the lower for SMEs including start-ups.}
 \visualnode{q2}{([xshift=\mlopsVisualThreeStep]q1.north west)}{2 High-risk classification}{Annex I: product/safety component plus required third-party assessment. Annex III: specified use; exception requires no significant harm and an eligible Art.\ 6(3) task, documented. Profiling remains high-risk. Qualifying high-risk uses need the provider/deployer program (internal tier 1).}
 \visualnode{q3}{([xshift=\mlopsVisualThreeStep]q2.north west)}{3 Transparency triggers}{Art.\ 50: check the actor and activity. Providers: direct interaction or synthetic outputs. Deployers: emotion/biometrics, deepfakes or public-interest text. Apply each duty's exceptions, at any risk tier.}
@@ -64,7 +65,7 @@
 \coordinate (rowturn) at ([yshift=-0.12cm]row1.south);
 \draw[course flow] (q3.south) -- (q3.south |- rowturn) -| (q4.north);
 \draw[course flow] (q4.east) -- (q5.west |- q4.east);
-\end{coursevisual}
+\end{coursevisual}\endgroup
 % --- end figures/day10/risk-tiering.tikz ---
 
 \source{European Commission AI Act Service Desk: \href{https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-6}{Art.\ 6}, \href{https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-50}{Art.\ 50}, \href{https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-113}{Art.\ 113}, \href{https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-99}{Art.\ 99}.}
@@ -74,6 +75,7 @@
 \mlopsFrameContext{v7-day10-restored-055}
 
 \begin{frame}[label=v7-day10-restored-055]{Mapping Regulatory Roles to Evidence}
+\courseIntro{Identify the organization’s role before deciding which records demonstrate that it has met the applicable duties.}
 \slidetablesmall
 \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}\toprule
 \headrow \colhead{Role} & \colhead{Obligation} & \colhead{Engineering artifact}\\ \midrule
@@ -90,6 +92,7 @@ GPAI provider (Art.\ 53; Art.\ 55 if systemic risk) & documentation, downstream 
 \mlopsFrameContext{v7-day10-restored-058}
 
 \begin{frame}[label=v7-day10-restored-058,optional]{Classifying Employment Screening AI Risk}
+\courseIntro{Use the résumé-screening example to distinguish the vendor’s responsibilities from those of the organization using the model.}\vspace{3bp}
 \begingroup
 \begin{trainingflowrow}[dense]
 \trainingflowcard{Scenario}{A US SaaS vendor sells a r\'esum\'e-ranking model; your German subsidiary uses it to shortlist candidates}
@@ -104,7 +107,8 @@ GPAI provider (Art.\ 53; Art.\ 55 if systemic risk) & documentation, downstream 
 \mlopsFrameContext{v7-day10-core-392}
 
 \begin{frame}[label=v7-day10-core-392,optional]{Comparing Incompatible Fairness Criteria}
-\slidetablesmall
+\vspace*{-2bp}\courseIntro{Groups can have equal false-positive and false-negative rates but different precision when prevalence differs.}
+\slidetablesmall\setlength{\tabcolsep}{3.6pt}\renewcommand{\arraystretch}{1.00}
 \begin{tabularx}{\linewidth}{@{}YY@{}}\toprule
 \headrow \colhead{Criterion} & \colhead{Quantity or purpose}\\ \midrule
 Demographic parity & Equal positive-decision rates $P(\hat Y=1\mid A)$; e.g. outreach volume.\\
@@ -113,8 +117,8 @@ Predictive parity / calibration & PPV parity equalizes $P(Y=1\mid\hat Y=1,A)$. F
 \lightrow Individual / counterfactual & Comparable individuals or counterfactual cases receive justified treatment; review proxies and causal assumptions.\\
 \bottomrule
 \end{tabularx}
-\vspace{\mlopsGapSmall}
-\slidetablesmall
+\par\vspace{1pt}
+\slidetablesmall\setlength{\tabcolsep}{3.6pt}\renewcommand{\arraystretch}{1.00}
 \begin{tabularx}{\linewidth}{@{}YYYY@{}}\toprule
 \headrow \colhead{Illustrative group} & \colhead{TP / FN / FP / TN} & \colhead{TPR / FPR} & \colhead{PPV}\\ \midrule
 A:200 positives /1000 & 160 /40 /80 /720 & 0.8 /0.1 & 0.667\\
@@ -122,13 +126,14 @@ A:200 positives /1000 & 160 /40 /80 /720 & 0.8 /0.1 & 0.667\\
 \bottomrule
 \end{tabularx}
 \begin{keypoint}Equalized odds can coexist with unequal PPV. Under nondegenerate unequal base rates and imperfect prediction, fairness criteria can conflict. Choose the harm-related goal with stakeholders.\end{keypoint}
-\source{Chouldechova (2017); Kleinberg et al. (2016). Counts are illustrative.}
+\renewcommand{\mlopsSourceOffset}{0.49cm}\source{Chouldechova (2017); Kleinberg et al. (2016). Counts are illustrative.}
 \end{frame}
 
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-05-d10-t05}
 \begin{frame}[fragile,label=v64-code-05-d10-t05]{In Code: A Risk Register Entry}
-\renewcommand{\mlopscodesize}{\fontsize{6.7bp}{7.6bp}\selectfont}
+\vspace*{-2bp}\courseIntro{A risk register links a specific concern to an owner and the action needed to manage it.}
+\renewcommand{\mlopscodesize}{\fontsize{6.55bp}{7.2bp}\selectfont\lineskiplimit=-2pt}\renewcommand{\mlopsCodeGap}{1.5pt}\renewcommand{\mlopsCodeVerticalPadding}{1.75pt}
 \begin{code}[title={\file{capstone/governance/risk\_register.yaml}}]{yaml}
 # Risk register: one row per risk; scored likelihood x impact (1-5). Reviewed at every release.
 - id: R1
@@ -136,7 +141,8 @@ A:200 positives /1000 & 160 /40 /80 /720 & 0.8 /0.1 & 0.667\\
   owner: ml-lead
   likelihood: 3
   impact: 3
-  controls: [Arabic slice floor in the acceptance rule, drift alert on language mix, golden-set probe by language]
+  controls: [Arabic slice floor in the acceptance rule,
+    drift alert on language mix, golden-set probe by language]
   status: open
 - id: R2
   risk: Prompt injection through CRM notes causes an unsafe tool call
@@ -149,11 +155,11 @@ A:200 positives /1000 & 160 /40 /80 /720 & 0.8 /0.1 & 0.667\\
   risk: Personal data appears in logs, traces or LLM prompts
   owner: privacy-officer
 \end{code}
-\vspace{3pt}
+\vspace{5.5pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Each risk has an owner, a control, evidence and a review date.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Link each control to a check that actually runs.\par}
+\column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{1}\enspace Each risk has an owner, a control, evidence and a review date.\par}
+\column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{2}\enspace Link each control to a check that actually runs.\par}
 \end{columns}
-\source{Course repository excerpt, Capstone. File and line references are in Code-examples.csv.}
+\renewcommand{\mlopsSourceOffset}{0.52cm}\source{Course repository excerpt, Capstone. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

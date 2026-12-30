@@ -10,7 +10,7 @@
 
 \begin{frame}[label=v7-day10-restored-063]{Applying GDPR Principles to ML Design}
 \begingroup\overviewstyle
-\overviewlead{GDPR engineering controls follow the specific processing purpose, lawful basis and rights assessment.}
+\overviewlead{Identify why personal data is processed, which lawful basis applies and whose rights the system must support before choosing controls.}
 \trainingledger[dense]{
 \rowcolor{mlBg}
 \trainingrowlabel{Lawful basis} & Choose and document the applicable Article 6 basis. Legitimate interest alone uses the purpose, necessity and balancing test; consent and contract have their own conditions.\\[\mlopsLedgerGap]
@@ -48,6 +48,7 @@
 \mlopsFrameContext{v7-day10-restored-065}
 
 \begin{frame}[label=v7-day10-restored-065]{Matching Privacy Techniques to Threats}
+\courseIntro{Start with what could be disclosed and to whom before choosing a privacy technique.}
 \begin{mlfigurefit}[0.66]% --- inlined from figures/day10/privacy-map.tikz ---
 \begin{tikzpicture}[node distance=4mm and 14mm, font=\sffamily\scriptsize]
   \node[box=teal, wide] (c1) {redaction (Presidio, SDP);\\pseudonymization with\\KMS-held keys};
@@ -60,7 +61,7 @@
   \node[box=red, wide, left=of c3] (th3) {raw data must not\\leave its owner};
   \node[box=red, wide, left=of c4] (th4) {cloud operator or\\co-tenant reads data};
   \node[box=red, wide, left=of c5] (th5) {protect specified plaintext\\under the chosen threat model};
-  \node[note, right=8mm of c3, align=left] {tenant isolation, retention\\timers and region pinning\\apply at every layer};
+  \node[note,font=\sffamily\small, right=8mm of c3, align=left] {tenant isolation, retention\\timers and region pinning\\apply at every layer};
   \foreach \i in {1,...,5} {\draw[flow] (th\i) -- (c\i);}
   \node[lbl, above=2mm of th1] {threat}; \node[lbl, above=2mm of c1] {control};
 \end{tikzpicture}
@@ -73,6 +74,7 @@
 \mlopsFrameContext{v7-day10-restored-066}
 
 \begin{frame}[label=v7-day10-restored-066,optional]{Evaluating Privacy Technique Tradeoffs}
+\courseIntro{Compare the protection each method provides with its cost in computation, accuracy or operational complexity.}
 \slidetablesmall
 \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.9cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}\toprule
 \headrow \colhead{Technique} & \colhead{Protects against} & \colhead{Cost}\\ \midrule
@@ -104,6 +106,7 @@ Confidential computing & cloud operator or co-tenant reading data or weights & P
 \mlopsFrameContext{v7-day10-restored-070}
 
 \begin{frame}[label=v7-day10-restored-070]{Verifying Privacy Claims with Evidence}
+\courseIntro{For each privacy claim, identify the evidence a reviewer could use to verify it.}
 \begin{bestpractice}
 Complete the DPIA and map the data before training. Minimize and redact data at ingestion. Isolate tenants in vector stores. Use DP for user-level telemetry and models trained on sensitive data. Test membership inference and extraction before claiming anonymity. Set retention limits for prompts and embeddings. Pin all data to the required region, including logs.
 \end{bestpractice}
@@ -115,6 +118,7 @@ Complete the DPIA and map the data before training. Minimize and redact data at 
 \mlopsFrameContext{v7-day10-core-394}
 
 \begin{frame}[label=v7-day10-core-394]{Isolating Tenants During Retrieval in RAG Systems}
+\courseIntro{Apply tenant permissions before retrieved text or cached results can enter another tenant’s response.}
 \begin{itemize}
   \item Per-tenant indexes or row-level ACLs propagated from source systems; application-side filtering alone is the anti-pattern
   \item Cache keys include the tenant; memory features are scoped per user
@@ -130,12 +134,13 @@ PromptArmor showed that a message planted in a public channel could steer Slack 
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-06-d10-t06}
 \begin{frame}[fragile,label=v64-code-06-d10-t06]{In Code: Redacting Personal Data}
+\courseIntro{Redact personal identifiers before they reach downstream systems that do not need the original values.}
 \renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
 \begin{code}[title={\file{src/mlopslab/redact.py}}]{python}
 PATTERNS = [
     ("card", re.compile(r"\b(?:\d[ -]?){13,19}\b")),
     ("iban", re.compile(r"\bSA\d{2}(?:\s?[0-9A-Z]{4}){5}\b", re.I)),
-    # citizen (1...) or iqama (2...); not the integer part of a Unix timestamp such as 1795682779.664
+    # Citizen (1...) or iqama (2...). Exclude decimal timestamps.
     ("national_id", re.compile(r"(?<!\.)\b[12]\d{9}\b(?!\.\d)")),
     ("phone", re.compile(r"(?:\+966|00966|0)?5\d(?:[ -]?\d){7}\b")),
     ("email", re.compile(r"\b[\w.+-]+@[\w-]+\.[\w.-]+\b")),

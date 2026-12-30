@@ -9,11 +9,12 @@
 \mlopsFrameContext{v7-day07-restored-067}
 
 \begin{frame}[label=v7-day07-restored-067]{Increasing Serving Density with LoRA}
+\courseIntro{Multiple adapters can share one base model, so the extra memory per task depends on the size of the adapter matrices.}
 \begin{itemize}
   \item LoRA is a low-rank pair $(A,B)$ per targeted matrix: $r \times \sum(d_{\text{in}}+d_{\text{out}})$ per layer
-  \item Llama-3.1-8B at $r{=}16$ on all linear layers: about 42M parameters - \emphk{80\,MB against a 16\,GB base}
-  \item Two hundred adapters use 16 GB, as much memory as another copy of the base model. Keeping some adapters in host memory reduces GPU memory demand.
-  \item \emphk{Merged} serving: one deployment per variant - best latency, no density
+  \item At rank 16 across Llama-3.1-8B’s transformer linear layers, about 42 million BF16 parameters use \emphk{80 MiB per adapter}.
+  \item Two hundred adapters use about 15.6 GiB. Keeping some in host memory reduces GPU memory demand.
+  \item \emphk{Merged} weights remove separate adapter computation but require a copy of the weights per variant.
   \item \emphk{Dynamic multi-LoRA}: frozen base, adapters applied per request inside the batch
 \end{itemize}
 \begin{keypoint}
@@ -24,15 +25,16 @@ Multi-LoRA is Day 5's multi-model density problem solved at the tensor level: hu
 \mlopsFrameContext{v7-day07-restored-068}
 
 \begin{frame}[label=v7-day07-restored-068]{Batching Requests Across LoRA Adapters}
+\courseIntro{A shared model server must preserve each request’s adapter choice even when several tenants share a batch.}
 \begin{mlfigurefit}[0.88]% --- inlined from figures/day07/multi-lora.tikz ---
 \begin{tikzpicture}[node distance=5mm and 8mm, font=\sffamily\scriptsize]
   \node[svc, align=center, minimum width=26mm] (gw) {gateway\\tenant $\to$ adapter name\\(OpenAI \texttt{model} field)\\authz + metering};
   \node[comp, right=of gw, align=center, minimum width=28mm] (epp) {LoRA-aware router (EPP)\\prefers replicas where\\the adapter is resident};
-  \node[llm, right=of epp, align=center, minimum width=44mm, minimum height=15mm] (base) {replica: frozen base model (16 GB BF16)\\GPU active set: adapters A, B, C ($\approx$ 80 MB each)\\SGMV kernel: batch rows grouped by adapter,\\one gathered GEMM per segment};
+  \node[llm, right=of epp, align=center, minimum width=44mm, minimum height=15mm] (base) {replica: frozen base model (16 GB BF16)\\GPU active set: adapters A, B, C ($\approx$ 80 MiB each, BF16)\\SGMV kernel: batch rows grouped by adapter,\\one gathered GEMM per segment};
   \node[box=gray, above=4mm of base, align=center, minimum width=44mm] (batch) {mixed batch: [T1:A] [T2:B] [T1:A] [T3:C] $\to$ segments A, B, C};
   \node[storage, below=8mm of base, align=center, minimum width=30mm] (cpu) {host-RAM LRU tier\\\texttt{--max-cpu-loras}};
-  \node[db, below=of cpu] (obj) {object store\\all adapters:\\200 $\times$ 80 MB $=$ 16 GB};
-  \node[note, align=left, left=8mm of cpu] (n1) {\texttt{--max-loras} = adapters per batch\\(default 1: tenants can share an adapter)\\\texttt{--max-lora-rank} reserves memory\\fleet-wide: keep $r$ outliers off\\shared pools; pre-warm top-$N$};
+  \node[db, below=of cpu] (obj) {object store\\all adapters:\\200 $\times$ 80 MiB $\approx$ 15.6 GiB};
+  \node[note,font=\sffamily\small, align=left, left=8mm of cpu] (n1) {\texttt{--max-loras} = adapters per batch\\(default 1: tenants can share an adapter)\\\texttt{--max-lora-rank} reserves memory\\fleet-wide: keep $r$ outliers off\\shared pools; pre-warm top-$N$};
   \draw[flow] (gw) -- (epp);
   \draw[flow] (epp) -- (base);
   \draw[flow gray, dashed] (batch) -- (base);
@@ -61,6 +63,7 @@ About \textbf{2{,}000 concurrent adapters on one GPU} at roughly 5\,\% throughpu
 \mlopsFrameContext{v7-day07-restored-070}
 
 \begin{frame}[label=v7-day07-restored-070]{Tuning Multi-LoRA Serving in vLLM}
+\courseIntro{Choose adapter limits that fit the available GPU memory and the mix of requests expected in one batch.}
 \slidetablesmall
 \begin{center}
 \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{4.4cm}Y@{}}\toprule
@@ -105,6 +108,7 @@ About \textbf{2{,}000 concurrent adapters on one GPU} at roughly 5\,\% throughpu
 \mlopsFrameContext{v7-day07-restored-073}
 
 \begin{frame}[label=v7-day07-restored-073,optional]{Avoiding Multi-LoRA Serving Mistakes}
+\courseIntro{A shared adapter pool must enforce tenant access while keeping enough memory available for active adapters.}\vspace{6bp}
 \twocol[0.5]{%
 \begin{bestpractice}
 \begin{itemize}
@@ -129,6 +133,7 @@ About \textbf{2{,}000 concurrent adapters on one GPU} at roughly 5\,\% throughpu
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-07-d07-t07}
 \begin{frame}[fragile,label=v64-code-07-d07-t07]{In Code: Serving Several LoRA Adapters}
+\courseIntro{Follow the mapping from adapter names to files so clients can select the intended adapter on a shared model.}
 \renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
 \renewcommand{\mlopsCodeGap}{1.5pt}
 \renewcommand{\mlopsCodeVerticalPadding}{2pt}

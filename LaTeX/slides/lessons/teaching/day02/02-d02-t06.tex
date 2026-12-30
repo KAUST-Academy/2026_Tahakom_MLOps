@@ -43,12 +43,13 @@
 \mlopsFrameContext{v8-day02-restored-065}
 
 \begin{frame}[label=v8-day02-restored-065]{Deferring Airflow Tasks Efficiently}
+\courseIntro{A deferrable Airflow task can release its worker slot while it waits for an event and resume when the trigger fires.}
 \begin{itemize}
   \item \inlinecode{schedule=} accepts time schedules or assets; retain the logical date, data interval, and input version.
   \item Set \inlinecode{catchup=False} explicitly; approve historical backfills with a bounded range.
   \item Asset partitions require Airflow 3.2+. The pinned 3.1.0 lab lacks partition mappers.
   \item In 3.3, \inlinecode{FanOutMapper} and \inlinecode{RollupMapper} map partition events; \inlinecode{wait\_policy} controls readiness.
-  \item Deferrable operators release worker slots while a triggerer waits; pools and priority weights bound concurrency.
+  \item The triggerer waits for events. Pool capacity and task priority affect when a task resumes.
 \end{itemize}
 \begin{keypoint}
 Test late, repeated, and missing events. A completed run records the partition, DAG version, retries, and validation verdict.
@@ -78,9 +79,9 @@ Test late, repeated, and missing events. A completed run records the partition, 
 \begin{frame}[label=v56-pipeline-backfill-contract]{Backfill Publication Workflow}
 \begin{referencecanvas}
 \refineLead{A backfill reprocesses an explicit historical interval while protecting the accepted dataset and current production workload.}
-\refineBox{flow0}{0.0}{1.2}{4.45}{2.55}{refPurplePale}{\mlopsCompactNumberBadge{1}\mlopsCardBreak Bound the replay}{Choose logical intervals, pin input and transformation versions, and cap parallel work.}
-\refineBox{flow1}{5.075}{1.2}{4.45}{2.55}{refSkyPale}{\mlopsCompactNumberBadge{2}\mlopsCardBreak Write isolated outputs}{Stage outputs by interval and make repeated writes for the same interval idempotent. Validate completeness and feature-time semantics.}
-\refineBox{flow2}{10.15}{1.2}{4.45}{2.55}{refGreenPale}{\mlopsCompactNumberBadge{3}\mlopsCardBreak Publish accepted result}{Promote an immutable manifest after checks pass. Retain evidence linking superseded and replacement outputs.}
+\refineBox{flow0}{0.0}{1.2}{4.45}{2.55}{refPurplePale}{\inlineStepTitle{1}{Bound the replay}}{Choose logical intervals, pin input and transformation versions, and cap parallel work.}
+\refineBox{flow1}{5.075}{1.2}{4.45}{2.55}{refSkyPale}{\inlineStepTitle{2}{Write isolated outputs}}{Stage outputs by interval and make repeated writes for the same interval idempotent. Validate completeness and feature-time semantics.}
+\refineBox{flow2}{10.15}{1.2}{4.45}{2.55}{refGreenPale}{\inlineStepTitle{3}{Publish accepted result}}{Promote an immutable manifest after checks pass. Retain evidence linking superseded and replacement outputs.}
 \draw[refine arrow] (flow0.east) -- (flow1.west);
 \draw[refine arrow] (flow1.east) -- (flow2.west);
 \refineText{0}{4.18}{7.0}{Catchup and backfill}{Catchup creates missing scheduled intervals. A backfill is a deliberate historical reprocessing request.}
@@ -92,6 +93,7 @@ Test late, repeated, and missing events. A completed run records the partition, 
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-02-d02-t06}
 \begin{frame}[fragile,label=v64-code-02-d02-t06]{In Code: The Pipeline in KFP v2}
+\courseIntro{Compare this KFP implementation with the Airflow example to see how each system expresses dependencies between the same steps.}
 \renewcommand{\mlopscodesize}{\fontsize{6.25bp}{7.6bp}\selectfont}
 \begin{code}[title={\file{labs/C02.1-reproducible-pipeline/orchestrators/kfp/pipeline.py}}]{python}
 def _harden(task, cpu: str = "1", memory: str = "2Gi"):
@@ -105,7 +107,8 @@ def intent_pipeline(raw: str = "/course/data/fixtures/train.parquet", epochs: in
                     seed: int = 0, fail_once: str = ""):
     v = _harden(validate_op(raw=raw, fail_once=fail_once))
     t = _harden(transform_op(validated=v.outputs["validated"], fail_once=fail_once, seed=seed))
-    m = _harden(train_op(features=t.outputs["features"], fail_once=fail_once, epochs=epochs, lr=lr, seed=seed),
+    m = _harden(train_op(features=t.outputs["features"], fail_once=fail_once,
+        epochs=epochs, lr=lr, seed=seed),
                 cpu="1", memory="1Gi")
     _harden(evaluate_op(features=t.outputs["features"], model=m.outputs["model"], fail_once=fail_once))
 \end{code}

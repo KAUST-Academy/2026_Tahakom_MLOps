@@ -9,6 +9,7 @@
 \mlopsFrameContext{v7-day10-core-364}
 
 \begin{frame}[label=v7-day10-core-364]{Separating Model Deployment from Release}
+\courseIntro{A version can be running before users receive its predictions, so compare when traffic moves and how easily it can move back.}
 \begin{mlfigure}% --- inlined from figures/day10/deployment-strategies.tikz ---
 \begin{tikzpicture}[node distance=5mm and 7mm, font=\sffamily\scriptsize]
   \node[box=teal, wide] (shadow) {shadow / dark launch\\Mirror requests.\\Compare predictions offline.\\Discard shadow responses.};
@@ -16,19 +17,19 @@
   \node[box=sky, wide, right=of canary] (bg) {blue-green\\Switch traffic.\\Verify you can\\switch back.};
   \node[box=amber, wide, right=of bg] (rolling) {rolling\\pod by pod,\\readiness / rollout limits};
   \node[box=red, wide, right=of rolling] (recreate) {recreate\\stop old, start new\\downtime};
-  \node[tag teal, below=2mm of shadow] {exposure 0\,\%};
-  \node[tag, below=2mm of canary] {bounded share};
-  \node[tag, below=2mm of bg] {100\,\% after flip};
-  \node[tag amber, below=2mm of rolling] {grows with replacement};
-  \node[tag red, below=2mm of recreate] {100\,\% + outage};
-  \node[lbl dark, below=8mm of shadow] {capacity $2\times$ (mirrored share)};
-  \node[lbl dark, below=8mm of canary] {$1\times$ + canary share};
-  \node[lbl dark, below=8mm of bg] {$2\times$ during cutover};
-  \node[lbl dark, below=8mm of rolling] {$1\times$ + surge};
-  \node[lbl dark, below=8mm of recreate] {$1\times$};
-  \draw[flow gray] ([yshift=5mm]shadow.north west) -- ([yshift=5mm]recreate.north east)
-    node[edge label, pos=0.5]{Typical exposure and capacity tradeoffs depend on routing, readiness and available recovery capacity};
-  \node[note, below=13mm of bg, align=center] {A/B tests and bandits are experiments on a business KPI,\\not safety mechanisms: sticky cohorts, weeks, statistical power};
+  \node[tag teal, font=\sffamily\bfseries\footnotesize, below=2mm of shadow] {exposure 0\,\%};
+  \node[tag, font=\sffamily\bfseries\footnotesize, below=2mm of canary] {bounded share};
+  \node[tag, font=\sffamily\bfseries\footnotesize, below=2mm of bg] {100\,\% after flip};
+  \node[tag amber, font=\sffamily\bfseries\footnotesize, below=2mm of rolling] {rises per Pod};
+  \node[tag red, font=\sffamily\bfseries\footnotesize, below=2mm of recreate] {100\,\% + outage};
+  \node[lbl dark, font=\sffamily\footnotesize, below=8mm of shadow] {capacity $2\times$ (mirrored share)};
+  \node[lbl dark, font=\sffamily\footnotesize, below=8mm of canary] {$1\times$ + canary share};
+  \node[lbl dark, font=\sffamily\footnotesize, below=8mm of bg] {$2\times$ during cutover};
+  \node[lbl dark, font=\sffamily\footnotesize, below=8mm of rolling] {$1\times$ + surge};
+  \node[lbl dark, font=\sffamily\footnotesize, below=8mm of recreate] {$1\times$};
+  \draw[flow gray] ([yshift=5mm]shadow.north west) -- ([yshift=5mm]shadow.north west -| recreate.east)
+    node[edge label, font=\sffamily\footnotesize, pos=0.5]{Exposure and capacity depend on routing, readiness and recovery resources};
+  \node[note, font=\sffamily\footnotesize, below=13mm of bg, align=center] {A/B tests and bandits are experiments on a business KPI,\\not safety mechanisms: sticky cohorts, weeks, statistical power};
 \end{tikzpicture}
 % --- end figures/day10/deployment-strategies.tikz ---
 \end{mlfigure}
@@ -43,6 +44,7 @@
 \mlopsFrameContext{v7-day10-core-367}
 
 \begin{frame}[label=v7-day10-core-367,optional]{Controlling Rollout Analysis Execution}
+\courseIntro{Rollout analysis settings determine when checks run, how long they continue and which failures halt promotion.}
 \begin{itemize}
   \item interval sets the check frequency and count sets the number of checks. Omitting count allows ongoing background analysis but can block an inline rollout while checks keep passing.
   \item \inlinecode{failureLimit} defaults to 0; one noisy sample then aborts the rollout
@@ -58,6 +60,7 @@ A canary gate must be measurable inside the pause window. If the metric needs 45
 \mlopsFrameContext{v7-day10-core-368}
 
 \begin{frame}[label=v7-day10-core-368]{Operating Progressive Delivery Feedback Loops}
+\courseIntro{Follow a traffic increase from its Git revision through metric checks to the decision to advance or abort.}
 \begin{mlfigure}% --- inlined from figures/day10/canary-loop.tikz ---
 \begin{tikzpicture}[x=1mm,y=-1mm,
   cell/.style={inner sep=2pt,minimum height=9mm,font=\sffamily\fontsize{8bp}{9.12bp}\selectfont,align=center},
@@ -96,6 +99,7 @@ A canary gate must be measurable inside the pause window. If the metric needs 45
 \mlopsFrameContext{v7-day10-core-370}
 
 \begin{frame}[label=v7-day10-core-370]{Sizing Canary Steps by Traffic}
+\courseIntro{Use the available request rate to estimate how much evidence each traffic step can collect within its observation window.}\vspace{3bp}
 \begingroup
 \def\mlopsVisualPadding{2pt}
 \begin{coursevisual}[small]{3}
@@ -136,6 +140,7 @@ A canary gate must be measurable inside the pause window. If the metric needs 45
 % >>> phase2 content
 \mlopsFrameContext{v64-d10-strategies}
 \begin{frame}[label=v64-d10-strategies]{Choosing a Rollout Strategy}
+\courseIntro{Compare how many users each strategy exposes to a faulty release and what it takes to restore the previous version.}\vspace{3bp}
 \slidetablesmall
 \begin{tabularx}{\linewidth}{@{}lYYl@{}}\toprule
 \headrow \colhead{Strategy} & \colhead{How traffic moves} & \colhead{Rollback} & \colhead{Extra cost}\\ \midrule
@@ -153,6 +158,7 @@ Shadow & copy of live traffic, responses discarded & nothing to roll back & full
 
 \mlopsFrameContext{v64-d10-bluegreen}
 \begin{frame}[fragile,label=v64-d10-bluegreen,optional]{Configuring Rolling and Blue-Green Deployments}
+\courseIntro{A surge allows one extra Pod here. Budget GPUs per Pod and allow for terminating Pods that still hold resources.}\vspace{3bp}
 \begin{columns}[T,onlytextwidth]
 \column{0.47\textwidth}
 \renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
@@ -163,14 +169,16 @@ spec:
   strategy:
     type: RollingUpdate
     rollingUpdate:
-      maxSurge: 1        # one extra GPU
+      maxSurge: 1        # one extra Pod
       maxUnavailable: 0  # keep 4 ready
   template:
     spec:
       containers:
         - name: model
           readinessProbe:
-            httpGet: {path: /readyz, port: http}
+            httpGet:
+              path: /readyz
+              port: http
 \end{code}
 \column{0.50\textwidth}
 \renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
@@ -182,18 +190,19 @@ strategy:
     autoPromotionEnabled: false
     prePromotionAnalysis:
       templates:
-        - templateName: intent-canary-quality
-    scaleDownDelaySeconds: 600   # fast switch-back
+        - templateName: intent-preview-quality
+    scaleDownDelaySeconds: 600
 \end{code}
-\footnotesize The preview Service receives the golden-set probe; promotion switches \inlinecode{activeService} only after analysis passes. Lab C10.1 stretch step.
+\footnotesize The probe calls \inlinecode{intent-preview}. After it passes, verify the reported model version against the release record before promoting manually.
 \end{columns}
-\source{Kubernetes Deployment rolling update; Argo Rollouts BlueGreen strategy. The analysis template is \file{labs/C10.1-canary-rollback/rollouts/analysis-template-quality.yaml}.}
+\source{Kubernetes and Argo Rollouts. See \file{lab-updates/Code/labs/C10.1-canary-rollback/rollouts/analysis-preview.yaml}.}
 \end{frame}
 % <<< phase2 content
 
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-01-d10-t01}
 \begin{frame}[fragile,label=v64-code-01-d10-t01]{In Code: A Canary Rollout with Analysis}
+\courseIntro{The step index sets when analysis begins. Query filters and the lookback window select the traffic measured.}
 \renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
 \renewcommand{\mlopsCodeGap}{1.5pt}
 \renewcommand{\mlopsCodeVerticalPadding}{2pt}

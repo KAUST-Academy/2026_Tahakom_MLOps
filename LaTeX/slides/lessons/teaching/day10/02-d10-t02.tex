@@ -9,6 +9,7 @@
 \mlopsFrameContext{v7-day10-core-372}
 
 \begin{frame}[label=v7-day10-core-372]{Assigning Traffic Routing Responsibilities}
+\courseIntro{Identify which routing layer controls each decision before changing where prediction requests go.}
 \begin{mlfigure}% --- inlined from figures/day10/traffic-splitting.tikz ---
 \begin{tikzpicture}[node distance=4mm and 8mm, font=\sffamily\scriptsize]
   \node[layer, minimum width=72mm] (dns) {DNS / GSLB};
@@ -37,7 +38,7 @@
 \begin{frame}[label=v7-day10-core-373,optional]{Managing Gateway API Traffic Controls}
 \begingroup
 \overviewstyle
-\overviewlead{Gateway API separates provider, cluster, and application responsibilities while explicit routes control matching, traffic weights, and cross-namespace access.}
+\overviewlead{Gateway API lets infrastructure teams manage gateways while application teams define how eligible requests reach their services.}
 \begin{coursevisual}[dense]{2}
 \visualcaption{(0,0)}{API roles / Role-oriented successor to Ingress:}
 \visualnode{provider}{(0,-0.40)}{\inlinecode{GatewayClass}}{(provider),}
@@ -84,12 +85,13 @@
 \mlopsFrameContext{v7-day10-core-375}
 
 \begin{frame}[label=v7-day10-core-375]{Comparing Shadow and Production Predictions}
+\courseIntro{Compare predictions on the same requests without letting the shadow model change the response or trigger external actions.}
 \begin{mlfigure}% --- inlined from figures/day10/shadow-comparison.tikz ---
 \begin{tikzpicture}[node distance=5mm and 9mm, font=\sffamily\scriptsize]
   \node[actor] (client) {\faUser\ client};
   \node[svc, wide, right=of client] (gw) {gateway\\RequestMirror 10\,\%};
-  \node[pod, wide, above right=4mm and 9mm of gw] (primary) {primary v13\\responds to client};
-  \node[pod, wide, below right=4mm and 9mm of gw] (shadow) {shadow v14\\response discarded,\\side effects blocked};
+  \node[pod, wide,font=\sffamily\small, above right=4mm and 9mm of gw] (primary) {primary v13\\responds to client};
+  \node[pod, wide,font=\sffamily\small, below right=4mm and 9mm of gw] (shadow) {shadow v14\\response discarded,\\side effects blocked};
   \node[queue,inner ysep=3.5pt,path picture={\foreach \i in {1,...,4}{\draw[mlAmber!85!black,line width=.5pt] ([xshift=\i*3.2mm-8mm]path picture bounding box.south) -- ++(0,.7mm);}}, right=9mm of primary] (t1) {primary log\\(request\_id, pred,\\latency, error)};
   \node[queue,inner ysep=3.5pt,path picture={\foreach \i in {1,...,4}{\draw[mlAmber!85!black,line width=.5pt] ([xshift=\i*3.2mm-8mm]path picture bounding box.south) -- ++(0,.7mm);}}, right=9mm of shadow] (t2) {shadow log};
   \node[comp, wide] (cmp) at ($(t1.east)!0.5!(t2.east) + (22mm,0)$) {comparator\\join on request\_id};
@@ -130,7 +132,7 @@ Size the observation window to the required evidence. Shadow traffic can test pr
 \begin{frame}[label=v7-day10-core-377]{Releasing Models and Feature Schemas Together}
 \begingroup
 \overviewstyle
-\overviewlead{A regional model release must coordinate feature-schema compatibility and residency constraints before traffic advances through evidence-based rollout stages.}
+\overviewlead{Before increasing traffic in a region, verify that the new model can use the local feature schema and meets data residency requirements.}
 \begin{coursevisual}[dense]{2}
 \visualcaption{(0,0)}{Release stages}
 \begin{scope}
@@ -158,6 +160,7 @@ Size the observation window to the required evidence. Shadow traffic can test pr
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-02-d10-t02}
 \begin{frame}[fragile,label=v64-code-02-d10-t02]{In Code: Canary Analysis Metrics}
+\courseIntro{A low error rate is meaningful only if the canary received enough requests to evaluate it.}
 \renewcommand{\mlopscodesize}{\fontsize{6.7bp}{7.6bp}\selectfont}
 \begin{code}[title={\file{labs/C10.1-canary-rollback/rollouts/analysis-template.yaml}}]{yaml}
 metrics:
@@ -177,8 +180,8 @@ metrics:
 \end{code}
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace With no 5xx series, \inlinecode{or vector(0)} supplies zero. Check request volume separately to detect absent traffic.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Sample every 30 seconds. One failed sample is tolerated. The full template also tests p95 latency.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Zero traffic can yield a zero rate. A missing denominator can return no result. Neither proves success.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Add a minimum request count before promotion. Treat sparse or missing data as inconclusive alongside the error and p95 checks.\par}
 \end{columns}
 \source{Course repository excerpt, C10.1. File and line references are in Code-examples.csv.}
 \end{frame}

@@ -9,6 +9,7 @@
 \mlopsFrameContext{v7-day10-core-378}
 
 \begin{frame}[label=v7-day10-core-378]{Threat Modeling Production ML Systems}
+\courseIntro{Follow data and artifacts across trust boundaries to identify where unauthorized changes could affect predictions.}
 \begin{mlfigure}% --- inlined from figures/day10/threat-model.tikz ---
 \begin{tikzpicture}[node distance=5mm and 6mm, font=\sffamily\scriptsize,
   threat/.style={box=red, font=\sffamily\scriptsize, inner sep=3pt}]
@@ -40,6 +41,7 @@
 \mlopsFrameContext{v7-day10-core-379}
 
 \begin{frame}[label=v7-day10-core-379]{Applying STRIDE to ML Systems}
+\courseIntro{Apply each STRIDE category to a concrete ML component to identify a failure that a control must prevent or detect.}
 \slidetablesmall
 \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.0cm}>{\raggedright\arraybackslash}X@{}}\toprule
 \headrow \colhead{Category} & \colhead{What it looks like here}\\ \midrule
@@ -72,6 +74,7 @@ Denial of service & unbounded consumption; adversarial long inputs; sponge examp
 \mlopsFrameContext{v7-day10-restored-034}
 
 \begin{frame}[label=v7-day10-restored-034,optional]{Matching AI Frameworks to Responsibilities}
+\courseIntro{Choose the framework that matches the task, from identifying threats to assigning review responsibilities.}
 \slidetablesmall
 \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.3cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}\toprule
 \headrow \colhead{Framework} & \colhead{Structure} & \colhead{Use it for}\\ \midrule
@@ -99,7 +102,7 @@ Improper Output Handling & LLM05 & LLM10\\\bottomrule
 \begin{frame}[label=v7-day10-core-383,optional]{Assigning Workload and Agent Identities}
 \begingroup
 \overviewstyle
-\overviewlead{Workload and agent identities restrict each component to its intended actions while short-lived credentials and approval controls bound consequential access.}
+\overviewlead{Give each workload only the permissions it needs, limit credential lifetimes and require approval for consequential agent actions.}
 \begin{coursevisual}[dense]{2}
 \visualbar{workload}{(0,0)}{Workload identity}{For access beyond the cluster, replace static keys with workload identity using IRSA, EKS Pod Identity, GKE Workload Identity Federation, Azure Workload Identity, or SPIFFE.}
 \visualnode{rbac}{([yshift=-\mlopsVisualRowGap]workload.south west)}{RBAC scope}{\emphk{Role}: permissions within a namespace. \emphk{RoleBinding}: grants a Role or ClusterRole within that namespace.\par\medskip\emphk{ClusterRole}: reusable or cluster-resource permissions. \emphk{ClusterRoleBinding}: grants those permissions cluster-wide.}
@@ -117,6 +120,7 @@ Improper Output Handling & LLM05 & LLM10\\\bottomrule
 \mlopsFrameContext{v7-day10-core-386}
 
 \begin{frame}[label=v7-day10-core-386]{Layering Security Around LLM Applications}
+\courseIntro{Trace an untrusted request from input to tool execution to see where controls can still limit harm if the model is misled.}
 \begin{mlfigure}% --- inlined from figures/day10/llm-defense.tikz ---
 \begin{tikzpicture}[node distance=6mm and 6mm, font=\sffamily\scriptsize]
   \node[actor] (u) {\faUser\ user +\\untrusted content};
@@ -140,6 +144,7 @@ Improper Output Handling & LLM05 & LLM10\\\bottomrule
 % >>> phase2 content
 \mlopsFrameContext{v64-d10-vulnscan}
 \begin{frame}[label=v64-d10-vulnscan]{Scanning Images and Model Artifacts}
+\courseIntro{Different risks enter through images, dependencies, infrastructure and model files, so each artifact needs an appropriate check.}
 \slidetablesmall
 \begin{tabularx}{\linewidth}{@{}lYll@{}}\toprule
 \headrow \colhead{What} & \colhead{Typical findings} & \colhead{Tool examples} & \colhead{When}\\ \midrule
@@ -156,6 +161,7 @@ Software bill of materials & what is inside, for later CVE matching & Syft, Triv
 
 \mlopsFrameContext{v64-d10-vulntriage}
 \begin{frame}[label=v64-d10-vulntriage,optional]{Triaging Vulnerability Findings}
+\courseIntro{Use severity, reachability and the availability of a fix to decide whether a finding blocks the release.}
 \begingroup
 \slidetablesmall
 \begin{tabularx}{\linewidth}{@{}lYl@{}}\toprule
@@ -179,6 +185,7 @@ Any severity, no fix yet & risk-register entry with a VEX statement (affected or
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-03-d10-t03}
 \begin{frame}[fragile,label=v64-code-03-d10-t03]{In Code: A Tool Allowlist for Agents}
+\courseIntro{Validate the requested tool and its arguments before allowing an agent to change external state.}
 \renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
 \begin{code}[title={\file{labs/C07.2-agent-operations/services/tool\_gateway.py}}]{python}
 def call(c: Call, x_agent_id: str = Header(...)):

@@ -84,7 +84,8 @@
 \mlopsFrameContext{v7-day05-core-189}
 
 \begin{frame}[label=v7-day05-core-189]{Securing Gateways and Service Meshes}
-\begin{mlfigure}[0.88]
+\courseIntro{Trace an external request through the gateway and mesh to see where identity, access and traffic limits are enforced.}\vspace{3bp}
+\begin{mlfigure}[0.99]
 % --- inlined from figures/day05/zero-trust-stack.tikz ---
 \begin{tikzpicture}[node distance=3mm and 6mm, font=\sffamily\scriptsize]
   \node[font=\Large,text=mlNavy,inner sep=1pt,label={[font=\sffamily\scriptsize,text=mlGray]right:external client}] (c) {\faUser};
@@ -93,11 +94,11 @@
   \node[layer, minimum width=80mm, below=of l2] (l3) {per-model authorization: AuthorizationPolicy / ext-authz (OPA)\\principal + claims to /v2/models/<name>/infer; tenant claim bound to model owner};
   \node[layer, minimum width=80mm, below=of l3] (l4) {workload: Triton / KServe / Ray, pinned images, safetensors/ONNX artifacts\\no direct 8000/8001/dashboard exposure; IRSA / Managed Identity for the model store};
   \node[layer, minimum width=80mm, below=of l4] (l5) {data + audit: capture with InferenceId, redaction, retention, region pinning\\model inventory (registry) is the source of truth for what may be served};
-  \node[tag red, right=3mm of l1.east, anchor=west, align=left] (t1) {API2 API4\\LLM10};
-  \node[tag red, right=3mm of l2.east, anchor=west, align=left] (t2) {API8};
-  \node[tag red, right=3mm of l3.east, anchor=west, align=left] (t3) {API1 API3\\API5};
-  \node[tag red, right=3mm of l4.east, anchor=west, align=left] (t4) {LLM03\\API7};
-  \node[tag red, right=3mm of l5.east, anchor=west, align=left] (t5) {API9\\LLM02};
+  \node[tag red,font=\sffamily\small\bfseries, right=3mm of l1.east, anchor=west, align=left] (t1) {API2 API4\\LLM10};
+  \node[tag red,font=\sffamily\small\bfseries, right=3mm of l2.east, anchor=west, align=left] (t2) {API8};
+  \node[tag red,font=\sffamily\small\bfseries, right=3mm of l3.east, anchor=west, align=left] (t3) {API1 API3\\API5};
+  \node[tag red,font=\sffamily\small\bfseries, right=3mm of l4.east, anchor=west, align=left] (t4) {LLM03\\API7};
+  \node[tag red,font=\sffamily\small\bfseries, right=3mm of l5.east, anchor=west, align=left] (t5) {API9\\LLM02};
   \draw[flow] (c) -- (l1);
   \draw[flow] (l1) -- (l2);
   \draw[flow] (l2) -- (l3);
@@ -114,8 +115,9 @@
 \mlopsFrameContext{v7-day05-core-192}
 
 \begin{frame}[label=v7-day05-core-192]{Prioritizing OWASP Serving Security Risks}
+\hyphenpenalty=10000\relax\exhyphenpenalty=10000\relax
 \begin{referencecanvas}
-\refineLead{Authentication, object access, property access and supply-chain verification protect different serving boundaries.}
+\refineLead{Check who is calling, which models and fields they can access, and whether the deployed artifact is trusted.}
 \path[fill=refSkyPale] (0,1.05) rectangle (14.6,1.67);
 \node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.360cm] at (0.170,1.20) {Risk family};
 \node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=5.660cm] at (2.870,1.20) {Serving failure};
@@ -146,9 +148,10 @@
 \mlopsFrameContext{v7-day05-core-193}
 
 \begin{frame}[label=v7-day05-core-193]{Protecting Model-Specific Attack Surfaces}
+\courseIntro{Some model formats and backends can execute code during loading or inference, so verify artifacts before serving them.}
 \begin{securitynote}
 \begin{itemize}
-  \item \emphk{Model files are code}: pickle deserialization runs arbitrary Python; Triton's Python backend runs the model directory
+  \item Loading a pickle can execute arbitrary Python code. Triton's Python backend runs code from the model directory.
   \item Prefer safetensors or ONNX; sign and verify artifacts (Day 3); scan images
   \item Unbounded probing can leak training data - rate limits and output rounding help
   \item Reach model stores with workload identity (IRSA, Managed Identity in Triton 26.05), not static keys
@@ -161,7 +164,8 @@
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-05-d05-t05}
 \begin{frame}[fragile,label=v64-code-05-d05-t05]{In Code: Authorization from Claims}
-\renewcommand{\mlopscodesize}{\fontsize{6.3bp}{7.5bp}\selectfont}
+\vspace*{-2bp}\courseIntro{Authorization must use verified identity claims before allowing a tenant to invoke a model.}
+\renewcommand{\mlopscodesize}{\fontsize{6.3bp}{7.2bp}\selectfont\lineskiplimit=-2pt}\renewcommand{\mlopsCodeGap}{1.5pt}\renewcommand{\mlopsCodeVerticalPadding}{1.75pt}
 \begin{code}[title={\file{labs/C05.2-secure-serving/gateway/app.py}}]{python}
 async def predict(model: str, request: Request):
     t0 = time.perf_counter()
@@ -182,11 +186,11 @@ async def predict(model: str, request: Request):
     except jwt.PyJWTError as exc:
         return deny(401, f"invalid token: {exc.__class__.__name__}", ctx, {"WWW-Authenticate": "Bearer"})
 \end{code}
-\vspace{3pt}
+\vspace{5.5pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace The tenant comes from the verified token, never from a client header.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace The audit log records the policy version and categories of PII. It omits PII values and tokens.\par}
+\column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{1}\enspace The tenant comes from the verified token, never from a client header.\par}
+\column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{2}\enspace The audit log records the policy version and categories of PII. It omits PII values and tokens.\par}
 \end{columns}
-\source{Course repository excerpt, C05.2. File and line references are in Code-examples.csv.}
+\renewcommand{\mlopsSourceOffset}{0.52cm}\source{Course repository excerpt, C05.2. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

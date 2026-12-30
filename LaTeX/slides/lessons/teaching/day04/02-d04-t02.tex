@@ -28,6 +28,7 @@
 \mlopsFrameContext{v7-day04-restored-021}
 
 \begin{frame}[label=v7-day04-restored-021]{Infrastructure Plan Validation and Application}
+\courseIntro{Follow an infrastructure change from review to application to see how the team verifies the plan it will execute.}
 \begin{mlfigure}% --- inlined from figures/day04/iac-loop.tikz ---
 \begin{tikzpicture}[font=\sffamily\scriptsize]
   \node[comp, small] (pr) at (0mm,0mm) {pull request\\(HCL change)};
@@ -62,6 +63,7 @@
 % >>> phase2 content
 \mlopsFrameContext{v64-d04-tf-state}
 \begin{frame}[label=v64-d04-tf-state]{Terraform State, Locking and Isolation}
+\courseIntro{When multiple engineers manage infrastructure, shared state must stay accessible without allowing conflicting updates.}
 \slidetablesmall
 \begin{tabularx}{\linewidth}{@{}lYY@{}}\toprule
 \headrow \colhead{Decision} & \colhead{Course default} & \colhead{Why}\\ \midrule
@@ -78,6 +80,7 @@ Workspaces & avoid for environments; use separate directories or keys & workspac
 
 \mlopsFrameContext{v64-d04-tf-modules}
 \begin{frame}[fragile,label=v64-d04-tf-modules]{Modules, Pins and Policy Checks}
+\courseIntro{This rule checks GPU family prefixes. Validate the full instance type and regional availability separately.}\vspace{3bp}
 \begin{columns}[T,onlytextwidth]
 \column{0.53\textwidth}
 \renewcommand{\mlopscodesize}{\fontsize{6.5bp}{7.5bp}\selectfont}
@@ -86,25 +89,31 @@ variable "instance_types" {
   type    = list(string)
   default = ["g6.xlarge"]
   validation {
-    condition     = alltrue([for t in var.instance_types : can(regex("^(g4dn|g5|g6|g6e|p4d|p5)\\.", t))])
-    error_message = "instance_types must be NVIDIA GPU families (g4dn, g5, g6, g6e, p4d, p5)"
+    condition = alltrue([
+      for t in var.instance_types :
+      can(regex(
+        "^(g4dn|g5|g6|g6e|p4d|p5)\\.", t
+      ))
+    ])
+    error_message = "Unsupported GPU family."
   }
 }
 \end{code}
 \column{0.44\textwidth}
 \footnotesize
 \begin{itemize}
-  \item \textbf{Interface}: a module exposes typed variables with validation and documented outputs; this rule checks instance family prefixes.
+  \item \textbf{Interface}: a module exposes typed variables with validation and documented outputs; the allowlist here applies to the family name.
   \item \textbf{Pins}: \inlinecode{required\_providers} with \inlinecode{\textasciitilde>} constraints, registry modules by exact version, \file{.terraform.lock.hcl} committed.
   \item \textbf{Static checks}: \cmd{fmt -check}, \cmd{validate}, \cmd{tflint}, \cmd{trivy config} (or Checkov) on every pull request.
   \item \textbf{Policy as code}: Conftest/OPA on \inlinecode{terraform show -json} for rules the scanner does not know (allowed regions, GPU quota per team).
 \end{itemize}
 \end{columns}
-\source{Course repository excerpt, C04.2. File and line references are in Code-examples.csv.}
+\source{Version 3.3 lab files. See lab-updates/ and Code-examples.csv.}
 \end{frame}
 
 \mlopsFrameContext{v64-d04-tf-workflow}
 \begin{frame}[label=v64-d04-tf-workflow]{Plan in Review, Apply from Main}
+\compactIntro{Reviewing a plan and applying it from a trusted branch keep deployment privileges separate from pull-request checks.}
 \begingroup
 \begin{trainingflowrow}[standard]
 \trainingflowcard{1 Pull request}{Validate and scan. The planning role reads resources and state, locks state and posts a summary.}
@@ -112,7 +121,7 @@ variable "instance_types" {
 \trainingflowcard{3 Apply on main}{After the infra environment approval, use the apply role to generate and apply a fresh plan.}
 \trainingflowcard{4 Nightly drift}{With \cmd{-detailed-exitcode}, 2 means a successful plan with changes. Investigate the cause.}
 \end{trainingflowrow}
-\vspace{\mlopsGapBlock}
+\vspace{3pt}
 \begin{traininggrid}{2}
 \trainingcard[2.0cm]{Never apply from a PR}{Keep apply credentials away from pull requests. Limit plan credentials to trusted workflows.}
 \trainingcard[2.0cm]{GPU specifics}{Ignore autoscaled \inlinecode{desired\_size}; roll new GPU AMIs with \inlinecode{update\_config.max\_unavailable = 1} and Kueue draining.}
@@ -161,9 +170,9 @@ variable "instance_types" {
 \begin{frame}[label=v7-day04-core-130]{Packaging Serving Infrastructure with Helm}
 \begin{referencecanvas}
 \refineLead{Helm packages Kubernetes resources so reviewed values and immutable release identities can be installed and tested consistently.}
-\refineBox{flow0}{0.0}{1.2}{4.45}{2.55}{refPurplePale}{\mlopsCompactNumberBadge{1}\mlopsCardBreak Package the service}{Chart.yaml, values.yaml and templates define the resources. Include required CRDs and test hooks where applicable.}
-\refineBox{flow1}{5.075}{1.2}{4.45}{2.55}{refSkyPale}{\mlopsCompactNumberBadge{2}\mlopsCardBreak Resolve environment values}{Apply reviewed environment settings. Validate values.schema.json and pin model/image identities with resource and routing policy.}
-\refineBox{flow2}{10.15}{1.2}{4.45}{2.55}{refGreenPale}{\mlopsCompactNumberBadge{3}\mlopsCardBreak Test the installed contract}{Lint and render the chart, then install it in an isolated target environment. Send a golden test request and check the prediction against the expected response.}
+\refineBox{flow0}{0.0}{1.2}{4.45}{2.55}{refPurplePale}{\inlineStepTitle{1}{Package the service}}{Chart.yaml, values.yaml and templates define the resources. Include required CRDs and test hooks where applicable.}
+\refineBox{flow1}{5.075}{1.2}{4.45}{2.55}{refSkyPale}{\inlineStepTitle{2}{Resolve environment values}}{Apply reviewed environment settings. Validate values.schema.json and pin model/image identities with resource and routing policy.}
+\refineBox{flow2}{10.15}{1.2}{4.45}{2.55}{refGreenPale}{\inlineStepTitle{3}{Test the installed contract}}{Lint and render the chart, then install it in an isolated target environment. Send a golden test request and check the prediction against the expected response.}
 \draw[refine arrow] (flow0.east) -- (flow1.west);
 \draw[refine arrow] (flow1.east) -- (flow2.west);
 \refineText{0}{4.18}{7.0}{Delivery integration}{GitOps controllers can render Helm charts and reconcile approved intent. Packaging and production traffic control are different responsibilities.}
@@ -175,18 +184,18 @@ variable "instance_types" {
 \mlopsFrameContext{v30-intro-argo-cd}
 
 \begin{frame}[label=v30-intro-argo-cd]{Argo CD Application Delivery}
-\begin{referencecanvas}
-\toolLead{Argo CD continuously compares an approved application definition with the resources running in Kubernetes.}
-\toolNode{n0}{0}{1.15}{3.95}{1.35}{refSkyPale}{Git revision}{Reviewed manifests, Helm values or Kustomize configuration}
-\toolNode{n1}{4.8}{1.15}{3.95}{1.35}{refPurplePale}{Render and compare}{The application controller compares the desired state with live resources}
-\toolNode{n2}{4.8}{3.35}{3.95}{1.35}{refGreenPale}{Synchronize}{Manual or automatic policy applies the authorized change}
-\toolNode{n3}{0}{3.35}{3.95}{1.35}{refPale}{Observe health}{Sync and resource health expose delivery status}
+\begin{referencecanvas}\hyphenpenalty=10000\relax
+\toolLead{Argo CD compares the approved Git configuration with live Kubernetes resources.}
+\toolNode{n0}{0}{1.15}{3.95}{1.35}{refSkyPale}{Git revision}{Reviewed YAML, Helm values or Kustomize files}
+\toolNode{n1}{4.8}{1.15}{3.95}{1.35}{refPurplePale}{Render and compare}{Check rendered objects against live state}
+\toolNode{n2}{4.8}{3.35}{3.95}{1.35}{refGreenPale}{Synchronize}{Use manual or automatic sync}
+\toolNode{n3}{0}{3.35}{3.95}{1.35}{refPale}{Observe health}{Track sync status and health}
 \draw[tool arrow] (n0.east) -- (n1.west);
 \draw[tool arrow] (n1.south) -- (n2.north);
 \draw[tool arrow] (n2.west) -- (n3.east);
 \draw[tool arrow] (n3.north) -- (n0.south);
-\toolNote{9.35}{1.18}{5.15}{Release record}{Pin the application configuration and artifact digest so the deployed candidate is traceable.}
-\toolNote{9.35}{3.22}{5.15}{Control ownership}{CI builds and tests artifacts. Argo CD reconciles application resources across configured clusters.}
+\toolNote{9.35}{1.18}{5.15}{Release record}{Pin the Git revision and artifact digest to trace each release.}
+\toolNote{9.35}{3.22}{5.15}{Control ownership}{CI builds and tests artifacts. Argo CD keeps clusters in sync with Git.}
 \toolTakeaway{Choose application-oriented GitOps when teams need visible drift and controlled reconciliation.}
 \toolSource{\href{https://argo-cd.readthedocs.io/en/stable/}{Source: official Argo CD Application Delivery documentation}}
 \end{referencecanvas}
@@ -197,7 +206,7 @@ variable "instance_types" {
 
 \begin{frame}[label=v30-intro-flux]{Flux GitOps Reconciliation}
 \begin{referencecanvas}
-\toolLead{Flux composes Kubernetes controllers into a pull-based delivery system for declared configuration.}
+\toolLead{Flux controllers pull declared configuration from a source and reconcile Kubernetes resources with it.}
 \toolNode{n0}{0}{1.65}{3.6}{1.45}{refSkyPale}{Source controller}{Fetch Git, OCI or chart sources}
 \toolNode{n1}{4.55}{1.05}{4.3}{1.15}{refPurplePale}{Kustomize controller}{Build and reconcile declared manifests}
 \toolNode{n2}{4.55}{2.55}{4.3}{1.15}{refGreenPale}{Helm controller}{Reconcile HelmRelease resources}
@@ -218,7 +227,7 @@ variable "instance_types" {
 
 \begin{frame}[label=v7-day04-core-133]{GitOps Synchronization Policy}
 \begin{referencecanvas}
-\refineLead{Git reconciliation, automated synchronization and self-healing use different triggers and explicit operating policies.}
+\refineLead{Identify what triggers a comparison, a Git sync or a repair of manual cluster changes.}
 \refineBox{argo}{0}{1.0}{7.0}{1.62}{refSkyPale}{Argo CD reference}{v3.5.1: ApplicationSets, sync waves, Helm 4 and commit-signature verification. Source Hydrator beta exposes rendered manifests for review.}
 \refineBox{flux}{7.6}{1.0}{7.0}{1.62}{refPurplePale}{Flux reference}{v2.9.4: GitRepository / OCIRepository feed Kustomization and HelmRelease controllers. Review each controller's dependency and reconciliation policy.}
 \refineBox{poll}{0}{3.0}{4.3}{1.7}{refPale}{Detect revisions}{Default reconciliation polling is 120 s plus up to 60 s jitter. Webhooks can notify changes.}
@@ -262,9 +271,8 @@ variable "instance_types" {
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-02-d04-t02}
 \begin{frame}[fragile,label=v64-code-02-d04-t02]{In Code: A GPU Node Pool Module}
-\renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
-\renewcommand{\mlopsCodeGap}{1.5pt}
-\renewcommand{\mlopsCodeVerticalPadding}{2pt}
+\vspace*{-2bp}\courseIntro{A reusable node-pool module lets teams change GPU capacity while keeping rollout limits explicit.}
+\renewcommand{\mlopscodesize}{\fontsize{6.55bp}{7.2bp}\selectfont\lineskiplimit=-2pt}\renewcommand{\mlopsCodeGap}{1.5pt}\renewcommand{\mlopsCodeVerticalPadding}{1.75pt}
 \begin{code}[title={\file{labs/C04.2-gpu-infrastructure-delivery/solution/terraform/modules/gpu-node-pool/main.tf}}]{hcl}
 resource "aws_eks_node_group" "gpu" {
   cluster_name           = var.cluster_name
@@ -285,11 +293,11 @@ resource "aws_eks_node_group" "gpu" {
   update_config {
     max_unavailable = 1
 \end{code}
-\vspace{3pt}
+\vspace{5.5pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace The taint keeps CPU work off GPU nodes; labels feed node selectors and Kueue flavors.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace After creation, Terraform ignores changes to \inlinecode{desired\_size} so the autoscaler or parking process can manage it.\par}
+\column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{1}\enspace The taint keeps CPU work off GPU nodes; labels feed node selectors and Kueue flavors.\par}
+\column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{2}\enspace After creation, Terraform ignores changes to \inlinecode{desired\_size} so the autoscaler or parking process can manage it.\par}
 \end{columns}
-\source{Course repository excerpt, C04.2. File and line references are in Code-examples.csv.}
+\renewcommand{\mlopsSourceOffset}{0.52cm}\source{Course repository excerpt, C04.2. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

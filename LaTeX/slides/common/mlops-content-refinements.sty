@@ -19,6 +19,6 @@
  \node[anchor=north west,inner sep=0pt,outer sep=0pt,minimum width=#4cm,minimum height=#5cm+.24cm] (#1) at (#2,#3) {};}
 \newcommand{\refineText}[5]{\node[ref text,font=\refineBodyFont,text width=#3cm] at (#1,#2) {{\refineHeadFont\color{refPurpleInk}#4}\mlopsCardBreak#5};}
 \newcommand{\refineBand}[2]{\path[fill=refSkyPale,rounded corners=3pt] (0,#1) rectangle (14.6,#1+.67);\node[anchor=north west,inner sep=0pt,text=refMuted,align=left,text width=14.2cm,font=\refineSmallFont] at (.2,#1+.13) {#2};}
-\newcommand{\refineSource}[1]{\node[ref text,font=\toolSmallFont,text=refSlate,text width=14.6cm] at (0,6.16) {#1};}
+\newcommand{\refineSource}[1]{\node[ref text,font=\mlopsSourceFont,text=refSlate,text width=14.6cm] at (0,6.16) {#1};}
 \tikzset{refine arrow/.style={-{Stealth[length=1.6mm,width=1mm]},draw=brandaccent,line width=.7pt},refine control/.style={refine arrow,dashed}}
 \endinput

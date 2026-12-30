@@ -21,7 +21,7 @@
 % Explicit classroom output: reveal-collapsed slides, with notes retained in source.
 % Keep continuous numbering across the combined teaching deck.
 \setbeameroption{hide notes}% student edition: no notes in these sources
-\hypersetup{bookmarksdepth=3,pdftitle={Machine Learning Operations - Classroom Slides v3.0},
+\hypersetup{bookmarksdepth=3,pdftitle={Machine Learning Operations - Classroom Slides v3.4},
   pdfauthor={Dr. Mohammed Farouk Ahmed},pdfsubject={Ten topic-ordered classroom teaching days}}
 \usepackage{mlops-navigation}
 \input{course-navigation.tex}
@@ -47,3 +47,16 @@
 \usepackage{mlops-day-maps}
 
 \usepackage{mlops-content-refinements}
+
+% Context above free-flowing slides. Existing canvas leads use their native styles.
+\newcommand{\courseIntro}[1]{%
+  \par\vspace*{-3bp}%
+  {\sffamily\mdseries\fontsize{8.2bp}{9.6bp}\selectfont\color{mlInk}\raggedright
+  \hyphenpenalty=10000\exhyphenpenalty=10000\noindent #1\par}%
+  \vspace{2bp}\nointerlineskip}
+
+\newcommand{\compactIntro}[1]{%
+  \par\vspace*{-3bp}%
+  {\sffamily\mdseries\fontsize{8.2bp}{9.6bp}\selectfont\color{mlInk}\noindent
+  \adjustbox{max width=\linewidth}{#1}\par}%
+  \vspace{2bp}\nointerlineskip}
