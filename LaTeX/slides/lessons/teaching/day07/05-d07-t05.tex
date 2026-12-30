@@ -27,22 +27,23 @@
 \mlopsFrameContext{v7-day07-restored-048}
 
 \begin{frame}[label=v7-day07-restored-048]{Matching Quantization to Serving Bottlenecks}
-\begin{mlfigurefit}[0.72]% --- inlined from figures/day07/quant-decision.tikz ---
-\begin{tikzpicture}[node distance=5mm and 6mm, font=\sffamily\scriptsize]
+\courseIntro{Choose what to quantize according to whether weights, cache memory or computation limits the service.}
+\begin{mlfigurefit}[1.0]% --- inlined from figures/day07/quant-decision.tikz ---
+\begin{tikzpicture}[node distance=3mm and 6mm, font=\sffamily\scriptsize]
   \node[box=navy, align=center, minimum width=34mm] (root) {serving traffic profile?};
-  \node[box=blue, align=center, minimum width=34mm, below left=6mm and 6mm of root] (lat) {latency-bound, low concurrency,\\decode-dominated};
-  \node[box=blue, align=center, minimum width=34mm, below right=6mm and 6mm of root] (thr) {throughput-bound, high concurrency\\or prefill-heavy};
+  \node[box=blue, align=center, minimum width=34mm, below left=4mm and 6mm of root] (lat) {latency-bound, low concurrency,\\decode-dominated};
+  \node[box=blue, align=center, minimum width=34mm, below right=4mm and 6mm of root] (thr) {throughput-bound, high concurrency\\or prefill-heavy};
   \node[box=teal, align=center, minimum width=34mm, below=of lat] (w4) {W4A16 (AWQ / GPTQ / NVFP4-W4A16)\\2-4$\times$ fewer weight bytes; potential decode gain;\\measure prefill (dequant overhead)};
   \node[box=teal, align=center, minimum width=34mm, below=of thr] (w8) {W8A8: FP8 (Hopper+), INT8 (Ampere)\\NVFP4 / W4A4 on Blackwell after eval;\\FP8 quality depends on calibration and workload};
   \node[box=amber, align=center, minimum width=34mm] (kvq) at ($(w4.south)!0.5!(w8.south)+(0,-11mm)$) {KV pressure? (long context, reasoning)\\$\to$ FP8 KV: about 2$\times$ KV token capacity; decode\\KV cost $\approx$ 54\,\% of BF16};
   \node[note, align=left, right=6mm of kvq] (warn) {calibrate per-head scales (llm-compressor):\\uncalibrated 128k NIAH 91\,\% $\to$ 13\,\%;\\skip sensitive (sliding-window) layers};
-  \node[layer, minimum width=96mm, align=center, below=6mm of kvq] (leaf) {toolchain: llm-compressor $\to$ compressed-tensors (vLLM); ModelOpt $\to$ TRT-LLM / vLLM / SGLang;\\prefer published FP8 checkpoints \(\cdot\) example gate: $\geq$ 99\,\% of BF16 primary metric, no task $-2$ pts,\\long-context slice whenever KV is quantized, JSON adherence, safety slice};
-  \draw[flow] (root) -- (lat);
-  \draw[flow] (root) -- (thr);
+  \node[layer, minimum width=96mm, align=center, below=4mm of kvq] (leaf) {toolchain: llm-compressor $\to$ compressed-tensors (vLLM); ModelOpt $\to$ TRT-LLM / vLLM / SGLang;\\prefer published FP8 checkpoints \(\cdot\) example gate: $\geq$ 99\,\% of BF16 primary metric, per-task drop $\leq$2 percentage points,\\long-context slice whenever KV is quantized, JSON adherence, safety slice};
+  \draw[flow] (root.west) -| (lat.north);
+  \draw[flow] (root.east) -| (thr.north);
   \draw[flow] (lat) -- (w4);
   \draw[flow] (thr) -- (w8);
-  \draw[flow] (w4.south) |- ([yshift=-4mm]w4.south) -| (kvq.north);
-  \draw[flow] (w8.south) |- ([yshift=-4mm]w8.south) -| (kvq.north);
+\draw[flow] (w4.south) -- ++(0,-3mm) -| ([xshift=-8mm]kvq.north);
+\draw[flow] (w8.south) -- ++(0,-3mm) -| ([xshift=8mm]kvq.north);
   \draw[flow red, dashed] (kvq) -- (warn);
   \draw[flow gray] (kvq) -- (leaf);
 \end{tikzpicture}
@@ -75,6 +76,7 @@ W8A8 & 85 ms & 17 ms & 238 ms & 1,768 ms\\
 \mlopsFrameContext{v7-day07-restored-050}
 
 \begin{frame}[label=v7-day07-restored-050,optional]{Loading Quantized Checkpoints into Engines}
+\courseIntro{Check that the serving engine can interpret the checkpoint format and scaling metadata before deploying a quantized model.}
 \begin{itemize}
   \item \tool{llm-compressor} 0.13.0: \inlinecode{compressed-tensors} checkpoints - FP8, INT8, W4A16, NVFP4, MXFP4, plus FP8/NVFP4 KV and attention scales; vLLM loads them directly
   \item \tool{TensorRT Model Optimizer} 0.45.0: HF-format exports for TRT-LLM, vLLM and SGLang
@@ -95,7 +97,7 @@ Memory ladder, Llama-3.1-8B weights: BF16 16.1\,GB $\rightarrow$ FP8 8\,GB $\rig
   \item \inlinecode{--kv-cache-dtype fp8} roughly halves KV tensor bytes at fixed layout: the same KV memory budget can hold about twice the tokens. SLO concurrency still needs a load test.
   \item With FlashAttention-3 the attention math runs in FP8 too - decode KV cost about 54\,\% of BF16
   \item A 30k reasoning trace on an 8B GQA model: 3.75\,GiB $\rightarrow$ 1.9\,GiB
-  \item On A100-class hardware it is a memory-only win (dequantized for the math)
+  \item On A100-class hardware, FP8 saves cache memory, but values are dequantized for computation.
 \end{itemize}
 }{%
 \begin{warning}[Calibration is not optional at long context]
@@ -109,6 +111,7 @@ With default scales of 1.0, 128k needle-in-a-haystack accuracy collapsed from \t
 \mlopsFrameContext{v7-day07-restored-053}
 
 \begin{frame}[label=v7-day07-restored-053]{Gating Quantized Model Releases}
+\courseIntro{Evaluate quantized candidates on critical tasks as well as the overall score before accepting memory savings.}
 \begin{checklist}
   \item Illustrative higher-is-better gate: retain $\geq$99\% of the BF16 primary score and limit each task to a 2-percentage-point absolute drop
   \item A \emphk{long-context retrieval slice} (needle-in-a-haystack or RULER) whenever KV quantization is on
@@ -116,7 +119,7 @@ With default scales of 1.0, 128k needle-in-a-haystack accuracy collapsed from \t
   \item Distribution checks against BF16: sample-level disagreement, KL - never perplexity alone
 \end{checklist}
 \begin{bestpractice}
-Ship the recipe and the evaluation report as one registry artifact with the checkpoint. A vendor's ``lossless'' claim is a hypothesis until your task suite says so.
+Ship the recipe and the evaluation report as one registry artifact with the checkpoint. Verify the vendor's “lossless” claim on your own task suite before relying on it.
 \end{bestpractice}
 
 \end{frame}
@@ -127,7 +130,7 @@ Ship the recipe and the evaluation report as one registry artifact with the chec
 \twocol[0.5]{%
 \begin{bestpractice}
 \begin{itemize}
-  \item Match the regime to the traffic profile, measured
+  \item Choose a quantization method based on measured traffic patterns.
   \item Prefer published pre-quantized checkpoints
   \item Calibrate KV scales; skip sensitive layers
   \item One precision per pool, versioned as a bundle
@@ -148,32 +151,23 @@ Ship the recipe and the evaluation report as one registry artifact with the chec
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-05-d07-t05}
 \begin{frame}[fragile,label=v64-code-05-d07-t05]{In Code: Precision Options per GPU}
-\renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
+\renewcommand{\mlopscodesize}{\fontsize{6.6bp}{7.6bp}\selectfont}
 \begin{code}[title={\file{labs/C07.1-llm-serving/plan/placement.py}}]{python}
-class Hardware:
-    name: str
-    gpu: str
-    mem_gib: float
-    gpus_per_node: int
-    nodes: int
-    fp8: bool
-    intra: str
-    inter: str
-
-
 HARDWARE = {
     "l4x1": Hardware("1x L4 24GB", "L4", 24, 1, 1, True, "-", "-"),
     "l4x4": Hardware("4x L4 24GB (PCIe)", "L4", 24, 4, 1, True, "PCIe", "-"),
     "h100x4": Hardware("4x H100 80GB", "H100", 80, 4, 1, True, "NVLink", "-"),
     "a100-40x8": Hardware("8x A100 40GB", "A100", 40, 8, 1, False, "NVLink", "-"),
-    "h200x8x2": Hardware("2 nodes x 8x H200 141GB", "H200", 141, 8, 2, True, "NVLink", "InfiniBand/RoCE 400G"),
+    "h200x8x2": Hardware("2 nodes x 8x H200 141GB", "H200", 141, 8, 2, True,
+        "NVLink", "InfiniBand/RoCE 400G"),
 }
+BYTES = {"bf16": 2.0, "fp8": 1.0, "int8-w8a8": 1.0, "int4-awq": 0.5}
 \end{code}
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Supported precisions are a property of the hardware entry, not a preference.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Weights per GPU are computed for each precision before KV is considered.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace The hardware profile records FP8 capability and interconnects.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Estimate weight storage first, then check space for the KV cache.\par}
 \end{columns}
-\source{Course repository, Lab C07.1. Tested on the CPU route; see the lab README for the GPU route.}
+\source{Course repository excerpt, C07.1. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

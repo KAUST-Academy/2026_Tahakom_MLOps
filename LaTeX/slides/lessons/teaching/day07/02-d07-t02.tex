@@ -9,6 +9,7 @@
 \mlopsFrameContext{v7-day07-core-245}
 
 \begin{frame}[label=v7-day07-core-245]{Separating LLM Application Service Tiers}
+\courseIntro{Follow a request from the client to the model to see where authentication, application logic and token generation belong.}
 \begin{mlfigure}% --- inlined from figures/day07/reference-architecture.tikz ---
 \begin{tikzpicture}[node distance=5mm and 7mm, font=\sffamily\scriptsize]
   % main request path, left to right
@@ -23,7 +24,7 @@
   \draw[flow] (rails) -- (engines);
   % fallback
   \node[external, above=9mm of engines, align=center] (saas) {fallback provider\\(SaaS)};
-  \draw[flow red, dashed] (gw.north) |- node[edge label, pos=0.75]{fallback on 5xx / 429 / policy} (saas.west);
+  \draw[flow red, dashed] (gw.north) |- node[edge label,font=\sffamily\small, pos=0.75]{fallback on 5xx / 429 / policy} (saas.west);
   % caches row
   \node[storage, below=9mm of gw, align=center] (c2) {gateway cache\\exact / semantic};
   \node[storage, below=9mm of engines, align=center] (c3) {engine KV / prefix cache\\(PagedAttention, radix)};
@@ -50,29 +51,28 @@
 \begin{referencecanvas}
 \refineLead{A stable model alias needs an approved route, bounded retries and an explicit outcome when no compatible backend remains.}
 \node[anchor=north west,inner sep=0pt] at (0,1.1) {\resizebox{8.1cm}{!}{% --- inlined from figures/day07/gateway-fallbacks.tikz ---
-\begin{tikzpicture}[node distance=6mm and 12mm, font=\sffamily\scriptsize]
-  \node[actor, align=center] (app) {\faUser\ app calls\\alias \texttt{chat-default}};
-  \node[svc, right=of app, align=center, minimum width=30mm] (router) {gateway / router\\pre-call checks: budget,\\context window, tenant authz};
-  \node[llm, right=46mm of router, align=center, minimum width=28mm] (primary) {primary group\\vLLM (self-hosted)\\+ SaaS deployment};
-  \node[external, below=of primary, align=center, minimum width=28mm] (fallback) {fallback deployment\\other provider};
-  \node[external, below=of fallback, align=center, minimum width=28mm] (longctx) {long-context model\\input $>$ window};
-  \node[note, above=4mm of primary, align=left] (retry) {retry: same deployment on transient\\5xx / timeout (\texttt{num\_retries: 2})};
-  \node[note, below=4mm of router, align=left] (cb) {circuit breaker: \texttt{allowed\_fails: 3},\\\texttt{cooldown\_time: 30} benches\\a failing deployment};
-  \node[box=gray, right=of fallback, align=center] (metric) {fallback rate\\= SLI};
-  \draw[flow] (app) -- (router);
-  \draw[flow] (router) -- node[edge label]{route by alias} (primary);
-  \draw[flow red] ([yshift=-2.5mm]router.east) -| ([xshift=10mm]router.east |- fallback.west) -- node[edge label, pos=0.42, align=center]{fallback: repeated failure,\\eligible 429; same controls} (fallback.west);
-  \draw[flow amber] ([xshift=-2mm]router.south east) |- node[edge label, pos=0.78, align=center]{context-window\\fallback} (longctx.west);
-  \draw[flow dashed, gray] (primary.north) -- (retry.south);
-  \draw[flow dashed, gray] (router.south) -- (cb.north);
-  \draw[flow gray, thin] (fallback) -- (metric);
+\begin{tikzpicture}[x=1mm,y=-1mm,
+  cell/.style={inner sep=2pt,minimum height=9mm,font=\sffamily\fontsize{9.4bp}{10.72bp}\selectfont,align=center},
+  flow/.append style={-{Stealth[length=1.75mm,width=1.25mm]},line width=.67pt}]
+  \node[actor,cell,minimum width=32mm] (app) at (0,0) {\faUser\ Request alias};
+  \node[svc,cell,minimum width=36mm] (gw) at (43,0) {Gateway checks\\tenant and budget};
+  \node[llm,cell,minimum width=39mm] (main) at (90,0) {Primary deployment\\Retry within deadline};
+  \node[note,cell,minimum width=32mm] (cb) at (0,21) {Circuit breaker\\Cooldown 30 s};
+  \node[external,cell,minimum width=36mm] (long) at (43,21) {Input too long\\Long-context route};
+  \node[external,cell,minimum width=39mm] (alt) at (90,21) {Eligible failure\\Approved fallback};
+  \draw[flow] (app) -- (gw);
+  \draw[flow] (gw) -- (main);
+  \draw[flow amber] (gw) -- (long);
+  \draw[flow red] (main) -- (alt);
+  \draw[flow dashed] ([xshift=4mm]gw.south west) -- ++(0,-3mm) -| (cb.north);
+
 \end{tikzpicture}
 % --- end figures/day07/gateway-fallbacks.tikz ---
 }};
-\refineText{8.65}{1.05}{5.95}{Retry within bounds}{Retry transient 5xx/timeouts on the same deployment within attempt and deadline budgets.}
+\refineText{8.65}{1.05}{5.95}{Retry within bounds}{Allow up to two retries for transient 5xx or timeout errors within the deadline.}
 \refineText{8.65}{2.65}{5.95}{Approve every alternative}{Preserve safety, authorization, residency, response semantics, context and spending limits.}
 \refineText{8.65}{4.25}{5.95}{Handle context overflow}{Explicitly reject, truncate under policy or choose a compatible long-context route.}
-\refineText{0}{4.05}{8.1}{Reject or degrade explicitly}{If no approved backend meets the remaining deadline, return documented failure or an approved degraded mode.}
+\refineText{0}{4.05}{8.1}{Reject or degrade explicitly}{If no approved backend can respond before the deadline, return a documented error or switch to an approved degraded mode.}
 \refineBand{5.65}{Record alias, tenant, policy revision, selected backend, actual usage, fallback reason and final outcome. Treat fallback rate as an SLI.}
 \end{referencecanvas}
 \end{frame}
@@ -100,15 +100,16 @@
 \mlopsFrameContext{v7-day07-core-249}
 
 \begin{frame}[label=v7-day07-core-249]{Versioning and Evaluating Prompt Artifacts}
+\courseIntro{A prompt change can alter responses without changing model weights, so test and track the exact prompt used for each release.}
 \begin{itemize}
   \item Registry model: immutable versions plus mutable labels (\inlinecode{production}, \inlinecode{staging}, per tenant)
-  \item A label flip changes registry intent without a code redeploy. SDK caches and refresh policies determine when each client adopts it.
+  \item Reassigning a label changes the prompt version it points to in the registry without redeploying code. SDK caches and refresh policies determine when each client adopts it.
   \item Configuration travels with the prompt: sampling, tool schemas, policy versions, retrieval $k$
   \item A/B by serving two labels and splitting at the gateway
   \item Log resolved prompt/config versions in each request trace. Verify fleet adoption and the rollback version, including cached clients.
 \end{itemize}
 \begin{bestpractice}
-Apply Day 3's model discipline to prompts: evaluate before the label flip, canary adoption, and verify the previous version is actually serving after rollback.
+Apply Day 3's model release process to prompts. Evaluate the new version before moving the label, roll it out to a canary group, and verify that clients use the previous version after rollback.
 \end{bestpractice}
 \source{Langfuse prompt management and MLflow 3 Prompt Registry documentation (Aug 2026).}
 
@@ -117,8 +118,9 @@ Apply Day 3's model discipline to prompts: evaluate before the label flip, canar
 \mlopsFrameContext{v60-rag-publication-foundations}
 
 \begin{frame}[label=v60-rag-publication-foundations]{Retrieval Publication and Evaluation}
+\lefthyphenmin=3\relax\righthyphenmin=3\relax\uchyph=0\relax
 \begin{referencecanvas}
-\refineLead{A retrieval service joins a versioned document-to-index pipeline to a query-to-context pipeline. Evaluate both before release.}
+\refineLead{One pipeline builds a versioned index from documents. A second uses that index to retrieve context for each query. Evaluate both before release.}
 \refineBox{rag0}{0.0}{1.15}{4.45}{2.0}{refPurplePale}{Prepare trusted content}{Ingest authorized documents. Clean, chunk and retain document/chunk identities.}
 \refineBox{rag1}{5.075}{1.15}{4.45}{2.0}{refSkyPale}{Publish an index revision}{Embed with a pinned encoder. Build and validate a corpus/index snapshot.}
 \draw[refine arrow] (rag0.east) -- (rag1.west);
@@ -133,42 +135,33 @@ Apply Day 3's model discipline to prompts: evaluate before the label flip, canar
 \mlopsFrameContext{v7-day07-core-250}
 
 \begin{frame}[label=v7-day07-core-250,optional]{Budgeting Retrieval Latency Within TTFT}
+\courseIntro{Retrieval consumes part of the time-to-first-token budget before the model can begin responding.}\vspace{6bp}
 \twocol[0.56]{%
 \begin{mlfigure}% --- inlined from figures/day07/rag-pipeline.tikz ---
-\begin{tikzpicture}[node distance=5mm and 9mm, font=\sffamily\scriptsize]
-  \node[actor] (q) {query};
-  \node[comp, right=of q, align=center] (emb) {embedding model\\10-30 ms};
-  \node[db, right=of emb, align=center] (ann) {ANN + hybrid\\search 10-50 ms};
-  \node[comp, right=of ann, align=center] (rr) {cross-encoder\\reranker top-50\\30-150 ms};
-  \node[box=amber, right=of rr, align=center] (asm) {context assembly\\top-$k$ under\\token budget};
-  \node[llm, right=of asm, align=center] (llm) {LLM prefill\\(prefill begins\\after retrieval)};
+\begin{tikzpicture}[x=1mm,y=-1mm,
+  cell/.style={inner sep=2pt,minimum height=9mm,font=\sffamily\fontsize{7.5bp}{8.55bp}\selectfont,align=center},
+  flow/.append style={-{Stealth[length=1.75mm,width=1.25mm]},line width=.67pt}]
+  \node[actor,cell,minimum width=30mm] (q) at (0,0) {\faUser\ Tenant query\\Check access};
+  \node[box=blue,cell,minimum width=30mm] (emb) at (40,0) {Embed query\\10--30 ms};
+  \node[db,cell,minimum width=12mm] (ann) at (40,18) {ANN / hybrid search\\10--50 ms};
+  \node[box=blue,cell,minimum width=30mm] (rr) at (0,18) {Rerank top 50\\30--150 ms};
+  \node[box=amber,cell,minimum width=30mm] (asm) at (0,36) {Fit top-$k$ passages\\to the token budget};
+  \node[llm,cell,minimum width=30mm] (llm) at (40,36) {LLM prefill\\Then first token};
+  \node[tag teal,font=\sffamily\scriptsize\bfseries,above=3mm of emb] (version) {Compatible encoders};
+  \draw[link dashed] (version) -- (emb);
   \draw[flow] (q) -- (emb);
   \draw[flow] (emb) -- (ann);
-  \draw[flow] (ann) -- node[edge label]{top-50} (rr);
-  \draw[flow] (rr) -- node[edge label]{top-$k$} (asm);
+  \draw[flow] (ann) -- (rr);
+  \draw[flow] (rr) -- (asm);
   \draw[flow] (asm) -- (llm);
-  % versioned artifacts
-  \node[tag teal, above=4mm of emb] (v1) {compatible query / document encoder};
-  \node[tag teal, above=4mm of ann] (v2) {index vN (blue/green swap)};
-  \node[tag teal, above=4mm of asm] (v3) {prompt version (label)};
-  \draw[link dashed] (v1) -- (emb);
-  \draw[link dashed] (v2) -- (ann);
-  \draw[link dashed] (v3) -- (asm);
-  % latency waterfall
-  \coordinate (tl) at ([yshift=-9mm]q.south);
-  \coordinate (tlw) at (tl -| q.west);
-  \coordinate (tlm) at (tl -| asm.east);
-  \coordinate (tle) at (tl -| llm.east);
-  \draw[timeline] (tlw) -- (tlm) node[edge label, midway]{retrieval budget: 50-230 ms before the first model token};
-  \draw[timeline, draw=mlPurple] (tlm) -- (tle) node[edge label, midway]{prefill};
-  \node[note, below=3mm of tlw, anchor=north west, align=left] {ops: per-tenant collections + ACLs (LLM08) \(\cdot\) recall@$k$ and context precision as SLIs \(\cdot\) cache hot-query embeddings};
+\node[note,align=center] at (20,49) {Track recall@$k$ and context precision.\\Cache embeddings for frequent queries.};
 \end{tikzpicture}
 % --- end figures/day07/rag-pipeline.tikz ---
 \end{mlfigure}
 }{%
 \begin{itemize}
-  \item Embedding 10-30\,ms, ANN 10-50\,ms, reranking 30-150\,ms
-  \item All of it happens \emph{before} the first model token
+  \item Embedding, search and reranking add 50--230\,ms in this example.
+  \item Include queueing, prompt assembly and prefill in the full TTFT budget.
   \item Bind index revision to encoder, chunking, corpus snapshot and access policy. Verify query/document embedding compatibility.
   \item Prefer validated blue/green index swaps; use controlled alternatives only with consistent query/version semantics
   \item Per-tenant collections with ACLs (OWASP LLM08)
@@ -180,6 +173,7 @@ Apply Day 3's model discipline to prompts: evaluate before the label flip, canar
 \mlopsFrameContext{v30-intro-nemo-guardrails}
 
 \begin{frame}[label=v30-intro-nemo-guardrails,optional]{NeMo Guardrails Application Controls}
+\hyphenpenalty=10000\relax\exhyphenpenalty=10000\relax
 \begin{referencecanvas}
 \toolLead{NeMo Guardrails adds programmable controls around the interactions inside an LLM application.}
 \toolNode{n0}{0}{1.65}{3.65}{1.4}{refSkyPale}{Application input}{Receive a prompt and relevant application context}
@@ -189,7 +183,7 @@ Apply Day 3's model discipline to prompts: evaluate before the label flip, canar
 \draw[tool arrow] (n0.east) -- (n1.west);
 \draw[tool arrow] (n1.east) -- (n2.west);
 \draw[tool arrow] (n1.east) -- (n3.west);
-\toolNote{0}{3.9}{7.0}{Application integration}{Controls wrap model and tool interactions. Different rails run at the boundary relevant to the rule.}
+\toolNote{0}{3.9}{7.0}{Application integration}{Controls wrap model and tool interactions. Each rail checks the interaction at the stage its rule covers, such as retrieval or output.}
 \toolNote{7.6}{3.9}{7.0}{Evaluation requirement}{Measure false positives, bypass attempts and added latency. Keep authorization and secure tool execution independent.}
 \toolTakeaway{Choose programmable rails when explicit interaction policies can be tested against real application behavior.}
 \toolSource{\href{https://docs.nvidia.com/nemo/guardrails/latest/index.html}{Source: official NeMo Guardrails Application Controls documentation}}
@@ -200,6 +194,7 @@ Apply Day 3's model discipline to prompts: evaluate before the label flip, canar
 \mlopsFrameContext{v7-day07-core-251}
 
 \begin{frame}[label=v7-day07-core-251]{Enforcing Guardrails Around Model Execution}
+\courseIntro{Check inputs, retrieved content, tool calls and outputs separately because each can introduce a different failure.}
 \begin{mlfigure}% --- inlined from figures/day07/guardrails-layers.tikz ---
 \begin{tikzpicture}[node distance=5mm and 8mm, font=\sffamily\scriptsize]
   \node[actor] (user) {\faUser\ user};
@@ -217,16 +212,16 @@ Apply Day 3's model discipline to prompts: evaluate before the label flip, canar
   \draw[flow] (out) -- (down);
   \draw[flow both] (model) -- (exec);
   \draw[flow both] (exec) -- (tools);
-  \node[tag, above=3mm of in] {gateway};
-  \node[tag, above=3mm of ret] {orchestrator};
-  \node[tag, above=3mm of out] {app};
+  \node[tag,font=\sffamily\scriptsize\bfseries, above=3mm of in] {gateway};
+  \node[tag,font=\sffamily\scriptsize\bfseries, above=3mm of ret] {orchestrator};
+  \node[tag,font=\sffamily\scriptsize\bfseries, above=3mm of out] {app};
   \coordinate (b) at (exec.south -| user.west);
-  \node[note, below=3mm of b, anchor=north west, align=left] {placement: cheap scanners at the gateway (every request); model-based rails in the app; schema validation\\always at the output. Each rail adds 10-300+ ms and its own FP/FN rate: measure block rate, keep an appeal path.};
+  \node[note, below=3mm of b, anchor=north west, align=left] {Measure each guardrail's latency, block rate and false-positive and false-negative rates on this workload.\\Give users a way to appeal incorrect blocks.};
 \end{tikzpicture}
 % --- end figures/day07/guardrails-layers.tikz ---
 \end{mlfigure}
 \begin{itemize}
-  \item Placement follows cost: cheap scanners at the gateway, model-based rails in the app, schema validation always
+  \item Run inexpensive checks at the gateway and model-based guardrails in the application. Always validate the output schema.
 \end{itemize}
 \source{NeMo Guardrails taxonomy; OWASP Top 10 for LLM Applications (2025).}
 \end{frame}
@@ -236,9 +231,9 @@ Apply Day 3's model discipline to prompts: evaluate before the label flip, canar
 \begin{frame}[label=v7-day07-core-253,optional]{Caching LLM Application Results}
 \begingroup
 \overviewstyle
-\overviewlead{Application response, retrieval, and runtime caches reuse different artifacts and therefore need distinct identities and authorization boundaries.}
+\overviewlead{Before reusing a cached result, check what it contains, which inputs produced it and who may access it.}
 \begin{traininggrid}{3}
-\trainingcard[\mlopsCardChainHeight]{Response cache}{A response cache stores a completed answer under a semantic request contract.}
+\trainingcard[\mlopsCardChainHeight]{Response cache}{A response cache stores a completed answer and defines which equivalent requests may reuse it.}
 \trainingcard[\mlopsCardChainHeight]{Retrieval cache}{A retrieval cache stores versioned retrieval results or intermediate work.}
 \trainingcard[\mlopsCardChainHeight]{Runtime cache}{A runtime cache reuses eligible model-processing state.}
 \end{traininggrid}
@@ -250,6 +245,7 @@ Apply Day 3's model discipline to prompts: evaluate before the label flip, canar
 \mlopsFrameContext{v7-day07-core-254}
 
 \begin{frame}[label=v7-day07-core-254,optional]{Hardening LLM Application Architecture}
+\courseIntro{Protect provider credentials and keep routing and failure handling consistent when applications use multiple model backends.}\vspace{6bp}
 \twocol[0.5]{%
 \begin{bestpractice}
 \begin{itemize}
@@ -276,30 +272,30 @@ Apply Day 3's model discipline to prompts: evaluate before the label flip, canar
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-02-d07-t02}
 \begin{frame}[fragile,label=v64-code-02-d07-t02]{In Code: Grounded Drafts with Guardrails}
+\courseIntro{A generated reply can fail language or privacy checks even when the model returns a valid response.}
 \renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
+\renewcommand{\mlopsCodeGap}{1.5pt}
+\renewcommand{\mlopsCodeVerticalPadding}{2pt}
 \begin{code}[title={\file{capstone/services/assist.py}}]{python}
-    safe_message, _ = redact(message)                       # the LLM never sees raw identifiers
-    hits = index.search(safe_message, k=3)
-    context = "\n\n".join(f"[{h['doc']}]\n{h['text'][:1500]}" for h in hits)
-    system = PROMPT_FILE.read_text().replace("{CONTEXT}", context)
-    t0 = time.perf_counter()
-    async with httpx.AsyncClient(timeout=60) as c:
-        r = await c.post(f"{LLM_URL}/chat/completions", headers={"traceparent": tp} if tp else {},
-                         json={"model": adapter, "temperature": 0.2, "max_tokens": 200,
-                               "messages": [{"role": "system", "content": system},
-                                            {"role": "user", "content": safe_message}]})
-    if r.status_code != 200:
-        return JSONResponse({"error": "llm unavailable", "trace_id": trace_id}, 503)
-    text = r.json()["choices"][0]["message"]["content"] or ""
-    text = re.sub(r"<think>.*?</think>", "", text, flags=re.S).strip()
-    checks = guardrails(message, text)
-    if not checks["passed"]:
+def arabic_share(s: str) -> float:
+    a = len(AR.findall(s))
+    return a / max(a + len(LATIN.findall(s)), 1)
+
+
+def guardrails(message: str, draft: str) -> dict:
+    # Count Arabic-block characters (including digits and punctuation) and ASCII A-Z/a-z.
+    # Arabic-Indic digits alone score 1.0. This is not a reliable language detector.
+    lang_ok = (arabic_share(message) >= 0.5) == (arabic_share(draft) >= 0.5) or not draft.strip()
+    pii_echo = sorted(set(redact(draft)[1]))
+    return {"language_matches": lang_ok, "no_credential_request": not UNSAFE.search(draft),
+            "no_pii_echo": not pii_echo,
+                "passed": lang_ok and not UNSAFE.search(draft) and not pii_echo}
 \end{code}
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Retrieval first; the draft must cite the retrieved policy documents.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Guardrails run on the output before a human agent sees it.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Check input and retrieved documents before generation. Redaction can miss identifiers. Require citations for policy claims.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace If the draft fails, the service substitutes a review message in Arabic or English. Replacing the draft cannot undo any information disclosure that occurred earlier.\par}
 \end{columns}
-\source{Course repository, Lab Capstone. Tested on the CPU route; see the lab README for the GPU route.}
+\source{Course repository excerpt, Capstone. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

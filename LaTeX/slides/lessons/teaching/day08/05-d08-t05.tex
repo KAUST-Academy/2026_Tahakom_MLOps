@@ -10,10 +10,10 @@
 
 \begin{frame}[label=v7-day08-core-305]{Forecasting Traffic Shape and Bursts}
 \begin{itemize}
-  \item ML traffic has hourly, daily and weekly seasonality plus launch-driven steps
+  \item ML traffic varies by hour, day, and week. Launches can cause abrupt changes in demand.
   \item Choose a peak/quantile and planning horizon justified by the SLO, seasonality and risk tolerance
   \item For LLMs forecast three series: requests, input tokens, output tokens
-  \item Prefill and decode consume different resources, so they size differently
+  \item Estimate prefill and decode capacity separately because they use different resources.
   \item Connect the forecast to autoscaler floors and to commitments; re-forecast per launch
 \end{itemize}
 \begin{keypoint}
@@ -24,6 +24,7 @@ Forecast arrival rate, burst duration, prompt/output-length mix, startup lead ti
 \mlopsFrameContext{v10-day08-cost-1}
 
 \begin{frame}[label=v10-day08-cost-1]{Planning Replicas Against Service Objectives}
+\courseIntro{Check whether enough replicas will be ready during the peak if one replica fails.}
 \begin{itemize}
   \item Tested capacity per GPU replica: \emphk{200 requests/s with 99\,\% successful within 100 ms}; performance headroom is already included.
   \item Demand: 100 requests/s for 20 hours; 1,000 requests/s for four hours. Each replica owns one billable GPU unit.
@@ -40,20 +41,21 @@ Base load & 20 & 100 & 1 & 2\\
 \bottomrule
 \end{tabularx}
 \par\vspace{\mlopsGapLead}
-\textbf{Failure budget:} one replica, with working rerouting. Prewarm for peaks; size availability-zone loss separately.
+The warm spare covers one replica failure if requests can be rerouted. Prewarm for peaks; size availability-zone loss separately.
 \source{Illustrative teaching inputs; \href{https://sre.google/sre-book/introduction/}{Google SRE: demand forecasting and load-tested service capacity}.}
 \end{frame}
 
 \mlopsFrameContext{v10-day08-cost-2}
 
 \begin{frame}[label=v10-day08-cost-2]{Pricing Successful Requests Across Replicas}
+\courseIntro{Divide total provisioning cost by the number of requests that meet the SLO to see how spare capacity affects unit cost.}\vspace{3bp}
 \noindent{\small \textbf{Teaching rate:} \$1.50 per billable GPU-unit hour. Both plans assume 99\,\% of distinct requests succeed within 100 ms.}
 \par\vspace{\mlopsGapLead}
 {\small \textbf{Daily work:} 21.6 million offered requests; $0.99\times21.6=21.384$ million successes.}
 \par\vspace{\mlopsGapLead}
 \slidetablesmall
 \begin{tabularx}{\linewidth}{@{}Yrrrr@{}}\toprule
-\headrow \colhead{Plan} & \colhead{GPU-unit h/day} & \colhead{USD/day} & \colhead{Load ratio} & \colhead{USD/1k good}\\ \midrule
+\headrow \colhead{Plan} & \colhead{GPU-unit h/day} & \colhead{USD/day} & \colhead{Load ratio} & \colhead{USD per 1,000 requests meeting the SLO}\\ \midrule
 Fixed: $6\times24$ & 144 & 216 & 20.8\,\% & 0.01010\\
 \lightrow Scheduled: $2\times20+6\times4$ & 64 & 96 & 46.9\,\% & 0.00449\\
 \bottomrule
@@ -68,6 +70,7 @@ Fixed: $6\times24$ & 144 & 216 & 20.8\,\% & 0.01010\\
 \mlopsFrameContext{v7-day01-core-036}
 
 \begin{frame}[label=v7-day01-core-036]{Calculating Infrastructure Unit Cost}
+\courseIntro{Define the unit of useful work before comparing infrastructure costs across workloads.}
 \begingroup
 \begin{coursevisual}[standard]{3}
 \visualnode{r1}{(0,0)}{1 Measure resources}{Measure the resources consumed by a completed workload.}
@@ -75,12 +78,12 @@ Fixed: $6\times24$ & 144 & 216 & 20.8\,\% & 0.01010\\
 \visualnode{r3}{(9.9,0)}{3 Define cost scope}{Include idle reservations and shared platform overhead in the stated scope.}
 \visualanchor{inputrow}{(r1)(r2)(r3)}
 \visualbar{r4}{([yshift=-\mlopsVisualRowGap]inputrow.south west)}{4 Compare equal objectives}{Compare alternatives at the same quality and service objective.}
-\coordinate (verificationjoin) at ([yshift=-0.19cm]inputrow.south);
+\coordinate (verificationjoin) at ([yshift=-0.14cm]inputrow.south);
 \draw[course connector] (r1.south) -- (r1.south |- verificationjoin);
 \draw[course connector] (r2.south) -- (r2.south |- verificationjoin);
 \draw[course connector] (r3.south) -- (r3.south |- verificationjoin);
 \draw[course connector] (r1.south |- verificationjoin) -- (r3.south |- verificationjoin);
-\draw[course flow] (verificationjoin) -- (r4.north);
+\draw[course flow] (verificationjoin) -- (verificationjoin |- r4.north);
 \end{coursevisual}
 \endgroup
 \end{frame}
@@ -90,8 +93,8 @@ Fixed: $6\times24$ & 144 & 216 & 20.8\,\% & 0.01010\\
 \begin{frame}[label=v30-intro-opencost]{OpenCost Kubernetes Cost Allocation}
 \begin{referencecanvas}
 
-\obsBackdrop{FINOPS LAYER}{Turn cluster capacity and price information into transparent workload and team cost allocation.}
-\evidenceIntro{OpenCost's open specification and engine combine Kubernetes resource measurements and prices into workload and owner allocations.}
+\obsBackdrop{FINOPS LAYER}{Compare each team’s allocations with measured usage and account for shared and idle costs.}
+\evidenceIntro{OpenCost uses Kubernetes resource measurements and prices to allocate costs to workloads and their owners according to its open specification.}
 \evidenceBand{2.15}{.70}{\textbf{Allocation cost component}\par Capacity x duration x unit rate}
 \evidenceRow{3.15}{Allocation}{Costs accumulate while capacity is provisioned}{refPurplePale}
 \evidenceRow{3.93}{Usage}{Costs follow metered consumption}{refGreenPale}
@@ -101,8 +104,8 @@ Fixed: $6\times24$ & 144 & 216 & 20.8\,\% & 0.01010\\
 \obsNode{12.27}{2.24}{3.55}{0.98}{refSkyPale}{Price Information}{Provider or configured prices\\On-premises resource costs}
 \obsNode{10.36}{3.72}{6.80}{0.86}{refGreenPale}{OpenCost Allocation Engine}{Apply allocation logic and validated idle/shared-cost policy}
 \obsNode{10.36}{4.98}{6.80}{0.86}{refPale}{Namespace and Team Cost Views}{Showback, chargeback and capacity-accountability reports}
-\obsEdge{8.47}{2.24}{south}{10.36}{3.72}{north}
-\obsEdge{12.27}{2.24}{south}{10.36}{3.72}{north}
+\draw[ref arrow] (obs-847-224.south) -- (obs-847-224.south |- obs-1036-372.north);
+\draw[ref arrow] (obs-1227-224.south) -- (obs-1227-224.south |- obs-1036-372.north);
 \obsEdge{10.36}{3.72}{south}{10.36}{4.98}{north}
 \obsSource{Source: OpenCost allocation specification}
 
@@ -115,13 +118,13 @@ Fixed: $6\times24$ & 144 & 216 & 20.8\,\% & 0.01010\\
 
 \begin{frame}[label=v29-gpu-telemetry-cost-attribution]{GPU Cost Attribution Example}
 \begin{referencecanvas}
-\refineLead{Chargeback assigns purchased capacity to owners, while GPU activity explains how efficiently each allocation performs.}
+\refineLead{Assign GPU costs using the allocation policy, then compare activity with useful work to assess how well teams use their allocations.}
 \refineBox{window}{0}{1.08}{4.3}{1.7}{refSkyPale}{Illustrative hour}{Eight GPUs at USD 2 per GPU-hour cost USD 16. Team A reserves four GPUs, B two and two remain unallocated.}
 \refineBox{policy}{5.15}{1.08}{4.3}{1.7}{refPurplePale}{Explicit idle policy}{Direct allocation: A = USD 8, B = USD 4. Allocate the USD 4 idle pool in the same 4:2 reservation ratio.}
 \refineBox{bill}{10.3}{1.08}{4.3}{1.7}{refGreenPale}{Reconciled owner totals}{A = USD 10.67, B = USD 5.33 after rounding. The total remains USD 16 for the same hour.}
 \draw[refine arrow] (window.east)--(policy.west);\draw[refine arrow] (policy.east)--(bill.west);
 \refineText{0}{3.3}{7.0}{Measurement join}{DCGM/exporter and Prometheus supply GPU signals. Join pod, namespace, requests and owner metadata to allocation intervals and prices in OpenCost.}
-\refineText{7.6}{3.3}{7.0}{Investigation evidence}{Thanos retains and queries metric history. OTel Collectors route telemetry and Loki supplies logs. Low activity informs efficiency work without erasing reserved cost.}
+\refineText{7.6}{3.3}{7.0}{Investigation evidence}{Thanos retains and queries metric history. OTel Collectors route telemetry and Loki supplies logs. Low GPU activity can reveal wasted capacity, but the reserved GPUs still incur costs.}
 \refineBand{5.32}{State shared-service and idle policies, pricing scope and observation windows. This arithmetic is illustrative. Actual provider models and billing rules differ.}
 \refineSource{Source: OpenCost allocation specification; DCGM exporter; Thanos; OpenTelemetry and Loki.}
 \end{referencecanvas}
@@ -131,26 +134,29 @@ Fixed: $6\times24$ & 144 & 216 & 20.8\,\% & 0.01010\\
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-05-d08-t05}
 \begin{frame}[fragile,label=v64-code-05-d08-t05]{In Code: GPU Showback from DCGM}
+\courseIntro{Compare the GPUs assigned to each team with observed activity to identify allocations worth investigating.}
 \renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
 \begin{code}[title={\file{labs/C01.2-gpu-platform-evidence/tools/showback.py}}]{python}
 QUERIES = {
-    "allocated_gpu_h": 'sum by (namespace) (sum_over_time(sum by (namespace) '
-                       '(kube_pod_container_resource_requests{resource="nvidia_com_gpu"})[{r}:1m])) / 60',
-    "used_gpu_h": 'sum by (namespace) (sum_over_time(count by (namespace) (DCGM_FI_DEV_FB_USED{pod!=""} > 0)[{r}:1m])) / 60',
-    "busy_gpu_h": 'sum by (namespace) (sum_over_time(sum by (namespace) (DCGM_FI_PROF_SM_ACTIVE{pod!=""})[{r}:1m])) / 60',
+    "allocated_gpu_h": (
+        'sum by (namespace) (sum_over_time(sum by (namespace) '
+        '(kube_pod_container_resource_requests{resource="nvidia_com_gpu"})[{r}:1m])) / 60'
+    ),
+    "used_gpu_h": (
+        'sum by (namespace) (sum_over_time(count by (namespace) '
+        '(DCGM_FI_DEV_FB_USED{pod!=""} > 0)[{r}:1m])) / 60'
+    ),
+    "busy_gpu_h": (
+        'sum by (namespace) (sum_over_time(sum by (namespace) '
+        '(DCGM_FI_PROF_SM_ACTIVE{pod!=""})[{r}:1m])) / 60'
+    ),
 }
-
-
-def from_prom(rng: str) -> dict:
-    from promql import query
-
-    rows: dict = defaultdict(dict)
 \end{code}
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Allocated, used and busy GPU-hours per namespace from Prometheus.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Efficiency = busy / allocated: the number a capacity review starts from.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace \inlinecode{used\_gpu\_h} counts memory-resident GPU-hours. Map each namespace to its team.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace \inlinecode{busy\_gpu\_h} estimates SM-active GPU-hours. Missing activity or allocation makes efficiency unknown.\par}
 \end{columns}
-\source{Course repository, Lab C01.2. Tested on the CPU route; see the lab README for the GPU route.}
+\source{Version 3.4 lab files. See lab-updates/ and Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

@@ -17,7 +17,7 @@
 \trainingcard[\mlopsPartIntroCardHeight]{3 Review the release boundary}{Coordinate model and feature-schema changes, compare candidate behavior, and threat-model the production ML request path.}
 \end{traininggrid}
 \vspace{\mlopsGapBlock}
-\trainingband{Learning outcome}{Design a release whose traffic progression and abort conditions are explicit, measurable, and recoverable.}
+\trainingband{Learning outcome}{Specify how to increase traffic, which measurements trigger an abort, and how to recover if the rollout fails.}
 \endgroup
 \end{frame}
 
@@ -26,7 +26,7 @@
 \begin{frame}[label=v21-day10-part-3-intro]{Verifying Production Trust and Readiness}
 \begingroup
 \overviewstyle
-\overviewlead{Production readiness requires trusted artifacts, controlled credentials and configuration, and evidence that the complete service can operate safely.}
+\overviewlead{Before launch, check that the service uses trusted artifacts, protects credentials and can recover from failure.}
 \begin{traininggrid}{3}
 \trainingcard[\mlopsPartIntroCardHeight]{1 Establish artifact trust}{Trace build provenance and component inventory, verify signatures and expected identities, and enforce policy at workload admission.}
 \trainingcard[\mlopsPartIntroCardHeight]{2 Control runtime access}{Prefer short-lived workload credentials, rotate and audit secrets, and promote configuration through reviewed release controls.}

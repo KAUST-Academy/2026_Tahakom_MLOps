@@ -7,10 +7,10 @@
 \end{frame}
 
 \mlopsFrameContext{v65-ar-why}
-\begin{frame}[label=v65-ar-why]{Why Arabic Is an Operations Problem}
+\begin{frame}[label=v65-ar-why]{Operational Challenges in Serving Arabic Language Models}
 \begingroup
 \overviewstyle
-\overviewlead{An Arabic service fails in production for reasons a benchmark score does not show: cost, writing variation and language of the reply.}
+\overviewlead{A benchmark score alone cannot tell you whether an Arabic service handles spelling variants, replies in Arabic or meets its cost target.}
 \begin{traininggrid}{3}
 \trainingcard[\mlopsCardGridHeight]{Tokens}{An English-centred vocabulary splits Arabic words into many pieces: more tokens billed, less context, more KV memory per message.}
 \trainingcard[\mlopsCardGridHeight]{Writing variation}{Diacritics, tatweel, alef, yaa and taa marbuta forms, Arabic-Indic digits, Arabizi and code-switching with English.}
@@ -24,7 +24,8 @@
 
 \mlopsFrameContext{v65-ar-landscape}
 \begin{frame}[label=v65-ar-landscape,optional]{Arabic-Capable Models to Evaluate}
-\slidetablesmall
+\vspace*{-2bp}\compactIntro{Shortlist models by language coverage and deployment requirements before testing them on your own Arabic tasks.}
+\slidetablesmall\setlength{\tabcolsep}{3.6pt}\renewcommand{\arraystretch}{0.97}
 \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.15\linewidth}>{\raggedright\arraybackslash}p{0.19\linewidth}>{\raggedright\arraybackslash}p{0.25\linewidth}Y@{}}\toprule
 \headrow \colhead{Family} & \colhead{Origin} & \colhead{Published sizes} & \colhead{Notes for operations}\\ \midrule
 ALLaM & SDAIA, now HUMAIN (KSA) & 7B instruct preview (open, 4k context) & Llama-2 architecture without grouped-query attention: large KV per token\\
@@ -35,13 +36,14 @@ Multilingual models & various & many & often strong on MSA; measure dialects and
 \lightrow HUMAIN M3 & HUMAIN (KSA) & 428B MoE (research preview, Sept 2026) & weights not released at the time of writing\\
 \bottomrule
 \end{tabularx}
-\vspace{\mlopsGapBlock}
+\vspace{3pt}
 \trainingband{Selection rule}{Shortlist from model cards and the Open Arabic LLM Leaderboard; decide on your own evaluation set; record license and cost per 1,000 Arabic messages.}
-\source{Model cards and announcements: humain-ai/ALLaM-7B-Instruct-preview; MBZUAI (Jais 2, 9 Dec 2025); TII (Falcon-H1 Arabic); HUMAIN (M3, 3 Sept 2026). Checked November 2026: re-check before each delivery.}
+\renewcommand{\mlopsSourceOffset}{0.49cm}\source{Model cards and announcements: humain-ai/ALLaM-7B-Instruct-preview; MBZUAI (Jais 2, 9 Dec 2025); TII (Falcon-H1 Arabic); HUMAIN (M3, 3 Sept 2026). Checked November 2026: re-check before each delivery.}
 \end{frame}
 
 \mlopsFrameContext{v65-ar-tokens}
 \begin{frame}[label=v65-ar-tokens]{Tokens per Word Set the Cost}
+\courseIntro{Compare how much text each tokenizer fits into the same token budget to understand differences in processing cost.}\vspace{6bp}
 \begin{columns}[T,onlytextwidth]
 \column{0.50\textwidth}
 \slidetablesmall
@@ -56,37 +58,39 @@ trained on English only & 1.15 & 9.65\\
 \footnotesize
 \begin{itemize}
   \item Same vocabulary size, different training mix: Arabic cost falls by about 86 \%.
-  \item English gets a little worse: the vocabulary is a shared budget.
+  \item English token use increases from 1.15 to 1.43 tokens per word because both languages share a fixed vocabulary.
   \item ALLaM extended a Llama-2 vocabulary with Arabic tokens and initialised the new embeddings from the old segmentation.
   \item Measure the real tokenizers on your messages before comparing per-token prices of two models.
 \end{itemize}
 \end{columns}
 \vspace{\mlopsGapBlock}
-\trainingband{Three costs of one number}{Tokens billed per message, messages that fit in the context window, and KV-cache bytes per message all scale with tokens per word.}
+\trainingband{How tokens per word affect serving}{For messages of the same length in words, more tokens per word increase billed tokens and KV-cache use per message. Fewer messages fit in a fixed context window.}
 \source{Course repository, Lab X2 (\file{fertility.py}); ALLaM technical report (arXiv 2407.15390).}
 \end{frame}
 
 \mlopsFrameContext{v65-ar-serving}
-\begin{frame}[label=v65-ar-serving]{Serving ALLaM-7B on One L4}
+\begin{frame}[label=v65-ar-serving]{Serving ALLaM-7B on One or Four L4 GPUs}
+\courseIntro{Worksheet estimates use $24\times0.90-2.5=19.1$ GiB per GPU for weights and KV. Run the planner with \texttt{--max-model-len 4096 --min-seqs 1}.}\vspace{3bp}
 \slidetablesmall
 \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.30\linewidth}rrrY@{}}\toprule
-\headrow \colhead{Configuration} & \colhead{Weights} & \colhead{KV pool} & \colhead{4k sequences} & \colhead{Comment}\\ \midrule
+\headrow \colhead{Configuration} & \colhead{Weights} & \colhead{KV pool} & \colhead{Sequences} & \colhead{Comment}\\ \midrule
 BF16 weights, BF16 KV & 13.0 GiB & 6.1 GiB & 3 & too few\\
 \lightrow FP8 weights, BF16 KV & 6.5 GiB & 12.6 GiB & 6 & native FP8 on Ada, Hopper\\
 FP8 weights, FP8 KV & 6.5 GiB & 12.6 GiB & 12 & re-check Arabic quality\\
-\lightrow 4 x L4, TP2 x DP2, FP8 and FP8 KV & 3.3 GiB/GPU & 15.8 GiB/GPU & 31/replica & survives a GPU loss\\
+\lightrow Compare: 4 L4s, TP2 x DP2, FP8 weights and KV & 3.3 GiB/GPU & 15.8 GiB/GPU & 31/TP2 replica & One independent pair can survive a GPU loss. Recheck capacity.\\
 \bottomrule
 \end{tabularx}
 \vspace{\mlopsGapBlock}
 \begin{traininggrid}{2}
 \trainingcard[2.0cm]{Why so little room}{No grouped-query attention: 32 layers x 32 KV heads x 128 x 2 bytes x 2 = 512 KiB per token, about 4.6 times Qwen3-0.6B.}
-\trainingcard[2.0cm]{Gate every step}{Each precision change is a new artifact: rerun the Arabic quality gate (Lab X2) before it serves.}
+\trainingcard[2.0cm]{Estimate FP8 KV}{Halve BF16 KV bytes per token before rounding down to whole sequences. Load-test capacity and rerun Lab X2 for Arabic quality.}
 \end{traininggrid}
 \source{Course repository: \file{labs/C07.1-llm-serving/plan/placement.py}; \file{labs/X2-arabic-llm/manifests/vllm-allam-l4.yaml}.}
 \end{frame}
 
 \mlopsFrameContext{v65-ar-normalize}
 \begin{frame}[label=v65-ar-normalize,optional]{One Normalizer, Used Everywhere}
+\courseIntro{Compare retrieval results for the same Arabic questions with and without normalization to see how spelling variants affect matching.}\vspace{6bp}
 \begin{columns}[T,onlytextwidth]
 \column{0.50\textwidth}
 \slidetablesmall
@@ -102,9 +106,9 @@ with tatweel & 0.87 & 0.23\\
 \column{0.46\textwidth}
 \footnotesize
 \begin{itemize}
-  \item The same function must run in the classifier tokenizer, the retriever, the cache key and the evaluation.
+  \item Use the same normalization function when tokenizing classifier inputs, retrieving documents, generating cache keys, and evaluating results.
   \item Version it: a normalizer change is a model change (it changes inputs).
-  \item Light stemming lifted Arabic from 0.74 to 0.87 (English 1.00); the capstone gates Arabic on its own slice at 0.85. The rest is data: dialect, one Arabic document per policy against three English.
+  \item Light stemming lifted Arabic from 0.74 to 0.87 (English 1.00); the capstone gates Arabic on its own slice at 0.85. Other data factors include dialect variation and unequal coverage per policy (one Arabic document versus three English documents).
 \end{itemize}
 \end{columns}
 \source{Course repository: \file{src/mlopslab/text.py}, \file{labs/X2-arabic-llm/arabic\_robustness.py}.}
@@ -112,22 +116,24 @@ with tatweel & 0.87 & 0.23\\
 
 \mlopsFrameContext{v65-ar-eval}
 \begin{frame}[label=v65-ar-eval]{Evaluating Arabic Quality}
+\vspace*{-2bp}\courseIntro{A public benchmark can help shortlist models, but only testing on representative customer questions can reveal how well they handle the required dialects.}
 \begingroup
 \begin{traininggrid}{2}
-\trainingcard[2.15cm]{Public benchmarks}{Open Arabic LLM Leaderboard v2 uses native Arabic tasks (Arabic MMLU, ALRAGE, AraTrust, MadinahQA and others) and dropped machine-translated ones. Use it to shortlist.}
-\trainingcard[2.15cm]{Your evaluation set}{Real (redacted) questions in the dialects your customers use, with expected facts and a native-speaker review of a sample every release.}
-\trainingcard[2.15cm]{Cheap automatic checks}{Share of Arabic letters in the reply, fact present (Western or Arabic-Indic digits), guardrail fallback rate, same checks on perturbed inputs.}
-\trainingcard[2.15cm]{Judges}{An LLM judge for Arabic must be calibrated against native human labels first (Day 3); small judges miss wrong-language replies.}
+\trainingcard[2.04cm]{Public benchmarks}{Open Arabic LLM Leaderboard v2 uses native Arabic tasks (Arabic MMLU, ALRAGE, AraTrust, MadinahQA and others) and dropped machine-translated ones. Use it to shortlist.}
+\trainingcard[2.04cm]{Your evaluation set}{Real (redacted) questions in the dialects your customers use, with expected facts and a native-speaker review of a sample every release.}
+\trainingcard[2.04cm]{Automated checks}{Arabic-block character ratio, fact present (Western or Arabic-Indic digits), guardrail fallback rate, same checks on perturbed inputs.}
+\trainingcard[2.04cm]{Judges}{An LLM judge for Arabic must be calibrated against native human labels first (Day 3); small judges miss wrong-language replies.}
 \end{traininggrid}
-\vspace{\mlopsGapBlock}
-\trainingband{Found in the lab}{A guardrail that accepted any reply containing one Arabic character let English replies that quoted the question through. The check now uses the share of Arabic letters.}
+\vspace{1pt}
+\trainingband{Lab result}{The old check accepted English replies with one Arabic character. The new check compares Arabic-block characters (including digits and punctuation) with ASCII letters.}
 \endgroup
-\source{Hugging Face blog ``The Open Arabic LLM Leaderboard 2'' (10 Feb 2025); Stanford CRFM HELM Arabic (Dec 2025); course Lab X2.}
+\renewcommand{\mlopsSourceOffset}{0.46cm}\source{Hugging Face blog ``The Open Arabic LLM Leaderboard 2'' (10 Feb 2025); Stanford CRFM HELM Arabic (Dec 2025); course Lab X2.}
 \end{frame}
 
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-10-d07-arabic}
 \begin{frame}[fragile,label=v64-code-10-d07-arabic]{In Code: An Arabic Quality Check}
+\courseIntro{Test the character-count heuristic on mixed-language replies and digits to see when it can misclassify a response.}
 \renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
 \begin{code}[title={\file{labs/X2-arabic-llm/arabic\_llm\_eval.py}}]{python}
 def arabic_share(s: str) -> float:
@@ -142,9 +148,9 @@ def main() -> None:
 \end{code}
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Share of Arabic letters, not presence of one Arabic character.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Facts match in Western or Arabic-Indic digits.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace A counts Arabic-block characters, including digits and punctuation. L counts ASCII letters. The score is $A/\max(A+L,1)$.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Arabic-Indic digits alone score 1.0. Check facts separately with Western or Arabic-Indic digits.\par}
 \end{columns}
-\source{Course repository, X2. Tested on the CPU route; see the lab README for the GPU route.}
+\source{Course repository excerpt, X2. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

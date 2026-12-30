@@ -9,23 +9,23 @@
 \mlopsFrameContext{v7-day06-restored-055}
 
 \begin{frame}[label=v7-day06-restored-055]{Calculating GPU Camera Capacity Limits}
+\courseIntro{Estimate how many streams each resource can support, then apply the headroom allowance to the lowest limit.}
 \begingroup
-\begin{coursevisual}[dense]{3}
-\visualnode{a1}{(0,0)}{Decode}{Decode ceiling \(=\) NVDEC engines \(\times\) per-engine fps at maximum video clock}
-\visualnode{a2}{(\mlopsVisualThreeStep,0)}{Inference}{Inference ceiling \(=\) measured end-to-end fps \(\div\) target per-stream frame rate}
-\visualnode{a4}{(9.9,0)}{Surface memory}{Each decoded 1080p NV12 surface is about 3.1\,MB \(\times\) pool depth \(\times\) streams}
-\visualanchor{constraints}{(a1)(a2)(a4)}
-\visualbar{a3}{([yshift=-\mlopsVisualRowGap]constraints.south west)}{Bottleneck}{Effective streams \(= \min\)(decode, inference, tracker/CPU, PCIe, memory)}
-\visualbar{a5}{([yshift=-\mlopsVisualBarGap]a3.south west)}{Tuning controls}{Only then apply \inlinecode{interval}, \inlinecode{drop-frame-interval}, ROI cropping and lower resolution}
-\visualbar{a6}{([yshift=-\mlopsVisualBarGap]a5.south west)}{Camera budget}{Capacity template: cameras \(=\) GPUs \(\times \min(\ldots) \times 0.75\)}
-\draw[course flow] (a1.south) -- ++(0,-0.12cm) -| (a3.north);
-\draw[course flow] (a2.south) -- ++(0,-0.12cm) -| (a3.north);
-\draw[course flow] (a4.south) -- ++(0,-0.12cm) -| (a3.north);
-\visualedge{a3.south}{a5.north}{}
-\visualedge{a5.south}{a6.north}{}
+\begin{coursevisual}[dense]{4}
+\tikzset{course node/.append style={minimum height=2.62cm,text height=.26cm,text depth=2.04cm}}
+\visualnode{a1}{(0,0)}{Decode}{2 engines at 600 fps each, 30 fps per camera.\\\(\lfloor 2\times600/30\rfloor=40\) streams.}
+\visualnode{a2}{(3.66,0)}{Inference}{450 fps measured, 15 fps required per camera.\\\(450/15=30\) streams.}
+\visualnode{a4}{(7.32,0)}{Surface memory}{2,976 MB free, 10 surfaces at 3.1 MB each per stream.\\\(2976/31=96\) streams.}
+\visualnode{a5}{(10.98,0)}{Shared limits}{For each shared resource, divide its per-GPU budget by usage per stream and round down. CPU/tracker: 50 streams. PCIe: 80.}
+\tikzset{course node/.append style={minimum height=0.64cm,text height=,text depth=}}
+\visualanchor{constraints}{(a1)(a2)(a4)(a5)}
+\visualbar{a3}{([yshift=-5mm]constraints.south west)}{Bottleneck}{The smallest limit sets capacity. \(\min(40,30,96,50,80)=30\) streams per GPU.}
+\visualbar{a6}{([yshift=-4mm]a3.south west)}{Camera budget}{With 25\% headroom, allow \(\lfloor 0.75\times30\rfloor=22\) cameras per GPU. Recheck shared limits at scale.}
+\foreach \id in {a1,a2,a4,a5}{\draw[course flow] (\id.south) -- (\id.south |- a3.north);}
+\visualedge{a3.south}{a6.north}{}
 \end{coursevisual}
 \endgroup
-\source{NVIDIA Video Codec SDK 13.0 application note; DeepStream 9.1 performance page (Aug 2026).}
+\source{Illustrative inputs. See NVIDIA Video Codec SDK 13.0, NVDEC Application Note. Benchmark the full pipeline.}
 \end{frame}
 
 \mlopsFrameContext{v7-day06-restored-058}
@@ -33,9 +33,9 @@
 \begin{frame}[label=v7-day06-restored-058]{Batching Video Streams Across Cameras}
 \begingroup
 \overviewstyle
-\overviewlead{Video batching balances frame aggregation against camera deadlines while retaining the source identity needed for per-stream processing.}
+\overviewlead{Batch frames from different cameras within each stream’s latency budget and keep each frame linked to its source.}
 \begin{coursevisual}[small]{2}
-\visualnode{a1}{(0,0)}{Mux policy}{\inlinecode{nvstreammux} pushes a batch when it fills \emphk{or} the formation timeout expires. Benchmark batch size against source count, rates and inference capacity.\par\medskip\emphk{Wait time} A finite \inlinecode{batched-push-timeout} starts with the first buffer. A full batch can leave earlier. The illustrative 33\,ms is a formation budget, not a minimum delay.\par\medskip\emphk{Roofline} The reason to batch is the roofline: one 640\(^2\) frame is a small GEMM; 32 frames make the tensor cores worth their power}
+\visualnode{a1}{(0,0)}{Mux policy}{\inlinecode{nvstreammux} pushes a batch when it fills \emphk{or} the formation timeout expires. Benchmark batch size against source count, rates and inference capacity.\par\medskip\emphk{Wait time} A finite \inlinecode{batched-push-timeout} starts with the first buffer. A full batch can leave earlier. The illustrative 33\,ms is a formation budget, not a minimum delay.\par\medskip\emphk{Roofline} On the roofline, a single 640 $\times$ 640 frame represents a small GEMM. Batching 32 frames can use the Tensor Cores more efficiently.}
 \visualnode{a4}{(\mlopsVisualTwoStep,0)}{Partitions}{For hundreds of cameras, split into several muxes or pipelines - for example \(4 \times 32\)\par\medskip\emphk{Fault isolation} Splitting limits the sources affected by jitter or a backlogged pipeline. Use finite formation timeouts.\par\medskip\emphk{End-to-end delay} Backpressure and downstream queues can add delay beyond the formation budget.}
 \visualanchor{batching}{(a1)(a4)}
 \visualbar{a6}{([yshift=-\mlopsVisualRowGap]batching.south west)}{Source lifecycle}{\inlinecode{nvmultiurisrcbin} with \inlinecode{max-batch-size} adds and removes sources through REST}
@@ -47,6 +47,7 @@
 \mlopsFrameContext{v7-day06-restored-059}
 
 \begin{frame}[label=v7-day06-restored-059,optional]{Selecting Trackers Through Camera Benchmarks}
+\courseIntro{Benchmark trackers on representative footage to see how much compute is needed to maintain object identities.}
 \slidetablesmall
 \begin{center}
 \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}\toprule
@@ -65,38 +66,39 @@ MaskTracker & SAM2-based mask tracking & segmentation cases; expensive\\
 \mlopsFrameContext{v7-day06-restored-060}
 
 \begin{frame}[label=v7-day06-restored-060]{Designing Large Camera Fleets}
-\begin{mlfigure}[0.92]% --- inlined from figures/day06/slide-multistream-architecture.tikz ---
+\compactIntro{Follow a camera stream from its site to the GPU worker and downstream services to see where capacity must scale.}
+\renewcommand{\mlopsFigureMaxHeight}{152bp}\begin{mlfigure}[1.0]% --- inlined from figures/day06/slide-multistream-architecture.tikz ---
 % Slide variant of day06/multistream-architecture.tikz: the health/metrics edge
 % enters the observability box from the left instead of crossing its label, and
 % the worker-range label is spelled out. Same content, same shared styles.
-\begin{tikzpicture}[node distance=5mm and 8mm, font=\sffamily\scriptsize]
-  % ingest side
-  \node[external, wide] (cams) {1,000+ cameras\\2-8 Mbps each};
-  \node[db, right=of cams] (reg) {camera\\registry};
-  \node[svc, wide, right=of reg] (assign) {assignment service:\\decode + model cost,\\sticky camera$\rightarrow$GPU};
-  \node[comp, wide, below=of assign] (router) {stream router / VST\\RTSP relay, recording};
-  % workers
-  \node[gpu, wide, right=of assign, yshift=6mm] (w1) {GPU worker 1\\4 pipelines $\times$ 32 sources};
-  \node[gpu, wide, below=2mm of w1] (w2) {GPU workers 2 to K\\(one pod per GPU / MIG slice)};
-  \node[box=teal, wide, below=2mm of w2] (edge) {edge Jetson boxes\\8-32 cams per remote site};
-  % events
-  \node[queue, wide, right=of w2] (kafka) {Kafka topics\\partitioned by site};
-  \node[svc, wide, right=of kafka, yshift=6mm] (mtmc) {MTMC / MV3DT service\\global IDs, trajectories};
-  \node[llm, wide, below=2mm of mtmc] (vss) {VSS / VLM tier\\search, summaries, alerts};
-  \node[box=amber, wide, below=2mm of vss] (obs) {Prometheus + OTel\\REST health, dashboards};
-  \draw[flow] (cams) -- (reg);
-  \draw[flow] (reg) -- (assign);
-  \draw[flow] (cams.south) |- (router.west);
-  \draw[flow] (assign.east) -- (w1.west);
-  \draw[flow] (assign.east) -- (w2.west);
-  \draw[flow] (router.east) -| ([xshift=-4mm]w2.west) -- (w2.west);
-  \draw[flow] (cams.south) |- (edge.west);
-  \draw[flow] (w1.east) -- ++(4mm,0) |- (kafka.west);
-  \draw[flow] (w2) -- (kafka);
-  \draw[flow] (edge.east) -- ++(4mm,0) |- (kafka.west);
-  \draw[flow] (kafka.east) -- ++(4mm,0) |- (mtmc.west);
-  \draw[flow] (kafka.east) -- ++(4mm,0) |- (vss.west);
-  \draw[flow dashed, mlGray] (edge.south) |- node[edge label, pos=0.28]{health, metrics} (obs.west);
+\begin{tikzpicture}[x=1mm,y=-1mm,
+  cell/.style={inner sep=2pt,minimum height=9mm,font=\sffamily\fontsize{7.9bp}{9.01bp}\selectfont,align=center},
+  flow/.append style={-{Stealth[length=1.75mm,width=1.25mm]},line width=.67pt}]
+  \node[external,cell,minimum width=31mm] (cams) at (0,0) {1,000+ cameras\\2--8 Mb/s each};
+  \node[db,cell,minimum width=12mm] (reg) at (40,0) {Camera registry\\Site and stream IDs};
+  \node[svc,cell,minimum width=31mm] (as) at (80,0) {Assignment service\\Sticky GPU placement};
+  \node[box=purple,cell,minimum width=31mm] (cost) at (120,0) {Placement inputs\\Decode and model cost};
+  \node[box=blue,cell,minimum width=31mm] (relay) at (0,20) {Stream router / VST\\RTSP relay, recording};
+  \node[gpu,cell,minimum width=31mm] (gpu) at (40,20) {GPU workers\\4 pipelines of 32 feeds};
+  \node[queue,inner ysep=3.5pt,path picture={\foreach \i in {1,...,4}{\draw[mlAmber!85!black,line width=.5pt] ([xshift=\i*3.2mm-8mm]path picture bounding box.south) -- ++(0,.7mm);}},cell,inner ysep=3.5pt,minimum width=31mm] (bus) at (80,20) {Kafka topics\\Partition by site};
+  \node[svc,cell,minimum width=31mm] (mt) at (120,20) {MTMC / MV3DT\\Global trajectories};
+  \node[box=teal,cell,minimum width=31mm] (edge) at (40,40) {Edge Jetson workers\\8--32 feeds per site};
+  \node[box=amber,cell,minimum width=31mm] (obs) at (0,40) {Prometheus + OTel\\Health and metrics};
+  \node[llm,cell,minimum width=31mm] (vss) at (120,40) {VSS / VLM\\Search and alerts};
+  \draw[flow dashed] (cams) -- (reg);
+  \draw[flow dashed] (reg) -- (as);
+  \draw[flow dashed] (cost) -- (as);
+  \draw[flow dashed] (as.south) -- (80,10.8) -| (gpu.north);
+  \draw[flow] (cams) -- (relay);
+  \draw[flow] (relay) -- (gpu);
+  \draw[flow] (gpu) -- (bus);
+  \draw[flow] (bus) -- (mt);
+  \draw[flow] (bus.south) |- (vss.west);
+  \draw[flow] (relay.south east) -- (edge.north west);
+  \draw[flow] (edge.north east) -- (bus.south west);
+  \draw[flow dashed] (edge) -- (obs);
+  \draw[flow dashed] (relay) -- (obs);
+\node[lbl] at (60,52) {Solid arrows carry video or events. Dashed arrows show registration, placement and telemetry.};
 \end{tikzpicture}
 % --- end figures/day06/slide-multistream-architecture.tikz ---
 \end{mlfigure}
@@ -134,7 +136,8 @@ MaskTracker & SAM2-based mask tracking & segmentation cases; expensive\\
 
 \mlopsFrameContext{v7-day06-restored-062}
 
-\begin{frame}[label=v7-day06-restored-062]{Budgeting Camera to Event Latency}
+\begin{frame}[label=v7-day06-restored-062]{Budgeting Camera-to-Event Latency}
+\courseIntro{A camera event can arrive late even when inference is fast because capture, buffering and delivery also consume time.}\vspace{3bp}
 \slidetablesmall
 \begin{coursevisual}[standard]{3}
 \visualcaption{(0,0)}{Segment / Typical}
@@ -146,11 +149,11 @@ MaskTracker & SAM2-based mask tracking & segmentation cases; expensive\\
 \visualnode{a5}{([xshift=4.95cm,yshift=-\mlopsVisualRowGap]r1.south west)}{Tracker}{2-10\,ms}
 \visualnode{a6}{([xshift=0.0cm,yshift=-\mlopsVisualRowGap]r1.south west)}{Message conversion and brokering}{a few ms}
 \visualanchor{r2}{(a4)(a5)(a6)}
-\visualedge{a1.east}{a2.west}{}
-\visualedge{a2.east}{a3.west}{}
-\visualedge{a3.south}{a4.north}{}
-\visualedge{a4.west}{a5.east}{}
-\visualedge{a5.west}{a6.east}{}
+\draw[course flow] (a1.east) -- (a2.west |- a1.east);
+\draw[course flow] (a2.east) -- (a3.west |- a2.east);
+\draw[course flow] (a3.south) -- (a3.south |- a4.north);
+\draw[course flow] (a4.west) -- (a5.east |- a4.west);
+\draw[course flow] (a5.west) -- (a6.east |- a5.west);
 \end{coursevisual}
 \begin{keypoint}
 These are illustrative stage times, not hard bounds. Add queueing, scheduling and downstream backpressure. A 100\,ms target needs measured tail latency, tighter jitter buffers, small batches and suitable edge placement.
@@ -162,6 +165,7 @@ These are illustrative stage times, not hard bounds. Add queueing, scheduling an
 \mlopsFrameContext{v7-day06-restored-063}
 
 \begin{frame}[label=v7-day06-restored-063]{Placing Video Inference Across Environments}
+\courseIntro{Where you process video determines how much data crosses the network and which resources must be available locally.}
 \slidetablesmall
 \begin{center}
 \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}\toprule
@@ -181,10 +185,10 @@ Hybrid & edge detection and tracking; metadata and thumbnails to a central VLM/V
 
 \begin{frame}[label=v7-day06-restored-064,optional]{Avoiding Oversized Video Stream Multiplexers}
 \begin{bestpractice}
-Size per GPU from the \emph{measured} end-to-end fps of your model; keep 20-30\,\% headroom; separate 4K cameras from many-1080p pools; prefer TCP RTSP on WANs; attach hardware timestamps and NTP/PTP-synchronize cameras for multi-camera tracking; soak-test at least 72 hours with add/remove churn.
+Use measured end-to-end fps to size each GPU's workload and keep 20–30\% headroom. Group 4K cameras separately from 1080p cameras. Prefer RTSP over TCP on WANs. For multi-camera tracking, use hardware timestamps and synchronize cameras with NTP or PTP. Soak-test for at least 72 hours while adding and removing streams.
 \end{bestpractice}
 \begin{antipattern}[One giant mux]
-One \inlinecode{nvstreammux} with 200 sources, where source jitter, batch formation and downstream backpressure have unbounded or poorly tested impact; trackers running at full frame resolution; track IDs resetting silently when a stream is re-added; Kafka \inlinecode{do\_work} called from a per-frame probe; capacity plans built from TOPS.
+Avoid a single 200-source \inlinecode{nvstreammux} unless you have bounded and tested the effects of jitter, batch formation, and backpressure. Other pitfalls include full-resolution tracking, silent track ID resets when streams return, calling Kafka \inlinecode{do\_work} from a per-frame probe, and estimating capacity from TOPS alone.
 \end{antipattern}
 \source{DeepStream 9.1 release notes and performance page (Aug 2026).}
 
@@ -193,32 +197,32 @@ One \inlinecode{nvstreammux} with 200 sources, where source jitter, batch format
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-07-d06-t05}
 \begin{frame}[fragile,label=v64-code-07-d06-t05]{In Code: Two Ceilings, One Capacity}
-\renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
-\begin{code}[title={\file{labs/C06.2-multicamera-capacity/tools/capacity.py}}]{python}
-def main() -> None:
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--runs", nargs="+", required=True)
-    ap.add_argument("--target-fps", type=float, default=30)
-    ap.add_argument("--headroom", type=float, default=0.2)
-    a = ap.parse_args()
-    rows = load(a.runs)
-    out = []
-    for r in rows:
-        n, fps = r["sources"], r["fps_per_stream_mean"]
-        # decoder load scales with decoded frames/s, so normalize to the target frame rate
-        decode = n * (100 / r["dec_util_pct"]) * (fps / a.target_fps) if r.get("dec_util_pct") else float("inf")
-        if fps < a.target_fps * 0.98:
-            compute = n * fps / a.target_fps
-        else:
-            compute = n / max(r.get("sm_active") or 1, 1e-3)
+\courseIntro{Estimate stream capacity with headroom. A throughput shortfall alone cannot identify the limiting stage.}
+\renewcommand{\mlopscodesize}{\fontsize{6.15bp}{6.35bp}\selectfont}
+\begin{code}[listing options app={breakatwhitespace=true},title={\file{labs/C06.2-multicamera-capacity/tools/capacity.py}}]{python}
+for r in rows:
+    n, fps = r["sources"], r["fps_per_stream_mean"]
+    util = r.get("dec_util_pct")
+    if type(util) not in (int, float) or not 0 < util <= 100:
+        continue
+    decode = n * (100 / util) * (fps / a.target_fps)
+    if fps < a.target_fps * 0.98:
+        compute = n * fps / a.target_fps
+    else:
+        sm = r.get("sm_active")
+        if type(sm) not in (int, float) or not 0 < sm <= 1:
+            continue
+        compute = n / sm
+    bound = "undetermined"
+    if fps >= a.target_fps * 0.98 and abs(decode - compute) > 0.01 * max(decode, compute):
         bound = "decode" if decode < compute else "inference"
-        cap = int(min(decode, compute) * (1 - a.headroom))
+    cap = int(min(decode, compute) * (1 - a.headroom))
 \end{code}
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Decode and compute ceilings are computed separately from measured utilization.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Declared headroom turns a ceiling into a plan you can defend.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Skip invalid decoder readings. Near target FPS, require SM activity in $(0,1]$.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Below 98\% of target FPS or within the example 1\% tie margin, profile both stages to find the cause.\par}
 \end{columns}
-\source{Course repository, Lab C06.2. Tested on the CPU route; see the lab README for the GPU route.}
+\source{Version 3.4 lab files. See lab-updates/ and Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

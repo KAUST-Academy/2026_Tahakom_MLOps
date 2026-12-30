@@ -29,7 +29,7 @@
 
 \mlopsFrameContext{v30-intro-keda}
 
-\begin{frame}[label=v30-intro-keda]{KEDA Event Driven Autoscaling}
+\begin{frame}[label=v30-intro-keda]{Event-Driven Autoscaling with KEDA}
 \begin{referencecanvas}
 \toolLead{KEDA turns external demand signals into workload scaling, including activation from zero.}
 \toolNode{n0}{0}{1.18}{8.6}{0.98}{refSkyPale}{Event sources}{Queue depth, consumer lag or Prometheus measurements}
@@ -38,7 +38,7 @@
 \draw[tool arrow] (n0.south) -- (n1.north);
 \draw[tool arrow] (n1.south) -- (n2.north);
 \toolNote{9.25}{1.2}{5.25}{Workload relationship}{The worker consumes events independently. The scaling control path observes demand rather than processing messages.}
-\toolNote{9.25}{3.12}{5.25}{Cold-start contract}{Bound activation delay, signal failures and cooldown behavior. Check that added replicas can actually drain backlog.}
+\toolNote{9.25}{3.12}{5.25}{Cold-start contract}{Set limits on activation delay, define what happens if the signal fails, and configure cooldown behavior. Check that added replicas can actually drain backlog.}
 \toolTakeaway{Choose KEDA when demand appears in external signals that resource utilization cannot represent.}
 \toolSource{\href{https://keda.sh/docs/latest/concepts/}{Source: official KEDA Event Driven Autoscaling documentation}}
 \end{referencecanvas}
@@ -47,7 +47,8 @@
 
 \mlopsFrameContext{v30-intro-knative}
 
-\begin{frame}[label=v30-intro-knative,optional]{Knative Request Driven Serving}
+\begin{frame}[label=v30-intro-knative,optional]{Request-Driven Serving with Knative}
+\lefthyphenmin=3\relax\righthyphenmin=3\relax\uchyph=0\relax
 \begin{referencecanvas}
 \toolLead{Knative Serving combines immutable revisions, request routing and demand-based scaling around an HTTP service.}
 \toolNode{n0}{0}{1.18}{8.6}{0.98}{refSkyPale}{Knative Service}{Defines configuration and traffic allocation across revisions}
@@ -67,7 +68,7 @@
 
 \begin{frame}[label=v7-day08-core-302]{Matching Autoscalers to Workload Behavior}
 \begin{referencecanvas}
-\refineBox{question}{4.3}{0.35}{6.0}{0.65}{refSkyPale}{What bounds the workload?}{}
+\refineBox{question}{0}{0.08}{14.6}{1.0}{refSkyPale}{Choose an autoscaler that can observe the demand signal for the workload and adjust the right unit of capacity.}{}
 \refineBox{w0}{0.0}{1.65}{2.64}{1.1}{refPurplePale}{Queue / Kafka consumers}{}
 \refineBox{a0}{0.0}{3.25}{2.64}{1.52}{refGreenPale}{KEDA ScaledObject}{Kafka lag, SQS or Pub/Sub}
 \draw[refine arrow] (question.south) -- (7.3,1.48) -| (w0.north);
@@ -94,7 +95,7 @@
 \draw[refine arrow] (w4.south) -- (a4.north);
 \draw[refine arrow] (a4.south) -- (a4.south |- 0,5.24);
 \refineBand{5.24}{Node capacity: Karpenter NodePools, CapacityBuffers or static capacity; alternatively Cluster Autoscaler node groups.}
-\refineSource{KEDA, Knative, KServe, Ray Serve and Karpenter documentation (2026).}
+\refineSource{Source: KEDA, Knative, KServe, Ray Serve and Karpenter documentation (2026).}
 \end{referencecanvas}
 \end{frame}
 
@@ -124,32 +125,34 @@
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-04-d08-t04}
 \begin{frame}[fragile,label=v64-code-04-d08-t04]{In Code: Scaling on a Serving Signal}
+\courseIntro{Count each in-flight HTTP request once, including its time in the queue.}
 \renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
+\renewcommand{\mlopsCodeGap}{1.5pt}
+\renewcommand{\mlopsCodeVerticalPadding}{2pt}
 \begin{code}[title={\file{labs/C08.2-autoscaling-recovery/keda/scaledobject-intent.yaml}}]{yaml}
-apiVersion: keda.sh/v1alpha1
-kind: ScaledObject
-metadata:
-  name: intent-model
-  namespace: team-a-staging
 spec:
   scaleTargetRef:
     name: team-a-intent-staging-intent
-  minReplicaCount: 2              # availability floor: one replica per zone
+  minReplicaCount: 2              # availability floor, configure zone spreading separately
   maxReplicaCount: 10             # cost ceiling, and the GPU/CPU quota you hold
-  pollingInterval: 10
-  cooldownPeriod: 120
+  # ...
   fallback:
     failureThreshold: 3
-    replicas: 6                   # safe capacity for peak traffic while blind
+    replicas: 6                   # fallback floor, validate capacity under load
     behavior: currentReplicasIfHigher
-  advanced:
-    horizontalPodAutoscalerConfig:
+  # ...
+  triggers:
+    - type: prometheus
+      metadata:
+        # ...
+        query: sum(intent_inflight_requests{namespace="team-a-staging"})
+        threshold: "8"  # Illustrative only. Calibrate with representative traffic.
 \end{code}
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace In-flight work per replica, not CPU, drives scaling.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Fast scale-up, slow scale-down, and a declared fallback when the metric is gone.\par}
-\end{columns}
-\source{Course repository, Lab C08.2. Tested on the CPU route; see the lab README for the GPU route.}
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Load-test the example target of eight requests per replica with the actual batch mix.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace When failures exceed the threshold, KEDA targets six replicas or the current count if higher. Readiness can lag.\par}
+\end{columns}\renewcommand{\mlopsSourceOffset}{0.52cm}
+\source{Version 3.4 lab files. See lab-updates/ and Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

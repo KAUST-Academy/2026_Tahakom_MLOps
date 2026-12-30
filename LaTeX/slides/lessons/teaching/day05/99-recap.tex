@@ -3,8 +3,8 @@
 \begin{frame}[label=v64-d05-recap]{Day 5 Recap}
 \begin{itemize}
   \item Choose the contract first (online, batch, async), then the platform.
-  \item Batching trades latency for throughput only when requests arrive together.
-  \item Identity comes from verified tokens; audit logs carry kinds of PII, never values.
+  \item Dynamic batching can wait up to a queue delay limit to group arrivals, trading latency for throughput.
+  \item Verify identity from tokens. Log categories of PII without recording the values.
 \end{itemize}
 \vspace{\mlopsGapBlock}
 \begin{traininggrid}{3}

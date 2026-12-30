@@ -11,7 +11,7 @@
 \begin{frame}[label=v7-day01-core-029]{Establishing Platform Security Baselines}
 \begingroup
 \overviewstyle
-\overviewlead{Platform security limits what workloads can do and verifies both authorized access and deliberate denial.}
+\overviewlead{Limit workload permissions and verify that the platform allows authorized requests and rejects unauthorized ones.}
 \begin{traininggrid}{2}
 \trainingcard[\mlopsCardGridHeight]{Least privilege}{Apply least privilege to service accounts and deployment identities.}
 \trainingcard[\mlopsCardGridHeight]{Runtime isolation}{Restrict container privileges and set a default-deny network posture.}
@@ -26,17 +26,17 @@
 \begin{frame}[label=v7-day01-core-030]{Enforcing Workload Admission Controls}
 \begingroup
 \overviewstyle
-\overviewlead{Workload admission rejects unreviewed or unsafe configurations before execution and retains the policy decision as operating evidence.}
+\overviewlead{Admission policies evaluate workload requests before they run. Configure auditing to retain decision details.}
 \begin{coursevisual}[standard]{2}
-\visualbar{r1}{(0,0)}{1 Check admission}{Admission policy checks a workload before it starts.}
+\visualbar{r1}{(0,0)}{1 Check admission}{Evaluate each request against the policies that apply to its namespace and resource type.}
 \visualnode{r2}{([yshift=-\mlopsVisualRowGap]r1.south west)}{2 Require reviewed artifacts}{Require approved image sources and reviewed artifact identities.}
-\visualnode{r3}{([xshift=\mlopsVisualTwoStep,yshift=-\mlopsVisualRowGap]r1.south west)}{3 Reject unsafe workloads}{Reject missing resource requests or forbidden privileges.}
+\visualnode{r3}{([xshift=\mlopsVisualTwoStep,yshift=-\mlopsVisualRowGap]r1.south west)}{3 Reject unsafe workloads}{Reject workloads that omit resource requests or request forbidden privileges.}
 \visualanchor{checks}{(r2)(r3)}
 \visualbar{r4}{([yshift=-\mlopsVisualRowGap]checks.south west)}{4 Retain decisions}{Keep policy versions and decision records available for audit.}
-\visualedge{r1.south}{r2.north}{}
-\visualedge{r1.south}{r3.north}{}
-\visualedge{r2.south}{r4.north}{}
-\visualedge{r3.south}{r4.north}{}
+\draw[course flow] (r1.south -| r2.north) -- (r2.north);
+\draw[course flow] (r1.south -| r3.north) -- (r3.north);
+\draw[course flow] (r2.south) -- (r2.south |- r4.north);
+\draw[course flow] (r3.south) -- (r3.south |- r4.north);
 \end{coursevisual}
 \endgroup
 \end{frame}
@@ -60,15 +60,15 @@
     cclabel/.style={draw=none,align=center,text=mlGray,font=\sffamily\mlopsfont{visual-body-dense}}]
   \node[cclabel,text width=2.3cm] (inputs) at (1.15,-0.3) {Encrypted weights\\+ authorized\\data/prompts};
   \node[ccnode,text width=3.4cm,minimum height=0.72cm] (vm) at (5.0,-0.3) {\textbf{Confidential VM}\\AMD SEV-SNP or Intel TDX};
-  \node[ccnode,text width=3.9cm,minimum height=0.72cm] (gpu) at (10.15,-0.3) {\textbf{Protected GPU session}\\NVIDIA Confidential Computing};
-  \node[group,draw=mlTeal!75!black,inner xsep=2mm,inner ysep=1mm,fit=(vm)(gpu)] (boundary) {};
+  \node[ccnode,text width=3.9cm,minimum height=0.72cm] (gpu) at (10.65,-0.3) {\textbf{Protected GPU session}\\NVIDIA Confidential Computing};
+  \node[group,draw=mlTeal!75!black,inner xsep=2mm,inner ysep=1.6mm,fit=(vm)(gpu)] (boundary) {};
   \node[cclabel,anchor=south,font=\sffamily\mlopsfont{visual-heading-dense}\bfseries,
     text=mlNavy] at ([yshift=0.04cm]boundary.north) {Attested confidential workload};
-  \node[cclabel,text width=8.6cm] (verify) at (7.55,0.9) {Verifier checks fresh evidence before key release};
+  \node[cclabel,draw=mlTeal!70,fill=mlBg,rounded corners=2pt,inner sep=1.2pt,text width=8.6cm] (verify) at (7.55,0.99) {Verifier checks fresh evidence before authorizing key release};
   \draw[flow both,draw=mlTeal!75!black] (verify.south -| gpu.north) -- (gpu.north);
   \draw[course flow] (inputs.east) -- (boundary.west);
-  \draw[course flow] (vm.east) -- node[course label,text width=1.3cm] {protected\\CPU-GPU path} (gpu.west);
-  \node[cclabel] (host) at (7.55,-1.0) {Host / hypervisor outside the workload trust boundary};
+  \draw[course flow] ([yshift=-2.8mm]vm.east) -- node[course label,above=0.6mm,inner sep=0pt,align=center] {protected\\CPU--GPU path} ([yshift=-2.8mm]gpu.west);
+  \node[cclabel] (host) at (7.55,-1.09) {Host / hypervisor outside the workload trust boundary};
 \end{tikzpicture}
 \par}
 \trainingband{Scoped assurance}{Protect proprietary weights and sensitive inputs from host access within the threat model. Keep application, logging and availability controls.}
@@ -82,7 +82,7 @@
 \begin{frame}[label=v19-tool-bridge-5]{GitOps Cluster Reconciliation}
 \begingroup
 \overviewstyle
-\overviewlead{Reviewed configuration must remain aligned with the cluster after deployment and after manual changes.}
+\overviewlead{After deployment or a manual change, reconcile the cluster with the reviewed configuration.}
 \begin{traininggrid}{3}
 \trainingcard[\mlopsBridgeCardHeight]{Store desired state}{Git records the reviewed Kubernetes configuration for each environment.}
 \trainingcard[\mlopsBridgeCardHeight]{Reconcile with a controller}{Argo CD and Flux are GitOps delivery controllers that compare declared state with the running cluster.}
@@ -102,7 +102,7 @@
 
 \begin{frame}[label=v7-day01-core-031]{GitOps Drift and Emergency Changes}
 \begin{referencecanvas}
-\refineLead{A live repair survives reconciliation only when incident policy and the reviewed source of truth converge.}
+\refineLead{To keep an emergency fix after reconciliation, follow the incident policy and commit the approved fix to Git.}
 \refineBox{desired}{0}{1.12}{4.3}{1.55}{refSkyPale}{Reviewed revision A}{Git declares the GPU operator configuration. Argo CD or Flux reconciles the cluster.}
 \refineBox{drift}{5.15}{1.12}{4.3}{1.55}{refRosePale}{Unrecorded live edit}{A manual change creates drift. Enabled self-healing can restore revision A.}
 \refineBox{incident}{10.3}{1.12}{4.3}{1.55}{refPurplePale}{Incident decision}{Prefer a reviewed hotfix in Git. Use a recorded, scoped pause only when the runbook requires it.}
@@ -117,7 +117,8 @@
 
 \mlopsFrameContext{v30-intro-cert-manager}
 
-\begin{frame}[label=v30-intro-cert-manager,optional]{Certificate Lifecycle with Cert Manager}
+\begin{frame}[label=v30-intro-cert-manager,optional]{Certificate Lifecycle with cert-manager}
+\lefthyphenmin=3\relax\righthyphenmin=3\relax\uchyph=0\relax
 \begin{referencecanvas}
 \toolLead{cert-manager keeps workload TLS certificates current through an automated issuance and renewal loop.}
 \toolNode{n0}{0}{1.15}{3.95}{1.35}{refSkyPale}{Declare}{Certificate names the DNS identity and issuer}
@@ -128,7 +129,7 @@
 \draw[tool arrow] (n1.south) -- (n2.north);
 \draw[tool arrow] (n2.west) -- (n3.east);
 \draw[tool arrow] (n3.north) -- (n0.south);
-\toolNote{9.35}{1.18}{5.15}{Service dependency}{Ingress controllers and workloads must pick up renewed material. Monitor renewal failures and expiry.}
+\toolNote{9.35}{1.18}{5.15}{Service dependency}{Ingress controllers and workloads must load the renewed certificates and keys. Monitor renewal failures and expiry.}
 \toolNote{9.35}{3.22}{5.15}{Trust boundary}{Certificate issuance establishes identity material. Applications still need trusted roots and authorization policies.}
 \toolTakeaway{Use issuer-backed certificate automation, with protected private keys and verified reload behavior.}
 \toolSource{\href{https://cert-manager.io/docs/}{Source: official Certificate Lifecycle with Cert Manager documentation}}
@@ -163,7 +164,8 @@
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-06-d01-t07}
 \begin{frame}[fragile,label=v64-code-06-d01-t07]{In Code: GPU Quota per Namespace}
-\renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
+\vspace*{-2bp}\courseIntro{A namespace quota limits the GPUs its workloads can request, even when the cluster has more GPUs available.}
+\renewcommand{\mlopscodesize}{\fontsize{6.55bp}{7.2bp}\selectfont\lineskiplimit=-2pt}\renewcommand{\mlopsCodeGap}{1.5pt}\renewcommand{\mlopsCodeVerticalPadding}{1.75pt}
 \begin{code}[title={\file{labs/C01.1-gpu-container-isolation/manifests/10-quota.yaml}}]{yaml}
 apiVersion: v1
 kind: ResourceQuota
@@ -172,10 +174,8 @@ metadata:
   namespace: team-a
 spec:
   hard:
-    requests.nvidia.com/gpu: "1"
-    requests.cpu: "4"
-    requests.memory: 16Gi
-    pods: "10"
+    requests.nvidia.com/gpu: "2"
+    # ...
 ---
 apiVersion: v1
 kind: ResourceQuota
@@ -183,12 +183,14 @@ metadata:
   name: gpu-quota
   namespace: team-b
 spec:
+  hard:
+    requests.nvidia.com/gpu: "2"
 \end{code}
-\vspace{3pt}
+\vspace{5.5pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Extended resources are quota'd on requests only; a limits.nvidia.com/gpu quota is invalid.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Quota is the hard cap; Kueue decides admission order under it.\par}
+\column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{1}\enspace Use requests.nvidia.com/gpu. Kubernetes may accept a quota on limits without enforcing it.\par}
+\column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{2}\enspace Each team has a two-GPU ceiling. Kueue allows one nominal GPU plus one borrowed GPU.\par}
 \end{columns}
-\source{Course repository, Lab C01.1. Tested on the CPU route; see the lab README for the GPU route.}
+\renewcommand{\mlopsSourceOffset}{0.52cm}\source{Course repository excerpt, C01.1. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

@@ -1,7 +1,7 @@
 \mlopsFrameContext{v54-day03-architecture}
 \begin{frame}[label=v54-day03-architecture]{Training and Model Lifecycle}
 \begin{referencecanvas}
-\dayMapLead{Training produces a candidate, evaluation tests its release claims, and production feedback shapes the next experiment.}
+\dayMapLead{Training produces a candidate model. Evaluation checks whether it meets release requirements, and production feedback guides the next experiment.}
 \dayMapKey
 
 \dayMapBox{train}{0}{1.35}{4.3}{1.85}{refSkyPale}{Training and search}{Distributed strategies and checkpointing run reproducible trials. Optuna / Ray Tune explore a bounded search space.}
@@ -15,7 +15,7 @@
 \draw[day map data] (train.south)--(lineage.north);
 \draw[day map data] (registry.south)--(promote.north);
 \draw[day map data] (promote.west)--(feedback.east);
-\draw[day map feedback] (feedback.north)--(7.3,3.65)--(4.7,3.65)--(train.south east);
+\draw[day map feedback] (feedback.north) -- (7.3,3.65) -| ([xshift=-6mm]train.south east);
 \draw[day map data] (feedback.west)--(lineage.east);
 
 \dayMapHandoff{Versioned training data, code and a defined model objective}{A traceable candidate and an evidence-based promotion decision}

@@ -31,5 +31,5 @@
   \pgfmathtruncatemacro{\obsTY}{round(#5*100)}%
   \draw[ref arrow] (obs-\obsSX-\obsSY.#3) -- (obs-\obsTX-\obsTY.#6);}
 
-\newcommand{\obsSource}[1]{\node[ref text,font=\refLabel,text=refSlate,text width=14.4cm] at (0,6.02) {#1};}
+\newcommand{\obsSource}[1]{\node[ref text,font=\mlopsSourceFont,text=refSlate,text width=14.4cm] at (0,6.02) {#1};}
 \endinput

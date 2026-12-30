@@ -10,7 +10,7 @@
 
 \begin{frame}[label=v53-jurisdiction-role-applicability]{Jurisdiction and Role Applicability}
 \begingroup\overviewstyle
-\overviewlead{Controls begin with an applicability record for the actual system, affected people, data and organizational role.}
+\overviewlead{Before selecting controls, record which requirements apply to the system, the people it affects, the data it processes, and the organization's role.}
 \trainingledger[dense]{
 \rowcolor{mlBg}
 \trainingrowlabel{Scope record} & Record intended use, deployment/market locations, people and data involved, sector, organizational role and the applicable date/version.\\[\mlopsLedgerGap]
@@ -29,7 +29,7 @@
 \begin{frame}[label=v7-day10-restored-052,optional]{Understanding EU AI Act Risk Categories}
 \begingroup
 \overviewstyle
-\overviewlead{AI Act review separates system risk categories from the distinct general-purpose model track so each role can identify the relevant obligations.}
+\overviewlead{Review the AI system's risk category and the general-purpose model requirements separately. Identify the obligations that apply to each role.}
 \begin{coursevisual}[compact]{2}
 \visualnode{risk0}{(0,0)}{Prohibited}{Art.\ 5 examples: social scoring and manipulation meeting statutory conditions; untargeted facial scraping; criminal-risk prediction based solely on profiling or personality. Exception: AI supporting human assessment already grounded in objective criminal-activity facts. Workplace/education emotion inference is prohibited except for medical or safety reasons}
 \visualnode{risk1}{([xshift=\mlopsVisualTwoStep]risk0.north west)}{High risk}{Art.\ 6: qualifying Annex I products/safety components or specified Annex III uses, subject to classification tests. Areas include biometrics, critical infrastructure, education, employment, essential services, creditworthiness, life/health insurance risk and pricing, law enforcement, migration, justice}
@@ -47,33 +47,35 @@
 \mlopsFrameContext{v7-day10-restored-053}
 
 \begin{frame}[label=v7-day10-restored-053]{Classifying AI Risk at Intake}
+\vspace*{-2bp}\courseIntro{Check each applicable category separately because a system can have several obligations at the same time.}
 % --- inlined from figures/day10/risk-tiering.tikz ---
 % Cumulative intake checks; branches do not erase independent obligations.
-\begin{coursevisual}[compact]{3}
-\visualnode{q1}{(0,0)}{1 Prohibited practices}{Art.\ 5 requires the statutory conditions and exceptions. If prohibited, \emphk{stop}. Maximum fine: up to \texteuro35M / 7\,\%. Otherwise continue screening.}
+\begingroup\renewcommand{\mlopsVisualCompactPadding}{1.2pt}\renewcommand{\mlopsVisualCompactRowGap}{.12cm}\tikzset{every picture/.append style={scale=.955,transform shape}}\begin{coursevisual}[compact]{3}
+\visualnode{q1}{(0,0)}{1 Prohibited practices}{Check Art. 5 and its exceptions. If prohibited, \emphk{stop}. Art. 99 caps fines at \texteuro35M. For undertakings, compare this with 7\% of prior-year worldwide turnover. Use the higher cap, or the lower for SMEs including start-ups.}
 \visualnode{q2}{([xshift=\mlopsVisualThreeStep]q1.north west)}{2 High-risk classification}{Annex I: product/safety component plus required third-party assessment. Annex III: specified use; exception requires no significant harm and an eligible Art.\ 6(3) task, documented. Profiling remains high-risk. Qualifying high-risk uses need the provider/deployer program (internal tier 1).}
 \visualnode{q3}{([xshift=\mlopsVisualThreeStep]q2.north west)}{3 Transparency triggers}{Art.\ 50: check the actor and activity. Providers: direct interaction or synthetic outputs. Deployers: emotion/biometrics, deepfakes or public-interest text. Apply each duty's exceptions, at any risk tier.}
 \visualanchor{row1}{(q1)(q2)(q3)}
 \def\mlopsVisualWidth{\mlopsVisualTwoWidth}
 \visualnode{q4}{([yshift=-\mlopsGapBlock]row1.south west)}{4 General-purpose model track}{Check the separate GPAI track (Arts.\ 53-55). Systemic risk is presumed above \(10^{25}\) training FLOPs. This check can coexist with system-risk and transparency duties.}
-\visualnode{q5}{([xshift=\mlopsVisualTwoStep]q4.north west)}{5 Inventory and sector duties}{Other systems still need an owner, card, and monitoring. Applicable duties accumulate. Sector rules add separate controls: SR 26-2, HIPAA/FDA, NYC LL 144, and Colorado SB 26-189 (ADMT notices).}
+\visualnode{q5}{([xshift=\mlopsVisualTwoStep]q4.north west)}{5 Inventory and sector duties}{Other systems still need an owner, card, and monitoring. Apply all relevant duties together. Sector rules add separate controls: SR 26-2, HIPAA/FDA, NYC LL 144, and Colorado SB 26-189 (ADMT notices).}
 \visualanchor{row2}{(q4)(q5)}
 \visualbar{dates}{([yshift=-\mlopsVisualRowGap]row2.south west)}{High-risk application dates}{Annex III: 2 December 2027. Annex I product-related systems: 2 August 2028. Continue all applicable intake checks.}
-\visualedge{q1.east}{q2.west}{}
-\visualedge{q2.east}{q3.west}{}
+\draw[course flow] (q1.east) -- (q2.west |- q1.east);
+\draw[course flow] (q2.east) -- (q3.west |- q2.east);
 \coordinate (rowturn) at ([yshift=-0.12cm]row1.south);
 \draw[course flow] (q3.south) -- (q3.south |- rowturn) -| (q4.north);
-\visualedge{q4.east}{q5.west}{}
-\end{coursevisual}
+\draw[course flow] (q4.east) -- (q5.west |- q4.east);
+\end{coursevisual}\endgroup
 % --- end figures/day10/risk-tiering.tikz ---
 
-\source{European Commission AI Act Service Desk: \href{https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-6}{Art.\ 6}, \href{https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-50}{Art.\ 50}, \href{https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-113}{Art.\ 113}.}
+\source{European Commission AI Act Service Desk: \href{https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-6}{Art.\ 6}, \href{https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-50}{Art.\ 50}, \href{https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-113}{Art.\ 113}, \href{https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-99}{Art.\ 99}.}
 
 \end{frame}
 
 \mlopsFrameContext{v7-day10-restored-055}
 
 \begin{frame}[label=v7-day10-restored-055]{Mapping Regulatory Roles to Evidence}
+\courseIntro{Identify the organization’s role before deciding which records demonstrate that it has met the applicable duties.}
 \slidetablesmall
 \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}\toprule
 \headrow \colhead{Role} & \colhead{Obligation} & \colhead{Engineering artifact}\\ \midrule
@@ -90,12 +92,13 @@ GPAI provider (Art.\ 53; Art.\ 55 if systemic risk) & documentation, downstream 
 \mlopsFrameContext{v7-day10-restored-058}
 
 \begin{frame}[label=v7-day10-restored-058,optional]{Classifying Employment Screening AI Risk}
+\courseIntro{Use the résumé-screening example to distinguish the vendor’s responsibilities from those of the organization using the model.}\vspace{3bp}
 \begingroup
 \begin{trainingflowrow}[dense]
 \trainingflowcard{Scenario}{A US SaaS vendor sells a r\'esum\'e-ranking model; your German subsidiary uses it to shortlist candidates}
 \trainingflowcard{Risk and roles}{Candidate ranking materially shapes selection under Annex III 4(a); no Art.\ 6(3) exception is established. Classify high-risk. The vendor is the \emphk{provider}; your company is the \emphk{deployer}}
-\trainingflowcard{Applicable duties}{On 15 August 2026, Annex III high-risk duties start on 2 December 2027; Art.\ 5 already applies. Art.\ 50 requires a listed activity, not just high-risk status. GDPR Art.\ 22 constrains solely automated significant decisions, subject to exceptions}
-\trainingflowcard{Engineering}{Engineering work today: inventory at tier 1 with an owner; obtain the vendor's technical documentation and card; a reviewer UI with scores, reasons and override; immutable logs of inputs, outputs and reviewer decisions; slice metrics by protected attribute}
+\trainingflowcard{Applicable duties}{As of the scenario date (15 August 2026), the stated start date for Annex III high-risk duties is 2 December 2027. Art. 5 already applies. Art.\ 50 requires a listed activity, not just high-risk status. GDPR Art.\ 22 constrains solely automated significant decisions, subject to exceptions}
+\trainingflowcard{Engineering}{Assign an owner and list the model in the tier 1 inventory. Obtain the vendor's technical documentation and model card. Give reviewers a UI with scores, reasons, and an override. Keep immutable logs of inputs, outputs, and reviewer decisions. Break down metrics by protected attribute.}
 \end{trainingflowrow}
 \endgroup
 \source{European Commission AI Act Service Desk: \href{https://ai-act-service-desk.ec.europa.eu/en/ai-act/annex-3}{Annex III 4(a)}, \href{https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-50}{Art.\ 50}, \href{https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-113}{Art.\ 113}.}
@@ -104,17 +107,18 @@ GPAI provider (Art.\ 53; Art.\ 55 if systemic risk) & documentation, downstream 
 \mlopsFrameContext{v7-day10-core-392}
 
 \begin{frame}[label=v7-day10-core-392,optional]{Comparing Incompatible Fairness Criteria}
-\slidetablesmall
+\vspace*{-2bp}\courseIntro{Groups can have equal false-positive and false-negative rates but different precision when prevalence differs.}
+\slidetablesmall\setlength{\tabcolsep}{3.6pt}\renewcommand{\arraystretch}{1.00}
 \begin{tabularx}{\linewidth}{@{}YY@{}}\toprule
 \headrow \colhead{Criterion} & \colhead{Quantity or purpose}\\ \midrule
 Demographic parity & Equal positive-decision rates $P(\hat Y=1\mid A)$; e.g. outreach volume.\\
-\lightrow Equal opportunity / odds & Equal TPR / equal TPR and FPR; choose according to false-negative and false-positive harm.\\
-Predictive parity / calibration & PPV parity equalizes $P(Y=1\mid\hat Y=1,A)$. Score calibration requires event frequency near score$p$ among cases assigned$p$.\\
+\lightrow Equal opportunity / odds & Equal opportunity requires equal TPR across groups. Equalized odds also requires equal FPR across groups. Weigh both error types.\\
+Predictive parity / calibration & PPV parity equalizes $P(Y=1\mid\hat Y=1,A)$. For cases scored $p$, the observed event frequency should be near $p$.\\
 \lightrow Individual / counterfactual & Comparable individuals or counterfactual cases receive justified treatment; review proxies and causal assumptions.\\
 \bottomrule
 \end{tabularx}
-\vspace{\mlopsGapSmall}
-\slidetablesmall
+\par\vspace{1pt}
+\slidetablesmall\setlength{\tabcolsep}{3.6pt}\renewcommand{\arraystretch}{1.00}
 \begin{tabularx}{\linewidth}{@{}YYYY@{}}\toprule
 \headrow \colhead{Illustrative group} & \colhead{TP / FN / FP / TN} & \colhead{TPR / FPR} & \colhead{PPV}\\ \midrule
 A:200 positives /1000 & 160 /40 /80 /720 & 0.8 /0.1 & 0.667\\
@@ -122,13 +126,14 @@ A:200 positives /1000 & 160 /40 /80 /720 & 0.8 /0.1 & 0.667\\
 \bottomrule
 \end{tabularx}
 \begin{keypoint}Equalized odds can coexist with unequal PPV. Under nondegenerate unequal base rates and imperfect prediction, fairness criteria can conflict. Choose the harm-related goal with stakeholders.\end{keypoint}
-\source{Chouldechova (2017); Kleinberg et al. (2016). Counts are illustrative.}
+\renewcommand{\mlopsSourceOffset}{0.49cm}\source{Chouldechova (2017); Kleinberg et al. (2016). Counts are illustrative.}
 \end{frame}
 
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-05-d10-t05}
 \begin{frame}[fragile,label=v64-code-05-d10-t05]{In Code: A Risk Register Entry}
-\renewcommand{\mlopscodesize}{\fontsize{6.7bp}{7.6bp}\selectfont}
+\vspace*{-2bp}\courseIntro{A risk register links a specific concern to an owner and the action needed to manage it.}
+\renewcommand{\mlopscodesize}{\fontsize{6.55bp}{7.2bp}\selectfont\lineskiplimit=-2pt}\renewcommand{\mlopsCodeGap}{1.5pt}\renewcommand{\mlopsCodeVerticalPadding}{1.75pt}
 \begin{code}[title={\file{capstone/governance/risk\_register.yaml}}]{yaml}
 # Risk register: one row per risk; scored likelihood x impact (1-5). Reviewed at every release.
 - id: R1
@@ -136,7 +141,8 @@ A:200 positives /1000 & 160 /40 /80 /720 & 0.8 /0.1 & 0.667\\
   owner: ml-lead
   likelihood: 3
   impact: 3
-  controls: [Arabic slice floor in the acceptance rule, drift alert on language mix, golden-set probe by language]
+  controls: [Arabic slice floor in the acceptance rule,
+    drift alert on language mix, golden-set probe by language]
   status: open
 - id: R2
   risk: Prompt injection through CRM notes causes an unsafe tool call
@@ -149,11 +155,11 @@ A:200 positives /1000 & 160 /40 /80 /720 & 0.8 /0.1 & 0.667\\
   risk: Personal data appears in logs, traces or LLM prompts
   owner: privacy-officer
 \end{code}
-\vspace{3pt}
+\vspace{5.5pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Each risk has an owner, a control, evidence and a review date.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Controls point at running checks, not at intentions.\par}
+\column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{1}\enspace Each risk has an owner, a control, evidence and a review date.\par}
+\column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{2}\enspace Link each control to a check that actually runs.\par}
 \end{columns}
-\source{Course repository, Lab Capstone. Tested on the CPU route; see the lab README for the GPU route.}
+\renewcommand{\mlopsSourceOffset}{0.52cm}\source{Course repository excerpt, Capstone. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

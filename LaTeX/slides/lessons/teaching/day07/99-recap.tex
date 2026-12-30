@@ -3,7 +3,7 @@
 \begin{frame}[label=v64-d07-recap]{Day 7 Recap}
 \begin{itemize}
   \item Pick a GPU layout from arithmetic: weights, KV per token, sequences per GPU.
-  \item Prefix caching and multi-LoRA are measured with a control, not assumed.
+  \item Measure the effects of prefix caching and multi-LoRA against a control.
   \item Agents with side effects need idempotent tools, approvals and an allowlist.
   \item Arabic: tokenizer, normalizer and a native evaluation set decide cost and quality.
 \end{itemize}

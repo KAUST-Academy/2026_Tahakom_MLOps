@@ -9,6 +9,7 @@
 \mlopsFrameContext{v7-day09-restored-074}
 
 \begin{frame}[label=v7-day09-restored-074]{Assigning AI System SRE Responsibilities}
+\courseIntro{AI service owners must respond to data, model and GPU failures as well as conventional service outages.}
 \begin{itemize}
   \item SLOs, error budgets, toil reduction, blameless postmortems - unchanged
   \item New classes: \emphk{data} incidents, \emphk{model} incidents, \emphk{GPU} incidents
@@ -17,7 +18,7 @@
   \item \emphk{Every feature-pipeline change is a config change}: reviewed, staged, flag-guarded
 \end{itemize}
 \begin{keypoint}
-The on-call must be able to \emph{mitigate} a model incident without understanding it - which means the fallback is pre-approved, warm, and rehearsed before the page arrives.
+On-call engineers need to limit harm before they know the root cause. Approve, warm up, and rehearse the fallback before an incident.
 \end{keypoint}
 
 \end{frame}
@@ -25,6 +26,7 @@ The on-call must be able to \emph{mitigate} a model incident without understandi
 \mlopsFrameContext{v7-day09-restored-076}
 
 \begin{frame}[label=v7-day09-restored-076]{Choosing Supportable AI Service Objectives}
+\courseIntro{Decide which events count and which outcomes are acceptable before promising a service level.}
 \slidetablesmall
 \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{1.75cm}Y>{\raggedright\arraybackslash}p{1.65cm}>{\raggedright\arraybackslash}p{1.65cm}@{}}\toprule
 \headrow \colhead{Objective} & \colhead{Eligible and good events} & \colhead{Routing} & \colhead{Owner}\\ \midrule
@@ -32,7 +34,7 @@ Availability & Eligible valid requests; good = successful required response befo
 \lightrow Latency & Example: 99\% of eligible requests complete within 300 ms. LLM: 95\% achieve TTFT below 800 ms; specify stream success too & Page on burn & Platform SRE\\
 Freshness & Required feature/model age meets the defined policy; scope missing/stale data and exceptions & Risk-based & Data platform\\
 \lightrow Quality & Defined cohort, coverage and delay; estimates such as CBPE are distinguished from observed quality & Ticket or severe-harm page & Model owner\\
-Cost & Dollars per 1,000 valid requests or tokens/resolved task under the same scope & Report & FinOps + owner\\
+Cost & Dollars per 1,000 valid requests, or tokens per resolved task, measured over the same scope & Report & FinOps + owner\\
 \bottomrule
 \end{tabularx}
 \source{Google SRE Workbook. Targets are illustrative. Document intentional invalid/quota-denied exclusions separately from overload failures.}
@@ -42,15 +44,15 @@ Cost & Dollars per 1,000 valid requests or tokens/resolved task under the same s
 
 \begin{frame}[label=v7-day09-core-356,optional]{Service Objective Budget Example}
 \begin{referencecanvas}
-\refineLead{An objective becomes actionable when the event definition, denominator and response policy survive a concrete calculation.}
-\refineBox{f0}{0.000}{1.1}{4.45}{2.5}{refPurplePale}{\mlopsCompactNumberBadge{1}\mlopsCardBreak Define eligible events}{Example: 10,000 valid inference requests in a stated window. Capacity-caused errors and timeouts remain eligible.}
-\refineBox{f1}{5.075}{1.1}{4.45}{2.5}{refSkyPale}{\mlopsCompactNumberBadge{2}\mlopsCardBreak Count good events}{Target: 99\% succeed within 300 ms. Observed: 9,800 good, 120 slow and 80 timeouts. SLI = 98\%.}
+\refineLead{Work through an example to check which events count, how to calculate the SLI, and when to respond.}
+\refineBox{f0}{0.000}{1.1}{4.45}{2.5}{refPurplePale}{\inlineStepTitle{1}{Define eligible events}}{Example: 10,000 valid inference requests in a stated window. Capacity-caused errors and timeouts remain eligible.}
+\refineBox{f1}{5.075}{1.1}{4.45}{2.5}{refSkyPale}{\inlineStepTitle{2}{Count good events}}{Target: 99\% succeed within 300 ms. Observed: 9,800 good, 120 slow and 80 timeouts. SLI = 98\%.}
 \draw[refine arrow] (f0.east) -- (f1.west);
-\refineBox{f2}{10.150}{1.1}{4.45}{2.5}{refGreenPale}{\mlopsCompactNumberBadge{3}\mlopsCardBreak Choose an owned response}{Allowed bad events = 100; observed = 200. Relative burn = 2. Route using the configured multi-window policy and runbook.}
+\refineBox{f2}{10.150}{1.1}{4.45}{2.5}{refGreenPale}{\inlineStepTitle{3}{Choose an owned response}}{Allowed bad events = 100; observed = 200. Relative burn = 2. Route using the configured multi-window policy and runbook.}
 \draw[refine arrow] (f1.east) -- (f2.west);
 \refineText{0}{4.08}{7.0}{Catalog beyond latency}{Record owner and window for availability, feature/model freshness and quality. Label estimates remain distinct from observed outcomes.}
 \refineText{7.55}{4.08}{7.05}{Different urgency}{SRE owns request impact. Data/model owners investigate freshness or quality under the harm policy. FinOps reports cost per comparable unit of work.}
-\refineBand{5.58}{The 2x burn example alone does not define a page. Choose the observation windows and escalation threshold before an incident.}
+\refineBand{5.58}{A 2$\times$ burn rate alone does not determine whether to page the on-call team. Choose the observation windows and escalation threshold before an incident.}
 \end{referencecanvas}
 \end{frame}
 
@@ -61,10 +63,10 @@ Cost & Dollars per 1,000 valid requests or tokens/resolved task under the same s
 \overviewlead{The budget unit must match the SLI. Request counts and downtime minutes describe different objectives.}
 \trainingledger[dense]{
 \rowcolor{mlBg}
-\trainingrowlabel{Request budget} & At 99.9\% success and 1,000,000 eligible requests, allow 1,000 bad events. If 400 are used,600 remain.\\[\mlopsLedgerGap]
-\trainingrowlabel{Time budget} & A time-based 99.9\% objective over 30 days allows 43.2 bad minutes;99.99\% allows 4.32. This is not a request-count conversion under variable traffic.\\[\mlopsLedgerGap]
+\trainingrowlabel{Request budget} & At 99.9\% success and 1,000,000 eligible requests, allow 1,000 bad events. If 400 are used, 600 remain.\\[\mlopsLedgerGap]
+\trainingrowlabel{Time budget} & A time-based 99.9\% objective over 30 days allows 43.2 bad minutes and 99.99\% allows 4.32. This is not a request-count conversion under variable traffic.\\[\mlopsLedgerGap]
 \rowcolor{mlBg}
-\trainingrowlabel{Burn ratio} & $B=\mathrm{observed\ bad\ fraction}/(1-\mathrm{SLO})$. Against 99.9\%,5\% bad gives$B=50$.\\[\mlopsLedgerGap]
+\trainingrowlabel{Burn ratio} & $B=\mathrm{observed\ bad\ fraction}/(1-\mathrm{SLO})$. Against 99.9\%, a 5\% error rate gives $B=50$.\\[\mlopsLedgerGap]
 \trainingrowlabel{Exhaustion forecast} & Forecast time as remaining bad-event budget / expected bad-event rate. Period/$B$ assumes a full budget and steady exposure/traffic.\\[\mlopsLedgerGap]
 \rowcolor{mlBg}
 \trainingrowlabel{Window accounting} & $B\times\mathrm{window}/\mathrm{period}$ estimates budget consumed only for a matching time SLI or comparable traffic exposure. Prefer actual eligible/bad counts for requests.\\[\mlopsLedgerGap]
@@ -76,6 +78,7 @@ Cost & Dollars per 1,000 valid requests or tokens/resolved task under the same s
 \mlopsFrameContext{v7-day09-restored-078}
 
 \begin{frame}[label=v7-day09-restored-078]{Detecting SLO Burn Across Windows}
+\courseIntro{In this 30-day example, both windows must exceed the threshold. A sustained burn above $6\times$ triggers a page.}\vspace{3bp}
 \slidetablesmall
 \begin{tabular}{@{}lllll@{}}\toprule
 \headrow \colhead{Burn rate} & \colhead{Long window} & \colhead{Short window} & \colhead{Budget used} & \colhead{Action}\\ \midrule
@@ -86,8 +89,8 @@ Cost & Dollars per 1,000 valid requests or tokens/resolved task under the same s
 \end{tabular}
 \vspace{\mlopsGapSmall}
 \begin{itemize}
-  \item Both windows must exceed the threshold: the long one is sensitive, the short one resets fast
-  \item 5\,\% errors ($B = 50$) trips the fast pair after about 17 minutes
+  \item The long window confirms sustained budget loss. The short window checks whether the problem is still active.
+  \item At a 5\% error rate (B = 50), the fast pair of alert windows triggers after about 17 minutes.
   \item 1\,\% ($B = 10$) never trips the 1-hour pair; the 6-hour pair fires after about 3.6 hours
 \end{itemize}
 \source{Google SRE Workbook, ``Alerting on SLOs,'' 30-day 99.9\,\% configuration.}
@@ -96,11 +99,12 @@ Cost & Dollars per 1,000 valid requests or tokens/resolved task under the same s
 \mlopsFrameContext{v7-day09-restored-079}
 
 \begin{frame}[label=v7-day09-restored-079]{Correlating Burn Windows into Incidents}
-\begin{mlfigure}\begin{adjustbox}{max totalheight=0.66\textheight}%
+\courseIntro{After mitigation, the plotted fast pair clears in 3.56 minutes. The slow pair clears in 26.4 minutes.}
+\renewcommand{\mlopsFigureMaxHeight}{0.65\textheight}\begin{mlfigure}\begin{adjustbox}{max totalheight=0.65\textheight}%
 % --- inlined from figures/day09/burn-rate.tikz ---
 \begin{tikzpicture}
 \begin{axis}[
-    width=13.5cm, height=6.4cm,
+    width=14.7cm, height=6.0cm,
     xmin=0, xmax=8, ymin=0, ymax=60,
     xlabel={hours since start of the example incident window},
     ylabel={burn rate = error ratio / (1 $-$ SLO)},
@@ -108,7 +112,7 @@ Cost & Dollars per 1,000 valid requests or tokens/resolved task under the same s
     xticklabel style={font=\sffamily\scriptsize}, yticklabel style={font=\sffamily\scriptsize},
     ytick={0,6,14.4,50}, yticklabels={0,6,14.4,50},
     axis lines*=left, tick align=outside, clip=false,
-    legend style={at={(0.5,-0.24)}, anchor=north, legend columns=3, font=\sffamily\scriptsize, draw=none, fill=none,
+    legend style={at={(0.5,-0.22)}, anchor=north, legend columns=3, font=\sffamily\scriptsize, draw=none, fill=none,
                   /tikz/every even column/.append style={column sep=6pt}},
     legend cell align=left,
 ]
@@ -117,23 +121,25 @@ Cost & Dollars per 1,000 valid requests or tokens/resolved task under the same s
 \addplot[mlRed, densely dashed, line width=0.8pt] coordinates {(0,14.4) (8,14.4)};
 \addplot[mlAmber!85!black, densely dashed, line width=0.8pt] coordinates {(0,6) (8,6)};
 \addplot[mlGray, densely dashed, line width=0.8pt] coordinates {(0,1) (8,1)};
-\legend{1 h window (long), 5 min window (short), 14.4x: page (1 h + 5 min; 2\% budget), 6x: page (6 h + 30 min; 5\%), 1x: ticket (3 d + 6 h; 10\%)}
+\legend{Fast pair (1 h), Fast pair (5 min), 14.4x: page (1 h + 5 min; 2\% budget), 6x: page (6 h + 30 min; 5\%), 1x: ticket (3 d + 6 h; 10\%)}
 \draw[mlRed, line width=0.8pt] (axis cs:2.29,0) -- (axis cs:2.29,57);
-\node[anchor=west, font=\sffamily\scriptsize, text=mlRed, align=left] at (axis cs:2.35,56) {both windows above 14.4x: page fires at t + 17 min\\(5\% errors on a 99.9\% SLO = burn rate 50)};
-\node[anchor=north east, text width=3.9cm, font=\sffamily\scriptsize, text=mlInk, align=left] at (axis cs:7.9,48) {mitigated at 4.5 h: the short window\\resets within minutes, the long window\\drains over one hour};
-\node[anchor=south east, text width=3.9cm, align=left, font=\sffamily\scriptsize, text=mlGray] at (axis cs:7.9,17) {14.4x exhausts a 30 d budget in 2.08 d};
+\node[anchor=west, font=\sffamily\scriptsize, text=mlRed, align=left] at (axis cs:2.35,56) {Burst at 2 h. Both windows exceed 14.4x at about 2 h 17 min.\\(5\% errors, 99.9\% SLO, steady traffic, clean prior window)};
+\node[anchor=north east, text width=3.9cm, font=\sffamily\scriptsize, text=mlInk, align=left] at (axis cs:7.9,48) {Mitigation at 4.5 h\\Fast pair clears in 3.56 min\\Slow pair clears in 26.4 min\\Fast windows reset in 5 min and 1 h};
+\node[anchor=south east, text width=3.9cm, align=left, font=\sffamily\scriptsize, text=mlGray] at (axis cs:7.9,17) {Slow pair (6 h and 30 min)\\$30(1-6/50)=26.4$ min};
+\fill[mlRed] (axis cs:4.55933,14.4) circle[radius=1.6pt];
 \end{axis}
 \end{tikzpicture}
 % --- end figures/day09/burn-rate.tikz ---
 \end{adjustbox}\end{mlfigure}
-\source{Thresholds per the SRE Workbook.}
+\source{SRE Workbook. At steady traffic, $5(1-14.4/50)=3.56$ min and $30(1-6/50)=26.4$ min before evaluation delays.}
 \end{frame}
 
 \mlopsFrameContext{v7-day09-restored-081}
 
 \begin{frame}[label=v7-day09-restored-081]{Enforcing Policies Against Error Budgets}
+\courseIntro{Agree in advance which releases must pause when the service spends its error budget.}
 \begin{bestpractice}
-Error-budget policy: when the budget is spent, retrains are not auto-promoted, canaries hold their weight, feature-pipeline changes wait, and engineering time moves to reliability work. The document names who can override it - in writing - and how the weekly SLO review runs.
+Once the error budget is exhausted, suspend automatic promotion of retrained models, keep canary traffic shares unchanged, defer feature-pipeline changes, and focus engineering work on reliability. The document names who can override it - in writing - and how the weekly SLO review runs.
 \end{bestpractice}
 \begin{antipattern}[SLOs on causes, pages on drift]
 SLOs on GPU utilization; paging on drift scores; 100\,\% quality targets; alerts without runbooks; a model owner nobody can name at 3 a.m.; retrains that skip the canary ``because it is the same code''; an error budget displayed but never enforced.
@@ -143,32 +149,26 @@ SLOs on GPU utilization; paging on drift scores; 100\,\% quality targets; alerts
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-07-d09-t07}
 \begin{frame}[fragile,label=v64-code-07-d09-t07]{In Code: Multiwindow Burn-Rate Alerts}
-\renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
+\courseIntro{The lab uses a 28-day budget and a ticket for sustained burn above $6\times$. The previous 30-day policy pages at that level.}
+\renewcommand{\mlopscodesize}{\fontsize{6.6bp}{7.6bp}\selectfont}
 \begin{code}[title={\file{labs/C09.2-incident-response/alerts/slo-alerts.yaml}}]{yaml}
-# Multiwindow, multi-burn-rate alerts for the intent service (SRE workbook pattern).
-# SLO: 99.5 % of requests succeed over 28 days -> error budget 0.5 %.
-#   page   : burn rate 14.4 over 1 h AND 5 m  (2 % of the 28-day budget in 1 h)
-#   ticket : burn rate 6    over 6 h AND 30 m (5 % of the budget in 6 h)
-apiVersion: monitoring.coreos.com/v1
-kind: PrometheusRule
-metadata:
-  name: intent-slo-alerts
-  namespace: monitoring
-  labels: {release: kps}
-spec:
-  groups:
-    - name: intent.slo.burn
-      interval: 30s
-      rules:
-        - record: intent:error_ratio:rate5m
-          expr: sum(rate(intent_requests_total{code=~"5.."}[5m])) / clamp_min(sum(rate(intent_requests_total[5m])), 1e-9)
-        - record: intent:error_ratio:rate30m
+- alert: IntentErrorBudgetBurnFast
+  expr: intent:error_ratio:rate1h > (14.4 * 0.005) and intent:error_ratio:rate5m > (14.4 * 0.005)
+  labels: {severity: page, service: icop-intent}
+  annotations:
+    summary: "Intent service burning error budget 14.4x (page)"
+    runbook: "scenarios/README.md#first-five-minutes"
+- alert: IntentErrorBudgetBurnSlow
+  expr: intent:error_ratio:rate6h > (6 * 0.005) and intent:error_ratio:rate30m > (6 * 0.005)
+  labels: {severity: ticket, service: icop-intent}
+  annotations:
+    summary: "Intent service burning error budget 6x (ticket)"
 \end{code}
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Page when both the long and the short window burn fast: 14.4x over 1 h and 5 min.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace The short window makes the alert clear soon after the fault ends.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Page the on-call engineer when both 1 h and 5 min exceed 14.4x. At steady traffic, 1 h at 14.4x uses 2.14\% of a 28-day budget.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace At steady traffic, 6 h at $6\times$ uses 5.36\% of the budget. Open a ticket only when both 6 h and 30 min exceed $6\times$.\par}
 \end{columns}
-\source{Course repository, Lab C09.2. Tested on the CPU route; see the lab README for the GPU route.}
+\source{Course repository excerpt, C09.2. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

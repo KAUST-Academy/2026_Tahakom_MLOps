@@ -10,7 +10,7 @@
 \begin{frame}[label=v21-day06-part-1-intro]{Optimizing Models Against Quality Gates}
 \begingroup
 \overviewstyle
-\overviewlead{Inference optimization is a controlled conversion and measurement process that trades execution cost against quality, portability, and reproducibility.}
+\overviewlead{Compare each optimized model with the original to see whether lower execution cost justifies any loss in quality or portability.}
 \begin{traininggrid}{3}
 \trainingcard[\mlopsPartIntroCardHeight]{1 Establish a valid baseline}{Fix the input and output contract, isolate preprocessing and execution costs, and record quality and service acceptance criteria.}
 \trainingcard[\mlopsPartIntroCardHeight]{2 Select the optimization layer}{Distinguish portable model formats from runtime execution; evaluate ONNX Runtime, TensorRT, precision changes, and compression techniques.}
@@ -25,10 +25,10 @@
 
 \begin{frame}[label=v56-intro-optimization-scenario]{Optimization Acceptance Scenario}
 \begin{referencecanvas}
-\refineLead{An optimization is useful when a reproducible comparison improves the production objective while preserving required quality.}
-\refineBox{flow0}{0.0}{1.2}{4.45}{2.55}{refPurplePale}{\mlopsCompactNumberBadge{1}\mlopsCardBreak Freeze the workload}{Use the same request mix, shapes, concurrency, data identity and measurement conditions.}
-\refineBox{flow1}{5.075}{1.2}{4.45}{2.55}{refSkyPale}{\mlopsCompactNumberBadge{2}\mlopsCardBreak Change one mechanism}{Select runtime, precision, batching, data movement or execution tuning from the measured bottleneck.}
-\refineBox{flow2}{10.15}{1.2}{4.45}{2.55}{refGreenPale}{\mlopsCompactNumberBadge{3}\mlopsCardBreak Accept the operating point}{Compare quality, latency distribution, useful throughput, memory and cost against agreed gates.}
+\refineLead{Use a reproducible comparison to verify that the optimization improves the production objective while meeting quality requirements.}
+\refineBox{flow0}{0.0}{1.2}{4.45}{2.55}{refPurplePale}{\inlineStepTitle{1}{Freeze the workload}}{Use the same request mix, shapes, concurrency, data identity and measurement conditions.}
+\refineBox{flow1}{5.075}{1.2}{4.45}{2.55}{refSkyPale}{\inlineStepTitle{2}{Change one mechanism}}{Select runtime, precision, batching, data movement or execution tuning from the measured bottleneck.}
+\refineBox{flow2}{10.15}{1.2}{4.45}{2.55}{refGreenPale}{\inlineStepTitle{3}{Accept the operating point}}{Compare quality, latency distribution, useful throughput, memory and cost against agreed gates.}
 \draw[refine arrow] (flow0.east) -- (flow1.west);
 \draw[refine arrow] (flow1.east) -- (flow2.west);
 \refineText{0}{4.18}{7.0}{Running example}{A smaller model fits the device, but slower preprocessing keeps end-to-end latency unchanged.}

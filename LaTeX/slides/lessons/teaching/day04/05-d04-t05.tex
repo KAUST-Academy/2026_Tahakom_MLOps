@@ -15,7 +15,7 @@
 \begin{traininggrid}{3}
 \trainingcard[\mlopsBridgeCardHeight]{Reconcile with Argo CD}{Argo CD delivers the reviewed Kubernetes configuration from Git.}
 \trainingcard[\mlopsBridgeCardHeight]{Control exposure with Rollouts}{Argo Rollouts is a progressive-delivery controller for canary and blue-green release strategies.}
-\trainingcard[\mlopsBridgeCardHeight]{Decide from evidence}{Analysis results and configured policy determine promotion, pause, or abort; integrated traffic infrastructure applies supported routing changes.}
+\trainingcard[\mlopsBridgeCardHeight]{Decide from evidence}{The rollout controller uses analysis results and policy to promote, pause, or abort the rollout. The routing infrastructure applies supported traffic changes.}
 \end{traininggrid}
 \par\vspace{\mlopsBridgeGap}\noindent
 % --- inlined stack diagram v19-tool-bridge-22 ---
@@ -31,7 +31,7 @@
 
 \begin{frame}[label=v30-intro-argo-rollouts]{Argo Rollouts Progressive Delivery}
 \begin{referencecanvas}
-\toolLead{Argo Rollouts limits release exposure and uses measured analysis to control promotion.}
+\toolLead{Argo Rollouts limits initial exposure to a new release and uses measured results to decide whether to expand it.}
 \toolNode{n0}{0}{1.65}{3.65}{1.4}{refSkyPale}{Canary candidate}{Start with a bounded replica or traffic share}
 \toolNode{n1}{4.5}{1.65}{4.35}{1.4}{refPurplePale}{Analysis gate}{Evaluate latency, errors and task-specific release signals}
 \toolNode{n2}{9.75}{1.05}{4.85}{1.15}{refGreenPale}{Promote}{Increase exposure after the acceptance criteria pass}
@@ -50,6 +50,7 @@
 \mlopsFrameContext{v7-day04-core-148}
 
 \begin{frame}[label=v7-day04-core-148]{Promoting Model Releases Through Git}
+\courseIntro{Follow the approved artifact from CI to a Git change and then to the cluster to see where release evidence is recorded.}
 \begin{mlfigurefit}[0.70]% --- inlined from figures/day04/gitops-promotion.tikz ---
 \begin{tikzpicture}[font=\sffamily\scriptsize]
   \node[comp, small, text width=24mm] (ci) at (0mm,0mm) {CI: build image,\\scan, attest, sign};
@@ -78,7 +79,7 @@
 \begin{frame}[label=v34-kargo-gitops-promotion]{GitOps Multi-Stage Promotion}
 \begingroup
 \toolcontextstyle
-\overviewlead{Kargo orchestrates promotion through environments; Argo CD reconciles each environment's Git desired state to its cluster.}
+\overviewlead{Kargo manages promotion across environments. Argo CD reconciles each cluster with its environment's desired state in Git.}
 \begin{coursevisual}[compact]{3}
 \visualnode{warehouse}{(0,0)}{Warehouse}{Discovers image/Git/chart revisions}
 \visualnode{freight}{(5.05,0)}{Freight}{References pinned artifact versions}
@@ -88,7 +89,7 @@
 \draw[course flow] (warehouse.east) -- (freight.west);
 \draw[course flow] (freight.south) -- ++(0,-0.25) -| node[course label,pos=0.35,above]{Kargo promotion target} (dev.north);
 \draw[course flow] (dev.east) -- node[course label,above]{verify} (staging.west);
-\draw[course flow] (staging.east) -- node[course label,above]{approve} (production.west);
+\draw[course flow] (staging.east) -- node[course label,above=1mm,inner sep=.3pt]{approve} (production.west);
 \end{coursevisual}
 \vspace{\mlopsGapSmall}
 \trainingledger[compact]{%
@@ -104,12 +105,12 @@
 
 \begin{frame}[label=v7-day04-core-149]{GitOps Promotion Evidence}
 \begin{referencecanvas}
-\refineLead{A staging approval authorizes one configuration and artifact identity for the next environment.}
+\refineLead{Check how the production artifact and configuration differ from those approved in staging.}
 \refineBox{staging}{0}{1.2}{4.3}{1.85}{refSkyPale}{Staging evidence}{Record the Git revision, image/model digests, tests, service health and compatible configuration.}
 \refineBox{pr}{5.15}{1.2}{4.3}{1.85}{refPurplePale}{Promotion request}{A reviewed PR pins those identities in production values. Record owners and environment-specific differences.}
 \refineBox{sync}{10.3}{1.2}{4.3}{1.85}{refGreenPale}{Production reconciliation}{The controller applies the approved state under the permitted sync, pruning and self-heal policies.}
 \draw[refine arrow] (staging.east)--(pr.west);\draw[refine arrow] (pr.east)--(sync.west);
-\refineText{0}{3.6}{7.0}{Identity mismatch}{A new digest or changed values invalidates the previous approval. Repeat the required gates before exposure.}
+\refineText{0}{3.6}{7.0}{Identity mismatch}{Changing the digest or configuration values invalidates the previous approval. Repeat the required gates before exposure.}
 \refineText{7.6}{3.6}{7.0}{Health verdict}{A successful sync records configuration delivery. Readiness, smoke tests and rollout analysis verify the service.}
 \refineBand{5.28}{Retain the reviewed revision, resolved artifacts, sync result and service checks as one release record.}
 \refineSource{Source: Argo CD application delivery; course promotion and release contracts.}
@@ -121,11 +122,11 @@
 \begin{frame}[label=v7-day04-core-150]{Canary Analysis Decision Example}
 \begin{referencecanvas}
 \refineLead{A candidate advances only when every predefined gate passes over an eligible observation window.}
-\refineBox{sample}{0}{1.05}{4.3}{2.1}{refSkyPale}{Illustrative observation}{Expose 5\% traffic and observe 500 eligible candidate requests over the agreed window. Keep a compatible stable target warm.}
+\refineBox{sample}{0}{1.05}{4.3}{2.1}{refSkyPale}{Illustrative observation}{Route 5\% of traffic to the candidate and observe 500 eligible requests during the agreed window. Keep a compatible stable target warm.}
 \refineBox{verdicts}{5.15}{1.05}{4.3}{2.1}{refPurplePale}{Independent verdicts}{Error rate: 1/500 = 0.2\%, within 0.5\%.\par p95: 110 ms, within 120 ms.\par Shadow agreement: 97\%, below the illustrative 98\% guardrail.}
 \refineBox{decision}{10.3}{1.05}{4.3}{2.1}{refRosePale}{Abort exposure}{The hard guardrail fails despite acceptable service metrics. Restore stable traffic, retain the analysis and investigate the disagreement.}
 \draw[refine arrow] (sample.east)--(verdicts.west);\draw[refine arrow] (verdicts.east)--(decision.west);
-\refineText{0}{3.7}{7.0}{Decision policy}{Promote after all required evidence passes. Hold inconclusive evidence. Abort harmful or failed hard gates under the reviewed policy.}
+\refineText{0}{3.7}{7.0}{Decision policy}{Promote after all required evidence passes. Pause the rollout if the evidence is inconclusive. Abort the rollout under the reviewed policy if it causes harm or fails a hard gate.}
 \refineText{7.6}{3.7}{7.0}{Interpretation boundary}{Agreement is a quality proxy. The minimum sample and thresholds require task-specific power and uncertainty analysis. Disagreement alone cannot identify the wrong model.}
 \refineBand{5.32}{The controller and configured router bound traffic. Verify stable service health after abort and reconcile the desired release state.}
 \refineSource{Source: Argo Rollouts analysis and progressive delivery. All numerical inputs here are illustrative teaching choices.}
@@ -135,7 +136,8 @@
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-05-d04-t05}
 \begin{frame}[fragile,label=v64-code-05-d04-t05]{In Code: GitOps Owns the Serving Release}
-\renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
+\vspace*{-2bp}\courseIntro{A GitOps controller needs an explicit reference to the serving configuration it should deploy and keep in sync.}
+\renewcommand{\mlopscodesize}{\fontsize{6.55bp}{7.2bp}\selectfont\lineskiplimit=-2pt}\renewcommand{\mlopsCodeGap}{1.5pt}\renewcommand{\mlopsCodeVerticalPadding}{1.75pt}
 \begin{code}[title={\file{labs/C04.2-gpu-infrastructure-delivery/argocd/application.yaml}}]{yaml}
 apiVersion: argoproj.io/v1alpha1
 kind: Application
@@ -156,11 +158,11 @@ spec:
     server: https://kubernetes.default.svc
     namespace: team-a-staging
 \end{code}
-\vspace{3pt}
+\vspace{5.5pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace selfHeal reverts manual edits; prune removes what git no longer declares.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Rollback is git revert, never kubectl.\par}
+\column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{1}\enspace selfHeal reverts manual edits; prune removes what git no longer declares.\par}
+\column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{2}\enspace In this workflow, roll back with git revert and avoid direct kubectl changes.\par}
 \end{columns}
-\source{Course repository, Lab C04.2. Tested on the CPU route; see the lab README for the GPU route.}
+\renewcommand{\mlopsSourceOffset}{0.52cm}\source{Course repository excerpt, C04.2. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

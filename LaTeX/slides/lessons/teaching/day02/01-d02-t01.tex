@@ -9,6 +9,7 @@
 \mlopsFrameContext{v7-day02-core-045}
 
 \begin{frame}[label=v7-day02-core-045]{Comparing Workflow Orchestrator Families}
+\courseIntro{Choose an orchestrator by deciding whether the workflow revolves around tasks, data assets or model artifacts.}
 \begin{mlfigure}
 \begin{tikzpicture}[font=\sffamily\scriptsize]
   \draw[link] (-4.6,0) -- (4.6,0);
@@ -17,16 +18,16 @@
   \node[lbl] at (3.8,0.2) {asset- / data-centric};
   \node[lbl] at (1.0,1.72) {ML-native};
   \node[lbl] at (1.15,-1.78) {general-purpose};
-  \node[comp] at (-3.3,-1.25) {Argo WF};
+  \node[comp] at (-3.65,-1.46) {Argo WF};
   \node[comp] (pre) at (-1.5,-1.4) {Prefect};
   \node[comp, ghost] (af2) at (-2.9,-0.5) {Airflow 2};
   \node[comp] (af3) at (1.7,-0.5) {Airflow 3};
-  \node[comp] (dag) at (3.4,-1.35) {Dagster};
-  \node[comp] at (-2.9,1.2) {Metaflow};
+  \node[comp] (dag) at (3.4,-1.4) {Dagster};
+  \node[comp] at (-3.35,1.2) {Metaflow};
   \node[comp] at (-1.2,0.6) {KFP v2};
-  \node[comp] at (0.9,1.2) {Flyte};
-  \draw[flow dashed] (af2) -- node[edge label]{assets (3.0+)} (af3);
-  \draw[flow red, dashed] (pre.east) -- node[edge label, pos=0.5]{Prefect acquires Dagster, Jul 2026} (dag.west);
+  \node[comp] at (1.2,1.14) {Flyte};
+  \draw[flow dashed] (af2) -- node[edge label, above=0.5mm]{assets (3.0+)} (af3);
+  \draw[flow red, dashed] (pre.east) -- node[edge label,above=0.6mm,inner sep=0.3pt]{acquisition, Jul 2026} (dag.west);
 \end{tikzpicture}
 \end{mlfigure}
 \begin{itemize}
@@ -42,12 +43,12 @@
 \toolLead{Kubeflow Pipelines turns containerized ML steps into repeatable runs with explicit artifact dependencies.}
 \toolNode{n0}{0}{1.65}{3.6}{1.45}{refSkyPale}{Validated dataset}{A run starts with versioned inputs and parameters}
 \toolNode{n1}{4.55}{1.05}{4.3}{1.15}{refPurplePale}{Train component}{A container produces a model artifact}
-\toolNode{n2}{4.55}{2.55}{4.3}{1.15}{refGreenPale}{Baseline component}{A parallel component produces comparison evidence}
+\toolNode{n2}{4.55}{2.55}{4.3}{1.15}{refGreenPale}{Baseline component}{A parallel component generates baseline results for comparison}
 \toolNode{n3}{9.8}{1.65}{4.8}{1.45}{refPale}{Evaluate candidate}{Metrics and artifacts support the release decision}
-\draw[tool arrow] (n0.east) -- (n1.west);
-\draw[tool arrow] (n0.east) -- (n2.west);
-\draw[tool arrow] (n1.east) -- (n3.west);
-\draw[tool arrow] (n2.east) -- (n3.west);
+\draw[tool arrow] ([yshift=3mm]n0.east) -- ++(.45,0) |- (n1.west);
+\draw[tool arrow] ([yshift=-3mm]n0.east) -- ++(.45,0) |- (n2.west);
+\draw[tool arrow] (n1.east) -- ++(.43,0) |- ([yshift=3mm]n3.west);
+\draw[tool arrow] (n2.east) -- ++(.43,0) |- ([yshift=-3mm]n3.west);
 \toolNote{0}{3.9}{7.0}{Execution contract}{The SDK describes component inputs, outputs and dependencies. A compatible backend schedules the task containers.}
 \toolNote{7.6}{3.9}{7.0}{Run evidence}{Track artifact locations, parameters and run metadata. Reuse cached results only when inputs and cache policy justify it.}
 \toolTakeaway{Choose it for ML workflows that benefit from typed artifacts and reusable container components.}
@@ -59,28 +60,31 @@
 \mlopsFrameContext{v7-day02-core-046}
 
 \begin{frame}[label=v7-day02-core-046]{Compiling Portable Kubeflow Pipelines}
-\begin{mlfigure}
+\courseIntro{Follow a Python pipeline through compilation to see what the portable specification describes and what the execution platform supplies.}
+\renewcommand{\mlopsFigureMaxHeight}{141bp}\begin{mlfigure}
 \begin{tikzpicture}[node distance=4mm and 9mm, font=\sffamily\scriptsize]
   \node[comp, wide] (sdk) {Python DSL\\\texttt{@dsl.component}, \texttt{@dsl.pipeline}};
-  \node[storage, right=of sdk, wide] (ir) {IR YAML\\platform-neutral spec};
+  \node[storage, right=13mm of sdk, wide] (ir) {IR YAML\\platform-neutral spec};
   \node[svc, right=of ir, wide] (api) {KFP API server\\+ MySQL / object store};
   \node[comp, right=of api, wide] (argo) {Argo Workflows\\(default engine)};
   \node[external, above=5mm of argo, wide] (vertex) {Vertex AI Pipelines\\validate IR compatibility};
-  \node[pod, below=of argo, wide] (pods) {one pod per component};
-  \node[db, below=of api] (mlmd) {ML Metadata:\\runs, artifacts};
-  \node[storage, below=of ir, wide] (obj) {artifact store\\Dataset, Model, Metrics};
-  \draw[flow] (sdk) -- node[edge label]{compile} (ir);
+  \node[pod, below=9mm of argo, wide] (pods) {Run component Pod};
+  \node[db, below=9mm of api] (mlmd) {ML Metadata:\\runs, artifacts};
+  \node[storage, below=9mm of ir, wide] (obj) {artifact store\\Dataset, Model, Metrics};
+  \draw[flow] (sdk) -- node[edge label,above=1.2mm]{compile} (ir);
   \draw[flow] (ir) -- (api);
   \draw[flow] (api) -- (argo);
-  \draw[flow] (argo) -- (pods);
-  \draw[flow thin] (pods) -- (obj);
+  \draw[flow] (argo) -- node[edge label,right]{cache miss} (pods);
+  \draw[flow thin] (pods.south) -- ++(0,-16mm) -| (obj.south);
   \draw[flow thin] (api) -- (mlmd);
+  \draw[flow teal,dashed] ([xshift=4mm]argo.south west) -- ++(0,-4mm) -| ([xshift=5mm]mlmd.north);
   \draw[flow dashed] (ir.north) to[out=60,in=180] (vertex.west);
-  \draw[flow teal, dashed] (mlmd) -- node[edge label]{cache hit: reuse, skip pod} (obj);
+  \draw[flow teal,dashed] (mlmd.west |- obj.east) -- (obj.east);
+  \node[font=\sffamily\scriptsize,text=mlTeal!60!black,anchor=north] at ([yshift=-3mm]$(mlmd.south)!0.5!(obj.south)$) {Cache hit: reuse prior outputs};
 \end{tikzpicture}
 \end{mlfigure}
 \begin{itemize}
-  \item KFP 2.17.0 (Jul 9, 2026); a KEP proposes native MLflow integration \pillamber{KEP}
+  \item A valid cache hit skips component execution. A KEP proposes native MLflow integration \pillamber{KEP}
 \end{itemize}
 \source{Kubeflow Pipelines releases (2.17.0, Jul 9, 2026); KFP architecture documentation.}
 
@@ -91,11 +95,11 @@
 \begin{frame}[label=v7-day02-core-047]{Pinning Components and Typing Artifacts}
 \begingroup
 \overviewstyle
-\overviewlead{A pipeline component becomes reproducible when its interface, runtime, artifact types, and execution identities are explicit.}
+\overviewlead{To rerun a component reliably, specify its inputs, outputs, runtime and execution identity.}
 \begin{traininggrid}{2}
 \trainingcard[\mlopsCardGridHeight]{Component interfaces}{A component declares the data and artifacts it consumes and produces.}
 \trainingcard[\mlopsCardGridHeight]{Pinned runtime}{Pin its runtime image and dependency identity.}
-\trainingcard[\mlopsCardGridHeight]{Typed artifacts}{Use typed artifact interfaces to make pipeline boundaries visible.}
+\trainingcard[\mlopsCardGridHeight]{Typed artifacts}{Declare the artifact types each component accepts and produces.}
 \trainingcard[\mlopsCardGridHeight]{Run identities}{Record code, environment, and data identities with the run.}
 \end{traininggrid}
 \endgroup
@@ -106,7 +110,7 @@
 \begin{frame}[label=v30-intro-airflow]{Apache Airflow Workflow Orchestration}
 \begin{referencecanvas}
 \toolLead{Apache Airflow coordinates bounded workflow runs across the systems that perform the actual computation.}
-\toolNode{n0}{0}{1.18}{8.6}{0.98}{refSkyPale}{Dag definition}{Python declares dependencies and a run schedule}
+\toolNode{n0}{0}{1.18}{8.6}{0.98}{refSkyPale}{DAG definition}{Python declares dependencies and a run schedule}
 \toolNode{n1}{0}{2.41}{8.6}{0.98}{refPurplePale}{Scheduler and executor}{Create task instances and dispatch eligible work}
 \toolNode{n2}{0}{3.6399999999999997}{8.6}{0.98}{refGreenPale}{Workers and services}{Run operators that call Spark, training jobs or external APIs}
 \draw[tool arrow] (n0.south) -- (n1.north);
@@ -122,6 +126,7 @@
 \mlopsFrameContext{v7-day02-core-049}
 
 \begin{frame}[label=v7-day02-core-049]{Separating Airflow Services and Tasks}
+\courseIntro{Follow one Airflow task from scheduling to execution to see which service owns each step.}
 \begin{mlfigure}
 \begin{tikzpicture}[node distance=5mm and 7mm, font=\sffamily\scriptsize]
   \node[svc, wide] (api) {API server\\REST + React UI};
@@ -134,46 +139,42 @@
   \draw[flow thin] (api) -- (db);
   \draw[flow thin] (sch) -- (db);
   \draw[flow thin] (dagp) -- (db);
-  \draw[flow thin] (trg) -- (db);
-  \draw[flow both] (wk.west) to[out=180,in=270] node[edge label, pos=0.35]{Task Execution API} (api.south);
-  \draw[flow teal, dashed] (wk) -- node[edge label]{asset events} (sch);
+  \draw[flow thin] (trg.south) -- ++(0,-2mm) -| ([xshift=5mm]db.north);
+  \draw[flow both] (wk.south) -- ++(0,-10mm) -| node[edge label,pos=.25]{Task Execution API} (api.south);
+  \draw[flow teal,dashed] (api.north) -- ++(0,5mm) -| node[edge label,pos=.25]{asset events} (sch.north);
 \end{tikzpicture}
 \end{mlfigure}
 \begin{itemize}
-  \item Contrast with 2.x: workers wrote to the DB directly - custom hooks doing that break on migration
+  \item In Airflow 2.x, workers wrote directly to the metadata database. Custom hooks that still do this will fail after migration.
 \end{itemize}
-\source{Apache Airflow 3.x architecture and release notes (3.0.0, Apr 22, 2025).}
+\source{Airflow architecture and release notes. Lab image 3.1.0 predates asset partitions (3.2) and fan-out mapping (3.3).}
 \end{frame}
 
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-01-d02-t01}
 \begin{frame}[fragile,label=v64-code-01-d02-t01]{In Code: The Pipeline in Airflow 3}
-\renewcommand{\mlopscodesize}{\fontsize{6.7bp}{7.6bp}\selectfont}
+\courseIntro{Trace the task dependencies to see how Airflow passes the result of one pipeline step to the next.}
+\renewcommand{\mlopscodesize}{\fontsize{6.6bp}{7.6bp}\selectfont}
 \begin{code}[title={\file{labs/C02.1-reproducible-pipeline/orchestrators/airflow/intent\_pipeline\_dag.py}}]{python}
-@dag(
-    dag_id="c021_intent_pipeline",
-    schedule="@daily",
-    start_date=datetime(2026, 1, 1),
-    catchup=False,
-    max_active_runs=1,
-    default_args={"retries": 2, "retry_delay": timedelta(seconds=20), "retry_exponential_backoff": True},
-    params={"raw": Param(RAW, type="string"), "epochs": Param(3, type="integer", minimum=1),
-            "fail_once": Param("", type="string", enum=["", "validate", "transform", "train", "evaluate"])},
-    tags=["mlops", "C02.1"],
-)
 def c021_intent_pipeline():
     @task
     def validate(raw: str, fail_once: str) -> dict:
         import steps
-
         _arm(fail_once)
         r = steps.validate(raw, WORK)
+        return {"path": r.outputs["validated"], "digest": r.digests["validated"], "cached": r.cached}
+    @task
+    def transform(v: dict, fail_once: str) -> dict:
+        import steps
+        _arm(fail_once)
+        r = steps.transform(v["path"], WORK)
+        return {"path": r.outputs["features"], "digest": r.digests["features"], "cached": r.cached}
 \end{code}
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace TaskFlow passes digests between tasks, not data.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Retries are declared per task; data errors are raised as non-retryable.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Tasks exchange paths and digests. The dataset stays on shared storage.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace A downstream task reads the validated artifact from the supplied path.\par}
 \end{columns}
-\source{Course repository, Lab C02.1. Tested on the CPU route; see the lab README for the GPU route.}
+\source{Course repository excerpt, C02.1. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

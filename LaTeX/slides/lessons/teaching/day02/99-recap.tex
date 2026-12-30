@@ -5,7 +5,7 @@
   \item Pipelines are content-addressed steps: same inputs, same digests, safe retries.
   \item Retry what is transient; never retry bad data. Quarantine it with evidence.
   \item Training and serving must read the same feature definitions: test offline/online parity.
-  \item Streams land at least once with an idempotent sink; every published dataset is a restorable version.
+  \item Use at-least-once delivery with an idempotent sink. Keep every published dataset version restorable.
 \end{itemize}
 \vspace{\mlopsGapBlock}
 \begin{traininggrid}{3}

@@ -3,7 +3,8 @@
 % >>> phase2 content
 \subsection{Optimization in Practice}
 \mlopsFrameContext{v64-d06-order}
-\begin{frame}[label=v64-d06-order]{An Optimization Order That Pays Off}
+\begin{frame}[label=v64-d06-order]{Which Inference Optimization to Try First}
+\courseIntro{Start with the measured bottleneck and choose a change whose benefit and quality risk you can test.}
 \slidetablesmall
 \begin{tabularx}{\linewidth}{@{}rlYl@{}}\toprule
 \headrow \colhead{\#} & \colhead{Lever} & \colhead{Typical effect and risk} & \colhead{Gate}\\ \midrule
@@ -20,7 +21,8 @@
 
 \mlopsFrameContext{v64-d06-worked}
 \begin{frame}[label=v64-d06-worked]{Worked Example: The ICOP Classifier}
-\slidetablesmall
+\compactIntro{A candidate can have the highest macro F1 and still fail the release gate if too many individual predictions change.}
+\slidetablesmall\renewcommand{\arraystretch}{1.01}
 \begin{tabularx}{\linewidth}{@{}lYYl@{}}\toprule
 \headrow \colhead{Candidate} & \colhead{What we saw} & \colhead{Gate result} & \colhead{Decision}\\ \midrule
 FP32 ONNX & reference outputs and F1 & baseline & keep as reference\\
@@ -29,10 +31,10 @@ INT8, mismatched calibration & highest macro F1 of all candidates & fail: 2 \% o
 \lightrow TensorRT FP16 (GPU route) & engine build is the cold start; the cache removes it & pass on parity & ship with engine cache\\
 \bottomrule
 \end{tabularx}
-\vspace{\mlopsGapBlock}
+\vspace{3pt}
 \begin{traininggrid}{2}
 \trainingcard[2.1cm]{Lesson 1}{An aggregate metric can improve while individual decisions change: gate on per-item agreement.}
-\trainingcard[2.1cm]{Lesson 2}{Smaller is not always faster: know which operation dominates before choosing the lever.}
+\trainingcard[2.1cm]{Lesson 2}{A smaller model may still run at the same speed. Identify the slowest operation before choosing an optimization.}
 \end{traininggrid}
 \source{Course repository, Lab C06.1 reference results (CPU route; GPU numbers depend on the device).}
 \end{frame}

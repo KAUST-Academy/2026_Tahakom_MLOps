@@ -9,12 +9,12 @@
 \dayMapBox{optimize}{10.3}{1.35}{4.3}{1.85}{refGreenPale}{Runtime and GPU tuning}{ONNX Runtime / TensorRT, quantization, compression, fusion, graphs and concurrency produce candidate settings.}
 \dayMapBox{video}{0}{4.05}{4.3}{1.95}{refGreenPale}{Video workload branch}{GStreamer / DeepStream connect decode, batching, inference and tracking across multiple camera streams.}
 \dayMapBox{validate}{5.15}{4.05}{4.3}{1.95}{refSkyPale}{Quality and SLO gates}{Compare task quality, tails, memory and full-pipeline performance under the intended workload.}
-\dayMapBox{capacity}{10.3}{4.05}{4.3}{1.95}{refPale}{Capacity and cost}{Price measured SLO capacity with headroom. Commit stream or request counts only after validation.}
+\dayMapBox{capacity}{10.3}{4.05}{4.3}{1.95}{refPale}{Capacity and cost}{Price the measured capacity needed for the SLO plus headroom. Validate stream counts or request rates before committing.}
 \draw[day map data] (baseline.east)--(profile.west);
 \draw[day map data] (profile.east)--(optimize.west);
 \draw[day map data] (baseline.south)--(video.north);
 \draw[day map data] (video.east)--(validate.west);
-\draw[day map data] (optimize.south west)--(validate.north east);
+\draw[day map data] ([xshift=5mm]optimize.south west)--++(0,.42) -| ([xshift=-5mm]validate.north east);
 \draw[day map data] (validate.east)--(capacity.west);
 \draw[day map feedback] (capacity.north)--(optimize.south);
 

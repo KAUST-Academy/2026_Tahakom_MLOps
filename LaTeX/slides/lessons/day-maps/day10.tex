@@ -1,21 +1,21 @@
 \mlopsFrameContext{v54-day10-architecture}
 \begin{frame}[label=v54-day10-architecture]{Governed Deployment Workflow}
 \begin{referencecanvas}
-\dayMapLead{A governed release combines verified artifacts, risk-proportionate approval and controlled traffic with evidence that remains auditable.}
+\dayMapLead{Verify the release, obtain approval for its risk level and record how traffic reaches the approved version.}
 \dayMapKey
 
 \dayMapBox{artifact}{0}{1.35}{4.3}{1.85}{refSkyPale}{Verified release artifacts}{Pin the release tuple. SBOM, provenance, signatures and scans protect the software/model supply chain.}
-\dayMapBox{ready}{5.15}{1.35}{4.3}{1.85}{refPurplePale}{Readiness and approval}{Owners accept quality, capacity, rollback, monitoring and applicable controls before exposing traffic.}
+\dayMapBox{ready}{5.15}{1.35}{4.3}{1.85}{refPurplePale}{Readiness and approval}{Before routing user traffic, owners verify quality, capacity, rollback readiness, monitoring, and applicable controls.}
 \dayMapBox{rollout}{10.3}{1.35}{4.3}{1.85}{refGreenPale}{Controlled model rollout}{Rolling, blue-green or canary releases shift traffic with predefined pass, hold and abort conditions.}
 \dayMapBox{security}{0}{4.05}{4.3}{1.95}{refGreenPale}{Security and secrets}{Least privilege, workload identity, vulnerability scanning and managed secrets protect runtime access.}
 \dayMapBox{privacy}{5.15}{4.05}{4.3}{1.95}{refSkyPale}{Governance and privacy}{Applicability, lawful processing, fairness, oversight and retention guide risk-proportionate approval.}
 \dayMapBox{audit}{10.3}{4.05}{4.3}{1.95}{refPale}{Audit evidence}{Inventory, lineage, approvals, rollout metrics and recovery records support audit and the next release decision.}
 \draw[day map data] (artifact.east)--(ready.west);
 \draw[day map data] (ready.east)--(rollout.west);
-\draw[day map control] (security.north east)--(ready.south west);
+\draw[day map control] (security.north) -- ++(0,-.42) -| ([xshift=-12mm]ready.south);
 \draw[day map control] (privacy.north)--(ready.south);
 \draw[day map data] (rollout.south)--(audit.north);
-\draw[day map feedback] (audit.north west)--(ready.south east);
+\draw[day map feedback] (audit.north) -- ++(0,-.42) -| ([xshift=12mm]ready.south);
 
 \dayMapHandoff{Approved candidate artifacts and release/observability evidence}{An accountable production release and an enterprise capstone readiness record}
 \end{referencecanvas}

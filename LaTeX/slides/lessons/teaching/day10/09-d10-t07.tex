@@ -24,16 +24,16 @@
 \visualnode{prr5}{([xshift=1*\mlopsVisualThreeStep,yshift=-\mlopsVisualRowGap]prrrow.south west)}{onboarding}{}
 \visualnode{prr6}{([yshift=-\mlopsVisualRowGap]prrrow.south west)}{continuous improvement}{}
 \end{scope}
-\visualedge{prr1.east}{prr2.west}{}
-\visualedge{prr2.east}{prr3.west}{}
-\visualedge{prr3.south}{prr4.north}{}
-\visualedge{prr4.west}{prr5.east}{}
-\visualedge{prr5.west}{prr6.east}{}
+\draw[course flow] (prr1.east) -- (prr2.west |- prr1.east);
+\draw[course flow] (prr2.east) -- (prr3.west |- prr2.east);
+\draw[course flow] (prr3.south) -- (prr3.south |- prr4.north);
+\draw[course flow] (prr4.west) -- (prr5.east |- prr4.west);
+\draw[course flow] (prr5.west) -- (prr6.east |- prr5.west);
 \visualanchor{prrall}{(prr1)(prr2)(prr3)(prr4)(prr5)(prr6)}
 \visualnode{review0}{([yshift=-\mlopsVisualRowGap]prrall.south west)}{Acceptance}{The SRE production readiness review verifies that a service ``meets accepted standards of production setup and operational readiness'' before SRE takes it on}
 \visualnode{review1}{([xshift=\mlopsVisualTwoStep]review0.north west)}{Scope}{It examines architecture and dependencies, instrumentation and monitoring, emergency response, capacity planning, change management and performance}
 \visualanchor{reviewrow1}{(review0)(review1)}
-\visualnode{review2}{([yshift=-\mlopsVisualRowGap]reviewrow1.south west)}{Early engagement}{The Early Engagement model moves SRE into design and build, using dark launches to learn before exposure}
+\visualnode{review2}{([yshift=-\mlopsVisualRowGap]reviewrow1.south west)}{Early engagement}{In the Early Engagement model, SRE joins design and development and uses dark launches to test the service before users see the new version.}
 \visualnode{review3}{([xshift=\mlopsVisualTwoStep]review2.north west)}{ML adaptation}{\emphk{The ML adaptation adds}: data dependencies, evaluation evidence, drift, labels, documentation, supply chain, compliance and cost}
 \visualanchor{reviewrow2}{(review2)(review3)}
 \visualanchor{reviewall}{(review0)(review1)(review2)(review3)}
@@ -44,7 +44,8 @@
 
 \mlopsFrameContext{v7-day10-core-396}
 
-\begin{frame}[label=v7-day10-core-396]{Risk Based Production Readiness}
+\begin{frame}[label=v7-day10-core-396]{Risk-Based Production Readiness}
+\courseIntro{Use the risk tier to decide which checks are required, who must approve launch and when to review the decision again.}
 \begin{mlfigurefit}[0.9]% --- inlined from figures/day10/prr-flow.tikz ---
 \begin{tikzpicture}[node distance=6mm and 7mm, font=\sffamily\scriptsize]
   \node[box=blue] (in) {intake};
@@ -52,11 +53,11 @@
   \node[box=sky, wide, right=of tier] (chk) {checklist by tier\\SLOs, monitoring, rollback,\\security, data, docs, cost};
   \node[storage, wide, right=of chk] (ev) {evidence on the\\model version\\(registry)};
   \node[box=purple, wide, right=of ev] (board) {review board\\SRE, ML, security\\+ privacy/legal (T1)};
-  \node[box=teal, wide, below=of board] (launch) {conditional launch\\canary limits};
-  \node[box=amber, wide, below=of ev] (r30) {30-day review;\\re-review on major change};
+  \node[box=teal, wide, below=11mm of board] (launch) {conditional launch\\canary limits};
+  \node[box=amber, wide, below=11mm of ev] (r30) {30-day review;\\re-review on major change};
   \draw[flow] (in) -- (tier); \draw[flow] (tier) -- (chk); \draw[flow] (chk) -- (ev);
-  \draw[flow] (ev) -- (board); \draw[flow] (board) -- (launch); \draw[flow] (launch) -- (r30);
-  \draw[flow dashed] (r30.west) -| node[edge label, pos=0.3, align=center]{new data source,\\model family, region} ([xshift=-10mm]chk.south west |- r30.west) -| (chk.south west);
+  \draw[flow] (ev) -- (board); \draw[flow] (board) -- node[right,edge label,anchor=west]{approved} (launch); \draw[flow] (launch) -- (r30);
+  \draw[flow dashed] (r30.west) -| node[edge label,pos=.25,above=1mm,align=center]{reassess risk after a change in\\data source, model family or region} (tier.south);
   \draw[flow red, dashed] (board.north) -- ++(0,5mm) -| node[edge label, pos=0.25]{findings: fix and resubmit} (chk.north);
 \end{tikzpicture}
 % --- end figures/day10/prr-flow.tikz ---
@@ -68,12 +69,12 @@
 \begin{frame}[label=v7-day10-core-397]{Recording Structured Production Readiness Evidence}
 \begingroup
 \overviewstyle
-\overviewlead{A readiness decision binds exact release identities to operating evidence and accountable approval before automation allows production release.}
+\overviewlead{Record the release version, supporting test results and approver so automation can enforce the decision for that version.}
 \begin{trainingflowrow}[standard]
-\trainingflowcard{1 Identify release artifacts}{Identify the reviewed model, runtime image, configuration, and data contract.}
-\trainingflowcard{2 Attach operating evidence}{Attach service, quality, security, and recovery evidence.}
-\trainingflowcard{3 Record review decision}{Record the decision, owner, policy version, and unresolved conditions.}
-\trainingflowcard{4 Gate exact identities}{Let automation gate only on the reviewed record and exact artifact identities.}
+\trainingflowcard{1 Identify artifacts}{Identify the reviewed model, runtime image, configuration, and data contract.}
+\trainingflowcard{2 Attach evidence}{Attach service, quality, security, and recovery evidence.}
+\trainingflowcard{3 Log the decision}{Record the decision, owner, policy version, and unresolved conditions.}
+\trainingflowcard{4 Gate exact identities}{Allow a release only when its artifact identifiers match the approved review record.}
 \end{trainingflowrow}
 \endgroup
 \end{frame}
@@ -82,7 +83,7 @@
 
 \begin{frame}[label=v56-readiness-exception-governance,optional]{Production Readiness Exceptions}
 \begin{referencecanvas}
-\refineLead{A readiness review records the release decision and makes any permitted residual risk accountable, bounded and reviewable.}
+\refineLead{Record the release decision. For any accepted residual risk, name an owner, define limits, and specify when to review it.}
 \path[fill=refSkyPale] (0,1.1) rectangle (14.6,1.72);
 \node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.860cm] at (0.170,1.28) {Decision};
 \node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=4.910cm] at (3.370,1.28) {Required evidence};
@@ -105,32 +106,33 @@
 \mlopsFrameContext{v7-capstone-restored-008}
 
 \begin{frame}[label=v7-capstone-restored-008]{Designing the Capstone Reference Architecture}
-\begin{mlfigurefit}[0.80]% --- inlined from figures/teaching-restored/capstone-reference.tikz ---
-\begin{tikzpicture}[x=1mm, y=1mm, font=\sffamily\scriptsize,
-  n/.style={font=\sffamily\scriptsize, text width=31mm, minimum height=10mm, inner sep=2pt},
-  w/.style={font=\sffamily\scriptsize, text width=46mm, minimum height=10mm, inner sep=2pt}]
+\compactIntro{Trace a support message through the capstone system to see how predictions, monitoring and release controls fit together.}
+\begin{mlfigurefit}[0.98]% --- inlined from figures/teaching-restored/capstone-reference.tikz ---
+\begin{tikzpicture}[x=1mm, y=1mm, font=\sffamily\fontsize{9.1bp}{9.8bp}\selectfont,
+  n/.style={font=\sffamily\fontsize{9.1bp}{9.8bp}\selectfont, text width=31mm, minimum height=10mm, inner sep=2pt},
+  w/.style={font=\sffamily\fontsize{9.1bp}{9.8bp}\selectfont, text width=46mm, minimum height=10mm, inner sep=2pt}]
   % - row 0: streaming ingress and the online intent path
   \node[external, n] (rep) at (0,0)   {replay script\\banking77 events};
   \node[queue, n, minimum height=13mm] (kin) at (36,0)     {Kafka topic\\support.requests};
   \node[comp, n] (feat) at (72,0)     {consumer +\\feature job\\Feast online};
   \node[svc, n] (cls) at (108,0)      {intent classifier\\KServe + Triton\\ONNX / TensorRT};
-  \node[queue, n, minimum height=13mm] (kout) at (144,0)   {Kafka topic\\support.predictions};
+  \node[queue, n, minimum height=13mm] (kout) at (150,0)   {Kafka topic\\support.predictions};
   % - row 1: agent-assist LLM path
-  \node[user=support agents] (usr) at (0,-19) {\faUsers};
-  \node[svc, n] (gw) at (36,-19)      {gateway\\authn, rate limits};
-  \node[comp, n] (rt) at (72,-19)     {router\\intent / agent path};
-  \node[llm, n] (llm) at (108,-19)    {application orchestrator\\prompt, retrieval, tools\\+ policy decisions};
-  \node[storage, n] (rag) at (144,-19) {retrieval service\\ACL-filtered index\\pgvector / Qdrant};
-  \node[box=red, n] (guard) at (108,-34) {vLLM engine\\Qwen3-0.6B + LoRA\\token generation};
-  \node[comp, n] (trace) at (144,-34) {guardrail evaluation\\and tracing\\Langfuse / MLflow};
+  \node[actor,n] (usr) at (0,-21) {\faUsers\ Support agents};
+  \node[svc, n] (gw) at (36,-21)      {gateway\\authn, rate limits};
+  \node[comp, n] (rt) at (72,-21)     {router\\intent / agent path};
+  \node[llm, n] (llm) at (108,-21)    {Orchestrator\\Prompt and tools\\Guardrails and retrieval};
+  \node[storage, n] (rag) at (150,-21) {retrieval service\\ACL-filtered index\\pgvector / Qdrant};
+  \node[box=red, n] (guard) at (108,-40) {vLLM engine\\Qwen3-0.6B + LoRA\\token generation};
+  \node[comp, n] (trace) at (150,-40) {Trace export\\and evaluation\\Langfuse / MLflow};
   % - row 2: offline path and CI/CD
-  \node[comp, w] (pipe) at (24,-52)   {pipeline (KFP / Airflow):\\ingest, GX gate, features,\\train, evaluate};
-  \node[storage, n] (reg) at (72,-52) {MLflow registry\\candidate digest\\data + run identity};
-  \node[comp, n] (ci) at (108,-52)    {release verification\\tests, scan, sign\\resolved release tuple};
-  \node[comp, n] (cd) at (144,-52)    {GitOps + rollout\\Argo CD reconciliation\\Argo Rollouts canary};
+  \node[comp, w] (pipe) at (24,-61)   {pipeline (KFP / Airflow):\\ingest, GX gate, features,\\train, evaluate};
+  \node[storage, n] (reg) at (72,-61) {MLflow registry\\candidate digest\\Data and run IDs};
+  \node[comp, n] (ci) at (108,-61)    {Release checks\\tests, scan, sign\\release artifacts};
+  \node[comp, n] (cd) at (150,-61)    {GitOps + rollout\\Argo CD sync\\Argo Rollouts canary};
   % - row 3: cross-cutting rails
-  \node[box=gray, w] (obs) at (24,-69) {observability: Prometheus,\\DCGM, Grafana, Evidently,\\LLM evals};
-  \node[box=gray, w] (gov) at (84,-69) {governance: model card,\\PRR, risk register,\\ESO secrets, Kyverno};
+  \node[box=gray, w] (obs) at (24,-79) {Observability: Prometheus,\\DCGM, Grafana, Evidently,\\LLM evals};
+  \node[box=gray, w] (gov) at (84,-79) {governance: model card,\\PRR, risk register,\\ESO secrets, Kyverno};
   % - flows
   \draw[flow] (rep) -- (kin);
   \draw[flow] (kin) -- (feat);
@@ -138,37 +140,37 @@
   \draw[flow] (cls) -- (kout);
   \draw[flow] (usr) -- (gw);
   \draw[flow] (gw) -- (rt);
-  \draw[flow] (rt.north east) -- node[edge label, pos=0.45]{sync} (cls.south west);
+\draw[flow] ([xshift=6mm]rt.north) -- ++(0,5mm) -| node[edge label,pos=.25,above=.4mm]{sync} ([xshift=-6mm]cls.south);
   \draw[flow] (rt) -- (llm);
-  \draw[flow both] (llm) -- (rag);
-  \draw[flow both] (llm) -- node[edge label, pos=.5, anchor=west] {generate} (guard);
-  \draw[flow gray, dashed] (llm.south east) -- (trace.north west);
+  \draw[flow both,{Stealth[length=1.8mm]}-{Stealth[length=1.8mm]}] (llm) -- (rag);
+  \draw[flow both,{Stealth[length=1.8mm]}-{Stealth[length=1.8mm]}] (llm) --  (guard);
+  \draw[flow gray, dashed] ([xshift=-5mm]llm.south east) -- ++(0,-4mm) -| (trace.north);
   \draw[flow] (pipe) -- (reg);
   \draw[flow] (reg) -- (ci);
   \draw[flow] (ci) -- (cd);
-  \draw[flow teal, dashed] (cd.north) -- ++(0,3.5) -| node[edge label, pos=0.3]{app / serving releases} (rt.south);
-  \draw[flow gray, dashed] (kout.east) -- ++(4,0) |- ($(obs.south)+(0,-4)$) node[edge label, pos=0.75]{drift job reads predictions} -- (obs.south);
-  \draw[flow gray, dashed] (obs.north) -- node[edge label, anchor=west, xshift=1mm]{CT trigger} (pipe.south);
-  \draw[flow gray, dashed] (gov.east) -| node[edge label, pos=0.3]{evidence gates} (cd.south);
+  \draw[flow teal, dashed] (cd.north) -- ++(0,3.5) -| node[edge label,font=\sffamily\fontsize{9.15bp}{10bp}\selectfont, pos=0.3]{Deploy services} (rt.south);
+  \draw[flow gray, dashed] (kout.east) -- ++(4,0) |- ($(obs.south)+(0,-4)$) node[edge label,font=\sffamily\fontsize{9.15bp}{10bp}\selectfont, pos=0.75]{drift job reads predictions} -- (obs.south);
+  \draw[flow gray, dashed] (obs.north) -- node[edge label,font=\sffamily\fontsize{9.15bp}{10bp}\selectfont, anchor=west, xshift=1mm]{CT trigger} (pipe.south);
+  \draw[flow gray, dashed] (gov.east) -| node[edge label,font=\sffamily\fontsize{9.15bp}{10bp}\selectfont, pos=0.3]{evidence gates} (cd.south);
 \end{tikzpicture}
 % --- end figures/teaching-restored/capstone-reference.tikz ---
 \end{mlfigurefit}
-\source{Course architecture synthesis; Argo CD reconciliation and Argo Rollouts progressive delivery documentation.}
+\source{Course architecture synthesis; Argo CD sync and Argo Rollouts progressive delivery documentation.}
 
 \end{frame}
 
 \mlopsFrameContext{v53-capstone-handoff}
 
 \begin{frame}[label=v53-capstone-handoff]{Enterprise MLOps Capstone Handoff}
-\begin{referencecanvas}
-\toolLead{The capstone combines the course into a production design whose release and operating claims are supported by reviewable evidence.}
-\toolNode{capdata}{0}{1.05}{4.25}{1.6}{refSkyPale}{Reproducible candidate}{Version data, features and training. Track experiments, evaluate critical slices and register the release artifact.}
-\toolNode{caprelease}{5.15}{1.05}{4.25}{1.6}{refPurplePale}{Controlled deployment}{Use tested infrastructure and CI/CD gates. Select a serving architecture and rehearse a compatible rollback.}
-\toolNode{capoperate}{10.3}{1.05}{4.25}{1.6}{refGreenPale}{Evidence-backed operation}{Demonstrate SLO capacity, quality/drift monitoring, incident response, cost and governance controls.}
+\begin{referencecanvas}\hyphenpenalty=10000\relax
+\toolLead{Design a production ML service and show reviewers why it is ready for release.}
+\toolNode{capdata}{0}{1.05}{4.25}{1.6}{refSkyPale}{Reproducible candidate}{Version data, features and code. Track runs, test critical slices and register the model.}
+\toolNode{caprelease}{5.15}{1.05}{4.25}{1.6}{refPurplePale}{Controlled deployment}{Test CI/CD gates and the serving design. Rehearse rollback on the target platform.}
+\toolNode{capoperate}{10.3}{1.05}{4.25}{1.6}{refGreenPale}{Service operation}{Test SLOs under load. Show drift checks, costs, controls and incident response.}
 \draw[tool arrow](capdata.east)--(caprelease.west);
 \draw[tool arrow](caprelease.east)--(capoperate.west);
-\toolNote{0}{3.15}{7}{System to deliver}{An end-to-end ML service with explicit owners, security boundaries, versioned dependencies and a justified operating contract.}
-\toolNote{7.6}{3.15}{6.95}{Acceptance evidence}{Architecture and lineage, evaluation verdict, tested release/rollback, load results, observability and a production-readiness decision.}
+\toolNote{0}{3.15}{7}{System to deliver}{Name owners, pin dependencies, define security boundaries and justify the service contract.}
+\toolNote{7.6}{3.15}{6.95}{Acceptance evidence}{Show design, lineage, test results, rollback checks and monitoring. Give a go/no-go decision.}
 \toolTakeaway{Use the Enterprise MLOps Capstone brief and the capstone folder of the course repository. The Hands-On Execution Guide remains separate from this teaching sequence.}
 \end{referencecanvas}
 \end{frame}
@@ -176,7 +178,8 @@
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-09-d10-t07}
 \begin{frame}[fragile,label=v64-code-09-d10-t07]{In Code: A Production Readiness Review}
-\renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
+\vspace*{-2bp}\courseIntro{Use the checklist to verify each readiness claim against a specific record before signing off on the service.}
+\renewcommand{\mlopscodesize}{\fontsize{6.55bp}{7.2bp}\selectfont\lineskiplimit=-2pt}\renewcommand{\mlopsCodeGap}{1.5pt}\renewcommand{\mlopsCodeVerticalPadding}{1.75pt}
 \begin{code}[title={\file{capstone/governance/prr.md}}]{text}
 # Production readiness review: <service> <release tuple>
 
@@ -197,11 +200,11 @@ Reviewers (separation of duties: author is not approver):
 
 ## Security and privacy
 \end{code}
-\vspace{3pt}
+\vspace{5.5pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Each item names its evidence record, not a description.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace A failed item blocks launch or carries an owner and a date.\par}
-\end{columns}
-\source{Course repository, Lab Capstone. Tested on the CPU route; see the lab README for the GPU route.}
+\column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{1}\enspace For each review item, identify the record that proves the check was performed.\par}
+\column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{2}\enspace A failed item blocks launch or carries an owner and a date.\par}
+\end{columns}\renewcommand{\mlopsSourceOffset}{0.52cm}
+\source{Course repository excerpt, Capstone. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

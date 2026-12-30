@@ -9,16 +9,17 @@
 \mlopsFrameContext{v7-day05-restored-076}
 
 \begin{frame}[label=v7-day05-restored-076]{Autoscaling GPU Serving on Saturation}
+\courseIntro{A growing queue signals serving pressure. Check GPU activity and upstream bottlenecks before scaling.}\vspace{6bp}
 \begin{columns}[T,onlytextwidth]
 \column{0.5\textwidth}
 \begin{itemize}
   \item Good signals: queue wait, pending requests per replica, batch fill, KV-cache percentage
-  \item KEDA 2.20 adds Prometheus and OpenTelemetry triggers plus scale-to-zero
+  \item KEDA supports Prometheus and scale-to-zero. OpenTelemetry export sends metrics. Scaling on them needs a compatible backend or external scaler.
   \item KServe 0.18 added a Workload Variant Autoscaler for LLMs (KV-cache use, queue depth)
 \end{itemize}
 \column{0.47\textwidth}
 \begin{antipattern}[HPA on CPU for GPU pods]
-The most common autoscaling incident in GPU serving: CPU sits at 15\,\% while queue wait climbs to seconds, so the HPA never fires. Relatives: one global Redis in the request path across regions; canaries without per-region isolation; capacity plans that assume image pulls are free when the image is 10\,GB.
+A CPU-based HPA can miss a growing GPU queue. For example, CPU use may stay at 15\,\%, below the scaling threshold, while requests wait several seconds. Other risks include relying on one Redis instance across regions, running canaries without regional isolation, and ignoring the time to pull a 10 GB image.
 \end{antipattern}
 \end{columns}
 \source{KServe KEDA autoscaling docs; KEDA 2.20 documentation (Aug 2026).}
@@ -27,6 +28,7 @@ The most common autoscaling incident in GPU serving: CPU sits at 15\,\% while qu
 \mlopsFrameContext{v7-day05-restored-077}
 
 \begin{frame}[label=v7-day05-restored-077]{Budgeting GPU Serving Cold Starts}
+\courseIntro{Estimate how long new replicas take to serve their first request before relying on autoscaling to absorb a spike.}\vspace{6bp}
 \begin{columns}[T,onlytextwidth]
 \column{0.52\textwidth}
 \begin{itemize}
@@ -37,7 +39,7 @@ The most common autoscaling incident in GPU serving: CPU sits at 15\,\% while qu
 \end{itemize}
 \column{0.44\textwidth}
 \begin{keypoint}
-Readiness must mean \emph{model loaded and warmed}, not \emph{process is up}. Triton's \inlinecode{model\_warmup} makes a model READY only after its warmup requests have run.
+Mark the service ready only after the model has loaded and warmed up. Starting the process alone is insufficient. Triton's \inlinecode{model\_warmup} makes a model READY only after its warmup requests have run.
 \end{keypoint}
 \begin{itemize}
   \item Startup probe for long loads; PDBs and graceful drain for rollouts
@@ -50,13 +52,14 @@ Readiness must mean \emph{model loaded and warmed}, not \emph{process is up}. Tr
 \mlopsFrameContext{v7-day05-restored-079}
 
 \begin{frame}[label=v7-day05-restored-079]{Estimating Serving Capacity and Cost}
+\courseIntro{Assume one inference item per request and server batches of up to 16. Then 1,300 inferences/s equals 1,300 requests/s.}
 \begin{mlfigure}% --- inlined from figures/day05/capacity-worksheet.tikz ---
 \begin{tikzpicture}[node distance=5mm and 7mm, font=\sffamily\scriptsize,
   numcircle/.style={circle, fill=mlBlue, text=white, font=\sffamily\bfseries\tiny, inner sep=1.5pt, minimum size=4mm}]
   \node[box=navy, minimum width=36mm] (req) {requirement\\2,000 req/s peak, p99 $\le$ 100 ms\\avg/peak ratio 0.4};
-  \node[comp, minimum width=36mm, right=of req] (meas) {measured (perf\_analyzer, one L4)\\1,300 inf/s at batch 16, 2 instances,\\p99 60 ms, queue delay 2 ms};
-  \node[box=amber, minimum width=36mm, right=of meas] (little) {Little's law uses mean $W$\\$\overline{L} = 2{,}000 \times \overline{W}$\\if mean $W=60$ ms: $\overline{L}=120$};
-  \node[box=teal, minimum width=36mm, below=of little] (inst) {instances at 70\,\% target\\$2{,}000 / (1{,}300 \times 0.7) = 2.2 \rightarrow 3$ GPUs};
+  \node[comp, minimum width=36mm, right=of req] (meas) {measured (perf\_analyzer, one L4)\\1,300 inf/s, server batch 16, 2 instances,\\p99 60 ms, queue delay 2 ms};
+  \node[box=amber, minimum width=36mm, right=of meas] (little) {Assume a separate mean\\$\overline{L} = 2{,}000 \times \overline{W}$\\$\overline{W}=60$ ms gives $\overline{L}=120$};
+  \node[box=teal, minimum width=36mm, below=of little] (inst) {GPUs needed at 70\% target utilization\\$2{,}000 / (1{,}300 \times 0.7) = 2.2 \rightarrow 3$ GPUs};
   \node[box=teal, minimum width=36mm, left=of inst] (ha) {one-GPU reserve across 2 AZs\\$\rightarrow$ 4 GPUs (2 per AZ)\\not an AZ-loss reserve};
   \node[storage, minimum width=36mm, left=of ha] (cost) {cost per month\\$4 \times \$0.80/\mathrm{h} \times 730 \approx \$2{,}336$\\(g6.xlarge on-demand, verify)};
   \node[box=purple, minimum width=76mm, below=of cost, xshift=20mm] (per1k) {800 req/s average $\rightarrow$ $\approx 2.1$ B inferences / month $\rightarrow$ $\approx$ \$0.0011 per 1,000 inferences (compute only)\\same 4-GPU footprint at 20 req/s $\rightarrow$ $\approx$ \$0.04 per 1,000: idle GPUs, not slow ones, drive unit cost};
@@ -72,7 +75,7 @@ Readiness must mean \emph{model loaded and warmed}, not \emph{process is up}. Tr
   \draw[flow] (little) -- (inst);
   \draw[flow] (inst) -- (ha);
   \draw[flow] (ha) -- (cost);
-  \draw[flow] (cost) -- (per1k);
+  \draw[flow] (cost.south) -- (cost.south |- per1k.north);
 \end{tikzpicture}
 % --- end figures/day05/capacity-worksheet.tikz ---
 \end{mlfigure}
@@ -85,20 +88,20 @@ Readiness must mean \emph{model loaded and warmed}, not \emph{process is up}. Tr
 \begingroup
 \overviewstyle
 \trainingfontprofile{dense-card}
-\overviewlead{Capacity planning ties mean latency and ready capacity to a declared failure scenario.}
+\overviewlead{Estimate concurrency from mean arrival rate and mean latency over the same stable interval.}
 \begin{traininggrid}{2}
 \trainingcard[\mlopsCardLabHeight]{Mean latency and concurrency}{%
-Little's law uses \emphk{mean} rate and end-to-end time over the same stable interval:
+Little’s law estimates the mean number of requests in flight.
 \[\overline{L}=\overline{\lambda}\,\overline{W}.\]
 The preceding p99 of 60\,ms is a separate service measure. It cannot determine mean concurrency. Only \emph{if the measured mean were 60\,ms} would 2,000 requests/s imply 120 requests in flight on average.}
 \trainingcard[\mlopsCardLabHeight]{Failure scope and ready capacity}{%
 At 1,300 requests/s per GPU and a 70\,\% target:
 \[\left\lceil\frac{2{,}000}{1{,}300\times0.7}\right\rceil=3\ \text{healthy GPUs}.\]
-\emphk{One GPU fails:} four retain three.\par
+If one of four GPUs fails, three remain available.\par
 \emphk{One AZ fails:} a 2/2 split retains two, below the stated target. A 3/3 split retains three under these assumptions.}
 \end{traininggrid}
 \vspace{\mlopsGapSmall}
-\trainingband{Validate the named failure}{Compute reserves are necessary capacity checks. Test routing, quotas, model readiness, and dependent services under load before claiming the service objective.}
+\trainingband{Test the planned failure scenario}{Compute reserves are necessary capacity checks. Test routing, quotas, model readiness, and dependent services under load before claiming the service objective.}
 \endgroup
 \source{\href{https://web.mit.edu/1.041/www/lectures/L8-queuing-models-2026sp.pdf}{MIT Queueing Models, Little's law}; illustrative course capacity inputs.}
 \end{frame}
@@ -108,12 +111,12 @@ At 1,300 requests/s per GPU and a 70\,\% target:
 \begin{frame}[label=v7-day05-core-197]{Defining Regional Deployments and Cache Identity}
 \begingroup
 \overviewstyle
-\overviewlead{Regional serving keeps artifact identity and data locality consistent with cache reuse, failover, and invalidation rules.}
+\overviewlead{During regional failover, route requests only to compatible model versions and keep data and cached results within their permitted regions.}
 \begin{traininggrid}{2}
 \trainingcard[\mlopsCardGridHeight]{Regional artifacts}{Replicate reviewed model artifacts and configuration into each serving region.}
 \trainingcard[\mlopsCardGridHeight]{Data locality}{Keep feature data and caches within the required locality and access boundaries.}
 \trainingcard[\mlopsCardGridHeight]{Cache identity}{Include model version, relevant data identity, and tenant context in cache keys.}
-\trainingcard[\mlopsCardGridHeight]{Failover and invalidation}{Test failover and invalidate cached results when their identity contract changes.}
+\trainingcard[\mlopsCardGridHeight]{Failover and invalidation}{Test failover and invalidate cached results when the rules for identifying reusable results change.}
 \end{traininggrid}
 \endgroup
 \end{frame}
@@ -121,6 +124,7 @@ At 1,300 requests/s per GPU and a 70\,\% target:
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-07-d05-t07}
 \begin{frame}[fragile,label=v64-code-07-d05-t07]{In Code: Triton on KServe}
+\courseIntro{The KServe resource selects the serving runtime and identifies the model that Triton should load.}
 \renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
 \begin{code}[title={\file{labs/C05.1-serving-platforms/kserve/inferenceservice-triton.yaml}}]{yaml}
 apiVersion: serving.kserve.io/v1beta1
@@ -128,25 +132,23 @@ kind: InferenceService
 metadata:
   name: icop-intent-triton
   namespace: team-a
-  labels:
-    app.kubernetes.io/component: model-server
-    model.mlops/name: icop-intent
-    model.mlops/version: "1"
+  # ...
   annotations:
     serving.kserve.io/deploymentMode: RawDeployment
-    model.mlops/card-url: https://git.example.com/team-a/capstone/blob/main/docs/model_card.md
 spec:
   predictor:
     minReplicas: 1
     maxReplicas: 1
+    # ...
     model:
       modelFormat: {name: triton}
+      runtime: kserve-tritonserver
 \end{code}
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace The same model repository serves through KServe's standard protocol.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace RawDeployment mode: no Knative, plain Deployment and HPA semantics.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace \inlinecode{runtime} selects the server. In the full manifest, \inlinecode{storageUri} locates the model files.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace RawDeployment uses a Kubernetes Deployment without Knative. Both replica limits are one here.\par}
 \end{columns}
-\source{Course repository, Lab C05.1. Tested on the CPU route; see the lab README for the GPU route.}
+\source{Course repository excerpt, C05.1. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

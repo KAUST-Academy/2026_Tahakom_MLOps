@@ -9,25 +9,31 @@
 \mlopsFrameContext{v7-day08-core-313}
 
 \begin{frame}[label=v7-day08-core-313]{Automating the Failure Recovery Lifecycle}
-\begin{mlfigure}[0.9]% --- inlined from figures/day08/failure-recovery-loop.tikz ---
-\begin{tikzpicture}[node distance=7mm and 12mm, font=\sffamily\scriptsize]
-  \node[good, wide] (ok) {healthy\\SLOs within budget};
-  \node[box=amber, wide, right=of ok] (det) {detected\\condition / alert /\\analysis failure};
-  \node[comp, wide, right=of det] (rem) {remediating\\(automated playbook)};
-  \node[good, wide, below=of rem] (ver) {verified\\SLO restored, node\\healthy, canary stable};
-  \node[bad, wide, below=of det] (esc) {escalated\\human approves\\novel or destructive action};
-  \node[note, above=4mm of det.north, anchor=south, align=left, xshift=14mm]
-    {detectors: DCGM / NPD / EKS NMA conditions (Xid, ECC, AcceleratedHardwareReady)\\SLO burn alerts \(\cdot\) Argo Rollouts AnalysisRun \(\cdot\) DLQ depth \(\cdot\) job failure policy};
-  \node[note, right=6mm of rem.east, anchor=west, align=left]
-    {playbooks: restart / reschedule\\cordon $\to$ drain (PDB) $\to$ reset or replace\\abort canary, revert traffic\\requeue job from checkpoint\\replay DLQ after fix};
-  \draw[flow] (ok) -- node[edge label]{signal} (det);
-  \draw[flow] (det) -- node[edge label]{classify: transient / permanent} (rem);
-  \draw[flow] (rem) -- node[edge label]{re-check} (ver);
-  \draw[flow teal] (ver.west) -| node[edge label, pos=0.75]{close, record} (ok.south);
-  \draw[flow red] (rem.south west) -- node[edge label, align=center]{rate limit hit,\\unknown class} (esc.north east);
-  \draw[flow red, dashed] (ver.west) -- node[edge label]{still failing} (esc.east);
-  \draw[flow gray] (esc.west) -| node[edge label, pos=0.7]{runbook, retro} (ok.south west);
-  \node[lbl, below=2mm of esc.south, align=center] {guardrails: rate limits, dry-run, idempotent actions,\\no cluster-admin for LLM agents (propose, do not execute)};
+\courseIntro{Follow a fault from detection to verified recovery to identify which actions can safely run automatically.}
+\begin{mlfigure}[1.0]% --- inlined from figures/day08/failure-recovery-loop.tikz ---
+\begin{tikzpicture}[x=1mm,y=-1mm,
+  cell/.style={inner sep=2pt,minimum height=9mm,font=\sffamily\fontsize{7.9bp}{9.01bp}\selectfont,align=center},
+  flow/.append style={-{Stealth[length=1.75mm,width=1.25mm]},line width=.67pt}]
+  \node[good,cell,minimum width=32mm] (ok) at (0,0) {Healthy\\Within SLO budget};
+  \node[box=amber,cell,minimum width=32mm] (det) at (44,0) {Detect and classify\\Alert or failed analysis};
+  \node[box=blue,cell,minimum width=32mm] (rem) at (88,0) {Remediate\\Run approved playbook};
+  \node[good,cell,minimum width=32mm] (verify) at (132,0) {Verify recovery\\SLO, node and canary};
+  \node[note,cell,minimum width=32mm] (sign) at (0,22) {Signals\\DCGM, NPD, EKS NMA\\Burn alerts, DLQ depth};
+  \node[bad,cell,minimum width=32mm] (esc) at (44,22) {Escalate\\Unknown or risky action};
+  \node[box=purple,cell,minimum width=32mm] (human) at (88,22) {Human review\\Authorize a safe fix};
+  \node[box=red,cell,minimum width=32mm] (fail) at (132,22) {Still failing\\Stop automatic retries};
+  \node[note,cell,minimum width=162mm] (tools) at (66,42) {Recovery options include draining under the Pod disruption budget, replacing a node, reverting traffic or replaying messages after a fix.\\Rate-limit retries, use idempotent actions and record the outcome. Agents can propose changes without cluster-admin access.};
+  \draw[flow] (ok) -- (det);
+  \draw[flow] (det) -- (rem);
+  \draw[flow] (rem) -- (verify);
+  \draw[flow red] (det) -- (esc);
+  \draw[flow] (esc) -- (human);
+  \draw[flow teal] (human) -- (rem);
+  \draw[flow red,dashed] (verify) -- (fail);
+  \draw[flow red] (fail) -- (human);
+  \draw[flow dashed] (sign.north) -- ++(0,-4) -| ([xshift=5mm]det.south west);
+  \draw[flow teal] (verify.north) -- (132,-11) -| node[edge label,pos=.25]{Checks pass. Close and record the incident.} (ok.north);
+
 \end{tikzpicture}
 % --- end figures/day08/failure-recovery-loop.tikz ---
 \end{mlfigure}
@@ -38,11 +44,11 @@
 
 \begin{frame}[label=v7-day08-core-315]{Recovering Work Through Durable State}
 \begin{referencecanvas}
-\refineLead{Recover completed effects and unfinished work through durable progress records plus a replay contract.}
-\refineBox{f0}{0.000}{1.1}{4.45}{2.5}{refPurplePale}{\mlopsCompactNumberBadge{1}\mlopsCardBreak Classify and retry}{Use bounded exponential backoff with jitter, delayed retry topics and a DLQ. Separate transient failures from poison records.}
-\refineBox{f1}{5.075}{1.1}{4.45}{2.5}{refSkyPale}{\mlopsCompactNumberBadge{2}\mlopsCardBreak Coordinate the effect}{Bind the operation key to atomic effect/result publication and committed progress. Define concurrency behavior and deduplication retention.}
+\refineLead{Use durable progress records to identify completed operations and replay only the work that still needs to finish.}
+\refineBox{f0}{0.000}{1.1}{4.45}{2.5}{refPurplePale}{\inlineStepTitle{1}{Classify and retry}}{Use bounded exponential backoff with jitter, delayed retry topics and a DLQ. Separate transient failures from poison records.}
+\refineBox{f1}{5.075}{1.1}{4.45}{2.5}{refSkyPale}{\inlineStepTitle{2}{Coordinate the effect}}{Use one key for the effect, result and committed progress. Publish both outputs atomically where supported. Define concurrency and deduplication.}
 \draw[refine arrow] (f0.east) -- (f1.west);
-\refineBox{f2}{10.150}{1.1}{4.45}{2.5}{refGreenPale}{\mlopsCompactNumberBadge{3}\mlopsCardBreak Resume verified progress}{Restore the last durable training checkpoint or skip accepted batch chunks. Replay repaired DLQ work under the same contract.}
+\refineBox{f2}{10.150}{1.1}{4.45}{2.5}{refGreenPale}{\inlineStepTitle{3}{Resume verified progress}}{Restore the last durable training checkpoint or skip accepted batch chunks. Replay repaired DLQ work under the same contract.}
 \draw[refine arrow] (f1.east) -- (f2.west);
 \refineText{0}{4.08}{7.0}{Checkpoint failure domain}{Local staging is useful, but the only recovery copy must survive the targeted node/zone loss. Commit to durable object or suitable shared storage.}
 \refineText{7.55}{4.08}{7.05}{Controller and exercise}{Use podFailurePolicy, Kueue requeue, JobSet restart or Argo retry policy as appropriate. Rehearse restores and DLQ replay with named owners.}
@@ -58,7 +64,7 @@
 \toolLead{Chaos Mesh tests a resilience hypothesis by injecting a bounded fault into a Kubernetes workload.}
 \toolNode{n0}{0}{1.15}{3.95}{1.35}{refSkyPale}{Define the hypothesis}{State the service behavior that should survive}
 \toolNode{n1}{4.8}{1.15}{3.95}{1.35}{refPurplePale}{Constrain the experiment}{Select targets, fault type, duration and blast radius}
-\toolNode{n2}{4.8}{3.35}{3.95}{1.35}{refGreenPale}{Inject and observe}{Compare service objectives with the expected response}
+\toolNode{n2}{4.8}{3.35}{3.95}{1.35}{refGreenPale}{Inject and observe}{Compare observed service behavior with the expected response and service objectives}
 \toolNode{n3}{0}{3.35}{3.95}{1.35}{refPale}{Recover and inspect}{Stop the fault and verify actual recovery}
 \draw[tool arrow] (n0.east) -- (n1.west);
 \draw[tool arrow] (n1.south) -- (n2.north);
@@ -95,13 +101,13 @@
 \begin{frame}[label=v7-day08-core-312]{Testing Inference Service Resilience Claims}
 \begingroup
 \overviewstyle
-\overviewlead{A resilience claim requires a controlled fault test that measures service behavior, recovery, and the validity of the claimed protection.}
+\overviewlead{Inject a controlled fault and measure whether the service stays within its limits and recovers as expected.}
 \trainingledger[dense]{
 \rowcolor{mlBg}
 \trainingrowlabel{Faults} & Chaos Mesh 2.8.3 and LitmusChaos 3.31.0 inject pod, network, I/O and stress faults\\[\mlopsLedgerGap]
 \trainingrowlabel{SLO guardrails} & Run in staging first, then as production game days with SLO guardrails that abort on burn\\[\mlopsLedgerGap]
 \rowcolor{mlBg}
-\trainingrowlabel{DR contract} & DR is a table of RTO and RPO per asset class, each row a rehearsed procedure\\[\mlopsLedgerGap]
+\trainingrowlabel{DR contract} & For each asset class, document the RTO, RPO, and a rehearsed disaster recovery procedure.\\[\mlopsLedgerGap]
 \trainingrowlabel{Model artifacts} & Immutable versions need verified durable copies. Near-zero RPO requires proven replication; test registry recovery, retrieval, and warmup\\[\mlopsLedgerGap]
 \rowcolor{mlBg}
 \trainingrowlabel{Online features} & RPO limits acceptable data loss. Kafka retention bounds replay history; RTO includes detection, recovery, backfill, and validation\\[\mlopsLedgerGap]
@@ -114,24 +120,26 @@
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-07-d08-t07}
 \begin{frame}[fragile,label=v64-code-07-d08-t07]{In Code: Missing-Metric Policies}
+\courseIntro{The simulator scales on arrivals per second. KEDA uses concurrent requests. The policies can leave different backlogs after recovery.}
 \renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
+\renewcommand{\mlopsCodeGap}{1.5pt}
+\renewcommand{\mlopsCodeVerticalPadding}{2pt}
 \begin{code}[title={\file{labs/C08.2-autoscaling-recovery/sim/autoscale\_sim.py}}]{python}
-        metric_ok = not (outage[0] <= t < outage[1])
-        desired = replicas
-        if metric_ok:   # the metric is the arrival rate (requests/s), as the KEDA query reports it
-            desired = min(rmax, max(rmin, math.ceil(lam / (mu * target_util))))
-        elif policy == "fallback":
-            desired = max(replicas, safe)
-        elif policy == "missing_as_zero":
-            desired = rmin
-        # freeze: desired = replicas
-        if desired > replicas:
+metric_ok = not (outage[0] <= t < outage[1])
+desired = replicas
+if metric_ok:   # simulation input: arrival rate (requests/s)
+    desired = min(rmax, max(rmin, math.ceil(lam / (mu * target_util))))
+elif policy == "fallback":
+    desired = max(replicas, safe)
+elif policy == "missing_as_zero":
+    desired = rmin
+# freeze: desired = replicas
 \end{code}
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace freeze, missing-as-zero and fallback differ only when the metric disappears.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Run the policy in a simulator before trusting it in production.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace The simulator defaults to a fallback floor of 10. Each removal requires another 300 seconds of lower demand.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace The manifest sets a fallback floor of 6. The HPA uses a 300-second stabilization window and removes at most one Pod per 60 seconds.\par}
 \end{columns}
-\source{Course repository, Lab C08.2. Tested on the CPU route; see the lab README for the GPU route.}
+\source{Version 3.4 lab files. See lab-updates/ and Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

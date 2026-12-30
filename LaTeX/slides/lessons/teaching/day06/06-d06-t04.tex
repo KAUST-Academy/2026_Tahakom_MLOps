@@ -9,6 +9,7 @@
 \mlopsFrameContext{v30-intro-gstreamer}
 
 \begin{frame}[label=v30-intro-gstreamer,optional]{GStreamer Media Pipeline Composition}
+\hyphenpenalty=10000\relax\exhyphenpenalty=10000\relax
 \begin{referencecanvas}
 \toolLead{GStreamer connects media-processing elements into a pipeline that negotiates formats and manages buffer flow.}
 \toolNode{n0}{0.0}{1.35}{4.467}{1.65}{refSkyPale}{Source and decode}{Read the camera or file and produce decoded frames}
@@ -16,7 +17,7 @@
 \toolNode{n2}{10.133}{1.35}{4.467}{1.65}{refGreenPale}{Sink}{Render, encode or deliver the processed output}
 \draw[tool arrow] (n0.east) -- (n1.west);
 \draw[tool arrow] (n1.east) -- (n2.west);
-\toolNote{0}{3.8}{7.0}{Flow control}{Queues decouple stages. Buffer limits and dropping policies determine backpressure and frame-age behavior.}
+\toolNote{0}{3.8}{7.0}{Flow control}{Queues decouple stages. Buffer limits and frame-dropping policies affect backpressure and how old frames are when processed.}
 \toolNote{7.6}{3.8}{7.0}{Framework role}{Elements manage timestamps, synchronization and media transport. Inference becomes a pipeline plugin rather than the entire application.}
 \toolTakeaway{Choose GStreamer for composable media workflows with supported sources, codecs and timing requirements.}
 \toolSource{\href{https://gstreamer.freedesktop.org/documentation/application-development/introduction/gstreamer.html}{Source: official GStreamer Media Pipeline Composition documentation}}
@@ -48,6 +49,7 @@
 \mlopsFrameContext{v30-intro-deepstream}
 
 \begin{frame}[label=v30-intro-deepstream]{DeepStream Video Analytics Pipelines}
+\lefthyphenmin=3\relax\righthyphenmin=3\relax\uchyph=0\relax
 \begin{referencecanvas}
 \toolLead{DeepStream extends GStreamer with accelerated building blocks for camera-to-event analytics on NVIDIA platforms.}
 \toolNode{n0}{0.0}{1.35}{4.467}{1.65}{refSkyPale}{Ingest and decode}{Normalize frames from supported video sources}
@@ -66,38 +68,39 @@
 \mlopsFrameContext{v7-day06-restored-043}
 
 \begin{frame}[label=v7-day06-restored-043]{Keeping Video Frames in GPU Memory}
-\begin{mlfigure}[0.92]% --- inlined from figures/day06/deepstream-pipeline.tikz ---
-\begin{tikzpicture}[node distance=4mm and 6mm, font=\sffamily\scriptsize]
-  % sources
-  \node[external, small, minimum width=26mm] (cam1) {cam 1: RTSP};
-  \node[external, small, minimum width=26mm, below=2mm of cam1] (cam2) {cam 2 $\ldots$ N};
-  \node[box=teal, minimum width=26mm, right=of cam1, yshift=-4mm] (dec) {\texttt{nvurisrcbin}\\NVDEC $\rightarrow$ NVMM};
-  \node[comp, minimum width=26mm, right=of dec] (mux) {\texttt{nvstreammux}\\batch=N, timeout 33 ms};
-  \node[gpu, minimum width=26mm, right=of mux] (pgie) {\texttt{nvinfer} PGIE\\TensorRT engine};
-  \node[comp, minimum width=26mm, right=of pgie] (trk) {\texttt{nvtracker}\\NvDCF / MV3DT};
-  \node[comp, minimum width=26mm, right=of trk] (sgie) {SGIE (async)\\+ \texttt{nvdsanalytics}};
-  % branches
-  \node[svc, minimum width=26mm, below=8mm of sgie, xshift=16mm] (msg) {\texttt{nvmsgconv} $\rightarrow$\\\texttt{nvmsgbroker}};
-  \node[queue, minimum width=22mm, right=of msg] (kafka) {Kafka / MQTT};
-  \node[box=gray, minimum width=26mm, below=8mm of trk] (osd) {\texttt{nvdsosd} $\rightarrow$ tiler\\$\rightarrow$ NVENC / display};
-  % control plane and VLM
-  \node[box=purple, minimum width=26mm, below=8mm of dec] (rest) {control: Service Maker,\\REST add/remove/interval};
-  \node[llm, minimum width=26mm, below=8mm of pgie] (vlm) {\texttt{nvvllmvlm} (VLM)\\side branch, $\geq$40 GB};
-  \draw[flow] (cam1) -- (dec);
-  \draw[flow] (cam2) -- (dec);
-  \draw[flow] (dec) -- (mux);
-  \draw[flow] (mux) -- (pgie);
-  \draw[flow] (pgie) -- (trk);
-  \draw[flow] (trk) -- (sgie);
-  \draw[flow] (sgie.south) |- (msg.west);
-  \draw[flow] (msg) -- (kafka);
-  \draw[flow gray] (sgie.south) |- (osd.east);
-  \draw[flow dashed, mlPurple] (rest.north) -- (dec.south);
-  \draw[flow dashed, mlPurple] (rest.east) -- (vlm.west);
-  \draw[flow dashed, mlPurple] (pgie.south) -- (vlm.north);
+\courseIntro{Follow a frame from decoding to inference to see where the pipeline can avoid copying pixels back to host memory.}
+\begin{mlfigure}[1.0]% --- inlined from figures/day06/deepstream-pipeline.tikz ---
+\begin{tikzpicture}[x=1mm,y=-1mm,
+  cell/.style={inner sep=2pt,minimum height=9mm,font=\sffamily\fontsize{8bp}{9.12bp}\selectfont,align=center},
+  flow/.append style={-{Stealth[length=1.75mm,width=1.25mm]},line width=.67pt}]
+  \node[external,cell,minimum width=30mm] (cam) at (0,0) {RTSP cameras\\Streams 1 to N};
+  \node[box=teal,cell,minimum width=30mm] (dec) at (39,0) {nvurisrcbin\\NVDEC to NVMM};
+  \node[box=blue,cell,minimum width=30mm] (mux) at (78,0) {nvstreammux\\Batch N, 33 ms limit};
+  \node[gpu,cell,minimum width=30mm] (pg) at (117,0) {nvinfer PGIE\\TensorRT engine};
+  \node[box=purple,cell,minimum width=30mm] (ctl) at (0,19) {Service Maker\\REST source control};
+  \node[llm,cell,minimum width=30mm] (vl) at (117,38) {Optional VLM\\nvvllmvlm};
+  \node[box=blue,cell,minimum width=30mm] (trk) at (78,19) {nvtracker\\NvDCF / MV3DT};
+  \node[box=blue,cell,minimum width=30mm] (sg) at (39,19) {Async SGIE\\nvdsanalytics};
+  \node[box=gray,cell,minimum width=30mm] (osd) at (0,38) {Tiler and nvdsosd\\Encode or display};
+  \node[svc,cell,minimum width=30mm] (msg) at (39,38) {nvmsgconv\\nvmsgbroker};
+  \node[queue,inner ysep=3.5pt,path picture={\foreach \i in {1,...,4}{\draw[mlAmber!85!black,line width=.5pt] ([xshift=\i*3.2mm-8mm]path picture bounding box.south) -- ++(0,.7mm);}},cell,inner ysep=3.5pt,minimum width=30mm] (bus) at (78,38) {Kafka / MQTT\\Event consumers};
   \begin{scope}[on background layer]
-    \node[group filled, fit=(dec)(mux)(pgie)(trk)(sgie)(osd), label={[group label]north west:NVMM device memory: zero-copy}] {};
+    \node[group filled,fit=(dec)(mux)(pg)(sg)(trk),inner sep=3mm,label={[group label]north west:DeepStream GPU pipeline}] {};
   \end{scope}
+  \coordinate (fork) at (39,28);
+  \draw[flow] (cam) -- (dec);
+  \draw[flow] (dec) -- (mux);
+  \draw[flow] (mux) -- (pg);
+  \draw[flow] ([xshift=6mm]pg.south west) -- ++(0,4.5) -| ([xshift=-5mm]trk.north east);
+  \draw[flow] (trk) -- (sg);
+  \draw[flow dashed] (ctl.north) -- (0,10) -| (dec.south);
+  \draw[flow dashed] (pg.south) -- (vl.north);
+  \draw[flow] (fork) -| (osd.north);
+  \draw[flow] (fork) -- (msg.north);
+  \draw[flow] (msg) -- (bus);
+\draw[link] (sg.south) -- (fork);
+\fill[mlNavy] (fork) circle (1.4pt);
+\node[lbl] at (59,50) {Check each link for buffer copies. The tee separates the display and event paths.};
 \end{tikzpicture}
 % --- end figures/day06/deepstream-pipeline.tikz ---
 \end{mlfigure}
@@ -107,14 +110,15 @@
 \mlopsFrameContext{v7-day06-restored-044}
 
 \begin{frame}[label=v7-day06-restored-044]{Understanding DeepStream Elements and Metadata}
+\courseIntro{Before connecting DeepStream elements, check how each one stores frames and passes metadata to the next stage.}
 \begin{definition}[NVMM memory]
-\inlinecode{memory:NVMM} caps backed by \inlinecode{NvBufSurface} in device or unified memory: can enable GPU-resident processing. Actual copies depend on memory type, plugins, mapping, conversions and synchronization.
+\inlinecode{memory:NVMM} caps backed by \inlinecode{NvBufSurface} can use CUDA memory or Jetson surface arrays. Actual copies depend on memory type, plugins, mapping, conversions and synchronization.
 \end{definition}
 \begin{itemize}
   \item GStreamer model: \emphk{elements} connected through \emphk{pads} that negotiate capabilities; \emphk{buffers} flow downstream carrying metadata
   \item DeepStream adds the \inlinecode{NvDsBatchMeta} hierarchy: batch \(\rightarrow\) frame \(\rightarrow\) object \(\rightarrow\) classifier and user metadata
   \item Fixed-function engines do the video work: NVDEC (H.264, HEVC, VP9, AV1), NVENC, NVJPG, optical flow - all off the SMs
-  \item Jetson uses the same plugins with unified memory; AGX Orin decodes 22 \(\times\) 1080p30 HEVC, Orin Nano Super has no NVENC
+  \item Jetson defaults to surface arrays, distinct from CUDA unified memory; AGX Orin decodes 22 \(\times\) 1080p30 HEVC, Orin Nano Super has no NVENC
 \end{itemize}
 \source{DeepStream 9.1 documentation; NVDEC application note; Jetson Orin datasheet (Aug 2026).}
 \end{frame}
@@ -122,6 +126,7 @@
 \mlopsFrameContext{v7-day06-restored-045}
 
 \begin{frame}[label=v7-day06-restored-045]{Tuning DeepStream Capacity Controls}
+\courseIntro{Trace the pipeline in processing order to identify which setting controls buffering, batching or inference at each stage.}
 \slidetablesmall
 \begin{coursevisual}[dense]{2}
 \visualcaption{(0,0)}{Element / Role / Knobs - illustrative primary-inference path}
@@ -175,7 +180,8 @@
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-06-d06-t04}
 \begin{frame}[fragile,label=v64-code-06-d06-t04]{In Code: A DeepStream Pipeline Definition}
-\renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
+\vspace*{-2bp}\courseIntro{The pipeline configuration determines which components handle incoming streams and how they share batches.}
+\renewcommand{\mlopscodesize}{\fontsize{6.55bp}{7.2bp}\selectfont\lineskiplimit=-2pt}\renewcommand{\mlopsCodeGap}{1.5pt}\renewcommand{\mlopsCodeVerticalPadding}{1.75pt}
 \begin{code}[title={\file{labs/C06.2-multicamera-capacity/deepstream/ds\_app.txt.tmpl}}]{ini}
 [streammux]
 gpu-id=0
@@ -196,11 +202,11 @@ interval=${INTERVAL}
 gie-unique-id=1
 config-file=${PRECISION_CONFIG}
 \end{code}
-\vspace{3pt}
+\vspace{5.5pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Batch size equals the number of sources; the push timeout is one frame period.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace interval skips detector frames; the tracker carries boxes in between.\par}
+\column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{1}\enspace Batch size equals the number of sources; the push timeout is one frame period.\par}
+\column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{2}\enspace The interval setting skips detection on some frames. The tracker updates bounding boxes between detections.\par}
 \end{columns}
-\source{Course repository, Lab C06.2. Tested on the CPU route; see the lab README for the GPU route.}
+\renewcommand{\mlopsSourceOffset}{0.52cm}\source{Course repository excerpt, C06.2. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

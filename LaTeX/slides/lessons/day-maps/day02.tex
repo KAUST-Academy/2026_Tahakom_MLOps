@@ -1,7 +1,7 @@
 \mlopsFrameContext{v54-day02-architecture}
 \begin{frame}[label=v54-day02-architecture]{Production Pipeline Architecture}
 \begin{referencecanvas}
-\dayMapLead{A production pipeline turns incoming data into validated, versioned features while orchestration and recovery preserve repeatable execution.}
+\dayMapLead{A production pipeline validates incoming data and produces versioned features. Orchestration and recovery controls let teams repeat the run.}
 \dayMapKey
 
 \dayMapLayer{orchestrate}{0}{1.15}{14.6}{.85}{refPurplePale}{Orchestration}{Kubeflow Pipelines / Airflow manage dependencies, schedules and data-event triggers.}

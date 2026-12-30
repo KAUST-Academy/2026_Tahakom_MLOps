@@ -9,6 +9,7 @@
 \mlopsFrameContext{v7-day07-restored-035}
 
 \begin{frame}[label=v7-day07-restored-035]{Separating Prefill and Decode Bottlenecks}
+\courseIntro{Processing a prompt and generating tokens stress different resources, so measure the two phases separately.}
 \begin{mlfigure}% --- inlined from figures/day07/prefill-decode.tikz ---
 \begin{tikzpicture}[node distance=4mm and 4mm, font=\sffamily\scriptsize]
   \node[box=gray, small] (tok) {tokenize};
@@ -35,7 +36,7 @@
   \coordinate (kvl) at ([yshift=-4mm]pre.south west);
   \coordinate (kvr) at ([yshift=-4mm]det.south west);
   \fill[mlAmber!30, draw=mlAmber!85!black] (kvl) -- (kvr) -- ([yshift=-6mm]kvr) -- ([yshift=-3mm]kvl) -- cycle;
-  \node[lbl dark, anchor=north west, align=left] at ([yshift=-7mm]kvl) {KV cache: prompt K/V written during prefill, then +1 token of K/V per decode step.\\Dense full-attention decode uses active weights and required KV; small batches often stress bandwidth.\\MoE, attention windows, cache reuse, batch and kernels change the physical reads and limiting resource.};
+  \node[lbl dark, anchor=north west, align=left] at ([yshift=-7mm]kvl) {KV cache: prompt K/V written during prefill, then +1 token of K/V per decode step.\\Dense full-attention decode uses active weights and required KV; small batches often stress bandwidth.\\MoE, attention windows, cache reuse, batch size, and kernel choice affect how much data the GPU reads and which resource limits performance.};
   \node[lbl, anchor=south west] at ([xshift=1mm,yshift=0.2mm]kvl) {KV bytes};
 \end{tikzpicture}
 % --- end figures/day07/prefill-decode.tikz ---
@@ -50,6 +51,7 @@
 \mlopsFrameContext{v7-day07-restored-036}
 
 \begin{frame}[label=v7-day07-restored-036]{Calculating LLM KV Cache Memory}
+\courseIntro{Start with the memory needed for one token to estimate how much GPU memory active conversations will occupy.}
 \[
 \text{KV bytes/token} = 2 \times n_{\text{layers}} \times n_{\text{kv heads}} \times d_{\text{head}} \times \text{bytes/element}
 \]
@@ -59,7 +61,7 @@
   \item Llama-3.1-70B (80 layers, 8 KV heads): \textbf{320\,KiB per token}
 \end{itemize}
 \begin{keypoint}
-Attention design - not parameter count - is the first-order determinant of concurrency per GPU.
+Attention architecture sets KV bytes per token. Memory left after weights and runtime allocations limits resident tokens per GPU.
 \end{keypoint}
 \end{frame}
 
@@ -71,12 +73,12 @@ Attention design - not parameter count - is the first-order determinant of concu
 \trainingledger[dense]{
 \rowcolor{mlBg}
 \trainingrowlabel{Stated units} & Illustrative decimal-GB worksheet: 80 GB device, 90\% engine budget = 72 GB. Use actual reported bytes when sizing a device advertised in GiB.\\[\mlopsLedgerGap]
-\trainingrowlabel{Runtime reserve} & 8 B BF16 weights 16.1 GB. Let measured non-KV reserve be $R$ GB for activations, graphs and workspaces: KV budget $=55.9-R$ GB.\\[\mlopsLedgerGap]
+\trainingrowlabel{Runtime reserve} & An 8-billion-parameter model uses 16.1 GB for BF16 weights in this example. Let measured non-KV reserve be $R$ GB for activations, graphs and workspaces: KV budget $=55.9-R$ GB.\\[\mlopsLedgerGap]
 \rowcolor{mlBg}
 \trainingrowlabel{Example reserve} & If $R=5$ GB, KV $=50.9$ GB. At 131,072 bytes/token: about 388 k resident tokens, or 47 full 8,192-token sequences before block effects.\\[\mlopsLedgerGap]
 \trainingrowlabel{Context and KV dtype} & FP8 KV roughly halves KV bytes if supported/validated. 30,720 BF16 tokens occupy 3.75 GiB per sequence; 131,072 occupy 16 GiB.\\[\mlopsLedgerGap]
 \rowcolor{mlBg}
-\trainingrowlabel{Operating limit} & Startup capacity is a memory ceiling. Measure SLO concurrency, block fragmentation, context/output lengths, preemption and the actual profiled KV budget.\\[\mlopsLedgerGap]
+\trainingrowlabel{Operating limit} & The capacity reported at startup is an upper bound based on memory. Measure SLO concurrency, block fragmentation, context/output lengths, preemption and the actual profiled KV budget.\\[\mlopsLedgerGap]
 }
 \endgroup
 \source{vLLM GPU worker memory profiling and engine capacity logs. R = 5 GB is an illustrative assumption.}
@@ -85,41 +87,28 @@ Attention design - not parameter count - is the first-order determinant of concu
 \mlopsFrameContext{v7-day07-restored-040}
 
 \begin{frame}[label=v7-day07-restored-040]{Managing KV Memory with PagedAttention}
+\courseIntro{As sequences grow and finish at different times, allocating cache space in blocks can reduce wasted memory.}
 \begin{mlfigurefit}[0.76]% --- inlined from figures/day07/kv-paged-blocks.tikz ---
-\begin{tikzpicture}[node distance=3mm and 6mm, font=\sffamily\scriptsize]
-  % logical sequences with block tables
-  \node[box=blue, align=left, minimum width=36mm] (seqA) {seq A: [system prompt][user Q]\\block table: 3 $\to$ 7 $\to$ 1};
-  \node[box=purple, align=left, minimum width=36mm, below=8mm of seqA] (seqB) {seq B: [system prompt][other Q]\\block table: 3 $\to$ 5};
-  \node[box=teal, align=left, minimum width=36mm, below=8mm of seqB] (seqC) {seq A$'$ ($n{=}2$ sampling fork of A)\\block table: 3 $\to$ 7 $\to$ 9};
-  % physical block pool: 2 rows x 6, aligned with seq A / seq B rows
-  \foreach \i in {0,...,5} {
-    \node[gpu, fill=mlGrayLight, draw=mlGray, minimum width=10.5mm, minimum height=7mm] (b\i) at ($(seqA.east)+(16mm+\i*12mm,0)$) {\i};
-  }
-  \foreach \i in {6,...,11} {
-    \pgfmathtruncatemacro{\j}{\i-6}
-    \node[gpu, fill=mlGrayLight, draw=mlGray, minimum width=10.5mm, minimum height=7mm] (b\i) at ($(seqB.east)+(16mm+\j*12mm,0)$) {\i};
-  }
-  \node[gpu, fill=mlTeal!45, minimum width=10.5mm, minimum height=7mm] at (b3) {3};
-  \node[gpu, fill=mlBlue!30, minimum width=10.5mm, minimum height=7mm] at (b7) {7};
-  \node[gpu, fill=mlBlue!30, minimum width=10.5mm, minimum height=7mm] at (b1) {1};
-  \node[gpu, fill=mlPurple!30, minimum width=10.5mm, minimum height=7mm] at (b5) {5};
-  \node[gpu, fill=mlTeal!25, minimum width=10.5mm, minimum height=7mm] at (b9) {9};
-  \node[tag teal, above=0.6mm of b3] {shared prefix};
-  \node[tag amber, above=0.6mm of b1] {partial};
-  \node[tag amber, below=0.6mm of b5] {partial};
-  \node[tag, below=0.6mm of b9] {copy-on-write};
-  \begin{scope}[on background layer]
-    \node[group, fit=(b0)(b5)(b6)(b11), inner sep=4mm, label={[group label]north west:physical KV blocks (16 tokens each) in the GPU pool}] (pool) {};
-  \end{scope}
-  % mappings
-  \draw[flow thin, blue] (seqA.east) -- (b3.west);
-  \draw[flow thin, blue] (seqA.east) -- (b7.north west);
-  \draw[flow thin, blue] (seqA.east) -- (b1.west);
-  \draw[flow thin, purple] (seqB.east) -- (b3.south west);
-  \draw[flow thin, purple] (seqB.east) -- (b5.south west);
-  \draw[flow thin, teal] (seqC.east) -- (b9.south west);
-  \draw[flow thin, teal] (seqC.east) -- (b7.south west);
-  \node[note, align=left, anchor=north west] at ([yshift=-5mm]seqC.south west) {block 3 (system prompt) is referenced by A, B and A$'$: no copy \(\cdot\) A$'$ shares blocks 3 and 7 with A and copies only\\when it writes (block 9) \(\cdot\) waste $\leq B-1$ token slots per sequence; fraction depends on lengths and block size\\paper workloads: under4\% waste, versus60-80\% for the compared contiguous reservations};
+\renewcommand{\scriptsize}{\fontsize{9.2bp}{10bp}\selectfont}
+\begin{tikzpicture}[font=\sffamily\scriptsize]
+  \node[box=blue,minimum width=40mm] (a) at (0,0) {Sequence A\\system prompt + query 1};
+  \node[box=teal,minimum width=40mm] (f) at (0,-1.4) {Sequence A$'$\\sampling fork of A};
+  \node[box=purple,minimum width=40mm] (b) at (0,-2.8) {Sequence B\\system prompt + query 2};
+  \node[gpu,minimum width=21mm] (prefix) at (4,-1.4) {Block 3\\shared prefix};
+  \node[comp,minimum width=22mm] (shared) at (7.5,-0.70) {Block 7\\A and A$'$};
+  \node[box=blue,minimum width=24mm] (one) at (11,0) {Block 1\\A, partial};
+  \node[box=teal,minimum width=24mm] (nine) at (11,-1.4) {Block 9\\A$'$, copy on write};
+  \node[box=purple,minimum width=24mm] (five) at (11,-2.8) {Block 5\\B, partial};
+  \node[group,fit=(prefix)(shared)(one)(nine)(five),inner sep=3mm,label={[group label]north west:Physical KV blocks in GPU memory (16 tokens per block)}] {};
+  \draw[flow,blue] (a.east) -- (prefix.north west);
+  \draw[flow,teal] (f.east) -- (prefix.west);
+  \draw[flow,purple] (b.east) -- (prefix.south west);
+  \draw[flow,blue] (prefix.north east) -- (shared.west);
+  \draw[flow,teal] (prefix.east) -- (shared.south west);
+  \draw[flow,purple] (prefix.south) |- (five.west);
+  \draw[flow,blue] (shared.north east) -- (one.west);
+  \draw[flow,teal] (shared.south east) -- (nine.west);
+  \node[note,anchor=north west,text width=13.9cm,align=left] at (-2,-3.75) {All three sequences reuse block 3. A$'$ also shares block 7 and receives its own block 9 when it writes.\\For block size $B$, the final block wastes at most $B-1$ slots per sequence. The paper reports under 4\% waste on its workloads, versus 60--80\% for the contiguous reservations it compared.};
 \end{tikzpicture}
 % --- end figures/day07/kv-paged-blocks.tikz ---
 \end{mlfigurefit}
@@ -130,7 +119,8 @@ Attention design - not parameter count - is the first-order determinant of concu
 \mlopsFrameContext{v7-day07-restored-041}
 
 \begin{frame}[label=v7-day07-restored-041]{Scheduling Requests with Continuous Batching}
-\begin{mlfigurefit}[0.84]% --- inlined from figures/day07/continuous-batching.tikz ---
+\courseIntro{As requests finish, continuous batching lets new requests use the freed capacity at the next scheduling opportunity.}
+\begin{mlfigurefit}[0.82]% --- inlined from figures/day07/continuous-batching.tikz ---
 \begin{tikzpicture}[font=\sffamily\scriptsize, x=8mm, y=-4.6mm]
   % - static batching panel
   \node[title, anchor=west] at (0,-1.1) {static batching: the batch runs until R1 finishes; freed slots idle, new requests wait};
@@ -140,9 +130,9 @@ Attention design - not parameter count - is the first-order determinant of concu
   }
   \foreach \r/\s/\e in {1/3/8, 2/5/8, 3/2/8} {
     \draw[mlGray, dashed, line width=0.4pt, fill=mlGrayLight] (\s,\r) rectangle (\e,\r+0.85);
-    \node[anchor=west, font=\sffamily\tiny, text=mlGray] at (\s+0.1,\r+0.42) {idle slot};
+    \node[anchor=west, font=\sffamily\fontsize{5.8bp}{6bp}\selectfont, text=mlGray] at (\s+0.1,\r+0.42) {idle slot};
   }
-  \node[anchor=west, font=\sffamily\tiny, text=mlRed] at (0,4.3) {R5-R8 wait in the queue until step 8: dead space = idle GPU, inflated TTFT};
+  \node[anchor=west, font=\sffamily\scriptsize, text=mlRed] at (0,4.3) {R5–R8 wait until step 8 while freed batch slots sit idle, increasing TTFT.};
   % - continuous batching panel
   \node[title, anchor=west] at (0,5.5) {continuous batching: requests join and leave every iteration; chunked prefill (P) rides with decodes};
   \foreach \r/\s/\e/\c/\t in {6.6/0/8/mlBlue/R1, 7.6/0/3/mlPurple/R2, 7.6/3/6/mlTeal/R5, 7.6/6/8/mlAmber/R7, 8.6/0/5/mlPurple/R3, 8.6/5/8/mlTeal/R6, 9.6/0/2/mlPurple/R4, 9.6/2/8/mlTeal/R8} {
@@ -153,7 +143,7 @@ Attention design - not parameter count - is the first-order determinant of concu
     \fill[mlAmber!70, draw=mlAmber!85!black, line width=0.4pt] (\x+0.55,\y+0.1) rectangle (\x+0.95,\y+0.75);
     \node[font=\sffamily\tiny] at (\x+0.75,\y+0.42) {P};
   }
-  \node[anchor=west, font=\sffamily\tiny, text=mlTeal!70!black] at (0,10.9) {Slots can refill each step; short requests can still queue; tune prefill/decode budgets against TTFT and ITL};
+  \node[anchor=west, font=\sffamily\scriptsize, text=mlTeal!70!black] at (0,10.9) {Refill slots each step. Tune prefill and decode budgets to limit TTFT and ITL for queued requests.};
   % time axis
   \draw[flow gray] (0,11.9) -- (8.4,11.9) node[anchor=west, lbl]{decode iterations (steps)};
   \foreach \x in {0,...,8} { \draw[mlGray] (\x,11.75) -- (\x,12.05); }
@@ -169,7 +159,7 @@ Attention design - not parameter count - is the first-order determinant of concu
 \begin{frame}[label=v7-day07-restored-042]{Controlling Chunked Prefill and Preemption}
 \twocol[0.52]{%
 \begin{itemize}
-  \item A long prompt admitted whole monopolizes a step and stalls every running decode
+  \item Processing a long prompt in one step can delay decoding for all active requests.
   \item Chunked prefill (default on) batches prompt chunks \emph{with} decodes; decodes are prioritized
   \item Budget trade: $\approx$ 2{,}048 favors ITL; $\geq$ 8{,}192 favors TTFT and throughput
   \item Preemption evicts and \emph{recomputes} the lowest-priority sequences when the pool fills
@@ -185,16 +175,16 @@ The chain is measurable: \inlinecode{kv\_cache\_usage\_perc} saturates, \inlinec
 \mlopsFrameContext{v30-intro-sglang}
 
 \begin{frame}[label=v30-intro-sglang,optional]{SGLang Inference Serving}
-\begin{referencecanvas}
+\begin{referencecanvas}\hyphenpenalty=10000\relax
 \toolLead{SGLang serves supported language and multimodal models with scheduling and attention-state reuse.}
-\toolNode{n0}{0.0}{1.35}{4.467}{1.65}{refSkyPale}{Request admission}{Validate supported model and generation features}
-\toolNode{n1}{5.067}{1.35}{4.467}{1.65}{refPurplePale}{Scheduler and prefix reuse}{Batch active work and reuse compatible prefix KV state}
-\toolNode{n2}{10.133}{1.35}{4.467}{1.65}{refGreenPale}{Inference runtime}{Execute generation and stream outputs}
+\toolNode{n0}{0.0}{1.35}{4.467}{1.65}{refSkyPale}{Request admission}{Check the model and generation options}
+\toolNode{n1}{5.067}{1.35}{4.467}{1.65}{refPurplePale}{Scheduler and prefix reuse}{Batch work and reuse prefix KV state when inputs match}
+\toolNode{n2}{10.133}{1.35}{4.467}{1.65}{refGreenPale}{Inference runtime}{Generate tokens and stream results}
 \draw[tool arrow] (n0.east) -- (n1.west);
 \draw[tool arrow] (n1.east) -- (n2.west);
-\toolNote{0}{3.8}{7.0}{Workload fit}{Repeated prefixes and structured-generation workloads can benefit from supported cache and execution mechanisms.}
-\toolNote{7.6}{3.8}{7.0}{Comparison protocol}{Use identical models, request distributions and quality requirements when comparing engines. Feature and hardware support vary.}
-\toolTakeaway{Choose SGLang when its supported execution features improve the measured workload, rather than assuming a universal speedup.}
+\toolNote{0}{3.8}{7.0}{Workload fit}{Test repeated prefixes and structured output to see where caching and decoding help.}
+\toolNote{7.6}{3.8}{7.0}{Comparison protocol}{Use the same model, request mix and quality targets. Check hardware and feature support.}
+\toolTakeaway{Benchmark SGLang on the target workload before assuming a speedup.}
 \toolSource{\href{https://github.com/sgl-project/sglang}{Source: official SGLang Inference Serving documentation}}
 \end{referencecanvas}
 
@@ -234,7 +224,7 @@ The chain is measurable: \inlinecode{kv\_cache\_usage\_perc} saturates, \inlinec
 \begin{frame}[label=v7-day07-core-257]{Sizing LLM Serving Concurrency}
 \begingroup
 \overviewstyle
-\overviewlead{LLM concurrency must stay within memory and execution limits so admission policy protects useful completed work instead of merely accepting more requests.}
+\overviewlead{Set admission limits so active requests can finish within the service objective without exceeding memory or execution limits.}
 \begin{traininggrid}{2}
 \trainingcard[\mlopsCardGridHeight]{Request lifecycle}{A runtime can admit and complete requests at different times.}
 \trainingcard[\mlopsCardGridHeight]{Concurrency constraints}{The useful concurrency limit depends on latency, memory, and the workload.}
@@ -251,7 +241,7 @@ The chain is measurable: \inlinecode{kv\_cache\_usage\_perc} saturates, \inlinec
 \overviewstyle
 \overviewlead{Long prompts add prefill work that can delay other callers, so request scheduling must control prompt length and observe its effect on first-token latency.}
 \begin{traininggrid}{2}
-\trainingcard[\mlopsCardGridHeight]{Initial prompt work}{Long prompts and short prompts create different amounts of initial work.}
+\trainingcard[\mlopsCardGridHeight]{Initial prompt work}{Longer prompts require more prefill work.}
 \trainingcard[\mlopsCardGridHeight]{TTFT evidence}{Record prompt length when explaining time to first token.}
 \trainingcard[\mlopsCardGridHeight]{Separate limits}{Separate limits for input length, generated tokens, and active requests.}
 \trainingcard[\mlopsCardGridHeight]{Caller interference}{Test whether long requests delay other callers.}
@@ -262,7 +252,8 @@ The chain is measurable: \inlinecode{kv\_cache\_usage\_perc} saturates, \inlinec
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-03-d07-t04}
 \begin{frame}[fragile,label=v64-code-03-d07-t04]{In Code: KV Cache by Arithmetic}
-\renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
+\vspace*{-2bp}\compactIntro{Estimate cache memory per token before deciding which precision and GPU layout can support the required sequence count.}
+\renewcommand{\mlopscodesize}{\fontsize{6.55bp}{7.2bp}\selectfont\lineskiplimit=-2pt}\renewcommand{\mlopsCodeGap}{1.5pt}\renewcommand{\mlopsCodeVerticalPadding}{1.75pt}
 \begin{code}[title={\file{labs/C07.1-llm-serving/plan/placement.py}}]{python}
 def kv_bytes_per_token(m: Model, dtype_bytes: float = 2.0) -> float:
     if m.mla_kv_dim:
@@ -283,11 +274,11 @@ def options(m: Model, hw: Hardware, max_len: int, min_seqs: int = 8) -> list[dic
             per_gpu_w = weights / tp
             pool = hw.mem_gib * GiB * UTIL - per_gpu_w - RUNTIME_OVERHEAD_GIB * GiB
 \end{code}
-\vspace{3pt}
+\vspace{5.5pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace KV bytes per token = 2 x layers x KV heads x head dim x dtype bytes.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace The smallest layout that fits eight full-length sequences wins.\par}
+\column{0.48\textwidth}{\fontsize{6.45bp}{7.1bp}\selectfont\textbf{1}\enspace KV bytes/token: layers $\times$ bytes/element $\times$ (2 $\times$ KV heads $\times$ head dimension). For MLA, replace the parenthesis with mla\_kv\_dim.\par}
+\column{0.48\textwidth}{\fontsize{6.45bp}{7.1bp}\selectfont\textbf{2}\enspace Find the smallest TP per precision that fits the target (default 8 full sequences). Rank by precision, then TP.\par}
 \end{columns}
-\source{Course repository, Lab C07.1. Tested on the CPU route; see the lab README for the GPU route.}
+\renewcommand{\mlopsSourceOffset}{0.52cm}\source{Course repository excerpt, C07.1. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

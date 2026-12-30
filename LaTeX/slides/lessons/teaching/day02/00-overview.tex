@@ -9,7 +9,7 @@
 
 \begin{frame}[label=v7-day02-core-044]{Mapping Data Sources to Serving}
 \begin{referencecanvas}
-\refineLead{A pipeline DAG connects repeatable, partially rerunnable container steps to data, training and serving under shared orchestration and metadata.}
+\refineLead{A pipeline DAG coordinates containerized steps from ingestion through training and serving. Shared metadata helps teams rerun selected steps consistently.}
 \dayMapLayer{orchestration}{0}{1.08}{14.6}{.65}{refPurplePale}{Orchestration}{DAGs, triggers, retries and backfills: Airflow / KFP / Argo or peers.}
 \refineBox{source}{0}{2.05}{2.2}{1.55}{refPale}{Sources}{OLTP, files and events}
 \refineBox{ingest}{2.65}{2.05}{2.2}{1.55}{refSkyPale}{Ingestion}{CDC, Kafka and batch}
@@ -29,10 +29,10 @@
 
 \begin{frame}[label=v56-intro-pipeline-contract]{Pipeline Publication Contract}
 \begin{referencecanvas}
-\refineLead{A pipeline turns a source interval into a validated, versioned publication that training and serving can identify consistently.}
-\refineBox{flow0}{0.0}{1.2}{4.45}{2.55}{refPurplePale}{\mlopsCompactNumberBadge{1}\mlopsCardBreak Identify source work}{Bind the source snapshot or event offsets to a logical data interval and transformation version.}
-\refineBox{flow1}{5.075}{1.2}{4.45}{2.55}{refSkyPale}{\mlopsCompactNumberBadge{2}\mlopsCardBreak Validate and publish}{Transform features, enforce data contracts, and publish only an accepted output version.}
-\refineBox{flow2}{10.15}{1.2}{4.45}{2.55}{refGreenPale}{\mlopsCompactNumberBadge{3}\mlopsCardBreak Consume accepted identity}{Training pins the dataset version. Serving reads the approved feature contract with a freshness target.}
+\refineLead{For each source interval, the pipeline publishes validated data with a version that both training and serving can identify.}
+\refineBox{flow0}{0.0}{1.2}{4.45}{2.55}{refPurplePale}{\inlineStepTitle{1}{Identify source work}}{Bind the source snapshot or event offsets to a logical data interval and transformation version.}
+\refineBox{flow1}{5.075}{1.2}{4.45}{2.55}{refSkyPale}{\inlineStepTitle{2}{Validate and publish}}{Transform features, enforce data contracts, and publish only an accepted output version.}
+\refineBox{flow2}{10.15}{1.2}{4.45}{2.55}{refGreenPale}{\inlineStepTitle{3}{Use the approved version}}{Training pins the dataset version. Serving reads the approved feature contract with a freshness target.}
 \draw[refine arrow] (flow0.east) -- (flow1.west);
 \draw[refine arrow] (flow1.east) -- (flow2.west);
 \refineText{0}{4.18}{7.0}{Daily scenario}{A late source partition must be replayed without creating duplicate accepted features.}

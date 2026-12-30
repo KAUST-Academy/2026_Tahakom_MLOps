@@ -23,7 +23,8 @@
 
 \mlopsFrameContext{v7-day05-core-170}
 
-\begin{frame}[label=v7-day05-core-170]{Defining SLOs Before Serving Patterns}
+\begin{frame}[label=v7-day05-core-170]{Define SLOs Before Choosing a Serving Pattern}
+\courseIntro{Specify when a prediction must arrive and what happens if delivery fails before selecting a serving pattern.}
 \begin{bestpractice}
 Batch: idempotent, partitioned, versioned outputs. Streaming: bounded per-event latency, late-event handling, exactly-once sinks where money moves. Async: durable job id first, no caller blocked on a socket beyond \(\sim\)30\,s, signed webhooks, TTL, dead-letter queue.
 \end{bestpractice}
@@ -37,11 +38,12 @@ Batch: idempotent, partitioned, versioned outputs. Streaming: bounded per-event 
 \mlopsFrameContext{v7-day05-core-165}
 
 \begin{frame}[label=v7-day05-core-165]{Comparing Serving Pattern Cost Profiles}
+\courseIntro{Compare what keeps each serving pattern busy and what you pay for while it waits for work.}
 \slidetablesmall
 \begin{tabularx}{\linewidth}{@{}lYYY@{}}\toprule
 \headrow \colhead{Pattern} & \colhead{Trigger / latency} & \colhead{Freshness} & \colhead{Cost profile}\\ \midrule
 Batch & schedule or data arrival; minutes-hours & stale until next run & cheapest per prediction; pays for unused scores\\
-\lightrow Online & synchronous; 5-500 ms p99 & request-time features & pays for idle capacity and tail headroom\\
+\lightrow Online & synchronous; 5-500 ms p99 & request-time features & Pays for idle capacity and spare capacity needed to meet tail-latency targets\\
 Streaming & event on a topic; sub-second to seconds & continuous & throughput-optimized; backpressure, not timeouts\\
 \lightrow Async & returns a job id; seconds-hours & on completion & scale-to-zero friendly; large payloads\\
 \bottomrule
@@ -58,7 +60,7 @@ Streaming & event on a topic; sub-second to seconds & continuous & throughput-op
 \begingroup
 \overviewstyle
 \overviewlead{A request that depends on several downstream calls can miss its deadline even when each dependency usually responds quickly.}
-\trainingband{Slowest branch}{A caller that waits for every branch is exposed to the slowest branch.}
+\trainingband{Slowest branch}{If the caller needs every result, it must wait for the slowest call.}
 \vspace{\mlopsGapBlock}
 \begin{traininggrid}{3}
 \trainingcard[\mlopsCardFocusHeight]{Fan out probability}{With independent slow-event probability p across n calls, the chance of at least one slow branch is 1 - (1 - p) to the power n.}
@@ -80,7 +82,7 @@ Streaming & event on a topic; sub-second to seconds & continuous & throughput-op
 \draw[tool arrow] (n0.east) -- (n1.west);
 \draw[tool arrow] (n1.east) -- (n2.west);
 \draw[tool arrow] (n1.east) -- (n3.west);
-\toolNote{0}{3.9}{7.0}{Model boundary}{The sink or adapter invokes the model runtime and translates its request and response contract.}
+\toolNote{0}{3.9}{7.0}{Model boundary}{The sink or adapter translates the request into the format the runtime expects, invokes the model, and translates the response back.}
 \toolNote{7.6}{3.9}{7.0}{Delivery discipline}{Validate broker guarantees, retry limits and dead-letter handling. Make downstream side effects idempotent.}
 \toolTakeaway{Choose Eventing for reusable Kubernetes event integration, with an explicit delivery contract.}
 \toolSource{\href{https://knative.dev/docs/eventing/}{Source: official Knative Eventing Inference Routing documentation}}
@@ -91,12 +93,13 @@ Streaming & event on a topic; sub-second to seconds & continuous & throughput-op
 \mlopsFrameContext{v7-day05-core-168}
 
 \begin{frame}[label=v7-day05-core-168]{Placing Models in Streaming Pipelines}
+\courseIntro{Where the model runs determines how a streaming job handles latency, service failures and model updates.}
 \begin{mlfigure}% --- inlined from figures/day05/event-driven-inference.tikz ---
 \begin{tikzpicture}[node distance=4mm and 14mm, font=\sffamily\scriptsize]
   % (a) RPC from the stream processor
   \node[queue, minimum width=20mm] (a1) {topic: transactions};
   \node[comp, minimum width=24mm, right=of a1] (a2) {Flink / Kafka Streams\\job (ML\_PREDICT)};
-  \node[svc, minimum width=22mm, right=of a2] (a3) {model server\\Triton / KServe};
+  \node[svc, minimum width=22mm, right=19mm of a2] (a3) {model server\\Triton / KServe};
   \node[queue, minimum width=20mm, right=of a3] (a4) {topic: scores};
   \draw[flow] (a1) -- (a2);
   \draw[flow both] (a2) -- node[edge label, above=3pt]{RPC + timeout} (a3);
@@ -110,14 +113,14 @@ Streaming & event on a topic; sub-second to seconds & continuous & throughput-op
   % (c) eventing / Kafka-native
   \node[queue, minimum width=20mm, below=16mm of b1] (c1) {topic: events};
   \node[comp, minimum width=24mm, right=of c1] (c2) {KafkaSource\\(Knative Eventing)};
-  \node[svc, minimum width=24mm, right=of c2] (c3) {InferenceService\\sink /v2/models/m/infer};
+  \node[svc, minimum width=24mm, right=18mm of c2] (c3) {InferenceService\\sink /v2/models/m/infer};
   \node[db, right=of c3] (c4) {sink: topic,\\object store};
   \draw[flow] (c1) -- (c2);
-  \draw[flow] (c2) -- node[edge label]{CloudEvents} (c3);
+  \draw[flow] (c2) -- node[edge label, above=0.6mm]{CloudEvents} (c3);
   \draw[flow] (c3) -- (c4);
   \begin{scope}[on background layer]
     \node[group filled, fit=(a1)(a4), inner sep=5pt, label={[group label]north west:(a) RPC to a model server: simple; couples latency and availability}] {};
-    \node[group filled, fit=(b1)(b4), inner sep=5pt, label={[group label]north west:(b) embedded model: lowest latency; model management is yours}] {};
+    \node[group filled, fit=(b1)(b4), inner sep=5pt, label={[group label]north west:(b) Embedded model: lowest latency in this comparison, with your team responsible for managing the model}] {};
     \node[group filled, fit=(c1)(c4), inner sep=5pt, label={[group label]north west:(c) Kafka-native / eventing: server-side model lifecycle, at-least-once delivery}] {};
   \end{scope}
 \end{tikzpicture}
@@ -131,7 +134,7 @@ Streaming & event on a topic; sub-second to seconds & continuous & throughput-op
 \begin{frame}[label=v7-day05-core-171]{Separating Serving Process Responsibilities}
 \begingroup
 \overviewstyle
-\overviewlead{A serving process must load a valid model, schedule bounded work, expose operating evidence, and replace versions safely.}
+\overviewlead{A serving process must load a valid model, schedule requests within limits, expose telemetry, and switch versions safely.}
 \begin{traininggrid}{2}
 \trainingcard[\mlopsCardGridHeight]{Load and validate}{Load a reviewed model version and validate its input contract.}
 \trainingcard[\mlopsCardGridHeight]{Schedule requests}{Schedule requests within explicit resource and deadline limits.}
@@ -144,7 +147,8 @@ Streaming & event on a topic; sub-second to seconds & continuous & throughput-op
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-01-d05-t01}
 \begin{frame}[fragile,label=v64-code-01-d05-t01]{In Code: An Idempotent Async Contract}
-\renewcommand{\mlopscodesize}{\fontsize{6.7bp}{7.6bp}\selectfont}
+\vspace*{-2bp}\courseIntro{An asynchronous API must recognize repeated submissions so a client retry does not create a second job.}
+\renewcommand{\mlopscodesize}{\fontsize{6.55bp}{7.2bp}\selectfont\lineskiplimit=-2pt}\renewcommand{\mlopsCodeGap}{1.5pt}\renewcommand{\mlopsCodeVerticalPadding}{1.75pt}
 \begin{code}[title={\file{labs/C05.1-serving-platforms/contracts/async\_jobs.py}}]{python}
 @app.post("/v1/jobs", status_code=202)
 async def submit(body: JobIn, response: Response, idempotency_key: str | None = Header(default=None)):
@@ -165,11 +169,11 @@ async def submit(body: JobIn, response: Response, idempotency_key: str | None = 
         by_key[idempotency_key] = job_id
     await queue.put(job_id)
 \end{code}
-\vspace{3pt}
+\vspace{5.5pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace 202 plus Location: the client polls instead of holding a connection.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace A retried submit with the same key returns the same job, never a duplicate.\par}
+\column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{1}\enspace The lab stores keys and jobs in memory. Retries can duplicate work across workers or restarts.\par}
+\column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{2}\enspace Use a shared durable store with atomic key reservation, payload checks and transactional job enqueueing.\par}
 \end{columns}
-\source{Course repository, Lab C05.1. Tested on the CPU route; see the lab README for the GPU route.}
+\renewcommand{\mlopsSourceOffset}{0.52cm}\source{Course repository excerpt, C05.1. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

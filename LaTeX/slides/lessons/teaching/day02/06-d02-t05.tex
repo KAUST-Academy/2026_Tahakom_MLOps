@@ -9,10 +9,11 @@
 \mlopsFrameContext{v7-day02-core-069}
 
 \begin{frame}[label=v7-day02-core-069]{Identifying Dataset Versions with Hashes}
+\courseIntro{A path can point to different data after a backfill, so record a content hash to identify the exact input used for training.}\vspace{6bp}
 \twocol[0.54]{%
 \begin{itemize}
   \item Reproducing a model needs the exact \emph{bytes} of data, code, environment, and config
-  \item Date-partitioned paths mutate: backfills overwrite, copies fork silently
+  \item Backfills can overwrite data at a date-based path, and copies can diverge without warning.
   \item Nothing links data state to the git commit and run that consumed it
   \item Versioning tools give an immutable identifier for a dataset state + cheap storage via dedup and copy-on-write
 \end{itemize}
@@ -33,11 +34,11 @@
 \begin{frame}[label=v7-day02-core-070]{Recording the Pipeline Run Manifest}
 \begingroup
 \overviewstyle
-\overviewlead{The run manifest links exact inputs and executable versions to output identities so an operator can reconstruct a pipeline decision.}
+\overviewlead{A run manifest records which data, code and environment produced each output so operators can reconstruct the run.}
 \begin{traininggrid}{3}
 \trainingcard[\mlopsCardChainHeight]{Input identity}{Data identity describes the exact input snapshot or content.}
-\trainingcard[\mlopsCardChainHeight]{Executable identity}{Code and environment identities describe the executable transformation.}
-\trainingcard[\mlopsCardChainHeight]{Output identities}{Artifact identities describe the outputs produced by the run.}
+\trainingcard[\mlopsCardChainHeight]{Executable identity}{Record which code and environment versions ran the transformation.}
+\trainingcard[\mlopsCardChainHeight]{Output identities}{Record the identifier of each artifact the run produced.}
 \end{traininggrid}
 \vspace{\mlopsGapBlock}
 \trainingband{Reproduction manifest}{Join these identities in a manifest that supports reproduction and audit.}
@@ -66,6 +67,7 @@
 \mlopsFrameContext{v30-intro-lakefs}
 
 \begin{frame}[label=v30-intro-lakefs]{lakeFS Dataset Version Control}
+\lefthyphenmin=3\relax\righthyphenmin=3\relax\uchyph=0\relax
 \begin{referencecanvas}
 \toolLead{lakeFS isolates data-lake changes until a validated version is ready for shared consumption.}
 \toolNode{n0}{0}{1.15}{3.95}{1.35}{refSkyPale}{Branch}{Create an isolated logical view of object data}
@@ -77,7 +79,7 @@
 \draw[tool arrow] (n2.west) -- (n3.east);
 \draw[tool arrow] (n3.north) -- (n0.south);
 \toolNote{9.35}{1.18}{5.15}{Training reference}{Pin an immutable commit identity when a training run must recover the exact input view.}
-\toolNote{9.35}{3.22}{5.15}{Integration boundary}{lakeFS versions data-lake state above object storage. Validate engine integration and edition-specific behavior.}
+\toolNote{9.35}{3.22}{5.15}{Integration boundary}{lakeFS tracks versions of the data lake's contents in object storage. Validate engine integration and edition-specific behavior.}
 \toolTakeaway{Choose branch-based data publication when several pipelines share a changing data lake.}
 \toolSource{\href{https://docs.lakefs.io/}{Source: official lakeFS Dataset Version Control documentation}}
 \end{referencecanvas}
@@ -91,7 +93,7 @@
 \refineLead{A failed validation must leave the shared dataset and existing training references unchanged.}
 \refineBox{main}{0}{1.08}{4.3}{1.7}{refSkyPale}{Accepted state C0}{The shared branch points to C0. An accepted tag resolves to C0 and a training manifest records its commit ID.}
 \refineBox{candidate}{5.15}{1.08}{4.3}{1.7}{refPurplePale}{Candidate branch C1}{Ingest and transform on an isolated logical branch. Commit the candidate and evaluate the versioned validation suite.}
-\refineBox{fail}{10.3}{1.08}{4.3}{1.7}{refRosePale}{Rejected candidate}{A quality rule fails. Keep evidence on C1 and preserve the shared C0 state for other consumers.}
+\refineBox{fail}{10.3}{1.08}{4.3}{1.7}{refRosePale}{Rejected candidate}{A quality rule fails. Keep validation results on C1 and let other consumers continue reading C0.}
 \draw[refine arrow] (main.east)--(candidate.west);\draw[refine arrow] (candidate.east)--(fail.west);
 \refineBox{pass}{0}{3.45}{7.0}{1.45}{refGreenPale}{Controlled publication C2}{Correct the data, validate C2 and merge through the required policy. Tag the accepted state and record the resolved commit in new training runs.}
 \refineBox{identity}{7.6}{3.45}{7.0}{1.45}{refPale}{Branch versus training reference}{The branch can advance. Pin the immutable commit for reproduction and protect accepted tags and retained objects under policy.}
@@ -106,7 +108,7 @@
 \begin{frame}[label=v7-day02-core-073]{Governing Dataset Versioning Practices}
 \begingroup
 \overviewstyle
-\overviewlead{Dataset governance makes accepted data states reproducible and reviewable instead of relying on mutable storage paths.}
+\overviewlead{Record which dataset version passed review so later runs can retrieve it even if the storage path changes.}
 \begin{trainingflowrow}[standard]
 \trainingflowcard{1 Retain immutable data}{Retain immutable snapshots or content digests.}
 \trainingflowcard{2 Link training lineage}{Link the snapshot to the training run and the produced model.}
@@ -119,6 +121,7 @@
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-06-d02-t05}
 \begin{frame}[fragile,label=v64-code-06-d02-t05]{In Code: Content-Addressed Pipeline Steps}
+\courseIntro{This key hashes step code, inputs and parameters. Include helper and environment versions if they affect results.}
 \renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
 \begin{code}[title={\file{labs/C02.1-reproducible-pipeline/pipeline/steps.py}}]{python}
 def _key(step_fn, inputs: dict[str, str], params: dict) -> str:
@@ -130,16 +133,15 @@ def _key(step_fn, inputs: dict[str, str], params: dict) -> str:
     return h.hexdigest()[:16]
 # ...
 def _commit(d: Path, result: StepResult) -> StepResult:
-    """Write the result marker last: a crashed step leaves no marker and is redone."""
     (d / "_RESULT.json").write_text(json.dumps(asdict(result), indent=2))
     return result
 \end{code}
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace The output directory is named by the digest of inputs, parameters and code.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace A result marker is written last, so a crash never leaves a half-committed step.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace The lab writes the marker directly. A crash can leave partial JSON. Validate the marker and output hashes on recovery.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace For durable local commits, sync outputs, flush and fsync a temporary marker, atomically replace it and sync the directory.\par}
 \end{columns}
-\source{Course repository, Lab C02.1. Tested on the CPU route; see the lab README for the GPU route.}
+\source{Course repository excerpt, C02.1. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame
 
@@ -162,6 +164,6 @@ ls published                                                   # 01 03 06 only
 \column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Git keeps a 1 KB pointer per version; the bytes live in the DVC cache and remote.\par}
 \column{0.48\textwidth}{\scriptsize\textbf{2}\enspace \inlinecode{dataset\_version.py} proves v1 restores exactly and the remote holds both versions.\par}
 \end{columns}
-\source{Course repository, Lab C02.2. Tested on the CPU route; see the lab README for the GPU route.}
+\source{Course repository excerpt, C02.2. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

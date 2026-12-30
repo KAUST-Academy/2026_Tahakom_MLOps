@@ -11,12 +11,12 @@
 \begin{frame}[label=v7-day02-core-074]{Making Pipeline Operations Idempotent}
 \begingroup
 \overviewstyle
-\overviewlead{Idempotent execution makes repeated attempts converge on one published result even when intermediate work fails.}
+\overviewlead{An idempotent step produces the same published result when retried after a partial failure.}
 \begin{trainingflowrow}[standard]
 \trainingflowcard{1 Identify operation}{Choose a stable key from the logical interval, input version and transformation version.}
-\trainingflowcard{2 Write intermediate results}{Write each attempt into isolated staging under the logical operation key.}
-\trainingflowcard{3 Converge repeated attempts}{Attempts A and B may finish together. Validate their outputs before either can publish.}
-\trainingflowcard{4 Publish atomically}{Use a transaction or conditional manifest update to accept one result. Losing retries read the accepted outcome.}
+\trainingflowcard{2 Stage results}{Write each attempt into isolated staging under the logical operation key.}
+\trainingflowcard{3 Select one result}{Attempts A and B may finish together. Validate their outputs before either can publish.}
+\trainingflowcard{4 Publish atomically}{Use a transaction or conditional manifest update to accept one result. Other attempts read the result that was accepted.}
 \end{trainingflowrow}
 \endgroup
 \end{frame}
@@ -24,6 +24,7 @@
 \mlopsFrameContext{v7-day02-core-075}
 
 \begin{frame}[label=v7-day02-core-075]{Routing Pipeline Failures by Type}
+\courseIntro{Decide whether another attempt could succeed before retrying a failed pipeline step.}
 \slidetablesmall
 \begin{coursevisual}[dense]{1}
 \visualcaption{(0,0)}{Failure class $\rightarrow$ Right response / Mechanism}
@@ -32,7 +33,7 @@
 \visualbar{r3}{([yshift=-\mlopsVisualBarGap]r2.south west)}{Poison event in a stream}{$\rightarrow$ route aside, keep the stream flowing\par Kafka Streams DLQ (KIP-1034); Flink side outputs}
 \end{coursevisual}
 \begin{itemize}
-  \item Make max-retry a paging event with the partition key in the alert
+  \item When retries reach the limit, page the owner and include the partition key in the alert.
   \item Airflow 3.3 adds pluggable retry policies; Flyte 2 markets infra-failure recovery as ``durable execution'' - vendor framing, real mechanism (checkpointed task graphs)
 \end{itemize}
 \source{Kafka KIP-1034; Airflow 3.3 release notes.}
@@ -49,7 +50,7 @@
 \begin{traininggrid}{3}
 \trainingcard[\mlopsCardFocusHeight]{Immutable key inputs}{Include immutable data identity, code, parameters, and relevant environment settings.}
 \trainingcard[\mlopsCardFocusHeight]{Mutable path risk}{Mutable filenames or paths are insufficient on their own.}
-\trainingcard[\mlopsCardFocusHeight]{Invalidation rule}{Invalidate the entry when its identity contract changes.}
+\trainingcard[\mlopsCardFocusHeight]{Invalidation rule}{Invalidate the entry if the rules for constructing its cache key change.}
 \end{traininggrid}
 \endgroup
 \end{frame}
@@ -57,6 +58,7 @@
 \mlopsFrameContext{v30-intro-openlineage}
 
 \begin{frame}[label=v30-intro-openlineage]{OpenLineage Pipeline Metadata}
+\lefthyphenmin=3\relax\righthyphenmin=3\relax\uchyph=0\relax
 \begin{referencecanvas}
 \toolLead{OpenLineage connects processing runs to the datasets they read and produce using a shared metadata standard.}
 \toolNode{n0}{0.0}{1.15}{4.4}{1.2}{refSkyPale}{Input dataset}{Stable namespace and dataset identity}
@@ -68,7 +70,7 @@
 \draw[tool control] (n1.south) -- (n3.north);
 \toolNote{0}{3.9}{7.0}{Recorded evidence}{Run events describe execution state. Extensible facets add schema, quality or other metadata.}
 \toolNote{7.6}{3.9}{7.0}{Operational use}{Trace a bad feature table upstream to the responsible run, then identify downstream consumers at risk.}
-\toolTakeaway{Choose interoperable lineage when multiple engines need one incident and governance view.}
+\toolTakeaway{Use interoperable lineage when teams need to trace incidents and review governance across multiple engines.}
 \toolSource{\href{https://openlineage.io/docs/}{Source: official OpenLineage Pipeline Metadata documentation}}
 \end{referencecanvas}
 
@@ -77,6 +79,7 @@
 \mlopsFrameContext{v7-day02-core-077}
 
 \begin{frame}[label=v7-day02-core-077]{Tracing Pipeline Incidents with OpenLineage}
+\courseIntro{To assess the impact of a bad dataset, trace which runs consumed it and which outputs they produced.}\vspace{6bp}
 \twocol[0.55]{%
 \begin{itemize}
   \item Spec: JSON \inlinecode{RunEvent}s (START / COMPLETE / FAIL) carrying \inlinecode{Job}, \inlinecode{Run}, \inlinecode{Dataset} + facets: schema, column lineage, data-quality assertions
@@ -99,15 +102,17 @@
 \mlopsFrameContext{v64-code-07-d02-t07}
 \begin{frame}[fragile,label=v64-code-07-d02-t07]{In Code: Retry Only What Is Transient}
 \renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
-\begin{code}[title={\file{labs/C02.1-reproducible-pipeline/pipeline/run\_local.py}}]{python}
+\begin{code}[listing options app={breakatwhitespace=true},title={\file{labs/C02.1-reproducible-pipeline/pipeline/run\_local.py}}]{python}
 def with_retry(fn, *args, retries: int = 2, backoff_s: float = 1.0, attempts_log: list, **kw):
     for attempt in range(1, retries + 2):
         try:
             res = fn(*args, **kw)
-            attempts_log.append({"step": fn.__name__, "attempt": attempt, "status": "success", "cached": res.cached})
+            attempts_log.append({"step": fn.__name__, "attempt": attempt,
+                "status": "success", "cached": res.cached})
             return res
-        except RuntimeError as exc:      # transient: retry. ValueError (bad data) is never retried.
-            attempts_log.append({"step": fn.__name__, "attempt": attempt, "status": "failed", "error": str(exc)})
+        except RuntimeError as exc:  # Retry transient errors only. Never retry ValueError.
+            attempts_log.append({"step": fn.__name__, "attempt": attempt,
+                "status": "failed", "error": str(exc)})
             if attempt > retries:
                 raise
             time.sleep(backoff_s * attempt)
@@ -117,6 +122,6 @@ def with_retry(fn, *args, retries: int = 2, backoff_s: float = 1.0, attempts_log
 \column{0.48\textwidth}{\scriptsize\textbf{1}\enspace A RuntimeError is retried with backoff; a ValueError (bad data) fails at once.\par}
 \column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Retries are safe because every step is idempotent and content-addressed.\par}
 \end{columns}
-\source{Course repository, Lab C02.1. Tested on the CPU route; see the lab README for the GPU route.}
+\source{Course repository excerpt, C02.1. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

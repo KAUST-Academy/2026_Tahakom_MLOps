@@ -7,12 +7,13 @@
 \end{frame}
 
 \mlopsFrameContext{v65-op-why}
-\begin{frame}[label=v65-op-why]{From Public Cloud to Air-Gapped}
+\begin{frame}[label=v65-op-why]{From Public Cloud to Air-Gapped Deployment}
+\courseIntro{As network access becomes more restricted, the platform team must provide more of the services and dependencies locally.}
 \slidetablesmall
 \begin{tabularx}{\linewidth}{@{}lYY@{}}\toprule
 \headrow \colhead{Option} & \colhead{When it fits} & \colhead{What the platform team now owns}\\ \midrule
 Public cloud, in-Kingdom region & data may leave the premises but should stay in the Kingdom & provider registration for the data classification; region choice per store\\
-\lightrow Dedicated or sovereign cloud & regulated workloads that still want managed services & contract terms, operator access, key ownership\\
+\lightrow Dedicated or sovereign cloud & Regulated workloads for which the team prefers managed services & contract terms, operator access, key ownership\\
 On premises, connected & steady GPU utilization, data that must stay on site & hardware lifecycle, drivers, capacity planning, upgrades\\
 \lightrow On premises, air-gapped & classified or critical workloads & everything arrives as a verified bundle; no live pulls, no SaaS telemetry\\
 \bottomrule
@@ -23,6 +24,7 @@ On premises, connected & steady GPU utilization, data that must stay on site & h
 
 \mlopsFrameContext{v65-op-bundle}
 \begin{frame}[label=v65-op-bundle]{What Has to Cross the Gap}
+\courseIntro{Before disconnecting a site, inventory everything needed to install, run, verify and update the service.}
 \begingroup
 \begin{trainingflowrow}[standard]
 \trainingflowcard{1 Inventory}{Images, charts, wheels, model weights, scanner databases, Terraform providers, OS and driver packages.}
@@ -30,7 +32,7 @@ On premises, connected & steady GPU utilization, data that must stay on site & h
 \trainingflowcard{3 Verify}{In the enclave: check the signature, then every hash; a single mismatch stops the load.}
 \trainingflowcard{4 Load and promote}{Push to the internal registry with digests preserved; promote through the same gates as online.}
 \end{trainingflowrow}
-\vspace{\mlopsGapBlock}
+\vspace{3pt}
 \begin{traininggrid}{2}
 \trainingcard[2.0cm]{Digests are the contract}{Manifests keep upstream names and digests; containerd resolves them through the mirror. Kyverno digest and signature policies keep working.}
 \trainingcard[2.0cm]{Size and cadence}{LLM serving images and weights are tens of GB: schedule monthly bundles plus emergency CVE bundles; keep the previous bundle for rollback.}
@@ -41,14 +43,12 @@ On premises, connected & steady GPU utilization, data that must stay on site & h
 
 \mlopsFrameContext{v65-op-mirror}
 \begin{frame}[fragile,label=v65-op-mirror]{Mirrors Without Changing Manifests}
+\courseIntro{A registry mirror lets a disconnected cluster fetch approved images locally while retaining the original image references.}\vspace{3bp}
 \begin{columns}[T,onlytextwidth]
 \column{0.50\textwidth}
 \renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
 \begin{code}[title={/etc/containerd/certs.d/nvcr.io/hosts.toml}]{toml}
-server = "https://nvcr.io"
-
-[host."https://registry.internal:5000"]
-  capabilities = ["pull", "resolve"]
+server = "https://registry.internal:5000"
 \end{code}
 \begin{code}[title={unchanged workload manifest}]{yaml}
 image: nvcr.io/nvidia/tritonserver@sha256:...
@@ -56,9 +56,9 @@ image: nvcr.io/nvidia/tritonserver@sha256:...
 \column{0.46\textwidth}
 \footnotesize
 \begin{itemize}
-  \item Every node is told where to resolve each upstream registry; the pod spec keeps the original name and digest.
-  \item The same manifests pass review online and offline: no environment-specific image names to drift.
-  \item Python: \inlinecode{pip install --no-index --find-links wheels/}. Models: \inlinecode{HF\_HUB\_OFFLINE=1} with weights on a volume.
+  \item A mirror listed as a host can fall back to the upstream server. For local-only pulls, set the trusted mirror as the server on every node.
+  \item Verify that the mirror holds each required digest before disconnecting.
+  \item Python: \inlinecode{pip install --no-index --find-links wheels/ -r requirements.txt}. Models: \inlinecode{HF\_HUB\_OFFLINE=1} with weights on a volume.
   \item Kind rehearsal: \file{platform/kind/airgap-registry.sh}.
 \end{itemize}
 \end{columns}
@@ -67,13 +67,14 @@ image: nvcr.io/nvidia/tritonserver@sha256:...
 
 \mlopsFrameContext{v65-op-operate}
 \begin{frame}[label=v65-op-operate]{Operating a Disconnected ML Platform}
+\courseIntro{Identify every operation that assumes internet access and assign a local replacement before the site goes live.}
 \slidetablesmall
 \begin{tabularx}{\linewidth}{@{}lYY@{}}\toprule
 \headrow \colhead{Concern} & \colhead{Online habit that breaks} & \colhead{Disconnected practice}\\ \midrule
 Vulnerabilities & scanner downloads its database at run time & bring the scanner database in each bundle; rescan stored images in the enclave\\
 \lightrow Models & pull weights from a hub at pod start & weights on a volume, registered and gated like any artifact\\
 LLM APIs & call a hosted model for a judge or embeddings & self-host the judge and the embedding model; budget their GPUs\\
-\lightrow Telemetry & send traces and errors to a SaaS & collector, storage and dashboards inside; same SLOs\\
+\lightrow Telemetry & send traces and errors to a SaaS & Run the collector, storage, and dashboards inside the disconnected environment. Keep the same SLOs.\\
 Time and certificates & public NTP and ACME & internal time source and certificate authority\\
 \lightrow Support & vendor logs in remotely & documented break-glass access, recorded and time-limited\\
 \bottomrule
@@ -83,8 +84,9 @@ Time and certificates & public NTP and ACME & internal time source and certifica
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-09-d08-onprem}
 \begin{frame}[fragile,label=v64-code-09-d08-onprem]{In Code: Digest-Preserving Load}
-\renewcommand{\mlopscodesize}{\fontsize{6.3bp}{7.5bp}\selectfont}
-\begin{code}[title={\file{platform/airgap/load.py}}]{python}
+\vspace*{-2bp}\courseIntro{Verify the offline bundle before importing it, then check that the destination registry preserved each image digest.}
+\renewcommand{\mlopscodesize}{\fontsize{6.3bp}{7.2bp}\selectfont\lineskiplimit=-2pt}\renewcommand{\mlopsCodeGap}{1.5pt}\renewcommand{\mlopsCodeVerticalPadding}{1.75pt}
+\begin{code}[listing options app={breakatwhitespace=true},title={\file{platform/airgap/load.py}}]{python}
     bad = [f for f, h in man["files"].items() if not (b / f).exists() or sha256(b / f) != h]
     print(f"verify: {len(man['files'])} files, {len(bad)} mismatched or missing")
     for f in bad[:10]:
@@ -100,15 +102,16 @@ Time and certificates & public NTP and ACME & internal time source and certifica
                            capture_output=True)
             got = subprocess.check_output(["crane", "digest", *ins, f"{dst}:loaded"], text=True).strip()
             same = got == img["digest"]
-            result["images"].append({"ref": img["ref"], "internal": f"{dst}@{got}", "digest_preserved": same})
+            result["images"].append({"ref": img["ref"], "internal": f"{dst}@{got}",
+                "digest_preserved": same})
             print(f"{'OK ' if same else 'BAD'} {img['ref']} -> {dst}@{got[:19]}")
         ok = all(i["digest_preserved"] for i in result["images"])
 \end{code}
-\vspace{3pt}
+\vspace{5.5pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Any hash mismatch stops the load before anything is pushed.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace The pushed digest must equal the upstream digest, so pins and signatures still hold.\par}
+\column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{1}\enspace Missing local files or mismatched file hashes block all pushes.\par}
+\column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{2}\enspace After each push, compare the registry digest with the upstream digest and report mismatches.\par}
 \end{columns}
-\source{Course repository, X1. Tested on the CPU route; see the lab README for the GPU route.}
+\renewcommand{\mlopsSourceOffset}{0.52cm}\source{Course repository excerpt, Platform. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

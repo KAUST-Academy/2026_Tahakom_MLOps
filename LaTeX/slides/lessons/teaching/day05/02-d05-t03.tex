@@ -11,7 +11,7 @@
 \begin{frame}[label=v7-day05-core-177]{Choosing RPC Transports and Client Behavior}
 \begingroup
 \overviewstyle
-\overviewlead{Transport selection determines payload encoding and client behavior, while deadlines and failure handling remain part of the application contract.}
+\overviewlead{Choose a transport that suits the client and payload, then define how the application handles deadlines and failures.}
 \begin{traininggrid}{2}
 \trainingcard[\mlopsCardGridHeight]{HTTP and JSON}{HTTP and JSON provide broad reach for browsers and external integrations.}
 \trainingcard[\mlopsCardGridHeight]{gRPC}{gRPC provides typed contracts and a binary message representation.}
@@ -20,7 +20,7 @@
 \trainingledger[standard]{
 \rowcolor{mlBg}
 \trainingrowlabel{Test workload} & Compare transports with the intended payload sizes, concurrency, and deadlines.\\[\mlopsLedgerGap]
-\trainingrowlabel{Connections} & Bound connection use and measure complete caller behavior under load.\\[\mlopsLedgerGap]
+\trainingrowlabel{Connections} & Limit connection use and measure end-to-end behavior from the caller's perspective under load.\\[\mlopsLedgerGap]
 }
 \endgroup
 \end{frame}
@@ -30,13 +30,13 @@
 \begin{frame}[label=v7-day05-core-184]{Designing Durable Inference API Contracts}
 \begingroup
 \overviewstyle
-\overviewlead{A durable inference API preserves request identity and outcome visibility across asynchronous execution, retries, and partial failure.}
+\overviewlead{Callers must be able to identify a request and check its outcome even after retries, asynchronous execution, or partial failure.}
 \trainingledger[dense]{
 \rowcolor{mlBg}
 \trainingrowlabel{Contract} & \emphk{Version the contract}, not the weights: input names, dtypes, shapes, output semantics\\[\mlopsLedgerGap]
 \trainingrowlabel{Validation} & \emphk{Validate at the edge}: publish \inlinecode{/v2/models/\{m\}} metadata, reject unknown fields early\\[\mlopsLedgerGap]
 \rowcolor{mlBg}
-\trainingrowlabel{Payloads} & \emphk{Cap payloads}: 413 early; SageMaker's 6\,MB and gRPC's 4\,MB default are useful anchors\\[\mlopsLedgerGap]
+\trainingrowlabel{Payloads} & \emphk{Cap payloads}: Reject oversized HTTP requests with 413. Verify API, proxy and gRPC limits separately.\\[\mlopsLedgerGap]
 \trainingrowlabel{Idempotency} & Bind the key to the tenant/operation and request fingerprint. Store processing state and the result.\\[\mlopsLedgerGap]
 \rowcolor{mlBg}
 \trainingrowlabel{Completed retry} & Same key and payload after completion: return the stored result, including a recorded error.\\[\mlopsLedgerGap]
@@ -55,34 +55,36 @@
 \mlopsFrameContext{v7-day05-core-169}
 
 \begin{frame}[label=v7-day05-core-169]{Defining Asynchronous Inference Contracts}
+\courseIntro{After accepting a job, the service must give callers a reliable way to check its status and retrieve the result.}\vspace{6bp}
 \begin{columns}[T,onlytextwidth]
 \column{0.47\textwidth}
 \begin{itemize}
   \item \inlinecode{POST /v1/jobs} \(\rightarrow\) \inlinecode{202 Accepted}, job id, \inlinecode{Location}
-  \item \inlinecode{GET /v1/jobs/\{id\}} polls with \inlinecode{Retry-After}
-  \item Optional webhook: HMAC-signed, retried with backoff, consumed idempotently
-  \item Every job has a TTL and a dead-letter queue
+  \item Poll \inlinecode{GET /v1/jobs/\{id\}} for status. In C05.1 a full submission queue returns 429 with \inlinecode{Retry-After}.
+  \item For production, specify expiry, a dead-letter queue and polling backoff.
+  \item Sign optional webhooks and deduplicate retries.
 \end{itemize}
 \column{0.49\textwidth}
 \slidetablesmall
 \begin{tabularx}{\linewidth}{@{}lY@{}}\toprule
 \headrow \colhead{Reference} & \colhead{Envelope}\\ \midrule
 SageMaker Async & 1\,GB payload, 1\,h processing, S3 in/out, SNS notify, scale to zero\\
-\lightrow SageMaker real-time & 6{,}291{,}456-byte payload, 60\,s response cap\\
-OpenAI Batch API & 24\,h window, 50\,\% discount, 50{,}000 requests or 200\,MB\\
+\lightrow SageMaker real-time & Overview: 25 MB. InvokeEndpoint reference: 6 MiB. Verify the endpoint and SDK before deployment.\\
+OpenAI Batch API & 24\,h window, 50\,\% discount, at most 50{,}000 requests and 200\,MB per file\\
 \bottomrule
 \end{tabularx}
 \end{columns}
-\source{AWS SageMaker async and InvokeEndpoint docs; OpenAI Batch API docs (2026).}
+\source{AWS SageMaker AI inference options and InvokeEndpoint API reference (regular response within 60 s). OpenAI Batch API guide.}
 \end{frame}
 
 \mlopsFrameContext{v7-day05-core-182}
 
 \begin{frame}[label=v7-day05-core-182]{Defining Compatible Generation API Contracts}
+\courseIntro{Clients depend on consistent request fields, streaming events and error behavior when switching generation backends.}
 \begin{itemize}
   \item \inlinecode{/v1/chat/completions} with SSE token streaming, \inlinecode{/v1/completions}, \inlinecode{/v1/embeddings}, \inlinecode{/v1/models}
   \item Served by vLLM, Triton's OpenAI frontend, Ray Serve LLM, KServe HF/vLLM runtime
-  \item Agent Router maps many hosted providers (18 in its provider table) and self-hosted models to that one surface
+  \item Agent Router exposes hosted providers (18 in its provider table) and self-hosted models through the same API.
   \item KServe 0.20 added an Anthropic Messages (\inlinecode{/v1/messages}) route
 \end{itemize}
 \begin{llmnote}
@@ -96,7 +98,7 @@ Design the gateway so OIP for tensors and OpenAI-compatible endpoints for genera
 \begin{frame}[fragile,label=v7-day05-core-183]{Dispatching Inference Through Event Messages}
 \begingroup
 \overviewstyle
-\overviewlead{Event-driven inference needs an explicit delivery contract from broker consumption through request adaptation to safe repeated execution.}
+\overviewlead{Specify how consumers receive events, how adapters build inference requests, and how retries avoid duplicate effects.}
 \small
 \begin{columns}[T,onlytextwidth]
 \column{0.317\textwidth}
@@ -123,29 +125,33 @@ Design the gateway so OIP for tensors and OpenAI-compatible endpoints for genera
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-02-d05-t03}
 \begin{frame}[fragile,label=v64-code-02-d05-t03]{In Code: Deadlines in the Online Contract}
-\renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
+\vspace*{-2bp}\courseIntro{A request deadline limits how long the caller can wait for work to complete, including time spent in a queue.}
+\renewcommand{\mlopscodesize}{\fontsize{6.55bp}{7.2bp}\selectfont\lineskiplimit=-2pt}\renewcommand{\mlopsCodeGap}{1.5pt}\renewcommand{\mlopsCodeVerticalPadding}{1.75pt}
 \begin{code}[title={\file{src/mlopslab/serve.py}}]{python}
-    async def submit(self, texts: list[str], deadline: float):
-        if self.pending + len(texts) > cfg["max_queue"]:
-            raise HTTPException(503, detail="queue full", headers={"Retry-After": "1"})
-        fut = asyncio.get_running_loop().create_future()
-        self.pending += len(texts)
-        QDEPTH.set(self.pending)
-        await self.q.put((texts, deadline, fut))
-            # ...
-            deadline = t0 + deadline_ms / 1000
-            probs = await asyncio.wait_for(request.app.state.batcher.submit(texts, deadline),
-                                           timeout=max(0.001, deadline - time.perf_counter()))
-        # ...
-        except asyncio.TimeoutError:
-            code = 504
-            result = {"error": "deadline exceeded", "request_id": request_id, "trace_id": trace_id}
+async def submit(self, texts: list[str], deadline: float):
+    if self.pending + len(texts) > cfg["max_queue"]:
+        raise HTTPException(503, detail="queue full", headers={"Retry-After": "1"})
+    fut = asyncio.get_running_loop().create_future()
+    self.pending += len(texts)
+    QDEPTH.set(self.pending)
+    await self.q.put((texts, deadline, fut))
+    return await fut
+# ...
+try:
+    # ...
+    deadline = t0 + deadline_ms / 1000
+    probs = await asyncio.wait_for(request.app.state.batcher.submit(texts, deadline),
+                                   timeout=max(0.001, deadline - time.perf_counter()))
+    # ...
+except asyncio.TimeoutError:
+    code = 504
+    result = {"error": "deadline exceeded", "request_id": request_id, "trace_id": trace_id}
 \end{code}
-\vspace{3pt}
+\vspace{5.5pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace The client's deadline travels with the request; a late answer becomes a fast 504.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace A full queue returns 503 with Retry-After instead of queueing forever.\par}
+\column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{1}\enspace The handler passes the remaining time to wait\_for. A timeout returns 504.\par}
+\column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{2}\enspace A full queue returns 503 with Retry-After instead of queueing forever.\par}
 \end{columns}
-\source{Course repository, Lab C05.1. Tested on the CPU route; see the lab README for the GPU route.}
+\renewcommand{\mlopsSourceOffset}{0.52cm}\source{Course repository excerpt, Src. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

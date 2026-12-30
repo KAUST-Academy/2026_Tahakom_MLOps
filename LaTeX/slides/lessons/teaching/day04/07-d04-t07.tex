@@ -9,6 +9,7 @@
 \mlopsFrameContext{v7-day04-core-155}
 
 \begin{frame}[label=v7-day04-core-155]{Rolling Back Complete Release Artifacts}
+\courseIntro{A rollback can fail if the previous model no longer works with the current image, configuration or feature definitions.}
 \begin{mlfigure}[0.80]% --- inlined from figures/day04/rollback-tuple.tikz ---
 \begin{tikzpicture}[font=\sffamily\scriptsize]
   \node[title, anchor=south] at (58mm,3mm) {deployed unit = (image digest, model version, config / prompt version, feature / schema version)\\- every element immutable and versioned};
@@ -16,15 +17,15 @@
   \node[box=purple, text width=32mm, minimum height=10mm] (e2) at (39mm,-6mm) {model version\\registry v42 + digest};
   \node[box=sky, text width=32mm, minimum height=10mm] (e3) at (78mm,-6mm) {config / prompt version\\config hash, prompt v7};
   \node[storage, text width=32mm, minimum height=10mm] (e4) at (117mm,-6mm) {feature / schema version\\feature\_view v17};
-  \node[box=teal, text width=32mm, minimum height=16mm] (l1) at (0mm,-25mm) {git revert; Rollouts abort / undo\\Illustrative lever time: seconds-minutes};
-  \node[box=teal, text width=32mm, minimum height=16mm] (l2) at (39mm,-25mm) {resolve alias to pinned version; canary 0\,\%\\Illustrative lever time: seconds};
-  \node[box=teal, text width=32mm, minimum height=16mm] (l3) at (78mm,-25mm) {restore config hash; resolve prior prompt version\\Illustrative lever time: sub-second};
-  \node[box=teal, text width=32mm, minimum height=16mm] (l4) at (117mm,-25mm) {rerun previous pipeline on the partition; keep N snapshots\\Illustrative lever time: minutes-hours};
+  \node[box=teal, text width=32mm, minimum height=16mm] (l1) at (0mm,-25mm) {git revert; Rollouts abort / undo\\Estimated rollback time: seconds to minutes};
+  \node[box=teal, text width=32mm, minimum height=16mm] (l2) at (39mm,-25mm) {resolve alias to pinned version; canary 0\,\%\\Estimated rollback time: seconds};
+  \node[box=teal, text width=32mm, minimum height=16mm] (l3) at (78mm,-25mm) {restore config hash; resolve prior prompt version\\Estimated rollback time: under one second};
+  \node[box=teal, text width=32mm, minimum height=16mm] (l4) at (117mm,-25mm) {rerun previous pipeline on the partition; keep N snapshots\\Estimated rollback time: minutes to hours};
   \draw[flow] (e1) -- (l1); \draw[flow] (e2) -- (l2); \draw[flow] (e3) -- (l3); \draw[flow] (e4) -- (l4);
   \begin{scope}[on background layer]
     \node[group, fit=(e1)(e4)] {};
   \end{scope}
-  \node[note, text width=84mm, anchor=north] at (58mm,-37mm)
+  \node[note,font=\sffamily\small, text width=113mm, anchor=north] at (58mm,-37mm)
     {roll back the tuple, not one element: model v41 needs feature schema v17; a prompt rollback may need the previous index; every lever is tested on a game day};
 \end{tikzpicture}
 % --- end figures/day04/rollback-tuple.tikz ---
@@ -42,7 +43,7 @@
 \begin{frame}[fragile,label=v7-day04-core-156]{Verifying Recovery Across System Layers}
 \begingroup
 \overviewstyle
-\overviewlead{Rollback restores a compatible release across system layers and verifies recovery after risky traffic exposure has stopped.}
+\overviewlead{Stop sending traffic to the failing release, restore compatible versions of its components and verify service recovery.}
 \small
 \begin{columns}[T,onlytextwidth]
 \column{0.317\textwidth}
@@ -55,7 +56,7 @@
 \end{conceptcard}
 \column{0.317\textwidth}
 \begin{conceptcard}
-\conceptheading{Verify service recovery}Verify recovery in service and feature evidence after the rollback.
+\conceptheading{Verify service recovery}After rollback, check service and feature metrics to confirm recovery.
 \end{conceptcard}
 \end{columns}
 \begin{conceptcheck}
@@ -68,6 +69,7 @@
 \mlopsFrameContext{v56-rollback-work-ownership}
 
 \begin{frame}[label=v56-rollback-work-ownership]{Rollback Work Ownership}
+\hyphenpenalty=10000\relax\exhyphenpenalty=10000\relax
 \begin{referencecanvas}
 \refineLead{Stopping new traffic does not resolve requests already running, queued jobs, or external side effects.}
 \path[fill=refSkyPale] (0,1.1) rectangle (14.6,1.72);
@@ -92,6 +94,7 @@
 \mlopsFrameContext{v56-rollback-forward-recovery}
 
 \begin{frame}[label=v56-rollback-forward-recovery]{Rollback and Forward Recovery}
+\lefthyphenmin=3\relax\righthyphenmin=3\relax\uchyph=0\relax
 \begin{referencecanvas}
 \refineLead{Choose a recovery action that restores service while respecting changes already made to data and downstream contracts.}
 \path[fill=refSkyPale] (0,1.1) rectangle (14.6,1.72);
@@ -108,7 +111,7 @@
 \path[fill=refPale] (0,4.187) rectangle (14.6,5.420);
 \node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.860cm] at (0.170,4.337) {Written data or side effect};
 \node[ref text,font=\refineBodyFont,text=refMuted,text width=4.910cm] at (3.370,4.337) {Restore a verified snapshot only when the recovery contract permits it};
-\node[ref text,font=\refineBodyFont,text=refMuted,text width=5.810cm] at (8.620,4.337) {Reconcile outputs or compensate committed effects with explicit ownership.};
+\node[ref text,font=\refineBodyFont,text=refMuted,text width=5.810cm] at (8.620,4.337) {Assign an owner to reconcile outputs or compensate for effects that have already been committed.};
 \refineBand{5.65}{Select the recovery path before release. Model rollback, data restoration and compensation have different effects and timing.}
 \end{referencecanvas}
 \end{frame}
@@ -116,10 +119,11 @@
 \mlopsFrameContext{v7-day04-core-157}
 
 \begin{frame}[label=v7-day04-core-157]{Rehearsing Runbooks and Compatible Rollbacks}
+\courseIntro{A rollback rehearsal tests whether the team can restore a working release within the recovery target.}\vspace{6bp}
 \twocol[0.52]{%
 \begin{itemize}
   \item Six parts: detect, decide, execute, verify, communicate, post-mortem
-  \item Practice it ``normally, when not in emergency conditions''; measure MTTR each time
+  \item Rehearse the rollback outside emergencies and measure MTTR each time.
   \item Keep break-glass access separate and audited
 \end{itemize}
 }{%
@@ -133,6 +137,7 @@
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-07-d04-t07}
 \begin{frame}[fragile,label=v64-code-07-d04-t07]{In Code: The Release Tuple}
+\courseIntro{Pin the model, image and configuration so a rollback restores the exact combination you tested.}
 \renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
 \begin{code}[title={\file{labs/C04.2-gpu-infrastructure-delivery/deploy/serving/values-staging.yaml}}]{yaml}
 # The only file a release changes. A PR that bumps model.version (or image.digest)
@@ -154,6 +159,6 @@ networkPolicy:
 \column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Image digest, model version and configuration change together in one commit.\par}
 \column{0.48\textwidth}{\scriptsize\textbf{2}\enspace git revert restores all of them at once; the chart schema rejects tags and aliases.\par}
 \end{columns}
-\source{Course repository, Lab C04.2. Tested on the CPU route; see the lab README for the GPU route.}
+\source{Course repository excerpt, C04.2. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

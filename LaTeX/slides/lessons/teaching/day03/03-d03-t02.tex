@@ -30,6 +30,7 @@
 \mlopsFrameContext{v7-day03-core-084}
 
 \begin{frame}[label=v7-day03-core-084]{Designing Hyperparameter Search Spaces}
+\courseIntro{A well-defined search space keeps trials focused on plausible values and valid combinations of parameters.}
 \begin{itemize}
   \item Log-scale for LR, weight decay, regularization strengths; categorical for architecture choices
   \item Conditional/hierarchical spaces: parameters that exist only under a choice (define-by-run); Optuna 5.0 defaults Conditional PED-ANOVA for importance in such spaces
@@ -37,13 +38,14 @@
   \item LLM fine-tuning: tune LR, LoRA rank/alpha, warmup, batch size on a small proxy, confirm at scale; multi-objective for quality vs latency/cost
 \end{itemize}
 \begin{tradeoff}
-A proxy (data subset + short horizon) makes trials cheap but can rank configurations differently at scale - batch-size/LR interactions transfer worst. Keep 2-3 full-scale confirmation runs in the budget.
+A short run on a data subset costs less, but the ranking can change at full scale. Interactions between batch size and learning rate are especially hard to predict. Keep 2-3 full-scale confirmation runs in the budget.
 \end{tradeoff}
 \end{frame}
 
 \mlopsFrameContext{v7-day03-core-085}
 
 \begin{frame}[label=v7-day03-core-085]{Selecting Scalable Search Algorithms}
+\courseIntro{Choose a search algorithm based on the cost of each trial and how many trials can run concurrently.}
 \slidetablesmall
 \begin{center}
 \begin{tabular}{@{}llll@{}}\toprule
@@ -59,7 +61,7 @@ PBT / PB2 & population & inherent & schedules, not fixed values\\
 \end{center}
 \begin{itemize}
   \item Random beats grid in high dimensions: few hyperparameters matter (Bergstra \& Bengio 2012)
-  \item Multi-fidelity reports order-of-magnitude speedups over sequential BO (Li et al.)
+  \item Li et al. report order-of-magnitude speedups for multi-fidelity search over sequential BO.
 \end{itemize}
 \source{Bergstra \& Bengio, JMLR 2012; Li et al., MLSys 2020 (ASHA); Optuna 5.0 release notes.}
 \end{frame}
@@ -82,43 +84,45 @@ PBT / PB2 & population & inherent & schedules, not fixed values\\
 \mlopsFrameContext{v7-day03-core-087}
 
 \begin{frame}[label=v7-day03-core-087]{Distributing Hyperparameter Search Studies}
+\courseIntro{Parallel workers need a shared study record so they can coordinate trials and recover progress after a failure.}
 \begin{mlfigure}
 \begin{tikzpicture}[node distance=4mm and 12mm, font=\sffamily\scriptsize]
   \node[db, minimum width=26mm] (db) {study store\\Postgres / Journal};
-  \node[pod, above left=6mm and 10mm of db, wide] (w1) {worker 1\\ask / tell};
-  \node[pod, left=10mm of db, wide] (w2) {worker 2};
-  \node[pod, below left=6mm and 10mm of db, wide] (w3) {worker N};
-  \node[comp, right=12mm of db, wide] (pruner) {sampler + pruner\\TPE, ASHA};
+  \node[pod,wide] (w1) at (-5.75,1.65) {worker 1\\study.optimize()};
+  \node[pod,wide] (w2) at (-5.75,0) {worker 2};
+  \node[pod,wide] (w3) at (-5.75,-1.65) {worker N};
+  \node[comp, right=12mm of db, wide] (pruner) {study logic\\sampler + pruner\\TPE, ASHA};
   \node[svc, above=6mm of pruner, wide] (mlf) {MLflow\\parent + child runs};
   \node[external, below=6mm of pruner, wide] (jobs) {trial jobs\\Ray actor / TrainJob};
-  \draw[flow both] (w1) -- (db); \draw[flow both] (w2) -- (db);
-  \draw[flow both] (w3) -- (db);
+  \draw[flow both] (w1.east) -- ++(10mm,0) |- ([yshift=3mm]db.west); \draw[flow both] (w2.east) -- (db.west);
+  \draw[flow both] (w3.east) -- ++(10mm,0) |- ([yshift=-3mm]db.west);
   \draw[flow both] (db) -- (pruner);
-  \draw[flow thin] (w1) |- (mlf);
-  \draw[flow dashed] (w3) |- (jobs);
+  \draw[flow thin] (w1.north) -- ++(0,4mm) -| (mlf.north);
+  \draw[flow dashed] (w3.south) -- ++(0,-4mm) -| (jobs.south);
 \end{tikzpicture}
 \end{mlfigure}
 \begin{itemize}
   \item Workers share one study via RDB storage (or JournalStorage on a shared FS); each trial reports intermediate metrics
-  \item Heartbeats mark stale trials for retry; the pruner decides on every report
+  \item RDB heartbeats can flag stale trials. Configure retries separately. Call \texttt{report()} then \texttt{should\_prune()}.
 \end{itemize}
 \end{frame}
 
 \mlopsFrameContext{v30-intro-ray-tune}
 
 \begin{frame}[label=v30-intro-ray-tune,optional]{Ray Tune Trial Orchestration}
+\lefthyphenmin=3\relax\righthyphenmin=3\relax\uchyph=0\relax
 \begin{referencecanvas}
 \toolLead{Ray Tune manages many trials while separating configuration search from trial scheduling and resource allocation.}
 \toolNode{n3}{0}{1.05}{4.3}{1.15}{refSkyPale}{Search algorithm}{Propose parameter configurations, including Optuna integration}
 \toolNode{n4}{0}{2.55}{4.3}{1.15}{refPurplePale}{Trial scheduler}{Use reported metrics to continue, pause or stop trials}
 \toolNode{n1}{5.2}{1.75}{4.0}{1.3}{refGreenPale}{Tuner configuration}{Search space, objective and trial resource requests}
 \toolNode{n2}{10.1}{1.75}{4.5}{1.3}{refPale}{Ray trial execution}{Run isolated trainables on available cluster workers}
-\draw[tool arrow] (n3.east) -- (n1.west);
-\draw[tool arrow] (n4.east) -- (n1.west);
-\draw[tool arrow] (n1.east) -- (n2.west);
+\draw[tool arrow] (n3.east) -- ++(.43,0) |- ([yshift=3mm]n1.west);
+\draw[tool arrow] (n4.east) -- ++(.43,0) |- ([yshift=-3mm]n1.west);
+\draw[tool arrow] (n1.east) -- (n2.west |- n1.east);
 \toolNote{0}{3.9}{7.0}{Controlled concurrency}{Per-trial CPU and GPU requests bound competing runs. Checkpoints support compatible pause and resume strategies.}
 \toolNote{7.6}{3.9}{7.0}{Result evidence}{A ResultGrid links configurations, metrics and checkpoints for comparison under the same objective.}
-\toolTakeaway{Choose Ray Tune when distributed trial execution and resource-aware experimentation justify Ray operations.}
+\toolTakeaway{Choose Ray Tune when the benefits of distributing trials and managing their resource use justify operating a Ray cluster.}
 \toolSource{\href{https://docs.ray.io/en/latest/tune/key-concepts.html}{Source: official Ray Tune Trial Orchestration documentation}}
 \end{referencecanvas}
 
@@ -139,7 +143,7 @@ PBT / PB2 & population & inherent & schedules, not fixed values\\
 }{%
 \begin{antipattern}
 \begin{itemize}
-  \item Best-trial score reported as truth - \emphk{optimizer's curse}
+  \item Treating the best trial's score as an unbiased estimate of performance (optimizer's curse)
   \item Mixed code versions in one study
   \item Tiny proxies that do not transfer
   \item HPO before the pipeline is stable
@@ -154,14 +158,16 @@ How do you make an HPO study auditable? - Persist storage, seeds, code SHA, data
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-03-d03-t02}
 \begin{frame}[fragile,label=v64-code-03-d03-t02]{In Code: Two Workers, One Audited Study}
-\renewcommand{\mlopscodesize}{\fontsize{6.3bp}{7.5bp}\selectfont}
+\vspace*{-2bp}\courseIntro{Two workers can contribute to one search while keeping a separate record of every trial in MLflow.}
+\renewcommand{\mlopscodesize}{\fontsize{6.3bp}{7.2bp}\selectfont\lineskiplimit=-2pt}\renewcommand{\mlopsCodeGap}{1.5pt}\renewcommand{\mlopsCodeVerticalPadding}{1.75pt}
 \begin{code}[title={\file{labs/C03.1-training-hpo-recovery/train/hpo.py}}]{python}
     study = optuna.create_study(
         study_name=a.study, storage=storage(a.storage), direction="maximize", load_if_exists=True,
         sampler=optuna.samplers.TPESampler(seed=SAMPLER_SEED + a.worker),
         pruner=optuna.pruners.HyperbandPruner(min_resource=1, max_resource=MAX_EPOCHS, reduction_factor=2),
     )
-    tags = {"study": a.study, "optuna.version": optuna.__version__, "data.train_digest": frame_digest(train_df),
+    tags = {"study": a.study, "optuna.version": optuna.__version__,
+        "data.train_digest": frame_digest(train_df),
             "data.val_digest": frame_digest(val_df), "sampler": f"TPESampler(seed={SAMPLER_SEED}+worker)",
             "pruner": "Hyperband(1..4, eta=2)"}
     with mlflow.start_run(run_name=f"{a.study}-worker{a.worker}", tags=tags):
@@ -175,11 +181,11 @@ How do you make an HPO study auditable? - Persist storage, seeds, code SHA, data
                     mlflow.log_metric("val_macro_f1", f1, step=epoch)
                     trial.report(f1, epoch)
 \end{code}
-\vspace{3pt}
+\vspace{5.5pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Workers coordinate through shared storage: a journal file or PostgreSQL.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace The pruner stops weak trials early; every trial is a nested MLflow run.\par}
+\column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{1}\enspace Workers coordinate through shared storage: a journal file or PostgreSQL.\par}
+\column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{2}\enspace The pruner stops weak trials early; every trial is a nested MLflow run.\par}
 \end{columns}
-\source{Course repository, Lab C03.1. Tested on the CPU route; see the lab README for the GPU route.}
+\renewcommand{\mlopsSourceOffset}{0.52cm}\source{Course repository excerpt, C03.1. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

@@ -35,10 +35,10 @@
 \toolNode{n1}{4.55}{1.05}{4.3}{1.15}{refPurplePale}{Executor partition A}{Transform one subset of the input}
 \toolNode{n2}{4.55}{2.55}{4.3}{1.15}{refGreenPale}{Executor partition B}{Transform another subset of the input}
 \toolNode{n3}{9.8}{1.65}{4.8}{1.45}{refPale}{Validated feature output}{Combine results and publish the next dataset version}
-\draw[tool arrow] (n0.east) -- (n1.west);
-\draw[tool arrow] (n0.east) -- (n2.west);
-\draw[tool arrow] (n1.east) -- (n3.west);
-\draw[tool arrow] (n2.east) -- (n3.west);
+\draw[tool arrow] ([yshift=3mm]n0.east) -- ++(.45,0) |- (n1.west);
+\draw[tool arrow] ([yshift=-3mm]n0.east) -- ++(.45,0) |- (n2.west);
+\draw[tool arrow] (n1.east) -- ++(.43,0) |- ([yshift=3mm]n3.west);
+\draw[tool arrow] (n2.east) -- ++(.43,0) |- ([yshift=-3mm]n3.west);
 \toolNote{0}{3.9}{7.0}{Scale boundary}{Partitions spread data and computation. Shuffles exchange data across workers and can dominate runtime.}
 \toolNote{7.6}{3.9}{7.0}{Execution modes}{Use the same ecosystem for batch processing and Structured Streaming. Validate state and latency requirements separately.}
 \toolTakeaway{Choose Spark for large feature transformations that fit its distributed SQL and DataFrame ecosystem.}
@@ -57,7 +57,7 @@
 \toolNode{n2}{10.133}{1.35}{4.467}{1.65}{refGreenPale}{Publish results}{Sinks write features or downstream events}
 \draw[tool arrow] (n0.east) -- (n1.west);
 \draw[tool arrow] (n1.east) -- (n2.west);
-\toolNote{0}{3.5}{7.0}{Time semantics}{Event 10:04 arrives after watermark 10:05. Allowed lateness decides whether its [10:00,10:05) window can update or sends it to a late-data path.}
+\toolNote{0}{3.5}{7.0}{Time semantics}{Event 10:04 arrives after watermark 10:05. The allowed lateness setting determines whether the event can still update the [10:00,10:05) window or must follow the late-data path.}
 \toolNote{7.6}{3.5}{7.0}{Recovery semantics}{Checkpoints capture consistent processing state. End-to-end guarantees also depend on sources, sinks and configuration.}
 \toolTakeaway{Choose Flink for continuous stateful computation when event time and low-latency updates matter.}
 \toolSource{\href{https://flink.apache.org/what-is-flink/flink-architecture/}{Source: official Apache Flink Stream Processing documentation}}
@@ -68,6 +68,7 @@
 \mlopsFrameContext{v7-day02-core-052}
 
 \begin{frame}[label=v7-day02-core-052]{Matching Ingestion to Freshness Requirements}
+\courseIntro{Start with the longest delay the application can tolerate, then choose how often to process incoming events.}
 \begin{mlfigure}
 \begin{tikzpicture}[node distance=2.2mm, font=\sffamily\scriptsize]
   \node[layer, minimum width=104mm] (l4) {continuous / event-at-a-time - Flink; Spark RTM (stateless): sub-second decisions};
@@ -79,7 +80,7 @@
 \end{tikzpicture}
 \end{mlfigure}
 \begin{itemize}
-  \item Buy freshness only where a business decision needs it; measure whether decision value justifies the required freshness
+  \item Require fresher data only when it improves a business decision enough to justify the cost.
 \end{itemize}
 \source{Compare workload-specific compute, state, recovery and operations costs; no universal cost multiplier.}
 
@@ -89,11 +90,11 @@
 
 \begin{frame}[label=v7-day02-core-053]{Capturing Source Data Changes}
 \begin{referencecanvas}
-\refineLead{Change data capture combines a consistent initial view with resumable source-log changes and a repeatable sink operation.}
-\refineBox{f0}{0.000}{1.1}{4.45}{2.5}{refPurplePale}{\mlopsCompactNumberBadge{1}\mlopsCardBreak Snapshot and handoff}{Read an initial snapshot. Preserve the connector checkpoint that coordinates the transition into source-log changes.}
-\refineBox{f1}{5.075}{1.1}{4.45}{2.5}{refSkyPale}{\mlopsCompactNumberBadge{2}\mlopsCardBreak Publish ordered changes}{Carry primary key, operation, source position and schema identity. Maintain the required per-key order.}
+\refineLead{Change data capture starts with a consistent snapshot, resumes from recorded log positions, and applies changes at the sink in a way that tolerates replay.}
+\refineBox{f0}{0.000}{1.1}{4.45}{2.5}{refPurplePale}{\inlineStepTitle{1}{Snapshot and handoff}}{Read an initial snapshot. Preserve the connector checkpoint that coordinates the transition into source-log changes.}
+\refineBox{f1}{5.075}{1.1}{4.45}{2.5}{refSkyPale}{\inlineStepTitle{2}{Publish ordered changes}}{Carry primary key, operation, source position and schema identity. Maintain the required per-key order.}
 \draw[refine arrow] (f0.east) -- (f1.west);
-\refineBox{f2}{10.150}{1.1}{4.45}{2.5}{refGreenPale}{\mlopsCompactNumberBadge{3}\mlopsCardBreak Apply and recover}{Upsert an update, remove a deleted key, and resume from committed progress without duplicating business effects.}
+\refineBox{f2}{10.150}{1.1}{4.45}{2.5}{refGreenPale}{\inlineStepTitle{3}{Apply and recover}}{Upsert an update, remove a deleted key, and resume from committed progress without duplicating business effects.}
 \draw[refine arrow] (f1.east) -- (f2.west);
 \refineText{0}{4.08}{7.0}{One customer record}{Snapshot: id 42, tier=basic. Update at log position L10: tier=gold. Delete at L11 removes key 42.}
 \refineText{7.55}{4.08}{7.05}{Replay and evolution}{A replay of L10 must not overwrite the newer L11 outcome. Track source order and schema changes. A tombstone can support log compaction.}
@@ -105,25 +106,27 @@
 \mlopsFrameContext{v7-day02-core-054}
 
 \begin{frame}[label=v7-day02-core-054]{Guaranteeing Processing at the Sink}
-\begin{mlfigure}
+\courseIntro{Prevent replay duplicates by coordinating source offsets, checkpoints and sink writes.}
+\renewcommand{\mlopsFigureMaxHeight}{153bp}\begin{mlfigure}
 \begin{tikzpicture}[node distance=4mm and 11mm, font=\sffamily\scriptsize]
-  \node[queue, wide] (kafka) {Kafka topic\\replayable offsets};
+  \node[queue,inner ysep=3.5pt,path picture={\foreach \i in {1,...,4}{\draw[mlAmber!85!black,line width=.5pt] ([xshift=\i*3.2mm-8mm]path picture bounding box.south) -- ++(0,.7mm);}}, wide] (kafka) {Kafka topic\\replayable offsets};
   \node[comp, right=of kafka, wide] (job) {streaming job\\deterministic transform};
   \node[storage, right=of job, wide] (table) {Delta / Iceberg table\\transactional commit};
-  \node[db, below=of job] (chk) {checkpoint:\\offsets + commit log};
+  \node[db, below=11mm of job] (chk) {checkpoint:\\offsets + commit log};
   \node[bad, left=of chk, wide] (del) {checkpoint deleted};
   \draw[flow] (kafka) -- (job);
   \draw[flow] (job) -- (table);
-  \draw[flow both, thin] (job) -- (chk);
-  \draw[flow teal, dashed] (chk.east) to[out=0,in=250] node[edge label, pos=0.45]{restart: replay, commit once} (table.south);
-  \draw[flow red, dashed] (del.west) to[out=180,in=180] node[edge label, pos=0.5, align=center]{re-reads earliest:\\duplicates} (kafka.west);
+  \draw[flow] ([xshift=-5mm]job.south) -- node[edge label,left=1mm]{save} ([xshift=-5mm]chk.north);
+  \draw[flow teal,dashed] ([xshift=5mm]chk.north) -- node[edge label,right=1mm]{restore and replay} ([xshift=5mm]job.south);
+  \draw[flow red, dashed] (del.west) to[out=180,in=180] node[edge label, pos=0.5, align=center]{new query:\\offset policy} (kafka.west);
 \end{tikzpicture}
 \end{mlfigure}
 \begin{itemize}
   \item Kafka transactions: exactly-once \emph{within} Kafka (\inlinecode{read\_committed}); across systems: at-least-once + idempotent or transactional sinks
-  \item Flink: two-phase-commit sinks + checkpoints; Spark: checkpoint + table-format commit
+  \item Flink pairs checkpoints with compatible sinks. Spark resumes from saved offsets when the checkpoint survives.
+  \item Without it, Spark Kafka streams default to \inlinecode{latest} and may skip backlog. Choosing \inlinecode{earliest} can replay records.
 \end{itemize}
-\source{Kafka, Spark Structured Streaming and Flink documentation on delivery semantics.}
+\renewcommand{\mlopsSourceOffset}{0.56cm}\source{Kafka, Spark Structured Streaming and Flink documentation on delivery semantics.}
 \end{frame}
 
 \mlopsFrameContext{v7-day02-core-055}
@@ -131,7 +134,7 @@
 \begin{frame}[label=v7-day02-core-055]{Defining Data Ingestion Contracts}
 \begingroup
 \overviewstyle
-\overviewlead{An ingestion contract makes producer data replayable and reconcilable by defining validation, identity, and event-time semantics before consumption.}
+\overviewlead{Before consuming data, define how to validate records, identify them, and interpret event time so you can replay and reconcile them.}
 \begin{trainingflowrow}[standard]
 \trainingflowcard{1 Validate producer data}{Validate schema and identity at the producer boundary.}
 \trainingflowcard{2 Define keys and time}{Use stable record keys and explicit event-time semantics.}
@@ -175,8 +178,9 @@ Evolution & Hidden partitioning; schema and partition evolution & Schema enforce
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-03-d02-t02}
 \begin{frame}[fragile,label=v64-code-03-d02-t02]{In Code: Replaying a Stream with Bursts}
-\renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
-\begin{code}[title={\file{capstone/services/stream.py}}]{python}
+\vspace*{-2bp}\courseIntro{A replayable event stream lets you test how a consumer handles bursts without waiting for live traffic.}
+\renewcommand{\mlopscodesize}{\fontsize{6.55bp}{7.2bp}\selectfont\lineskiplimit=-2pt}\renewcommand{\mlopsCodeGap}{1.5pt}\renewcommand{\mlopsCodeVerticalPadding}{1.75pt}
+\begin{code}[listing options app={breakatwhitespace=true},title={\file{capstone/services/stream.py}}]{python}
 def replay(bus, rate: float, burst: float | None, seconds: float, split: str = "replay_baseline") -> int:
     from mlopslab.data import load_split
 
@@ -187,25 +191,27 @@ def replay(bus, rate: float, burst: float | None, seconds: float, split: str = "
         if elapsed > seconds:
             break
         r = burst if burst and 20 <= elapsed < 40 else rate      # 20 s burst window
-        bus.produce(REQUESTS, row.message_id, {"message_id": row.message_id, "text": row.text, "channel": row.channel,
+        bus.produce(REQUESTS, row.message_id, {"message_id": row.message_id,
+            "text": row.text, "channel": row.channel,
                                                "lang": row.lang, "event_time": row.event_time})
         sent += 1
         time.sleep(1 / r)
     bus.flush()
     return sent
 \end{code}
-\vspace{3pt}
+\vspace{5.5pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Messages are keyed by message\_id, so a partition keeps per-key order.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace The burst rate is part of the capstone acceptance test.\par}
+\column{0.48\textwidth}{\fontsize{6.45bp}{7.1bp}\selectfont\textbf{1}\enspace Messages are keyed by message\_id, so a partition keeps per-key order.\par}
+\column{0.48\textwidth}{\fontsize{6.45bp}{7.1bp}\selectfont\textbf{2}\enspace The burst rate is part of the capstone acceptance test.\par}
 \end{columns}
-\source{Course repository, Lab Capstone. Tested on the CPU route; see the lab README for the GPU route.}
+\renewcommand{\mlopsSourceOffset}{0.52cm}\source{Course repository excerpt, Capstone. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame
 
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-03-d02-t02-2}
 \begin{frame}[fragile,label=v64-code-03-d02-t02-2]{In Code: Commit After the Write}
+\courseIntro{Committing an offset before its output is durable can cause a consumer to skip work after a restart.}
 \renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
 \begin{code}[title={\file{labs/C02.1-reproducible-pipeline/streaming/ingest.py}}]{python}
     while True:
@@ -222,9 +228,9 @@ def replay(bus, rate: float, burst: float | None, seconds: float, split: str = "
 \end{code}
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace The offset is committed only after the batch is on disk: a crash replays it, never skips it.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Commit the offset only after writing the batch to disk. A crash between the write and the commit causes replay without skipping the batch.\par}
 \column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Reference run: a crash after batch 3 redelivers 200 events, writes 0 duplicates, loses 0.\par}
 \end{columns}
-\source{Course repository, Lab C02.1. Tested on the CPU route; see the lab README for the GPU route.}
+\source{Course repository excerpt, C02.1. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

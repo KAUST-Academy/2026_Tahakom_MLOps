@@ -9,6 +9,7 @@
 \mlopsFrameContext{v7-day10-core-372}
 
 \begin{frame}[label=v7-day10-core-372]{Assigning Traffic Routing Responsibilities}
+\courseIntro{Identify which routing layer controls each decision before changing where prediction requests go.}
 \begin{mlfigure}% --- inlined from figures/day10/traffic-splitting.tikz ---
 \begin{tikzpicture}[node distance=4mm and 8mm, font=\sffamily\scriptsize]
   \node[layer, minimum width=72mm] (dns) {DNS / GSLB};
@@ -20,7 +21,7 @@
   \node[note, right=of dns, align=left] {owns: region, residency,\\region-by-region waves};
   \node[note, right=of gw, align=left] {owns: host, header, tenant,\\weight, RequestMirror};
   \node[note, right=of mesh, align=left] {owns: mTLS, subsets,\\consistentHash, retries};
-  \node[note, right=of v3, align=left] {versions are ordinary pods;\\controllers mutate weights only};
+  \node[note, right=of v3, align=left] {Model versions run in ordinary Pods.\\Here, controllers change only traffic weights.};
   \draw[flow] (dns) -- (gw);
   \draw[flow] (gw) -- (mesh);
   \draw[flow] (mesh.south) -- (v1.north);
@@ -37,7 +38,7 @@
 \begin{frame}[label=v7-day10-core-373,optional]{Managing Gateway API Traffic Controls}
 \begingroup
 \overviewstyle
-\overviewlead{Gateway API separates provider, cluster, and application responsibilities while explicit routes control matching, traffic weights, and cross-namespace access.}
+\overviewlead{Gateway API lets infrastructure teams manage gateways while application teams define how eligible requests reach their services.}
 \begin{coursevisual}[dense]{2}
 \visualcaption{(0,0)}{API roles / Role-oriented successor to Ingress:}
 \visualnode{provider}{(0,-0.40)}{\inlinecode{GatewayClass}}{(provider),}
@@ -46,7 +47,7 @@
 \visualedge{provider.south}{operator.north}{}
 \visualedge{operator.south}{application.north}{}
 \visualnode{versions}{(7.35,-0.40)}{Version 1.5}{v1.5 (27 February 2026) moved ListenerSet, TLSRoute, the CORS filter and client-certificate validation to Standard\par\medskip\textbf{Mirroring}\par v1.3 (June 2025) made percentage-based request mirroring GA}
-\visualnode{routing}{([yshift=-\mlopsVisualRowGap]versions.south west)}{Weights}{Weights on \inlinecode{backendRefs} are proportional, default 1; \inlinecode{weight: 0} drains a backend\par\medskip\textbf{Routes and grants}\par \inlinecode{matches.headers} do header and tenant routing; \inlinecode{ReferenceGrant} authorizes cross-namespace references}
+\visualnode{routing}{([yshift=-\mlopsVisualRowGap]versions.south west)}{Weights}{Weights on \inlinecode{backendRefs} are proportional, default 1; \inlinecode{weight: 0} drains a backend\par\medskip\textbf{Routes and grants}\par Use \inlinecode{matches.headers} to route by header or tenant. \inlinecode{ReferenceGrant} authorizes cross-namespace references.}
 \end{coursevisual}
 \endgroup
 \source{Kubernetes SIG Network: Gateway API traffic splitting; v1.5 and v1.3 release notes.}
@@ -70,7 +71,7 @@
 \end{conceptcard}
 \column{0.317\textwidth}
 \begin{conceptcard}
-\conceptheading{Observe mirrored requests}Mirrored traffic observes a candidate without using its response as the user's result.
+\conceptheading{Observe mirrored requests}Send a copy of the request to the candidate and return only the production response to the user.
 \end{conceptcard}
 \end{columns}
 \begin{conceptcheck}
@@ -84,16 +85,17 @@
 \mlopsFrameContext{v7-day10-core-375}
 
 \begin{frame}[label=v7-day10-core-375]{Comparing Shadow and Production Predictions}
+\courseIntro{Compare predictions on the same requests without letting the shadow model change the response or trigger external actions.}
 \begin{mlfigure}% --- inlined from figures/day10/shadow-comparison.tikz ---
 \begin{tikzpicture}[node distance=5mm and 9mm, font=\sffamily\scriptsize]
   \node[actor] (client) {\faUser\ client};
   \node[svc, wide, right=of client] (gw) {gateway\\RequestMirror 10\,\%};
-  \node[pod, wide, above right=4mm and 9mm of gw] (primary) {primary v13\\responds to client};
-  \node[pod, wide, below right=4mm and 9mm of gw] (shadow) {shadow v14\\response discarded,\\side effects blocked};
-  \node[queue, right=9mm of primary] (t1) {primary log\\(request\_id, pred,\\latency, error)};
-  \node[queue, right=9mm of shadow] (t2) {shadow log};
+  \node[pod, wide,font=\sffamily\small, above right=4mm and 9mm of gw] (primary) {primary v13\\responds to client};
+  \node[pod, wide,font=\sffamily\small, below right=4mm and 9mm of gw] (shadow) {shadow v14\\response discarded,\\side effects blocked};
+  \node[queue,inner ysep=3.5pt,path picture={\foreach \i in {1,...,4}{\draw[mlAmber!85!black,line width=.5pt] ([xshift=\i*3.2mm-8mm]path picture bounding box.south) -- ++(0,.7mm);}}, right=9mm of primary] (t1) {primary log\\(request\_id, pred,\\latency, error)};
+  \node[queue,inner ysep=3.5pt,path picture={\foreach \i in {1,...,4}{\draw[mlAmber!85!black,line width=.5pt] ([xshift=\i*3.2mm-8mm]path picture bounding box.south) -- ++(0,.7mm);}}, right=9mm of shadow] (t2) {shadow log};
   \node[comp, wide] (cmp) at ($(t1.east)!0.5!(t2.east) + (22mm,0)$) {comparator\\join on request\_id};
-  \node[box=amber, wide, right=of cmp] (rep) {report: agreement,\\distribution shift,\\latency + error delta};
+  \node[box=amber, wide, right=of cmp] (rep) {gate report: agreement,\\distribution shift,\\latency + error delta};
   \draw[flow] (client) -- (gw);
   \draw[flow] (gw) -- (primary);
   \draw[flow dashed] (gw) -- node[edge label]{mirror} (shadow);
@@ -101,12 +103,12 @@
   \draw[flow] (shadow) -- (t2);
   \draw[flow] (t1.east) -- (cmp.west |- t1.east) -- (cmp.north west);
   \draw[flow] (t2.east) -- (cmp.west |- t2.east) -- (cmp.south west);
-  \draw[flow] (cmp) -- node[edge label]{to gate} (rep);
+  \draw[flow] (cmp) -- (rep);
 \end{tikzpicture}
 % --- end figures/day10/shadow-comparison.tikz ---
 \end{mlfigure}
 \begin{itemize}
-  \item Mirror is additive load; the shadow is sealed from side effects; disagreement is not wrongness
+  \item Mirroring adds load. Block side effects from the shadow model. Disagreement alone cannot tell you which prediction is wrong.
 \end{itemize}
 \end{frame}
 
@@ -114,7 +116,7 @@
 
 \begin{frame}[label=v7-day10-core-376,optional]{Sizing Canary Observation Windows}
 \begin{itemize}
-  \item Detect a one-point drop in a 95\,\% success rate at 80\,\% power, 5\,\% significance
+  \item Detect a drop in success rate from 95\% to 94\% with 80\% power at a 5\% significance level.
   \item \(n \approx 2\bar p(1-\bar p)(z_{0.975}+z_{0.8})^2/\delta^2 \approx 2 \times 0.945 \times 0.055 \times 7.85 / 0.0001 \approx 8{,}200\) per arm
   \item At 400 rps a 5\,\% canary accumulates that in about seven minutes
   \item At 4 rps it takes about 11 hours. Predefine assignment unit, fixed horizon or a valid sequential rule; repeated uncorrected peeking inflates false positives
@@ -130,7 +132,7 @@ Size the observation window to the required evidence. Shadow traffic can test pr
 \begin{frame}[label=v7-day10-core-377]{Releasing Models and Feature Schemas Together}
 \begingroup
 \overviewstyle
-\overviewlead{A regional model release must coordinate feature-schema compatibility and residency constraints before traffic advances through evidence-based rollout stages.}
+\overviewlead{Before increasing traffic in a region, verify that the new model can use the local feature schema and meets data residency requirements.}
 \begin{coursevisual}[dense]{2}
 \visualcaption{(0,0)}{Release stages}
 \begin{scope}
@@ -150,7 +152,7 @@ Size the observation window to the required evidence. Shadow traffic can test pr
 \visualedge{r5.west}{r6.east}{}
 \visualanchor{rall}{(r1)(r2)(r3)(r4)(r5)(r6)}
 \visualbar{regional}{([yshift=-\mlopsVisualRowGap]rall.south west)}{Regional waves}{Multi-region rolls in waves: canary region, low-risk regions, all - each wave pins one model version and checks feature-store replication lag first\quad\textbf{Residency} Residency constraints decide which regions may share a model at all}
-\visualbar{schema}{([yshift=-\mlopsVisualBarGap]regional.south west)}{Feature schema}{Version the feature contract; the model declares the schema version it needs; route only where both are present\quad\textbf{Migration} Expand-migrate-contract so old and new coexist during the canary (Day 2)}
+\visualbar{schema}{([yshift=-\mlopsVisualBarGap]regional.south west)}{Feature schema}{Version the feature contract; the model declares the schema version it needs; route only where both are present\quad\textbf{Migration} Use expand–migrate–contract so the old and new feature schemas coexist during the canary (Day 2).}
 \end{coursevisual}
 \endgroup
 \end{frame}
@@ -158,32 +160,29 @@ Size the observation window to the required evidence. Shadow traffic can test pr
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-02-d10-t02}
 \begin{frame}[fragile,label=v64-code-02-d10-t02]{In Code: Canary Analysis Metrics}
+\courseIntro{A low error rate is meaningful only if the canary received enough requests to evaluate it.}
 \renewcommand{\mlopscodesize}{\fontsize{6.7bp}{7.6bp}\selectfont}
 \begin{code}[title={\file{labs/C10.1-canary-rollback/rollouts/analysis-template.yaml}}]{yaml}
-  metrics:
-    - name: error-rate
-      interval: 30s
-      count: 4
-      failureLimit: 1
-      successCondition: result[0] < 0.01
-      provider:
-        prometheus:
-          address: http://kps-kube-prometheus-stack-prometheus.monitoring.svc:9090
-          query: |
-            sum(rate(intent_requests_total{namespace="team-a-staging", code=~"5..", pod=~".*-{{args.canary-hash}}-.*"}[1m]))
-            / clamp_min(sum(rate(intent_requests_total{namespace="team-a-staging", pod=~".*-{{args.canary-hash}}-.*"}[1m])), 1e-9)
-    - name: p95-latency-ms
-      interval: 30s
-      count: 4
-      failureLimit: 1
-      successCondition: result[0] < 150
-      provider:
+metrics:
+  - name: error-rate
+    interval: 30s
+    count: 4
+    failureLimit: 1
+    successCondition: result[0] < 0.01
+    provider:
+      prometheus:
+        address: http://kps-kube-prometheus-stack-prometheus.monitoring.svc:9090
+        query: |
+          (sum(rate(intent_requests_total{namespace="team-a-staging", code=~"5..",
+            pod=~".*-{{args.canary-hash}}-.*"}[1m])) or vector(0))
+          / clamp_min(sum(rate(intent_requests_total{namespace="team-a-staging",
+            pod=~".*-{{args.canary-hash}}-.*"}[1m])), 1e-9)
 \end{code}
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Error rate and p95 latency of the canary pods only, every 30 seconds.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace failureLimit 1: one noisy sample does not abort a good release.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Zero traffic can yield a zero rate. A missing denominator can return no result. Neither proves success.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Add a minimum request count before promotion. Treat sparse or missing data as inconclusive alongside the error and p95 checks.\par}
 \end{columns}
-\source{Course repository, Lab C10.1. Tested on the CPU route; see the lab README for the GPU route.}
+\source{Course repository excerpt, C10.1. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

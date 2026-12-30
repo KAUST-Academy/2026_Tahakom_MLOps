@@ -11,7 +11,7 @@
 \begin{frame}[label=v7-day01-core-017]{Building Immutable Runtime Images}
 \begingroup
 \overviewstyle
-\overviewlead{An immutable release carries pinned dependencies and verified identities unchanged through environment promotion.}
+\overviewlead{As an immutable release moves between environments, its pinned dependencies and verified artifact identities stay the same.}
 \begin{trainingflowrow}[standard]
 \trainingflowcard{1 Pin dependencies}{Pin the runtime image and dependencies used by a release.}
 \trainingflowcard{2 Record identities}{Record image identity alongside model and dataset identities.}
@@ -26,7 +26,7 @@
 \begin{frame}[label=v7-day01-core-018,optional]{Defining Container Build Boundaries}
 \begingroup
 \overviewstyle
-\overviewlead{A production container separates build-time tooling from the minimum runtime files and privileges needed to execute the model.}
+\overviewlead{A lean runtime image gives the model access only to the software and privileges it needs in production.}
 \begin{traininggrid}{2}
 \trainingcard[\mlopsCardGridHeight]{Build environment}{Separate build tools from the runtime environment.}
 \trainingcard[\mlopsCardGridHeight]{Runtime files}{Copy only the files needed to serve the model into the runtime image.}
@@ -39,18 +39,19 @@
 \mlopsFrameContext{v7-day01-restored-015}
 
 \begin{frame}[label=v7-day01-restored-015]{Separating Host Drivers from CUDA}
+\courseIntro{When a GPU container fails to start, check which libraries come from the image and which depend on the host driver.}\vspace{6bp}
 \twocol[0.46]{%
 \begin{itemize}
   \item Host owns \inlinecode{nvidia.ko} and \inlinecode{libcuda.so} (driver 580.x/595.x branches)
   \item Container brings the CUDA toolkit: \inlinecode{libcudart}, cuBLAS, cuDNN, NCCL, framework
-  \item The pair must satisfy the compatibility floor (CUDA compatibility decisions next)
-  \item Consequence: driver upgrades are fleet decisions; CUDA upgrades are image decisions
+  \item The host driver must meet the CUDA version's minimum driver requirement (see the next slide).
+  \item Manage driver upgrades across the fleet and CUDA upgrades in the container image.
 \end{itemize}
 }{%
 \begin{mlfigure}
 \begin{tikzpicture}[node distance=2.8mm, font=\sffamily\scriptsize]
   \node[box=purple, wide] (app) {application code};
-  \node[comp, wide, below=of app] (fw) {PyTorch 2.13 (NGC 26.07)};
+  \node[comp, wide, below=of app] (fw) {NGC 26.07: PyTorch\\2.13.0a0+9186a08b2c};
   \node[comp, wide, below=of fw] (cuda) {CUDA 13.3 runtime + cuDNN + NCCL};
   \node[box=teal, wide, below=7mm of cuda] (drv) {kernel driver 580.x + libcuda};
   \node[gpu, wide, below=of drv] (hw) {GPU hardware};
@@ -72,7 +73,7 @@
 \trainingledger[dense]{
 \rowcolor{mlBg}
 \trainingrowlabel{Compatibility modes} & Newer drivers normally support older runtimes. Minor-version compatibility covers a CUDA major family with documented limits. Forward compatibility requires a supported GPU/driver combination and compatibility package.\\[\mlopsLedgerGap]
-\trainingrowlabel{Family floors} & Minor-compatibility examples: CUDA13.x requires driver family 580 or newer; CUDA12.x 525 or newer; CUDA11.x 450 or newer. Check the exact release/platform matrix.\\[\mlopsLedgerGap]
+\trainingrowlabel{Minimum drivers by CUDA family} & Minor-compatibility examples: CUDA13.x requires driver family 580 or newer; CUDA12.x 525 or newer; CUDA11.x 450 or newer. Check the exact release/platform matrix.\\[\mlopsLedgerGap]
 \rowcolor{mlBg}
 \trainingrowlabel{Decision example} & CUDA13.x on driver 570 does not meet the normal major-family floor. Driver 580+ meets that floor, but newer APIs/PTX may still require a newer driver.\\[\mlopsLedgerGap]
 \trainingrowlabel{Version evidence} & \cmd{nvidia-smi} reports the CUDA level supported by the driver. It does not report the toolkit installed inside the container.\\[\mlopsLedgerGap]
@@ -97,7 +98,7 @@
 % --- inlined stack diagram v19-tool-bridge-3 ---
 % Editable stack placement; all original concepts retained.
 \begin{stackplacementcanvas}
-\stackrow{0}{1.1}{GPU-enabled image + host driver|container runtime and toolkit|GPU-visible container}
+\stackrow{0}{1.1}{GPU-enabled image + host driver|container runtime and toolkit|Container with GPU access}
 \end{stackplacementcanvas}
 \par
 \endgroup
@@ -106,6 +107,7 @@
 \mlopsFrameContext{v7-day01-restored-017}
 
 \begin{frame}[label=v7-day01-restored-017]{Enabling GPU Containers with CDI}
+\courseIntro{CDI tells the container runtime which devices and supporting files to make available to a GPU workload.}\vspace{6bp}
 \twocol[0.5]{%
 \begin{itemize}
   \item Components: \inlinecode{nvidia-container-runtime} (shim over runc/crun), \cmd{nvidia-ctk}, \inlinecode{libnvidia-container} (legacy hook)
@@ -115,15 +117,17 @@
 }{%
 \begin{mlfigure}
 \begin{tikzpicture}[node distance=3.5mm, font=\sffamily\scriptsize]
-  \node[comp, wide] (gen) {\cmd{nvidia-ctk cdi generate}\\or jit-cdi at create time};
-  \node[storage, wide, below=of gen] (spec) {CDI spec\\\file{/etc/cdi/nvidia.yaml}};
+  \node[comp, wide] (gen) {\cmd{nvidia-ctk cdi generate}};
+  \node[storage, wide, below=of gen] (spec) {Static CDI example\\\file{/etc/cdi/nvidia.yaml}};
   \node[svc, wide, below=of spec] (rt) {containerd / CRI-O /\\Docker 25+ / Podman};
   \node[box=teal, wide, below=of rt] (ctr) {container: /dev/nvidia*,\\driver libs, env};
-  \node[external, right=8mm of rt, text width=20mm] (legacy) {legacy\\prestart hook};
+  \node[external, right=10mm of rt, text width=20mm] (legacy) {legacy\\prestart hook};
+  \node[comp,right=10mm of spec,text width=20mm] (jit) {JIT-CDI\\in memory};
+  \draw[flow] (jit.west) -- ++(-5mm,0) |- ([yshift=2mm]rt.east);
   \draw[flow] (gen) -- (spec);
   \draw[flow] (spec) -- (rt);
   \draw[flow] (rt) -- (ctr);
-  \draw[flow dashed] (legacy) -- (ctr);
+  \draw[flow dashed] (legacy.south) |- (ctr.east);
 \end{tikzpicture}
 \end{mlfigure}
 }
@@ -133,7 +137,8 @@
 \mlopsFrameContext{v7-day01-restored-021}
 
 \begin{frame}[label=v7-day01-restored-021]{Understanding GPU Operator Components}
-\begin{mlfigure}
+\compactIntro{Trace how the GPU Operator prepares each node so you can identify which component to check when GPUs are unavailable.}
+\renewcommand{\mlopsFigureMaxHeight}{143bp}\begin{mlfigure}
 \begin{tikzpicture}[font=\sffamily\scriptsize]
   \node[svc,text width=28mm,minimum height=14mm] (op) at (0,0) {GPU Operator\\reconciles \inlinecode{ClusterPolicy}\\+ \inlinecode{NVIDIADriver} CRs};
   \node[comp,text width=32mm,minimum height=10mm] (drv) at (4.9,1.5) {driver DaemonSet\\(or host-installed)};
@@ -160,6 +165,7 @@
 \mlopsFrameContext{v7-day01-restored-023}
 
 \begin{frame}[label=v7-day01-restored-023,optional]{Hardening GPU Container Images}
+\courseIntro{A production GPU image must run on the target hardware and be traceable to a trusted build.}\vspace{6bp}
 \twocol[0.5]{%
 \begin{bestpractice}
 \begin{itemize}
@@ -183,7 +189,8 @@
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-02-d01-t02}
 \begin{frame}[fragile,label=v64-code-02-d01-t02]{In Code: A Two-Stage GPU Image}
-\renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
+\vspace*{-2bp}\courseIntro{A two-stage build lets you compile GPU code without shipping the compiler in the runtime image.}
+\renewcommand{\mlopscodesize}{\fontsize{6.55bp}{7.2bp}\selectfont\lineskiplimit=-2pt}\renewcommand{\mlopsCodeGap}{1.5pt}\renewcommand{\mlopsCodeVerticalPadding}{1.75pt}
 \begin{code}[title={\file{labs/C01.1-gpu-container-isolation/docker/Dockerfile}}]{docker}
 ARG CUDA_VERSION=12.8.1
 ARG UBUNTU=ubuntu24.04
@@ -204,11 +211,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends python3 \
     && rm -rf /var/lib/apt/lists/* \
     && useradd --uid 10001 --create-home probe
 \end{code}
-\vspace{3pt}
+\vspace{5.5pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Only the runtime stage ships; nvcc and headers stay in the build stage.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace The CUDA base tag is a build argument pinned in the course version matrix.\par}
+\column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{1}\enspace Only the runtime stage ships; nvcc and headers stay in the build stage.\par}
+\column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{2}\enspace The CUDA base tag is a build argument pinned in the course version matrix.\par}
 \end{columns}
-\source{Course repository, Lab C01.1. Tested on the CPU route; see the lab README for the GPU route.}
+\renewcommand{\mlopsSourceOffset}{0.52cm}\source{Course repository excerpt, C01.1. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

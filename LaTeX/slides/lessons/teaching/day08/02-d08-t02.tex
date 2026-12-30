@@ -11,7 +11,7 @@
 \begin{frame}[label=v7-day08-core-288]{Decoupling Inference with Durable Logs}
 \begin{itemize}
   \item A durable buffer absorbs a bounded burst. Scale from lag and oldest-event age, while bounding producer admission, consumer in-flight work and retention.
-  \item Retry and dead-letter topics expose recovery paths. Consumers still implement classification, attempt limits and repeatable side effects.
+  \item Retry and dead-letter topics expose recovery paths. Consumers must classify failures, limit retry attempts, and ensure that repeating an operation is safe.
   \item Producers and models evolve independently under a schema-registry contract
   \item Price: milliseconds to seconds of latency, and at-least-once delivery
 \end{itemize}
@@ -49,7 +49,7 @@ Fits enrichment, document and vision pipelines, batch scoring, and agent workflo
 \toolLead{Kafka acknowledges durable partition writes according to replica state. KRaft coordinates cluster metadata separately from the replicated user log.}
 \toolNode{k3}{0}{1.05}{4.3}{1.6}{refGreenPale}{Three replicas in ISR}{Replication factor 3\\acks=all waits for all current ISR replicas.\\All three acknowledge.}
 \toolNode{k2}{5.15}{1.05}{4.3}{1.6}{refSkyPale}{Two replicas in ISR}{One replica falls behind.\\With min.insync.replicas=2, writes continue after both ISR replicas acknowledge.}
-\toolNode{k1}{10.3}{1.05}{4.3}{1.6}{refRosePale}{One replica in ISR}{The minimum is unmet.\\Writes fail instead of acknowledging with the reduced durability boundary.}
+\toolNode{k1}{10.3}{1.05}{4.3}{1.6}{refRosePale}{One replica in ISR}{The minimum is unmet.\\Kafka rejects the write because too few replicas are in sync.}
 \draw[tool arrow] (k3.east)--(k2.west);
 \draw[tool arrow] (k2.east)--(k1.west);
 \toolNote{0}{3.15}{6.95}{Inference workers}{Consumer progress, processing effects and offset commits form a separate recovery contract. Design replay, deduplication and failed-record handling explicitly.}
@@ -60,10 +60,10 @@ Fits enrichment, document and vision pipelines, batch scoring, and agent workflo
 
 \mlopsFrameContext{v7-day08-core-290}
 
-\begin{frame}[label=v7-day08-core-290]{Designing Event Driven Inference Topologies}
+\begin{frame}[label=v7-day08-core-290]{Designing Event-Driven Inference Topologies}
 \begingroup
 \overviewstyle
-\overviewlead{Event-driven inference separates durable work publication from model execution and publishes identified results that downstream consumers can reconcile.}
+\overviewlead{A durable queue lets workers process requests independently of producers, while request IDs let consumers match results to the original work.}
 \begin{traininggrid}{3}
 \trainingcard[\mlopsCardChainHeight]{Publish work}{Producers publish identified work to a durable log or queue.}
 \trainingcard[\mlopsCardChainHeight]{Process records}{A bounded worker pool loads the reviewed CPU model and processes records.}
@@ -79,7 +79,7 @@ Fits enrichment, document and vision pipelines, batch scoring, and agent workflo
 \begin{frame}[label=v7-day08-core-291]{Partitioning Streams and Guaranteeing Delivery}
 \begingroup
 \overviewstyle
-\overviewlead{Stream processing connects partitioned parallelism to key ordering, replay behavior, and the actual guarantee of the output sink.}
+\overviewlead{Choose partitions to support parallel processing while preserving required key order. Check how replay and sink behavior affect delivery guarantees.}
 \begin{traininggrid}{2}
 \trainingcard[\mlopsCardGridHeight]{Partition count}{Choose partitions from ordering requirements and the intended worker concurrency.}
 \trainingcard[\mlopsCardGridHeight]{Ordered keys}{A record key determines which work must remain ordered together.}
@@ -92,32 +92,31 @@ Fits enrichment, document and vision pipelines, batch scoring, and agent workflo
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-02-d08-t02}
 \begin{frame}[fragile,label=v64-code-02-d08-t02]{In Code: At-Least-Once with a DLQ}
-\renewcommand{\mlopscodesize}{\fontsize{6.3bp}{7.5bp}\selectfont}
+\courseIntro{When a consumer retries a failed record, it must avoid losing work or letting one bad record stall the queue.}
+\renewcommand{\mlopscodesize}{\fontsize{6.2bp}{7.6bp}\selectfont}
 \begin{code}[title={\file{capstone/services/stream.py}}]{python}
-def process_batch(bus, batch: list[tuple[str, dict]], model_url: str, client: httpx.Client, attempts: dict) -> dict:
-    """Score a batch; publish predictions; route poison events to the DLQ. Returns counters."""
-    good = [(k, v) for k, v in batch if isinstance(v.get("text"), str) and 0 < len(v["text"]) <= 512]
-    for k, v in batch:
-        if (k, v) not in good:
-            bus.produce(DLQ, k, {**v, "error": "invalid event (text missing or too long)", "attempts": 1})
-    stats = {"scored": 0, "dlq": len(batch) - len(good), "retried": 0}
-    if not good:
-        return stats
-    try:
-        r = client.post(f"{model_url}/v1/predict", json={"texts": [v["text"] for _, v in good]},
-                        headers={"x-request-deadline-ms": "2000"})
-        r.raise_for_status()
-        body = r.json()
-        for (k, v), p in zip(good, body["predictions"]):
-            bus.produce(PREDICTIONS, k, {"message_id": v["message_id"], "intent": p["intent"],
-                                         "confidence": p["confidence"], "model_version": body["model_version"],
-                                         "trace_id": body.get("trace_id"), "event_time": v.get("event_time"),
+good = [(k, v) for k, v in batch if isinstance(v.get("text"), str) and 0 < len(v["text"]) <= 512]
+for k, v in batch:
+    if (k, v) not in good:
+        bus.produce(DLQ, k, {**v, "error": "invalid event (text missing or too long)", "attempts": 1})
+# ...
+try:
+    r = client.post(f"{model_url}/v1/predict", json={"texts": [v["text"] for _, v in good]},
+                    headers={"x-request-deadline-ms": "2000"})
+    r.raise_for_status()
+    # ...
+except httpx.HTTPError as exc:
+    for k, v in good:
+        n = attempts.get(v["message_id"], 0) + 1
+        attempts[v["message_id"]] = n
+        if n >= 3:
+            bus.produce(DLQ, k, {**v, "error": f"model call failed: {exc.__class__.__name__}", "attempts": n})
 \end{code}
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Offsets are committed only after predictions are produced.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace A poison message goes to the dead-letter topic instead of blocking the partition.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Invalid text goes directly to the dead-letter topic.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace After repeated model failures, route affected events to the same topic for investigation.\par}
 \end{columns}
-\source{Course repository, Lab Capstone. Tested on the CPU route; see the lab README for the GPU route.}
+\source{Course repository excerpt, Capstone. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

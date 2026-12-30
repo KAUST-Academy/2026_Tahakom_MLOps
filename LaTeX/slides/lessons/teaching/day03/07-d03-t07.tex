@@ -9,6 +9,7 @@
 \mlopsFrameContext{v7-day03-core-115}
 
 \begin{frame}[label=v7-day03-core-115]{Automating Governed Model Promotion}
+\courseIntro{A promotion workflow must connect the exact candidate under review to the evidence and approval authorizing its release.}
 \begin{mlfigure}
 \begin{tikzpicture}[node distance=4mm and 7mm, font=\sffamily\scriptsize]
   \node[comp, wide] (dev) {dev\\experiments};
@@ -23,11 +24,11 @@
   \draw[flow] (ci) -- (stg); \draw[flow] (stg) -- (app);
   \draw[flow] (app) -- (prod); \draw[flow] (prod) -- (mon);
   \draw[flow red, dashed] (mon) -- (rb);
-  \draw[flow red, dashed] (rb.north) to[out=90,in=200] node[edge label, pos=0.4]{\texttt{@previous}} (prod.west);
+  \draw[flow red, dashed] (rb.south) -- ++(0,-5mm) -| node[edge label,font=\sffamily\small,pos=0.25,below=0.4mm]{\texttt{@previous}} (prod.south);
 \end{tikzpicture}
 \end{mlfigure}
 \begin{itemize}
-  \item Promotion is a \emphk{registry operation}; deployment is a \emphk{platform operation} - decouple them; a configured integration resolves the alias to a pinned version/digest, rolls out, warms and verifies it
+  \item Keep registry promotion separate from platform deployment. The configured integration resolves the alias to a pinned version or digest, then rolls out, warms up, and verifies that version.
   \item Keep the hotfix path identical - no ``emergency'' bypass without an audit tag
 \end{itemize}
 
@@ -41,7 +42,7 @@
   \item Offline eval vs champion with CIs: primary, guardrail and slice metrics
   \item Fairness, robustness, calibration; LLM safety/red-team suite (\tool{promptfoo})
   \item Dependency, container, license, model-file scans; signature verification
-  \item Signature matches the serving contract; feature-store version pinned
+  \item The model's input/output signature matches the serving contract, and the feature-store version is pinned.
   \item Latency/throughput benchmark on target hardware at target QPS (p95/p99)
   \item Model card completeness; data-governance checks; lineage pointers present
 \end{checklist}
@@ -54,17 +55,17 @@ Gates are code; results are version tags; humans approve \emph{evidence}.
 
 \begin{frame}[label=v56-promotion-state-machine]{Model Promotion Decision States}
 \begin{referencecanvas}
-\refineLead{Promotion is a recorded state transition for an immutable candidate, with explicit outcomes for failure and incomplete evidence.}
+\refineLead{Record the decision for each model version and distinguish a failed check from missing evidence.}
 \refineBox{candidate}{0}{1.3}{3.5}{1.4}{refPurplePale}{Candidate version}{Resolve model, image, configuration and data-contract identities.}
 \refineBox{evaluate}{4.25}{1.3}{4.0}{1.4}{refSkyPale}{Evaluate required gates}{Apply the versioned policy to comparable evidence.}
 \refineBox{approved}{9.0}{1.0}{5.6}{1.12}{refGreenPale}{Approve exact version}{Record the decision before changing deployment intent.}
-\refineBox{held}{9.0}{2.58}{5.6}{1.12}{refPale}{Hold or reject}{Hold missing or incomparable evidence. Reject a demonstrated policy failure.}
+\refineBox{held}{9.0}{2.58}{5.6}{1.12}{refPale}{Hold or reject}{Hold if evidence is missing or incomparable. Reject a demonstrated policy failure.}
 \draw[refine arrow] (candidate.east) -- (evaluate.west);
 \draw[refine arrow] (evaluate.east) -- (8.65,2.12) |- (approved.west);
 \draw[refine arrow] (8.65,2.12) |- (held.west);
 \refineText{0}{4.45}{7.0}{Separate approval from rollout}{An approved model can remain undeployed. Progressive delivery controls exposure and observes live behavior.}
 \refineText{7.55}{4.45}{7.05}{Preserve decision history}{A later rejection or rollback appends a new decision. It does not erase the accepted candidate and evidence.}
-\refineBand{5.65}{Mutable aliases are navigation conveniences. The deployment and rollback records retain resolved immutable identities.}
+\refineBand{5.65}{Use mutable aliases to look up model versions. The deployment and rollback records retain resolved immutable identities.}
 \end{referencecanvas}
 \end{frame}
 
@@ -97,7 +98,7 @@ Gates are code; results are version tags; humans approve \emph{evidence}.
 \begin{frame}[label=v34-agentic-workflows-state]{Agentic Releases and State}
 \begingroup
 \toolcontextstyle
-\overviewlead{An agent release includes the loop and its compatible state contract, beyond a single-turn model endpoint.}
+\overviewlead{An agent release must specify the execution loop and the state it can use, as well as the model endpoint.}
 {\mlopsfont{table-compact}\textbf{LangGraph}: stateful graphs.\quad\textbf{CrewAI}: crew/task flows.\quad\textbf{Dify}: visual agent workflows.\par}
 \vspace{\mlopsGapSmall}
 \begin{coursevisual}[compact]{3}
@@ -108,15 +109,15 @@ Gates are code; results are version tags; humans approve \emph{evidence}.
 \visualnode{agent}{(5.05,0)}{Agent loop}{Plan \(\rightarrow\) act \(\rightarrow\) observe}
 \visualnode{tools}{(10.1,0)}{Tools and APIs}{Versioned tool contract}
 \tikzset{course node/.append style={fill=mlAmber!10}}
-\visualnode{checkpoint}{(5.05,-1.55)}{Mutable checkpoints}{Thread revision\\Schema + release ID}
-\visualnode{memory}{(10.1,-1.55)}{Mutable durable memory}{Cross-thread records\\Schema + state revision}
+\visualnode{checkpoint}{(5.05,-1.57)}{Mutable checkpoints}{Thread revision\\Schema + release ID}
+\visualnode{memory}{(10.1,-1.57)}{Mutable durable memory}{Cross-thread records\\Schema + state revision}
 
-\draw[course flow] (release.east) -- node[course label,above]{load} (agent.west);
+\draw[course flow] (release.east |- agent.west) -- node[course label,above]{load} (agent.west);
 \draw[course flow] ([yshift=1.2mm]agent.east) -- node[course label,above]{act} ([yshift=1.2mm]tools.west);
 \draw[course flow] ([yshift=-1.2mm]tools.west) -- node[course label,below]{observe} ([yshift=-1.2mm]agent.east);
 \draw[course flow] ([xshift=-2mm]agent.south) -- node[course label,left]{save} ([xshift=-2mm]checkpoint.north);
 \draw[course flow] ([xshift=2mm]checkpoint.north) -- node[course label,right]{restore} ([xshift=2mm]agent.south);
-\draw[course flow,<->] (agent.south east) -- node[course label,sloped,above]{read/write} (memory.north west);
+\draw[course flow,{Stealth[length=1.4mm]}-{Stealth[length=1.4mm]}] ([xshift=-4mm]agent.south east) -- ++(0,-4.5mm) -| node[course label,pos=.25]{read/write} (memory.north);
 \end{coursevisual}
 \vspace{\mlopsGapSmall}
 \trainingband{State governance}{Version checkpoints and memory separately; define schema migration, retention/deletion and privacy/access rules.}
@@ -129,32 +130,31 @@ Gates are code; results are version tags; humans approve \emph{evidence}.
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-07-d03-t07}
 \begin{frame}[fragile,label=v64-code-07-d03-t07]{In Code: Promotion Moves Aliases}
+\courseIntro{Moving a registry alias changes which version the name resolves to without changing the stored artifacts.}
 \renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
+\renewcommand{\mlopsCodeGap}{1.5pt}
+\renewcommand{\mlopsCodeVerticalPadding}{2pt}
 \begin{code}[title={\file{labs/C04.1-gated-registry-release/ci/promote.py}}]{python}
-def main() -> None:
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--approved-by", default=os.environ.get("GITHUB_ACTOR", "local-reviewer"))
-    ap.add_argument("--rollback", action="store_true")
-    a = ap.parse_args()
-    client = setup_mlflow("c04-ci").MlflowClient()
-    get = lambda alias: client.get_model_version_by_alias(MODEL_NAME, alias)  # noqa: E731
-    if a.rollback:
-        prev, cur = get("previous"), get("champion")
-        client.set_registered_model_alias(MODEL_NAME, "champion", prev.version)
-        client.set_registered_model_alias(MODEL_NAME, "previous", cur.version)
-        print(f"rollback: champion v{cur.version} -> v{prev.version}")
-        return
-    chal = get("challenger")
-    try:
-        cur = get("champion")
-        client.set_registered_model_alias(MODEL_NAME, "previous", cur.version)
-    except Exception:
+if a.rollback:
+    prev, cur = get("previous"), get("champion")
+    client.set_registered_model_alias(MODEL_NAME, "champion", prev.version)
+    client.set_registered_model_alias(MODEL_NAME, "previous", cur.version)
+    print(f"rollback: champion v{cur.version} -> v{prev.version}")
+    return
+chal = get("challenger")
+try:
+    cur = get("champion")
+    client.set_registered_model_alias(MODEL_NAME, "previous", cur.version)
+except Exception:
+    cur = None
+client.set_registered_model_alias(MODEL_NAME, "champion", chal.version)
+client.set_model_version_tag(MODEL_NAME, chal.version, "promoted_by", a.approved_by)
 \end{code}
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Promotion records who approved and keeps @previous for a one-step rollback.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace The serving side resolves the alias to an exact version and digest.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Promotion saves the old champion as @previous. The rollback branch swaps the aliases.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace The workflow supplies the actor. Store the actual approval evidence separately.\par}
 \end{columns}
-\source{Course repository, Lab C04.1. Tested on the CPU route; see the lab README for the GPU route.}
+\source{Course repository excerpt, C04.1. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

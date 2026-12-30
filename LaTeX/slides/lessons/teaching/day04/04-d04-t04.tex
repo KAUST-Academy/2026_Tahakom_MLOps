@@ -9,12 +9,12 @@
 \mlopsFrameContext{v7-day04-core-144}
 
 \begin{frame}[label=v7-day04-core-144]{Triggering Continuous Training Automatically}
+\courseIntro{Continuous training reruns a deployed pipeline when a trigger fires, but each new model still needs a release decision.}
 \begin{itemize}
-  \item Automatic, recurrent execution of the \emph{deployed} training pipeline
   \item The candidate is evaluated and validated automatically before promotion
   \item TFX: the Evaluator writes a \inlinecode{ModelBlessing} the Pusher requires
   \item Databricks: a validation job sets \inlinecode{Challenger}; a deploy job flips \inlinecode{Champion}
-  \item SageMaker: \inlinecode{RegisterModel} records a \inlinecode{ModelApprovalStatus} automation watches
+  \item SageMaker automation monitors the \inlinecode{ModelApprovalStatus} recorded by \inlinecode{RegisterModel}.
 \end{itemize}
 \begin{keypoint}
 Human approval, where required, is a step \emph{in} the pipeline with a recorded identity - never a Slack thread beside it.
@@ -25,10 +25,12 @@ Human approval, where required, is a step \emph{in} the pipeline with a recorded
 \mlopsFrameContext{v7-day04-core-145}
 
 \begin{frame}[label=v7-day04-core-145]{Combining Retraining Triggers and Gates}
-\begin{mlfigurefit}[0.66]% --- inlined from figures/day04/ct-triggers.tikz ---
+\courseIntro{Follow each trigger through validation and evaluation to see when a candidate needs human review.}
+\begin{mlfigurefit}[0.69]% --- inlined from figures/day04/ct-triggers.tikz ---
+\renewcommand{\scriptsize}{\fontsize{8.15bp}{9bp}\selectfont}
 \begin{tikzpicture}[font=\sffamily\scriptsize]
   % triggers
-  \node[box=amber, small] (t1) at (0mm,0mm) {schedule\\(cron floor)};
+  \node[box=amber, small] (t1) at (0mm,0mm) {Schedule\\(cron)};
   \node[box=amber, small] (t2) at (24mm,0mm) {new data\\landed};
   \node[box=amber, small] (t3) at (48mm,0mm) {drift\\(PSI / KS)};
   \node[box=amber, small] (t4) at (72mm,0mm) {performance\\decay};
@@ -37,17 +39,17 @@ Human approval, where required, is a step \emph{in} the pipeline with a recorded
     \node[group, fit=(t1)(t5), label={[group label]north west:triggers: combined, deduplicated, idempotent by data window}] (trig) {};
   \end{scope}
   \node[comp, small, text width=26mm] (val) at (14mm,-19mm) {validate data\\fail closed};
-  \node[comp, small, text width=30mm] (train) at (50mm,-19mm) {train: seeded, quota,\\cost cap, concurrency 1};
-  \node[comp, small, text width=32mm] (eval) at (90mm,-19mm) {evaluate vs champion\\same fresh slice + holdout};
+  \node[comp, small, text width=30mm] (train) at (50mm,-19mm) {train with seed, quota,\\cost cap, one run};
+  \node[comp, small, text width=32mm] (eval) at (90mm,-19mm) {evaluate vs champion\\fresh slice + holdout};
   \node[box=purple, small, text width=32mm] (gate) at (90mm,-36mm) {gates: floors, delta,\\slices, fairness, p99};
-  \node[box=teal, small, text width=34mm] (auto) at (36mm,-36mm) {auto-promote: small and clearly better; rate limit, quiet hours};
-  \node[box=sky, small, text width=32mm] (human) at (90mm,-53mm) {challenger + human review:\\arch change or marginal gain};
-  \node[bad, small, text width=26mm] (rej) at (36mm,-53mm) {rejected:\\tagged, kept for audit};
-  \node[note, text width=28mm] (kill) at (0mm,-50mm) {kill switch halts auto-promotion platform-wide; every promotion notifies and writes an audit record};
+  \node[box=teal, small, text width=34mm] (auto) at (36mm,-36mm) {auto-promote: minor change, clear gain; rate limit, quiet hours};
+  \node[box=sky, small, text width=32mm] (human) at (90mm,-53mm) {human review\\new architecture\\or marginal gain};
+  \node[bad, small, text width=26mm] (rej) at (36mm,-53mm) {rejected:\\tagged for audit};
+  \node[note, text width=28mm] (kill) at (0mm,-50mm) {Kill switch stops\\all auto-releases.\\Log and alert on\\each promotion.};
   \draw[flow] (trig.south) -- ++(0,-3mm) -| (val.north);
   \draw[flow] (val) -- (train); \draw[flow] (train) -- (eval); \draw[flow] (eval) -- (gate);
-  \draw[flow teal] (gate) -- node[edge label]{pass, small} (auto);
-  \draw[flow] (gate) -- node[edge label]{pass, large} (human);
+  \draw[flow teal] (gate) -- node[edge label,above]{pass} (auto);
+  \draw[flow] (gate) -- (human);
   \draw[flow red] (gate.south west) -- node[edge label, pos=0.45]{fail} (rej.north east);
 \end{tikzpicture}
 % --- end figures/day04/ct-triggers.tikz ---
@@ -80,11 +82,11 @@ Human approval, where required, is a step \emph{in} the pipeline with a recorded
 
 \begin{frame}[label=v7-day04-restored-017]{Automating GPU Training and Registration}
 \begin{referencecanvas}
-\refineLead{Fast checks protect expensive GPU time. Candidate capture, production approval and traffic exposure remain separate controlled events.}
-\refineBox{f0}{0.000}{1.1}{4.45}{2.5}{refPurplePale}{\mlopsCompactNumberBadge{1}\mlopsCardBreak Pass inexpensive checks}{Run unit, data and policy checks before the GPU training job becomes eligible.}
-\refineBox{f1}{5.075}{1.1}{4.45}{2.5}{refSkyPale}{\mlopsCompactNumberBadge{2}\mlopsCardBreak Capture and evaluate}{Persist candidate c42, run/data identity and reports even when it fails. Compare with the named champion.}
+\refineLead{Fast checks protect expensive GPU time. Record the candidate, approve it for production, and route traffic to it in separate controlled steps.}
+\refineBox{f0}{0.000}{1.1}{4.45}{2.5}{refPurplePale}{\inlineStepTitle{1}{Pass inexpensive checks}}{Run unit, data and policy checks before the GPU training job becomes eligible.}
+\refineBox{f1}{5.075}{1.1}{4.45}{2.5}{refSkyPale}{\inlineStepTitle{2}{Capture and evaluate}}{Persist candidate c42, run/data identity and reports even when it fails. Compare with the named champion.}
 \draw[refine arrow] (f0.east) -- (f1.west);
-\refineBox{f2}{10.150}{1.1}{4.45}{2.5}{refGreenPale}{\mlopsCompactNumberBadge{3}\mlopsCardBreak Authorize promotion}{Apply versioned gates and approval. Only the approved release tuple may enter deployment and controlled traffic exposure.}
+\refineBox{f2}{10.150}{1.1}{4.45}{2.5}{refGreenPale}{\inlineStepTitle{3}{Authorize promotion}}{Apply versioned gates and approval. Only the approved release tuple may enter deployment and controlled traffic exposure.}
 \draw[refine arrow] (f1.east) -- (f2.west);
 \refineText{0}{4.08}{7.0}{Two valid registry policies}{A registry may record an unapproved candidate before gates, or accept only gated candidates. State which write is controlled.}
 \refineText{7.55}{4.08}{7.05}{Lab C04.1}{The course workflow trains, gates, then publishes to the registry after review. A rejected candidate still keeps its run and evaluation evidence.}
@@ -95,6 +97,7 @@ Human approval, where required, is a step \emph{in} the pipeline with a recorded
 \mlopsFrameContext{v7-day04-core-147}
 
 \begin{frame}[label=v7-day04-core-147]{Combining Automatic Promotion Conditions}
+\courseIntro{Automatic promotion requires both passing every mandatory check and meeting a predefined standard for model performance.}
 \begin{itemize}
   \item All hard gates pass - quality, slices, fairness, latency, supply chain
   \item Predefine a practically meaningful gain or noninferiority margin; require the paired uncertainty interval to meet that release rule
@@ -102,7 +105,7 @@ Human approval, where required, is a step \emph{in} the pipeline with a recorded
   \item The change is \emphk{small}: same architecture and hyperparameters, fresh data
 \end{itemize}
 \begin{keypoint}
-Anything else stops at \inlinecode{@challenger} for a human: architecture changes, new features, inconclusive evidence. Around it sit rate limits, quiet hours, and a platform-wide kill switch.
+Anything else stops at \inlinecode{@challenger} for a human: architecture changes, new features, inconclusive evidence. Limit how often automatic promotions can occur, define quiet hours, and provide a platform-wide kill switch.
 \end{keypoint}
 
 \end{frame}
@@ -110,32 +113,29 @@ Anything else stops at \inlinecode{@challenger} for a human: architecture change
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-04-d04-t04}
 \begin{frame}[fragile,label=v64-code-04-d04-t04]{In Code: Drift Alert to Retraining}
+\courseIntro{A drift alert can request retraining without authorizing deployment of the resulting model.}
 \renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
 \begin{code}[title={\file{platform/helm-values/kube-prometheus-stack.yaml}}]{yaml}
   config:
     route:
-      receiver: course-webhook
+      receiver: "null"  # Ignore persistent default alerts on kind.
       group_by: [alertname, service]
       group_wait: 10s
       group_interval: 1m
       repeat_interval: 30m
       routes:
-        - matchers: ['severity="page"']
-          receiver: course-webhook
         - matchers: ['alertname="ModelInputDrift"']
           receiver: ct-trigger
+        - matchers: ['service=~"icop-intent|gpu-platform"']  # Course pages and tickets
+          receiver: course-webhook
     receivers:
-      - name: course-webhook
-        webhook_configs:
-          - url: http://incident-log.observability.svc:8080/alert   # C09.2 timeline recorder
-            send_resolved: true
-      - name: ct-trigger
+      - name: "null"
 \end{code}
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace ModelInputDrift is routed to the continuous-training webhook, not to a pager.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace The webhook starts a pipeline run; promotion still needs the gates.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace The first match sends ModelInputDrift to ct-trigger, even for a page. Promotion still requires checks.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Other matching course services use course-webhook. Unmatched alerts go to the null receiver.\par}
 \end{columns}
-\source{Course repository, Lab C04.1. Tested on the CPU route; see the lab README for the GPU route.}
+\source{Course repository excerpt, Platform. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

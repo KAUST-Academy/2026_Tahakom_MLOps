@@ -20,8 +20,7 @@
 \newcommand{\foundPillar}[8]{%
   \mlopsSelectStepPalette{#6}%
   \node[anchor=north west,minimum width=#4cm,minimum height=4.15cm,inner sep=0pt,fill=\mlopsActiveCardFill,rounded corners=3pt] (#1) at (#2,#3) {};
-  \node[ref text,font=\foundBody,text width=#4cm-0.44cm] at (#2+0.22,#3+0.24) {\mlopsCompactNumberBadge{#6}\mlopsCardBreak
-    {\foundHeading\color{\mlopsActiveStepInk}#7}\mlopsCardBreak
+  \node[ref text,font=\foundBody,text width=#4cm-0.44cm] at (#2+0.22,#3+0.24) {\inlineStepTitle{#6}{\foundHeading\color{\mlopsActiveStepInk}#7}\mlopsCardBreak
     {\foundBody #8}};}
 \newcommand{\foundStage}[7]{%
   \node[anchor=north west,minimum width=#4cm,minimum height=0.82cm,inner sep=4pt,text width=#4cm-0.28cm,align=center,fill=#5,rounded corners=3pt,font=\foundSmall,text=refInk] (#1) at (#2,#3) {{\bfseries#6}\ifblank{#7}{}{\mlopsCardBreak #7}};}

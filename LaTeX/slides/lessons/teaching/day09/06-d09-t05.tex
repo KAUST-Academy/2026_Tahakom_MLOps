@@ -9,6 +9,7 @@
 \mlopsFrameContext{v7-day09-core-351}
 
 \begin{frame}[label=v7-day09-core-351]{Understanding Distribution Changes Behind Drift}
+\courseIntro{Identify which distribution changed to determine what can be detected from inputs alone and what requires labels.}
 \begin{mlfigure}\begin{adjustbox}{max totalheight=0.66\textheight}%
 % --- inlined from figures/day09/drift-taxonomy.tikz ---
 \begin{tikzpicture}[node distance=6mm and 10mm, font=\sffamily\scriptsize]
@@ -38,18 +39,19 @@
 \mlopsFrameContext{v7-day09-core-352}
 
 \begin{frame}[label=v7-day09-core-352]{Matching Drift Statistics to Data}
+\courseIntro{Choose a drift statistic that suits the data type and the change you need to detect.}
 \slidetablesmall
 \begin{tabularx}{\linewidth}{@{}lYY@{}}\toprule
 \headrow \colhead{Statistic} & \colhead{Regime and default} & \colhead{Caveat}\\ \midrule
 PSI & binned numeric or categorical, any $N$; bands 0.10 / 0.25 & bin choice; smooth empty bins\\
-\lightrow KS & continuous, $\le$ 1{,}000 rows, $p < 0.05$ & rejects trivially at large $N$\\
+\lightrow KS & continuous, $\le$ 1{,}000 rows, $p < 0.05$ & With large samples, the test can reject the null hypothesis even for very small differences.\\
 Wasserstein-1 & numeric, $>$ 1{,}000 rows, threshold 0.1 & normalize by reference std\\
 \lightrow JS distance & categorical or binned, $>$ 1{,}000 rows, 0.1 & keep the log base consistent\\
 MMD (RBF, permutation) & multivariate and embeddings, $p < 0.05$ & kernel bandwidth; compute cost\\
-\lightrow Domain classifier & tabular, text, embeddings; ROC-AUC $> 0.55$ & needs rows to train; explains \emph{where}\\
+\lightrow Domain classifier & Evidently text: ROC-AUC $>0.55$ for $N_{ref}>1{,}000$ & otherwise use the random AUC 95th percentile\\
 \bottomrule
 \end{tabularx}
-\source{Evidently drift-detection defaults; Alibi Detect; ``Failing Loudly'' (NeurIPS 2019).}
+\source{Evidently text drift uses reference size. Check separate tabular and embedding methods. Alibi Detect; ``Failing Loudly'' (NeurIPS 2019).}
 \end{frame}
 
 \mlopsFrameContext{v7-day09-core-353}
@@ -61,8 +63,8 @@ MMD (RBF, permutation) & multivariate and embeddings, $p < 0.05$ & kernel bandwi
 \begin{trainingflowrow}[standard]
 \trainingflowcard{1 Choose populations}{Choose a reference population and a comparison window.}
 \trainingflowcard{2 Account for statistics}{Account for sample size, seasonality, and the number of simultaneous tests.}
-\trainingflowcard{3 Set versioned thresholds}{Use an explicit threshold and retain the method and data identities.}
-\trainingflowcard{4 Follow response playbook}{Route a detected change through a playbook before deciding to retrain.}
+\trainingflowcard{3 Version thresholds}{Use an explicit threshold and retain the method and data identities.}
+\trainingflowcard{4 Follow the playbook}{Route a detected change through a playbook before deciding to retrain.}
 \end{trainingflowrow}
 \endgroup
 \end{frame}
@@ -70,28 +72,34 @@ MMD (RBF, permutation) & multivariate and embeddings, $p < 0.05$ & kernel bandwi
 \mlopsFrameContext{v7-day09-core-354}
 
 \begin{frame}[label=v7-day09-core-354]{Turning Drift Scores into Decisions}
+\courseIntro{A drift score should trigger a defined investigation before the team decides whether to retrain.}
 \begin{mlfigure}\begin{adjustbox}{max totalheight=0.66\textheight}%
 % --- inlined from figures/day09/drift-playbook.tikz ---
-\begin{tikzpicture}[font=\sffamily\scriptsize]
-  \node[storage, small, minimum width=30mm] (ref) at (0,0.8) {reference window\\training set or golden\\production period, versioned};
-  \node[storage, small, minimum width=30mm] (cur) at (0,-0.8) {current window\\daily / hourly, min $N$,\\seasonality-aligned};
-  \node[comp, small, minimum width=32mm] (tests) at (3.9,0) {per-feature tests\\KS / $\chi^2$ if $\le$ 1k rows;\\$W_1$, JS $\ge 0.1$ if large $N$;\\PSI on top features};
-  \node[comp, small, minimum width=32mm] (mt) at (7.7,0) {control multiplicity\\BH / Bonferroni, share of\\drifted columns, importance\\weights $\rightarrow$ dataset score};
-  \node[box=amber, small, minimum width=32mm] (dec) at (11.5,0) {does it hurt?\\estimated / realized\\performance, KPI guardrail,\\plausible mechanism};
-  \node[bad, small, minimum width=30mm] (act) at (15.3,0) {mitigate first\\rollback model, disable\\feature, fallback scorer};
-  \node[llm, small, minimum width=30mm] (retrain) at (18.9,0) {retrain + validate\\new data, eval gates,\\canary; then reset reference};
-  \node[box=gray, small, minimum width=32mm] (tick) at (11.5,-2.1) {no: ticket, investigate\\upstream schema / unit /\\segment mix; keep observing};
-  \node[bad, small, minimum width=34mm] (dq) at (3.9,-2.1) {hard data-quality checks\\schema hash, nulls, freshness,\\volume $\rightarrow$ page + block};
-  \draw[flow] (ref) -- (tests);
-  \draw[flow] (cur) -- (tests);
-  \draw[flow] (tests) -- (mt);
-  \draw[flow] (mt) -- (dec);
-  \draw[flow red] (dec) -- node[edge label]{yes} (act);
-  \draw[flow] (act) -- (retrain);
-  \draw[flow gray] (dec) -- (tick);
-  \draw[flow red] (cur.south) |- (dq.west);
-  \draw[flow red, dashed] (dq.south) -- ++(0,-0.4) -| node[edge label, pos=0.5]{fast path: page and mitigate without a drift verdict} (act.south);
-  \draw[flow dashed] (retrain.north) -- ++(0,1.15) -| node[edge label, pos=0.3]{new reference after validation} (ref.north);
+\begin{tikzpicture}[x=1mm,y=-1mm,
+  cell/.style={inner sep=2pt,minimum height=9mm,font=\sffamily\fontsize{8bp}{9.12bp}\selectfont,align=center},
+  flow/.append style={-{Stealth[length=1.75mm,width=1.25mm]},line width=.67pt}]
+  \node[storage,cell,minimum width=33mm] (ref) at (0,0) {Versioned baseline\\Training or stable traffic};
+  \node[box=blue,cell,minimum width=33mm] (test) at (42,0) {Per-feature tests\\KS, $\chi^2$, $W_1$, JS or PSI};
+  \node[box=blue,cell,minimum width=33mm] (multi) at (84,0) {Combine evidence\\Adjust for multiple testing};
+  \node[box=amber,cell,minimum width=33mm] (impact) at (126,0) {Does drift hurt\\quality or business KPIs?};
+  \node[storage,cell,minimum width=33mm] (cur) at (0,20) {Current observations\\Match season and volume};
+  \node[box=gray,cell,minimum width=33mm] (ticket) at (126,20) {No measured harm\\Investigate and monitor};
+  \node[bad,cell,minimum width=33mm] (act) at (84,20) {Harm detected\\Roll back or use fallback};
+  \node[box=red,cell,minimum width=33mm] (dq) at (42,20) {Data quality failure\\Block input and page};
+  \node[llm,cell,minimum width=33mm] (train) at (84,40) {Retrain if needed\\Validate and canary};
+  \node[box=teal,cell,minimum width=33mm] (reset) at (0,40) {Update reference\\Only after validation};
+  \draw[flow] (ref) -- (test);
+  \draw[flow] (cur.north) -- ++(0,-5) -| (test.south);
+  \draw[flow] (test) -- (multi);
+  \draw[flow] (multi) -- (impact);
+  \draw[flow gray] (impact) -- (ticket);
+  \draw[flow red] ([xshift=6mm]impact.south west) -- ++(0,5) -| (act.north);
+  \draw[flow red] (cur) -- (dq);
+  \draw[flow red,dashed] (dq) -- (act);
+  \draw[flow] (act) -- (train);
+  \draw[flow teal] (train) -- node[edge label]{validated release} (reset);
+  \draw[flow dashed] (reset.west) -- ++(-5mm,0) |- (ref.west);
+\node[note] at (62,52) {Check schema, nulls and freshness immediately. Calibrate drift thresholds by feature and sample size.};
 \end{tikzpicture}
 % --- end figures/day09/drift-playbook.tikz ---
 \end{adjustbox}\end{mlfigure}
@@ -100,9 +108,10 @@ MMD (RBF, permutation) & multivariate and embeddings, $p < 0.05$ & kernel bandwi
 \mlopsFrameContext{v7-day09-core-355}
 
 \begin{frame}[label=v7-day09-core-355]{Alerting on Actionable Data Quality}
+\courseIntro{For each data check, decide which failure should stop processing and which should alert an owner.}
 \begin{itemize}
   \item Schema and type, nulls and unseen categories, ranges, freshness, volume, uniqueness
-  \item Run them at ingestion, at feature materialization, and at serving as request validation
+  \item Run these checks at ingestion and feature materialization, then validate incoming requests at serving time.
   \item Route by severity and user impact: critical invalid inputs may block/page; optional features can default, quarantine or ticket
   \item Checklist of upstream patterns: renamed column, unit change, duplicated backfill rows, timezone shift, partial partition, one customer's bad data
 \end{itemize}
@@ -118,7 +127,7 @@ Versioned reference; seasonality-aligned windows with a minimum $N$; importance-
 \begin{referencecanvas}
 \refineLead{A distribution alert identifies a change to investigate. Labeled outcomes and pipeline evidence establish whether the service has degraded.}
 \refineBox{shift}{0}{1.25}{7.0}{2.3}{refSkyPale}{Input distribution changes}{A new tenant changes feature frequencies, but representative labeled quality remains within the agreed gates. Diagnose data drift and inspect slices before retraining.}
-\refineBox{quality}{7.55}{1.25}{7.05}{2.3}{refPurplePale}{Labeled quality deteriorates}{Feature histograms look stable, but a mature cohort shows worse errors. Investigate conditional behavior, label integrity, transformations and release changes.}
+\refineBox{quality}{7.55}{1.25}{7.05}{2.3}{refPurplePale}{Labeled quality deteriorates}{Feature histograms look stable, but error metrics have worsened for a cohort whose labels have had time to arrive. Investigate conditional behavior, label integrity, transformations and release changes.}
 \refineText{0}{4.1}{7.0}{Separate the hypotheses}{Data drift concerns P(X). Concept drift concerns a change in P(Y given X), which an unlabeled feature test alone cannot establish.}
 \refineText{7.55}{4.1}{7.05}{Choose an evidence-driven response}{Validate the measurement, localize affected cohorts, assess impact, and then repair, recalibrate or retrain as appropriate.}
 \refineBand{5.65}{A drift score is neither a retraining command nor a direct measure of model accuracy.}
@@ -127,8 +136,9 @@ Versioned reference; seasonality-aligned windows with a minimum $N$; importance-
 
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-06-d09-t05}
-\begin{frame}[fragile,label=v64-code-06-d09-t05]{In Code: PSI and Jensen-Shannon in Code}
-\renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
+\begin{frame}[fragile,label=v64-code-06-d09-t05]{In Code: PSI and Jensen–Shannon}
+\vspace*{-2bp}\courseIntro{Compare the same bins in two distributions to measure how far the observed data has moved from its reference.}
+\renewcommand{\mlopscodesize}{\fontsize{6.55bp}{7.2bp}\selectfont\lineskiplimit=-2pt}\renewcommand{\mlopsCodeGap}{1.5pt}\renewcommand{\mlopsCodeVerticalPadding}{1.75pt}
 \begin{code}[title={\file{src/mlopslab/metrics.py}}]{python}
 def psi(expected: np.ndarray, actual: np.ndarray, eps: float = 1e-4) -> float:
     """Population stability index between two frequency vectors over the same bins."""
@@ -148,11 +158,11 @@ def js_distance(p: np.ndarray, q: np.ndarray) -> float:
     q = np.asarray(q, dtype=float)
     return float(jensenshannon(p / p.sum(), q / q.sum(), base=2))
 \end{code}
-\vspace{3pt}
+\vspace{5.5pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace A small epsilon keeps empty bins from producing infinities.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Both are effect sizes: stable thresholds, unlike p-values on large samples.\par}
-\end{columns}
-\source{Course repository, Lab C09.1. Tested on the CPU route; see the lab README for the GPU route.}
+\column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{1}\enspace Both vectors need positive totals. After normalization, PSI uses epsilon to protect individual zero bins.\par}
+\column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{2}\enspace PSI and Jensen–Shannon distance measure effect size. Their thresholds can stay fixed even when large samples yield low p-values for small changes.\par}
+\end{columns}\renewcommand{\mlopsSourceOffset}{0.52cm}
+\source{Course repository excerpt, Src. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

@@ -16,7 +16,7 @@
 \trainingflowcard{1 Resolve model}{Resolve the requested model identity to a reviewed version.}
 \trainingflowcard{2 Authorize tenant}{Check tenant access before loading or invoking the model.}
 \trainingflowcard{3 Load or reuse artifact}{Load the needed artifact and reuse a cached copy with a versioned key.}
-\trainingflowcard{4 Record serving evidence}{Record cold-start time, cache behavior, and the model used for the prediction.}
+\trainingflowcard{4 Log serving evidence}{Record cold-start time, cache behavior, and the model used for the prediction.}
 \end{trainingflowrow}
 \endgroup
 \end{frame}
@@ -26,7 +26,7 @@
 \begin{frame}[label=v7-day05-core-187]{Choosing Model Composition Patterns}
 \begingroup
 \overviewstyle
-\overviewlead{Model composition places orchestration at different boundaries; choose the boundary whose latency, failure, and capacity behavior you can operate.}
+\overviewlead{Decide whether the caller, a service, or a workflow should coordinate the models. Consider latency, failure isolation, and available capacity.}
 \begin{traininggrid}{3}
 \trainingcard[\mlopsCardCompositionHeight]{Caller orchestration}{A caller can orchestrate several independent model services.}
 \trainingcard[\mlopsCardCompositionHeight]{Internal composition}{A service can compose preprocessing, prediction, and postprocessing internally.}
@@ -40,9 +40,10 @@
 \mlopsFrameContext{v7-day05-restored-048}
 
 \begin{frame}[label=v7-day05-restored-048]{Comparing Model Composition Execution Paths}
+\courseIntro{Compare where each pipeline passes intermediate results and how those transfers affect latency and failure handling.}
 \begin{mlfigure}[0.9]
 % --- inlined from figures/day05/composition-options.tikz ---
-\begin{tikzpicture}[node distance=4mm and 16mm, font=\sffamily\scriptsize]
+\begin{tikzpicture}[node distance=4mm and 19mm, font=\sffamily\scriptsize]
   % (A) Triton ensemble
   \node[pod] (a1) at (0,0) {preprocess\\(Python)};
   \node[pod, right=8mm of a1] (a2) {model A\\(TensorRT)};
@@ -50,23 +51,23 @@
   \draw[flow] (a1) -- (a2);
   \draw[flow] (a2) -- (a3);
   % (B) BLS
-  \node[box=purple, small, minimum width=20mm] (b1) at (8.2,0) {Python backend\\if / loop / retry};
+  \node[box=purple, small, minimum width=20mm] (b1) at (8.65,0) {Python backend\\if / loop / retry};
   \node[pod, right=of b1, yshift=5mm] (b2) {model A};
   \node[pod, right=of b1, yshift=-5mm] (b3) {model B};
-  \draw[flow] (b1) -- node[edge label, above, sloped]{exec()} (b2);
-  \draw[flow dashed] (b1) -- node[edge label, below, sloped]{if score > t} (b3);
+  \draw[flow] ([yshift=1.6mm]b1.east) -- ++(2.5mm,0) |- node[edge label,pos=.75,above=.7mm,inner sep=.35pt]{exec()} (b2.west);
+  \draw[flow dashed] ([yshift=-1.6mm]b1.east) -- ++(2.5mm,0) |- node[edge label,pos=.75,below=.7mm,inner sep=.35pt]{if score > t} (b3.west);
   % (C) KServe InferenceGraph
   \node[comp, small, minimum width=20mm] (c1) at (0,-3.2) {router pod\\Switch / Splitter};
   \node[svc, small, right=of c1, yshift=5mm] (c2) {isvc fraud-xgb};
   \node[svc, small, right=of c1, yshift=-5mm] (c3) {isvc fraud-dnn};
-  \draw[flow] (c1) -- node[edge label, above, sloped]{HTTP, 80\%} (c2);
-  \draw[flow] (c1) -- node[edge label, below, sloped]{HTTP, 20\%} (c3);
+  \draw[flow] ([yshift=1.6mm]c1.east) -- ++(2.5mm,0) |- node[edge label,pos=.75,above=.7mm,inner sep=.35pt]{HTTP, 80\%} (c2.west);
+  \draw[flow] ([yshift=-1.6mm]c1.east) -- ++(2.5mm,0) |- node[edge label,pos=.75,below=.7mm,inner sep=.35pt]{HTTP, 20\%} (c3.west);
   % (D) Ray Serve DAG
-  \node[comp, small, minimum width=20mm] (d1) at (8.2,-3.2) {Ingress deployment\\(handles)};
+  \node[comp, small, minimum width=20mm] (d1) at (8.65,-3.2) {Ingress deployment\\(handles)};
   \node[gpu, right=of d1, yshift=5mm] (d2) {Embedder\\GPU node};
   \node[cpu, right=of d1, yshift=-5mm] (d3) {Ranker\\CPU node};
-  \draw[flow] (d1) -- node[edge label, above, sloped]{.remote()} (d2);
-  \draw[flow] (d1) -- node[edge label, below, sloped]{.remote()} (d3);
+  \draw[flow] ([yshift=1.6mm]d1.east) -- ++(2.5mm,0) |- node[edge label,pos=.75,above=.7mm,inner sep=.35pt]{.remote()} (d2.west);
+  \draw[flow] ([yshift=-1.6mm]d1.east) -- ++(2.5mm,0) |- node[edge label,pos=.75,below=.7mm,inner sep=.35pt]{.remote()} (d3.west);
   \begin{scope}[on background layer]
     \node[group filled, fit=(a1)(a3), inner sep=6pt, label={[group label]north west:(A) Triton ensemble: static DAG, in-process tensors}] {};
     \node[group filled, fit=(b1)(b2)(b3), inner sep=6pt, label={[group label]north west:(B) BLS: imperative branching inside the server}] {};
@@ -114,7 +115,7 @@
 \begin{frame}[fragile,label=v7-day05-core-188]{Branching and Routing with InferenceGraph}
 \begingroup
 \overviewstyle
-\overviewlead{InferenceGraph routing and traffic splitting make different decisions, and every resulting branch needs an explicit operating budget.}
+\overviewlead{Decide whether a request must follow a specific rule or can go to any eligible branch.}
 \small
 \begin{columns}[T,onlytextwidth]
 \column{0.317\textwidth}
@@ -127,7 +128,7 @@
 \end{conceptcard}
 \column{0.317\textwidth}
 \begin{conceptcard}
-\conceptheading{Budget each branch}Each branch needs its own capacity and failure behavior.
+\conceptheading{Budget each branch}Specify how much capacity each branch needs and what happens if it fails.
 \end{conceptcard}
 \end{columns}
 \begin{conceptcheck}
@@ -141,7 +142,8 @@
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-04-d05-t04}
 \begin{frame}[fragile,label=v64-code-04-d05-t04]{In Code: A Tokenizer and Model Ensemble}
-\renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
+\vspace*{-2bp}\courseIntro{The tokenizer’s outputs must match the model’s expected inputs for Triton to run both steps as one request.}
+\renewcommand{\mlopscodesize}{\fontsize{6.55bp}{7.2bp}\selectfont\lineskiplimit=-2pt}\renewcommand{\mlopsCodeGap}{1.5pt}\renewcommand{\mlopsCodeVerticalPadding}{1.75pt}
 \begin{code}[title={\file{labs/C05.1-serving-platforms/triton/icop\_intent/config.pbtxt}}]{pbtxt}
 # Ensemble: TEXT -> icop_tokenizer -> icop_intent_onnx -> logits. One request, two models.
 name: "icop_intent"
@@ -162,11 +164,11 @@ ensemble_scheduling {
       model_name: "icop_intent_onnx"
       model_version: 1
 \end{code}
-\vspace{3pt}
+\vspace{5.5pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Clients send text; tokenization is versioned with the model inside the server.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Each step maps named tensors, so either stage can be replaced independently.\par}
+\column{0.48\textwidth}{\fontsize{6.45bp}{7.1bp}\selectfont\textbf{1}\enspace Clients send text; tokenization is versioned with the model inside the server.\par}
+\column{0.48\textwidth}{\fontsize{6.45bp}{7.1bp}\selectfont\textbf{2}\enspace Each step maps named tensors, so either stage can be replaced independently.\par}
 \end{columns}
-\source{Course repository, Lab C05.1. Tested on the CPU route; see the lab README for the GPU route.}
+\renewcommand{\mlopsSourceOffset}{0.52cm}\source{Course repository excerpt, C05.1. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

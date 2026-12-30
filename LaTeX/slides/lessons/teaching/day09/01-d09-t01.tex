@@ -9,8 +9,9 @@
 \mlopsFrameContext{v7-day09-restored-004}
 
 \begin{frame}[label=v7-day09-restored-004]{Correlating the Four Observability Signals}
+\courseIntro{Use metrics to spot a change, then combine logs, traces and profiles to locate its cause.}
 \begin{itemize}
-  \item \emphk{Metrics}: numeric series - cheap, aggregatable, aggregatable alert inputs
+  \item \emphk{Metrics} are numeric time series that are inexpensive to aggregate and use in alerts.
   \item \emphk{Logs}: discrete events - high cardinality, expensive, indispensable for context
   \item \emphk{Traces}: causal request paths across gateway, features, model, post-processing
   \item \emphk{Profiles}: continuous CPU/memory and other supported runtime profiles in Pyroscope; Nsight/CUPTI provides GPU kernel analysis
@@ -27,30 +28,32 @@ ML asks two questions a stateless web tier does not: is the model still \emph{ri
 \begin{frame}[label=v7-day09-restored-006]{Monitoring Signal Selection}
 \begin{referencecanvas}
 \refineLead{Choose operational signals from the question an operator must answer, then correlate them with model quality and release identity.}
-\refineBox{red}{0}{1.1}{7.05}{2.25}{refSkyPale}{RED for request services}{\textbf{Rate} requests per second and completed work.\par\vspace{3bp}\textbf{Errors} failed or timed-out fraction.\par\vspace{3bp}\textbf{Duration} latency histograms for comparable outcomes.}
+\refineBox{red}{0}{1.1}{7.05}{2.25}{refSkyPale}{RED for request services}{\textbf{Rate} requests per second and completed work.\par\vspace{3bp}\textbf{Errors} fraction of requests that fail or time out.\par\vspace{3bp}\textbf{Duration} latency histograms for comparable outcomes.}
 \refineBox{use}{7.55}{1.1}{7.05}{2.25}{refPurplePale}{USE for infrastructure resources}{\textbf{Utilization} busy share under a stated definition.\par\vspace{3bp}\textbf{Saturation} queue or backlog waiting for a resource.\par\vspace{3bp}\textbf{Errors} device or resource failures.}
 \refineText{0}{3.88}{7.05}{Golden signals and service metrics}{Traffic, errors, latency and saturation anchor the dashboard. Add per-model p50/p95/p99, tokens/s, batching ratio and queue time.}
 \refineText{7.55}{3.88}{7.05}{LLM and model evidence}{Track TTFT, inter-token latency, KV-cache pressure, preemptions and guardrail hits. Add data freshness and model-quality evidence with their own response policy.}
 \refineBand{5.4}{Mark model versions and canary weights on the timeline. Page on actionable service impact with an owner and runbook; use resource evidence to diagnose the limiting layer.}
-\refineSource{\href{https://grafana.com/blog/2018/08/02/the-red-method-how-to-instrument-your-services/}{RED method}; \href{https://www.brendangregg.com/usemethod.html}{USE method}; \href{https://sre.google/sre-book/monitoring-distributed-systems/}{Google SRE golden signals}}
+\refineSource{Source: \href{https://grafana.com/blog/2018/08/02/the-red-method-how-to-instrument-your-services/}{RED method}; \href{https://www.brendangregg.com/usemethod.html}{USE method}; \href{https://sre.google/sre-book/monitoring-distributed-systems/}{Google SRE golden signals}}
 \end{referencecanvas}
 \end{frame}
 
 \mlopsFrameContext{v7-day09-restored-005}
 
 \begin{frame}[label=v7-day09-restored-005]{Designing ML Platform Observability Architecture}
-\begin{mlfigure}[0.92]% --- inlined from figures/day09/obs-pipeline.tikz ---
+\courseIntro{Trace how metrics, traces, logs and profiles reach their stores and the dashboards operators use.}
+\renewcommand{\mlopsFigureMaxHeight}{155bp}\begin{mlfigure}[0.95]% --- inlined from figures/day09/obs-pipeline.tikz ---
+\renewcommand{\scriptsize}{\fontsize{8.25bp}{9bp}\selectfont}
 \begin{tikzpicture}[font=\sffamily\scriptsize]
   % - sources (row 0)
-  \node[svc, small, minimum width=30mm] (gw) at (0,0) {gateway (Envoy)\\RED, tokens, guardrail hits};
+  \node[svc, small, minimum width=30mm] (gw) at (0,0) {gateway (Envoy)\\RED, tokens,\\guardrail hits};
   \node[comp, small, minimum width=30mm] (srv) at (3.4,0) {model servers\\Triton / vLLM / KServe};
   \node[storage, small, minimum width=30mm] (fs) at (6.8,0) {feature store /\\vector DB};
   \node[gpu, minimum width=26mm, minimum height=8mm] (gpu) at (10.2,0) {GPU nodes\\DCGM exporter};
   % - collection (row 1)
   \node[box=purple, small, minimum width=58mm] (otel) at (1.7,-1.7)
-    {OpenTelemetry Collector tiers\\tier 1: k8sattributes, loadbalance by trace ID\\tier 2: tail sampling, batch};
+    {OpenTelemetry Collector tiers\\traces by ID, logs and metrics via OTLP\\tail sampling for traces, batching by signal};
   \node[box=blue, small, minimum width=50mm] (scrape) at (8.5,-1.7)
-    {Prometheus scrape (15 s)\\ServiceMonitor / PodMonitor\\via Prometheus Operator};
+    {Prometheus scraper (15 s)\\ServiceMonitor / PodMonitor\\via Prometheus Operator};
   % - backends (row 2)
   \node[db] (pyro) at (0.2,-3.7) {Pyroscope\\profiles};
   \node[db] (tempo) at (2.6,-3.7) {Tempo\\traces};
@@ -60,27 +63,22 @@ ML asks two questions a stateless web tier does not: is the model still \emph{ri
   \node[storage, small, minimum width=28mm] (pl) at (12.6,-1.7) {payload logs\\Parquet, sampled,\\redacted};
   \node[comp, small, minimum width=28mm] (jobs) at (12.6,-3.7) {drift + eval jobs\\Evidently, NannyML,\\LLM judges};
   % - consumption (row 3)
-  \node[box=navy, small, minimum width=64mm] (graf) at (3.9,-5.6) {Grafana 13: dashboards as code, unified alerting, SLO views};
-  \node[bad, small, minimum width=26mm] (am) at (9.6,-5.6) {Alertmanager\\pages / tickets};
+  \node[box=navy, small, minimum width=92mm] (graf) at (3.9,-5.6) {Grafana 13 queries each store for dashboards, alerts and SLOs};
+  \node[bad, small,font=\sffamily\small, minimum width=26mm] (am) at (10.95,-5.6) {Alertmanager\\pages / tickets};
   % - flows
-  \draw[flow] (gw) -- (otel);
-  \draw[flow] (srv) -- (otel);
-  \draw[flow thin] (srv.south) -- (scrape.north west);
-  \draw[flow] (fs) -- (scrape);
-  \draw[flow] (gpu) -- (scrape);
-  \draw[flow gray, dashed] (gw.west) -- ++(-0.4,0) |- node[edge label, pos=0.4, rotate=90, anchor=south]{profiling SDK / eBPF} (pyro.west);
-  \draw[flow purple] (otel) -- (tempo);
-  \draw[flow purple] (otel) -- (loki);
-  \draw[flow purple] (otel.south east) -- node[edge label, pos=0.4]{OTLP} (prom.north west);
-  \draw[flow] (scrape) -- (prom);
-  \draw[flow] (pyro) -- (graf);
-  \draw[flow] (tempo) -- (graf);
-  \draw[flow] (loki) -- (graf);
-  \draw[flow] (prom) -- (graf);
-  \draw[flow red] (prom.south) -- ++(0,-0.35) -| node[edge label, pos=0.3]{alert rules} (am.north);
+  \foreach \a in {gw,srv}{\draw[flow] (\a.south) -- (\a.south |- otel.north);}
+  \foreach \a in {fs,gpu}{\draw[flow teal] (\a.south |- scrape.north) -- (\a.south);}
+  \draw[flow teal] ([xshift=3mm]scrape.north west) -- ++(0,4mm) -| ([xshift=-3mm]srv.south east);
+  \draw[flow gray,dashed] (gw.west) -- ++(-5mm,0) |- node[edge label,pos=.35,rotate=90]{profiling SDK / eBPF} (pyro.west);
+  \draw[flow purple] (otel.south -| tempo.north) -- (tempo.north);
+  \draw[flow purple] ([xshift=-4mm]otel.south east) -- ++(0,-3mm) -| (loki.north);
+\draw[flow purple] (otel.east) -- ++(8mm,0) |- (6.25,-2.6) -| ([xshift=-5mm]prom.north);
+  \draw[flow] (prom.north |- scrape.south) -- (prom.north);
+  \foreach \a in {pyro,tempo,loki,prom}{\draw[flow] (\a.south |- graf.north) -- (\a.south);}
+\draw[flow red] ([yshift=-3mm]prom.east) -- ++(5mm,0) |- (9.6,-4.85) -| node[edge label,pos=.25,above=.4mm]{alerts} (am.north);
   \draw[flow dashed] (srv.north) -- ++(0,0.4) -| node[edge label, pos=0.32]{illustrative: 1-10\% requests; errors if captured} (pl.north);
   \draw[flow] (pl) -- (jobs);
-  \draw[flow teal] (jobs.west) -- node[edge label]{metrics back} (prom.east);
+  \draw[flow teal] (jobs.west) -- node[edge label,above=1mm]{Eval metrics} (prom.east);
 \end{tikzpicture}
 % --- end figures/day09/obs-pipeline.tikz ---
 \end{mlfigure}
@@ -93,7 +91,7 @@ ML asks two questions a stateless web tier does not: is the model still \emph{ri
 \begin{frame}[label=v30-intro-prometheus]{Prometheus Metrics Collection}
 \begin{referencecanvas}
 
-\obsBackdrop{METRICS LAYER}{Periodic metrics collection makes service behavior, saturation, and alert conditions queryable across the platform.}
+\obsBackdrop{METRICS LAYER}{Prometheus collects metrics over time so operators can spot saturation and define when alerts should fire.}
 \evidenceIntro{Prometheus stores labeled numeric time series and evaluates PromQL recording and alerting rules.}
 \evidenceRow{1.90}{Counter}{Cumulative requests or errors}{refPurplePale}
 \evidenceRow{2.76}{Gauge}{Current in-flight requests or device activity}{refSkyPale}
@@ -106,9 +104,9 @@ ML asks two questions a stateless web tier does not: is the model still \emph{ri
 \obsNode{8.43}{4.35}{3.15}{0.76}{refGreenPale}{Alertmanager}{Alert routing and grouping}
 \obsNode{12.24}{4.35}{3.15}{0.76}{refPurplePale}{Grafana}{Queries for dashboards}
 \node[ref text,font=\refSmall,text width=7.7cm] at (6.55,5.04) {\textbf{Common metric types}\quad Counter\quad Gauge\quad Histogram};
-\obsEdge{10.36}{1.91}{south}{10.36}{3.03}{north}
-\obsEdge{10.36}{3.03}{south west}{8.43}{4.35}{north}
-\obsEdge{12.24}{4.35}{north}{10.36}{3.03}{south east}
+\draw[ref arrow] (obs-1036-303.north) -- (obs-1036-191.south);
+\draw[ref arrow] (obs-843-435.north |- obs-1036-303.south) -- (obs-843-435.north);
+\draw[ref arrow] (obs-1224-435.north) -- (obs-1224-435.north |- obs-1036-303.south);
 \obsSource{Source: Prometheus overview and storage documentation}
 
 \end{referencecanvas}
@@ -121,22 +119,20 @@ ML asks two questions a stateless web tier does not: is the model still \emph{ri
 \begin{frame}[label=v30-intro-thanos,optional]{Thanos Global Metrics Queries}
 \begin{referencecanvas}
 
-\obsBackdrop{SCALABLE METRICS STORAGE}{Unify recent and historical Prometheus data across clusters without confusing query services with object storage.}
-\evidenceIntro{Thanos joins multiple Prometheus instances behind one global query API.}
-\evidenceText{0}{1.85}{5.80}{Recent evidence}{Sidecars expose recent metrics and upload configured TSDB blocks to object storage.}
-\evidenceText{0}{3.15}{5.80}{Historical evidence}{Store Gateways serve historical blocks. Query merges sources and can deduplicate configured high-availability replicas.}
-\evidenceBand{4.70}{.97}{Use for fleet-wide visibility and history. Own retention, compaction, query capacity and object-storage operations.}
+\obsBackdrop{SCALABLE METRICS STORAGE}{Thanos Query combines recent and historical metrics from multiple clusters so operators can investigate them through one interface.}
+\node[ref text,font=\evidenceBody,text=refInk,text width=5.80cm] at (0,1.04) {Thanos Query sends StoreAPI requests to sidecars and Store Gateways.};
+\evidenceText{0}{1.85}{5.80}{Recent metrics}{Sidecars serve recent data and can upload TSDB blocks to object storage.}
+\evidenceText{0}{3.15}{5.80}{Historical metrics}{Store Gateways serve historical blocks. Query merges sources and can deduplicate configured high-availability replicas.}
+\evidenceBand{4.70}{.97}{Use for fleet-wide visibility and history. Assign responsibility for retention, compaction, query capacity, and object storage operations.}
 \obsPanel{GLOBAL QUERY TOPOLOGY}
-\obsNode{10.36}{1.93}{6.80}{0.72}{refPurplePale}{Thanos Query}{One query API across recent and historical sources}
-\obsNode{8.47}{3.15}{3.55}{0.90}{refSkyPale}{Prometheus + Sidecar}{Cluster A recent metrics\\Repeat for other clusters}
-\obsNode{12.27}{3.15}{3.55}{0.90}{refGreenPale}{Store Gateway}{Reads and serves\\historical metric blocks}
-\node[ref text,font=\refSmall] at (6.70,4.02) {block uploads};
-\node[ref text,font=\refSmall] at (12.45,4.02) {block reads};
-\obsNode{10.36}{4.87}{6.80}{0.82}{refPale}{S3 or GCS Object Storage}{Configured retention and compaction; years of history if sized and operated accordingly}
-\obsEdge{10.36}{1.93}{south west}{8.47}{3.15}{north}
-\obsEdge{10.36}{1.93}{south east}{12.27}{3.15}{north}
-\obsEdge{8.47}{3.15}{south}{10.36}{4.87}{north}
-\obsEdge{10.36}{4.87}{north}{12.27}{3.15}{south}
+\obsNode{10.36}{1.86}{6.80}{0.72}{refPurplePale}{Thanos Query}{Send StoreAPI requests to both sources}
+\obsNode{8.47}{3.20}{3.55}{0.90}{refSkyPale}{Prometheus + Sidecar}{Cluster A recent metrics\\Repeat for other clusters}
+\obsNode{12.27}{3.20}{3.55}{0.90}{refGreenPale}{Store Gateway}{Reads and serves\\historical metric blocks}
+\obsNode{10.36}{4.95}{6.80}{0.82}{refPale}{S3 or GCS Object Storage}{TSDB blocks for historical queries\\Thanos Compactor manages retention and compaction}
+\draw[ref arrow] (obs-847-320.north |- obs-1036-186.south) -- (obs-847-320.north);
+\draw[ref arrow] (obs-1227-320.north |- obs-1036-186.south) -- (obs-1227-320.north);
+\draw[ref arrow] (obs-847-320.south) -- node[left,font=\refSmall]{upload blocks} (obs-847-320.south |- obs-1036-495.north);
+\draw[ref arrow] (obs-1227-320.south) -- node[right,font=\refSmall]{read blocks} (obs-1227-320.south |- obs-1036-495.north);
 \obsSource{Source: Thanos Sidecar and Store Gateway documentation}
 
 \end{referencecanvas}
@@ -147,6 +143,7 @@ ML asks two questions a stateless web tier does not: is the model still \emph{ri
 \mlopsFrameContext{v30-intro-opentelemetry}
 
 \begin{frame}[label=v30-intro-opentelemetry]{OpenTelemetry Distributed Instrumentation}
+\lefthyphenmin=3\relax\righthyphenmin=3\relax\uchyph=0\relax
 \begin{referencecanvas}
 
 \obsBackdrop{TRACING AND CONTEXT}{Preserve request context across services and export correlated telemetry through a separate diagnostic pipeline.}
@@ -177,6 +174,7 @@ ML asks two questions a stateless web tier does not: is the model still \emph{ri
 \mlopsFrameContext{v30-intro-pyroscope}
 
 \begin{frame}[label=v30-intro-pyroscope,optional]{Pyroscope Continuous Application Profiling}
+\lefthyphenmin=3\relax\righthyphenmin=3\relax\uchyph=0\relax
 \begin{referencecanvas}
 \toolLead{Pyroscope retains application profiles so responders can locate the code paths consuming resources over time.}
 \toolNode{n0}{0}{1.65}{3.8}{1.45}{refSkyPale}{Profiling agents}{Sample supported applications with controlled overhead}
@@ -198,7 +196,7 @@ ML asks two questions a stateless web tier does not: is the model still \emph{ri
 
 \begin{frame}[label=v30-intro-grafana,optional]{Grafana Operational Data Analysis}
 \begin{referencecanvas}
-\toolLead{Grafana brings operational signals into a shared investigation interface while each backend keeps its storage role.}
+\toolLead{Grafana lets teams investigate signals together while each backend continues to store its own data.}
 \toolNode{n0}{0}{1.65}{3.8}{1.45}{refSkyPale}{Signal backends}{Metrics, logs, traces and profiles retain independent storage}
 \toolNode{n1}{4.65}{1.65}{4.5}{1.45}{refPurplePale}{Grafana queries and views}{Dashboards and Explore read configured data sources}
 \toolNode{n2}{10}{1.05}{4.6}{1.18}{refGreenPale}{Shared service view}{Relate endpoint symptoms to model and infrastructure behavior}
@@ -218,14 +216,14 @@ ML asks two questions a stateless web tier does not: is the model still \emph{ri
 
 \begin{frame}[label=v30-intro-alertmanager]{Alertmanager Notification Routing}
 \begin{referencecanvas}
-\toolLead{Alertmanager turns evaluated alert events into notifications that reach the responsible responder.}
+\toolLead{Alertmanager groups notifications and routes them to the team responsible for responding.}
 \toolNode{n0}{0.0}{1.35}{4.467}{1.65}{refSkyPale}{Rule evaluation}{Prometheus or another supported client sends firing alerts}
 \toolNode{n1}{5.067}{1.35}{4.467}{1.65}{refPurplePale}{Notification policy}{Group, deduplicate, silence, inhibit and route alerts}
 \toolNode{n2}{10.133}{1.35}{4.467}{1.65}{refGreenPale}{Receiver}{Send the actionable notification to the configured destination}
 \draw[tool arrow] (n0.east) -- (n1.west);
 \draw[tool arrow] (n1.east) -- (n2.west);
 \toolNote{0}{3.8}{7.0}{Noise reduction}{Group related symptoms. Inhibit dependent alerts when a known upstream failure already explains them.}
-\toolNote{7.6}{3.8}{7.0}{Ownership contract}{Route labels to a responsible team and runbook. Rule evaluation and measurement collection happen upstream.}
+\toolNote{7.6}{3.8}{7.0}{Ownership contract}{Use labels to route each alert to the responsible team and link the relevant runbook. Rule evaluation and measurement collection happen upstream.}
 \toolTakeaway{Choose shared notification policies when independent alert streams would overwhelm incident responders.}
 \toolSource{\href{https://prometheus.io/docs/alerting/latest/alertmanager/}{Source: official Alertmanager Notification Routing documentation}}
 \end{referencecanvas}
@@ -237,12 +235,12 @@ ML asks two questions a stateless web tier does not: is the model still \emph{ri
 \begin{frame}[label=v7-day09-core-324]{Measuring Latency with Native Histograms}
 \begingroup
 \overviewstyle
-\overviewlead{A latency histogram must preserve the measurement and aggregation contract needed for reliable service-level queries.}
+\overviewlead{To calculate a fleet-wide latency percentile, combine compatible histograms across replicas before estimating the percentile.}
 \begin{trainingflowrow}[dense]
-\trainingflowcard{Metric types / Latency}{Counters, gauges, histograms and summaries serve different queries. Summary quantiles cannot combine into a fleet percentile. Summary count/sum can aggregate.}
-\trainingflowcard{Prometheus}{Native histograms: stable since Prometheus 3.8; \inlinecode{scrape\_native\_histograms: true} per job}
+\trainingflowcard{Metric types / Latency}{Counters, gauges, histograms and summaries serve different queries. You cannot combine quantiles from individual summaries to calculate a fleet-wide percentile. Summary count/sum can aggregate.}
+\trainingflowcard{Prometheus}{Native histograms have been stable since 3.8. Set this key to true per job.\par\smallskip{\fontsize{5.3bp}{6.5bp}\selectfont\ttfamily\mbox{scrape\_native\_histograms}}}
 \trainingflowcard{Bucket schema / Growth factors}{Sparse exponential buckets from a schema $s \in \{-4,\dots,8\}$; growth factor $2^{(2^{-s})}$\par Schema 0 gives factor 2, schema 3 about 1.09, schema 8 about 1.003}
-\trainingflowcard{Series count}{Aggregate compatible histogram distributions across replicas before calculating quantiles. Resolution and bucket schema still affect approximation.}
+\trainingflowcard{Quantile accuracy}{Wider buckets leave more uncertainty about where the percentile falls. A finer schema narrows the buckets.}
 \end{trainingflowrow}
 \endgroup
 \source{Prometheus native histograms specification; Prometheus 3.13.2 release notes (August 2026).}
@@ -252,10 +250,11 @@ ML asks two questions a stateless web tier does not: is the model still \emph{ri
 \mlopsFrameContext{v7-day09-core-325}
 
 \begin{frame}[label=v7-day09-core-325]{Budgeting Model Service Metric Cardinality}
-\slidetablesmall
+\courseIntro{Estimate how many time series each label combination creates before adding a new dimension to a metric.}
+\slidetablesmall\renewcommand{\arraystretch}{1.02}\setlength{\tabcolsep}{3.6pt}
 \begin{tabularx}{\linewidth}{@{}YYYY@{}}\toprule
 \headrow \colhead{Configuration} & \colhead{Series per replica} & \colhead{40 replicas} & \colhead{Storage interpretation}\\ \midrule
-Classic,15 bucket series & 900 label tuples x 17 =15,300 & 612,000 & At 15 s,1.5 B/scalar sample,15 d: about 79 GB before other storage costs\\
+Classic,15 bucket series & 900 label tuples x 17 =15,300 & 612,000 & At one sample every 15 seconds and 1.5 bytes per scalar sample, 15 days of data require about 79 GB before overhead.\\
 \lightrow Native histogram & 900 histogram series & 36,000 & Each sample includes bucket/count/sum data. Measure compressed bytes and overhead\\
 Classic plus 2000 tenants & 30.6 million & 1.224 billion & 2000 x the base. Ingest, memory and query costs become prohibitive\\
 \bottomrule
@@ -265,17 +264,17 @@ Classic plus 2000 tenants & 30.6 million & 1.224 billion & 2000 x the base. Inge
 \item Separate series count, samples/s, measured bytes and retention. Recording rules add series; source series remain unless ingestion/retention policy changes.
 \item Enforce exporter label policy and scrape limits. Budget WAL, index, head memory, replicas and operational margin separately.
 \end{itemize}
-\source{Prometheus native-histogram specification, storage and recording-rule documentation.}
+\renewcommand{\mlopsSourceOffset}{0.49cm}\source{Prometheus native-histogram specification, storage and recording-rule documentation.}
 \end{frame}
 
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-01-d09-t01}
 \begin{frame}[fragile,label=v64-code-01-d09-t01]{In Code: SLIs as Recording Rules}
+\courseIntro{Recording rules let dashboards and alerts reuse the same calculation for a service indicator.}
 \renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
+\renewcommand{\mlopsCodeGap}{1.5pt}
+\renewcommand{\mlopsCodeVerticalPadding}{2pt}
 \begin{code}[title={\file{labs/C09.1-telemetry-drift-eval/monitoring/recording-rules.yaml}}]{yaml}
-# Recording rules first, panels second. Quantiles are computed from summed buckets
-# (sum by le), never by averaging per-pod quantiles. No per-user/request labels here:
-# those belong in logs and traces.
 apiVersion: monitoring.coreos.com/v1
 kind: PrometheusRule
 metadata:
@@ -289,14 +288,16 @@ spec:
       rules:
         - record: intent:requests:rate5m
           expr: sum by (namespace, model_version) (rate(intent_requests_total[5m]))
-        - record: intent:errors:ratio_rate5m
-          expr: |
+        # ...
+        - record: intent:latency_seconds:p95_5m
+          expr: histogram_quantile(0.95,
+            sum by (namespace, model_version, le) (rate(intent_request_seconds_bucket[5m])))
 \end{code}
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]
 \column{0.48\textwidth}{\scriptsize\textbf{1}\enspace p95 is computed from summed buckets, never by averaging per-pod percentiles.\par}
 \column{0.48\textwidth}{\scriptsize\textbf{2}\enspace No request-id or tenant labels: cardinality stays bounded.\par}
 \end{columns}
-\source{Course repository, Lab C09.1. Tested on the CPU route; see the lab README for the GPU route.}
+\source{Course repository excerpt, C09.1. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

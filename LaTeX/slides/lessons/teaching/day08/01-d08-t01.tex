@@ -9,6 +9,7 @@
 \mlopsFrameContext{v7-day08-core-284}
 
 \begin{frame}[label=v7-day08-core-284]{Scaling Across AI System Dimensions}
+\courseIntro{More traffic is only one reason a platform must grow, since each new model, tenant and region adds separate operating demands.}
 \begin{itemize}
   \item \emphk{Traffic} - requests and tokens per second; the axis autoscalers handle
   \item \emphk{Model count} - hundreds to thousands, each with its own release cadence
@@ -17,13 +18,14 @@
   \item \emphk{Runtime profiles} - CPU architecture, memory, and network limits
 \end{itemize}
 \begin{keypoint}
-A design review should name, for every component, which axis drives its growth. Model count grows the control plane; traffic grows the serving pools. Confusing the two is why platforms stall at 10\(\times\).
+A design review should name, for every component, which axis drives its growth. More models increase control-plane work. More traffic increases the serving capacity required. Confusing the two is why platforms stall at 10\(\times\).
 \end{keypoint}
 \end{frame}
 
 \mlopsFrameContext{v7-day01-restored-071}
 
 \begin{frame}[label=v7-day01-restored-071]{Separating Training and Inference Platforms}
+\courseIntro{Training needs coordinated resources for jobs, while inference needs ready capacity to meet request deadlines.}
 \slidetablesmall
 \begin{center}
 \begin{tabular}{@{}lll@{}}\toprule
@@ -44,6 +46,7 @@ A shared cluster needs explicit interference and capacity controls. Options incl
 \mlopsFrameContext{v7-day08-core-285}
 
 \begin{frame}[label=v7-day08-core-285]{Controlling Cost Through Scalable Design}
+\courseIntro{Separate long-lived state from replaceable workers so capacity can grow or shrink without losing work.}
 \begin{itemize}
   \item \emphk{Stateless serving}: weights immutable, sessions and features external, any replica serves any request
   \item \emphk{Decouple through a durable log}: buffer bounded bursts and scale on lag/age while retaining producer admission, consumer flow control and retention limits
@@ -51,7 +54,7 @@ A shared cluster needs explicit interference and capacity controls. Options incl
   \item \emphk{Tiers with SLOs}: gateway, router, serving pools, feature and cache layer, each measured separately
 \end{itemize}
 \begin{tradeoff}
-LLM serving is the exception: the KV cache is \emph{soft} state that is expensive to rebuild. Design for \emphk{locality without dependence} - route for reusable prefix affinity while retaining a recomputation path. Losing active generation KV can fail a request; retry only within deadline and side-effect policy.
+LLM serving is the exception: the KV cache is \emph{soft} state that is expensive to rebuild. Route requests to workers that can reuse cached prefixes, but keep the ability to recompute missing state. Losing active generation KV can fail a request; retry only within deadline and side-effect policy.
 \end{tradeoff}
 \end{frame}
 
@@ -74,16 +77,16 @@ LLM serving is the exception: the KV cache is \emph{soft} state that is expensiv
 
 \begin{frame}[label=v7-day08-core-287]{Calculating Reproducible System Capacity}
 \begingroup\overviewstyle
-\overviewlead{Replica capacity uses measured service work. Little\textquotesingle s law uses mean time in the defined system, including queueing.}
+\overviewlead{Estimate replica capacity from measured batch size and service time. Little\textquotesingle s law uses mean time in the defined system, including queueing.}
 \trainingledger[dense]{
 \rowcolor{mlBg}
-\trainingrowlabel{Measured service} & Assume full batches of $c=8$ requests take $S=0.040$ s per replica: raw capacity $c/S=200$ RPS. At target utilization 0.65:130 RPS.\\[\mlopsLedgerGap]
+\trainingrowlabel{Measured service} & Assume full batches of $c=8$ requests take $S=0.040$ s per replica: raw capacity $c/S=200$ RPS. At 65\% utilization, each replica handles 130 RPS.\\[\mlopsLedgerGap]
 \trainingrowlabel{Baseline replicas} & $N=\lceil\lambda S/(cU)\rceil$. At $\lambda=3{,}000$ RPS: $N=\lceil 3000/130\rceil=24$. This requires a workload where that batch/latency assumption holds.\\[\mlopsLedgerGap]
 \rowcolor{mlBg}
 \trainingrowlabel{Mean concurrency} & $L=\lambda\bar W$. If measured mean end-to-end $\bar W=0.060$ s, $L=180$. The service-only value 120 excludes waiting and other latency.\\[\mlopsLedgerGap]
 \trainingrowlabel{Growth and burst} & Demand $=3000\times 1.20\times 1.30=4680$ RPS, then $\lceil 4680/130\rceil=36$ replicas. Round after applying demand factors.\\[\mlopsLedgerGap]
 \rowcolor{mlBg}
-\trainingrowlabel{Failure reserve} & 39 replicas gives one spare Pod per each of 3 zones. That is not zone-loss tolerance. For one-zone loss at 4680 RPS,54 evenly spread replicas leave 36 after a zone fails.\\[\mlopsLedgerGap]
+\trainingrowlabel{Failure reserve} & With 39 replicas across three zones, each zone has one spare Pod. That cannot cover a zone loss. At 4,680 RPS, 54 evenly spread replicas leave 36 after one zone fails.\\[\mlopsLedgerGap]
 }
 \endgroup
 \source{Little\textquotesingle s law; illustrative steady-state batch and utilization assumptions.}
@@ -92,30 +95,32 @@ LLM serving is the exception: the KV cache is \emph{soft} state that is expensiv
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-01-d08-t01}
 \begin{frame}[fragile,label=v64-code-01-d08-t01]{In Code: Ingress with a Circuit Breaker}
+\courseIntro{A circuit breaker lets the ingress stop calling an unhealthy prediction service while it recovers.}
 \renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
+\renewcommand{\mlopsCodeGap}{1.5pt}
+\renewcommand{\mlopsCodeVerticalPadding}{2pt}
 \begin{code}[title={\file{labs/C08.1-tiers-and-caching/tiers/ingress.py}}]{python}
 async def predict_upstream(texts: list[str]) -> list[dict]:
     if KIND == "triton":
-        body = {"inputs": [{"name": "TEXT", "shape": [len(texts), 1], "datatype": "BYTES", "data": texts}]}
+        body = {"inputs": [{"name": "TEXT", "shape": [len(texts), 1],
+            "datatype": "BYTES", "data": texts}]}
         r = await client.post(f"{PREDICTOR}/v2/models/icop_intent/infer", json=body)
         r.raise_for_status()
         out = r.json()["outputs"][0]
         logits = np.asarray(out["data"], dtype=np.float32).reshape(out["shape"])
         p = np.exp(logits - logits.max(1, keepdims=True))
         p /= p.sum(1, keepdims=True)
-        return [{"intent": INTENTS[int(x.argmax())], "confidence": round(float(x.max()), 4)} for x in p]
+        return [{"intent": INTENTS[int(x.argmax())], "confidence": round(float(x.max()), 4)}
+            for x in p]
     r = await client.post(f"{PREDICTOR}/v1/predict", json={"texts": texts})
     r.raise_for_status()
     return r.json()["predictions"]
-
-
-@app.get("/stats")
 \end{code}
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace The ingress never runs a model; it calls the prediction tier with a timeout.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Consecutive failures open the breaker, which then fails fast.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace \inlinecode{predict\_upstream} makes the HTTP call. The caller, \inlinecode{intent()}, checks \inlinecode{open\_until}.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace After five consecutive failures, \inlinecode{\_fail()} opens the breaker for ten seconds.\par}
 \end{columns}
-\source{Course repository, Lab C08.1. Tested on the CPU route; see the lab README for the GPU route.}
+\source{Course repository excerpt, C08.1. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

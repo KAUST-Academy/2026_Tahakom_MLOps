@@ -9,7 +9,7 @@
 
 \begin{frame}[label=v56-intro-ml-change-routes]{ML Change Delivery Routes}
 \begin{referencecanvas}
-\refineLead{Different ML changes require different evidence paths before they can become one reviewed production release.}
+\refineLead{Before approving one production release, verify each change using the checks required for its type.}
 \path[fill=refSkyPale] (0,1.1) rectangle (14.6,1.72);
 \node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.860cm] at (0.170,1.28) {Change};
 \node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=4.910cm] at (3.370,1.28) {Primary verification path};
@@ -36,10 +36,10 @@
 
 \begin{frame}[label=v56-intro-release-contract]{Deployment Release Contract}
 \begin{referencecanvas}
-\refineLead{Delivery automation must reproduce the reviewed service and expose it only within the approved operating envelope.}
-\refineBox{flow0}{0.0}{1.2}{4.45}{2.55}{refPurplePale}{\mlopsCompactNumberBadge{1}\mlopsCardBreak Resolve release identity}{Pin the runtime image, model artifact, feature/schema contract and configuration.}
-\refineBox{flow1}{5.075}{1.2}{4.45}{2.55}{refSkyPale}{\mlopsCompactNumberBadge{2}\mlopsCardBreak Attach required evidence}{Bind tests, quality, security, performance and recovery evidence to those exact identities.}
-\refineBox{flow2}{10.15}{1.2}{4.45}{2.55}{refGreenPale}{\mlopsCompactNumberBadge{3}\mlopsCardBreak Control production exposure}{Apply approved intent, observe live guardrails, and retain a compatible recovery route.}
+\refineLead{Limit production traffic to the reviewed service version and the conditions approved for its use.}
+\refineBox{flow0}{0.0}{1.2}{4.45}{2.55}{refPurplePale}{\inlineStepTitle{1}{Resolve release identity}}{Pin the runtime image, model artifact, feature/schema contract and configuration.}
+\refineBox{flow1}{5.075}{1.2}{4.45}{2.55}{refSkyPale}{\inlineStepTitle{2}{Attach required evidence}}{Bind tests, quality, security, performance and recovery evidence to those exact identities.}
+\refineBox{flow2}{10.15}{1.2}{4.45}{2.55}{refGreenPale}{\inlineStepTitle{3}{Control production exposure}}{Deploy the approved configuration, monitor live guardrails, and keep a compatible rollback option available.}
 \draw[refine arrow] (flow0.east) -- (flow1.west);
 \draw[refine arrow] (flow1.east) -- (flow2.west);
 \refineText{0}{4.18}{7.0}{Running example}{A model score improves, but a changed feature column prevents the old model from loading during rollback.}

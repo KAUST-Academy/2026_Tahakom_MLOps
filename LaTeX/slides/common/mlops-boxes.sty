@@ -54,7 +54,11 @@
     \begin{tcolorbox}[mlcallout={#2}{\mlops@ttl}]}{\end{tcolorbox}}%
 }
 
-\mlops@newbox{keypoint}{mlBlue}{}{Key point}
+% Keep the label and first words on one baseline.
+\NewDocumentEnvironment{keypoint}{O{}}{%
+  \begin{tcolorbox}[mlcallout={mlBlue}{},notitle]%
+  \noindent{\color{mlBlue!65!black}\bfseries Key point\ifblank{#1}{}{ #1}}\nobreak\hspace{.8em}\ignorespaces
+}{\end{tcolorbox}}
 \mlops@newbox{bestpractice}{mlTeal}{}{Best practice}
 \mlops@newbox{antipattern}{mlRed}{}{Anti-pattern}
 \mlops@newbox{warning}{mlAmber}{\faExclamationTriangle}{Warning}
