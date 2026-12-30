@@ -47,7 +47,7 @@ Breach notification & Potential harm to data or people, or conflict with rights 
 \slidetablesmall
 \begin{tabularx}{\linewidth}{@{}lYY@{}}\toprule
 \headrow \colhead{Consultation proposal} & \colhead{Existing regulation} & \colhead{Engineering response}\\ \midrule
-Storage in the Kingdom (Art. 23) & no general localisation duty & a location on every store; in-Kingdom production stores\\
+Storage in the Kingdom (Art. 23) & no general localisation duty & Record each store's location and keep production stores in the Kingdom.\\
 \lightrow Breach notice regardless of harm (Art. 24) & potential harm or rights conflict & record awareness time and assess both notice duties\\
 Wider DPIA triggers (Art. 25) & already includes automated decisions and sensitive data & document impact before processing\\
 \lightrow Registration for transfers abroad (Art. 34) & check Art. 29 and transfer rules & transfers listed in the RoPA, owner named\\
@@ -61,7 +61,7 @@ Requests deemed rejected after 30 days & 30 days, extendable & request tracking 
 \end{frame}
 
 \mlopsFrameContext{v65-sa-transfer}
-\begin{frame}[label=v65-sa-transfer]{Every API Call Can Be a Transfer}
+\begin{frame}[label=v65-sa-transfer]{When an API Call Can Transfer Personal Data Abroad}
 \begingroup
 \overviewstyle
 \overviewlead{Trace personal data in prompts, logs, backups and support access. Processing abroad can trigger Saudi transfer rules even when the main API is hosted locally.}
@@ -97,7 +97,7 @@ Low & Restricted\\
 \lightrow None & Public\\
 \bottomrule
 \end{tabularx}
-\par\smallskip{\scriptsize NDMO classification by impact; entity policies translate the names differently. The level decides hosting, access and handling.}
+\par\smallskip{\scriptsize NDMO classification by impact; entity policies translate the names differently. Use the classification level to determine hosting, access, and handling requirements.}
 \end{columns}
 \source{Clyde \& Co on ECC-2 (Jan 2025); NCA CCC-2:2024 page; NDMO Data Management and Personal Data Protection Standards.}
 \end{frame}
@@ -106,7 +106,7 @@ Low & Restricted\\
 \begin{frame}[label=v65-sa-ethics]{SDAIA AI Ethics in Practice}
 \slidetablesmall
 \begin{tabularx}{\linewidth}{@{}lY@{}}\toprule
-\headrow \colhead{Principle} & \colhead{Where the course makes it testable}\\ \midrule
+\headrow \colhead{Principle} & \colhead{How the course tests each principle}\\ \midrule
 Fairness & slice floors in the acceptance rule (Arabic, call transcripts); Arabic quality gate (X2)\\
 \lightrow Privacy and security & redaction, RoPA checks, data subject drill, signed images, admission (C04.2, C05.2, X3)\\
 Humanity & Humans review drafts. C07.2 pauses refunds above SAR 100 by default. The gateway also enforces a separate cap.\\
@@ -140,7 +140,7 @@ for st in act["stores"]:
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]
 \column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Compare Kafka retention with the topic manifest. Check declared locations against the sandbox region separately.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace X3 checks mechanism and assessment for foreign personal-data transfers. A declared nonpersonal transfer is exempt here.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace X3 checks mechanism and assessment for foreign personal-data transfers. X3 skips this check for transfers declared to contain no personal data.\par}
 \end{columns}
 \source{Course repository excerpt, X3. File and line references are in Code-examples.csv.}
 \end{frame}

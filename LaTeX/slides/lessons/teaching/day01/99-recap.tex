@@ -4,7 +4,7 @@
 \begin{itemize}
   \item A GPU workload is admitted (Kueue), capped (ResourceQuota on requests) and placed (taints, selectors) by separate layers.
   \item GPU\_UTIL and SM\_ACTIVE measure activity. Size capacity from goodput at the SLO and cost per successful request.
-  \item Storage bandwidth is a training cost: the checkpoint stall budget makes it a number.
+  \item Use the checkpoint stall budget to estimate how much training time is lost while writing checkpoints.
 \end{itemize}
 \vspace{\mlopsGapBlock}
 \begin{traininggrid}{3}

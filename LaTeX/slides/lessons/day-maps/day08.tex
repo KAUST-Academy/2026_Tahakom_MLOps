@@ -1,7 +1,7 @@
 \mlopsFrameContext{v54-day08-architecture}
 \begin{frame}[label=v54-day08-architecture]{Scalable AI Reference Architecture}
 \begin{referencecanvas}
-\dayMapLead{Durable work, ready serving capacity and feedback controls absorb demand while explicit failure domains bound recovery.}
+\dayMapLead{Durable queues absorb bursts while autoscaling adjusts ready capacity. Plan recovery around the failure domains that may lose capacity.}
 \dayMapKey
 
 \dayMapBox{ingress}{0}{1.35}{3.35}{2.10}{refSkyPale}{Deployment paths}{Edge, cloud and hybrid callers use synchronous entry or an asynchronous processing path.}

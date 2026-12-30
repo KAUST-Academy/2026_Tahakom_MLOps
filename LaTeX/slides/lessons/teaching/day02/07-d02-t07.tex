@@ -15,8 +15,8 @@
 \begin{trainingflowrow}[standard]
 \trainingflowcard{1 Identify operation}{Choose a stable key from the logical interval, input version and transformation version.}
 \trainingflowcard{2 Write intermediate results}{Write each attempt into isolated staging under the logical operation key.}
-\trainingflowcard{3 Converge repeated attempts}{Attempts A and B may finish together. Validate their outputs before either can publish.}
-\trainingflowcard{4 Publish atomically}{Use a transaction or conditional manifest update to accept one result. Losing retries read the accepted outcome.}
+\trainingflowcard{3 Select one result across attempts}{Attempts A and B may finish together. Validate their outputs before either can publish.}
+\trainingflowcard{4 Publish atomically}{Use a transaction or conditional manifest update to accept one result. Other attempts read the result that was accepted.}
 \end{trainingflowrow}
 \endgroup
 \end{frame}
@@ -32,7 +32,7 @@
 \visualbar{r3}{([yshift=-\mlopsVisualBarGap]r2.south west)}{Poison event in a stream}{$\rightarrow$ route aside, keep the stream flowing\par Kafka Streams DLQ (KIP-1034); Flink side outputs}
 \end{coursevisual}
 \begin{itemize}
-  \item Make max-retry a paging event with the partition key in the alert
+  \item When retries reach the limit, page the owner and include the partition key in the alert.
   \item Airflow 3.3 adds pluggable retry policies; Flyte 2 markets infra-failure recovery as ``durable execution'' - vendor framing, real mechanism (checkpointed task graphs)
 \end{itemize}
 \source{Kafka KIP-1034; Airflow 3.3 release notes.}
@@ -49,7 +49,7 @@
 \begin{traininggrid}{3}
 \trainingcard[\mlopsCardFocusHeight]{Immutable key inputs}{Include immutable data identity, code, parameters, and relevant environment settings.}
 \trainingcard[\mlopsCardFocusHeight]{Mutable path risk}{Mutable filenames or paths are insufficient on their own.}
-\trainingcard[\mlopsCardFocusHeight]{Invalidation rule}{Invalidate the entry when its identity contract changes.}
+\trainingcard[\mlopsCardFocusHeight]{Invalidation rule}{Invalidate the entry if the rules for constructing its cache key change.}
 \end{traininggrid}
 \endgroup
 \end{frame}
@@ -57,6 +57,7 @@
 \mlopsFrameContext{v30-intro-openlineage}
 
 \begin{frame}[label=v30-intro-openlineage]{OpenLineage Pipeline Metadata}
+\lefthyphenmin=3\relax\righthyphenmin=3\relax\uchyph=0\relax
 \begin{referencecanvas}
 \toolLead{OpenLineage connects processing runs to the datasets they read and produce using a shared metadata standard.}
 \toolNode{n0}{0.0}{1.15}{4.4}{1.2}{refSkyPale}{Input dataset}{Stable namespace and dataset identity}
@@ -68,7 +69,7 @@
 \draw[tool control] (n1.south) -- (n3.north);
 \toolNote{0}{3.9}{7.0}{Recorded evidence}{Run events describe execution state. Extensible facets add schema, quality or other metadata.}
 \toolNote{7.6}{3.9}{7.0}{Operational use}{Trace a bad feature table upstream to the responsible run, then identify downstream consumers at risk.}
-\toolTakeaway{Choose interoperable lineage when multiple engines need one incident and governance view.}
+\toolTakeaway{Use interoperable lineage when teams need to trace incidents and review governance across multiple engines.}
 \toolSource{\href{https://openlineage.io/docs/}{Source: official OpenLineage Pipeline Metadata documentation}}
 \end{referencecanvas}
 
@@ -99,7 +100,7 @@
 \mlopsFrameContext{v64-code-07-d02-t07}
 \begin{frame}[fragile,label=v64-code-07-d02-t07]{In Code: Retry Only What Is Transient}
 \renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
-\begin{code}[title={\file{labs/C02.1-reproducible-pipeline/pipeline/run\_local.py}}]{python}
+\begin{code}[listing options app={breakatwhitespace=true},title={\file{labs/C02.1-reproducible-pipeline/pipeline/run\_local.py}}]{python}
 def with_retry(fn, *args, retries: int = 2, backoff_s: float = 1.0, attempts_log: list, **kw):
     for attempt in range(1, retries + 2):
         try:

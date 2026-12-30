@@ -10,7 +10,7 @@
 
 \begin{frame}[label=v30-intro-envoy-gateway]{Envoy Gateway Request Entry}
 \begin{referencecanvas}
-\toolLead{Envoy Gateway translates Kubernetes routing policy into an Envoy data plane at the service entry boundary.}
+\toolLead{Envoy Gateway configures the Envoy data plane to route incoming requests according to Kubernetes policies.}
 \toolNode{n0}{0}{1.18}{8.6}{0.98}{refSkyPale}{Gateway API and policies}{Platform owners declare listeners, routes and supported controls}
 \toolNode{n1}{0}{2.41}{8.6}{0.98}{refPurplePale}{Envoy Gateway controller}{Translate the declarative configuration into proxy behavior}
 \toolNode{n2}{0}{3.6399999999999997}{8.6}{0.98}{refGreenPale}{Envoy Proxy}{Accept client traffic and route to model-service backends}
@@ -50,8 +50,8 @@
 \toolLead{OPA separates policy decisions from the gateway or service that enforces them.}
 \toolNode{n0}{0}{1.65}{3.65}{1.4}{refSkyPale}{Request context}{Identity, tenant, action and target resource}
 \toolNode{n1}{4.5}{1.65}{4.35}{1.4}{refPurplePale}{OPA evaluates Rego}{Combine structured input with policy and policy data}
-\toolNode{n2}{9.75}{1.05}{4.85}{1.15}{refGreenPale}{Allow}{The calling enforcement point continues the request}
-\toolNode{n3}{9.75}{2.55}{4.85}{1.15}{refRosePale}{Deny}{The calling enforcement point rejects the request}
+\toolNode{n2}{9.75}{1.05}{4.85}{1.15}{refGreenPale}{Allow}{The gateway or service lets the request proceed}
+\toolNode{n3}{9.75}{2.55}{4.85}{1.15}{refRosePale}{Deny}{The gateway or service rejects the request}
 \draw[tool arrow] (n0.east) -- (n1.west);
 \draw[tool arrow] (n1.east) -- (n2.west);
 \draw[tool arrow] (n1.east) -- (n3.west);
@@ -87,8 +87,8 @@
 \begin{mlfigure}[0.88]
 % --- inlined from figures/day05/zero-trust-stack.tikz ---
 \begin{tikzpicture}[node distance=3mm and 6mm, font=\sffamily\scriptsize]
-  \node[user=external client] (c) {\faUser};
-  \node[layer, minimum width=80mm, below=6mm of c] (l1) {edge: WAF + API gateway (Gateway API; Envoy Gateway / Agent Router)\\OIDC/JWT, API keys, request + token limits, schema, 413 cap, access log with request id};
+  \node[font=\Large,text=mlNavy,inner sep=1pt,label={[font=\sffamily\scriptsize,text=mlGray]right:external client}] (c) {\faUser};
+  \node[layer, minimum width=80mm, below=6mm of c] (l1) {edge: WAF + API gateway (Gateway API; Envoy Gateway / Agent Router)\\OIDC/JWT, API keys, request + token limits, schema, Payload size limit (HTTP 413 if exceeded), access log with request id};
   \node[layer, minimum width=80mm, below=of l1] (l2) {mesh: mTLS STRICT, SPIFFE identities, default-deny NetworkPolicy\\gateway-set x-tenant-id propagated; client-supplied tenant headers stripped};
   \node[layer, minimum width=80mm, below=of l2] (l3) {per-model authorization: AuthorizationPolicy / ext-authz (OPA)\\principal + claims to /v2/models/<name>/infer; tenant claim bound to model owner};
   \node[layer, minimum width=80mm, below=of l3] (l4) {workload: Triton / KServe / Ray, pinned images, safetensors/ONNX artifacts\\no direct 8000/8001/dashboard exposure; IRSA / Managed Identity for the model store};
@@ -145,7 +145,7 @@
 
 \mlopsFrameContext{v7-day05-core-193}
 
-\begin{frame}[label=v7-day05-core-193]{Protecting Model Specific Attack Surfaces}
+\begin{frame}[label=v7-day05-core-193]{Protecting Model-Specific Attack Surfaces}
 \begin{securitynote}
 \begin{itemize}
   \item \emphk{Model files are code}: pickle deserialization runs arbitrary Python; Triton's Python backend runs the model directory
@@ -185,7 +185,7 @@ async def predict(model: str, request: Request):
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]
 \column{0.48\textwidth}{\scriptsize\textbf{1}\enspace The tenant comes from the verified token, never from a client header.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace The audit line names the policy version and PII kinds, never values or tokens.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace The audit log records the policy version and categories of PII. It omits PII values and tokens.\par}
 \end{columns}
 \source{Course repository excerpt, C05.2. File and line references are in Code-examples.csv.}
 \end{frame}

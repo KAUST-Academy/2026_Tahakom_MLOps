@@ -11,7 +11,7 @@
 \begin{frame}[label=v7-day07-core-262]{Measuring LLM Service Performance}
 \begingroup
 \overviewstyle
-\overviewlead{LLM service performance separates time to first token, token pacing, and complete-request latency under an explicitly described length distribution.}
+\overviewlead{Report time to first token, inter-token latency, and end-to-end request latency separately. Specify the distribution of prompt and output lengths.}
 \begin{traininggrid}{2}
 \trainingcard[\mlopsCardGridHeight]{First token}{Time to first token measures the wait for the first streamed output.}
 \trainingcard[\mlopsCardGridHeight]{Token pacing}{Inter-token latency describes subsequent output pacing.}
@@ -33,7 +33,7 @@
 \end{itemize}
 }{%
 \begin{keypoint}
-High throughput with blown SLOs is tokens users never accept. Capacity numbers and dollars per token are computed \emph{at the goodput operating point}, never at peak.
+Requests that miss their SLOs do not count toward goodput, even when throughput is high. Capacity numbers and dollars per token are computed \emph{at the goodput operating point}, never at peak.
 \end{keypoint}
 }
 \source{vLLM goodput implementation; DistServe (Zhong et al.); MLPerf Inference v6.0 rules.}
@@ -44,7 +44,7 @@ High throughput with blown SLOs is tokens users never accept. Capacity numbers a
 \begin{frame}[label=v7-day07-core-264,optional]{Prioritizing LLM Application Tuning}
 \begingroup
 \overviewstyle
-\overviewlead{LLM tuning begins with the application contract and request controls before runtime changes earn acceptance through end-to-end evidence.}
+\overviewlead{Check application requirements and request controls first. Accept runtime changes only after testing the entire application.}
 \begin{trainingflowrow}[standard]
 \trainingflowcard{1 Check application contract}{Check the contract, prompt length, and retrieval path first.}
 \trainingflowcard{2 Inspect request controls}{Inspect request limits, caching, and service queueing.}
@@ -61,17 +61,17 @@ High throughput with blown SLOs is tokens users never accept. Capacity numbers a
   \item The \emphk{input-length distribution} - 128-token synthetic prompts do not model 4k RAG prompts
   \item The \emphk{output-length distribution} - decides how decode-heavy the run is
   \item The \emphk{arrival process} - open-loop request rate versus closed-loop concurrency
-  \item The \emphk{prefix-overlap ratio} - prefix caching turns a benchmark into fiction if unmodeled
+  \item Model how often prompts share prefixes so cache hits reflect real traffic.
 \end{enumerate}
 \begin{antipattern}[Benchmarking the wrong system]
-Closed-loop-only runs hide queueing; TPOT compared across tools with different ITL definitions is not a comparison; and buying bigger GPUs when the bottleneck is the gateway or the reranker is expensive theater.
+Closed-loop tests alone can hide queueing. Check how each tool defines ITL before comparing TPOT. If the gateway or reranker limits throughput, larger GPUs will not address that bottleneck.
 \end{antipattern}
 \source{Tools: \cmd{vllm bench}, AIPerf 0.12, GuideLLM (llmperf is legacy).}
 \end{frame}
 
 \mlopsFrameContext{v7-day07-restored-078}
 
-\begin{frame}[fragile,label=v7-day07-restored-078]{Benchmarking LLMs with Open Loop Traffic}
+\begin{frame}[fragile,label=v7-day07-restored-078]{Benchmarking LLMs with Open-Loop Traffic}
 \begingroup
 \overviewstyle
 \overviewlead{An open-loop arrival-rate sweep finds useful serving capacity by counting successful requests that meet the latency objective near the load knee.}
@@ -110,7 +110,7 @@ Closed-loop-only runs hide queueing; TPOT compared across tools with different I
   \node[box=teal, align=left, minimum width=34mm, below=of ttft] (a1) {prefill queueing:\\1. prefix layout + caching + affine routing\\2. bigger \texttt{max\_num\_batched\_tokens}\\3. more prefill capacity / P/D split\\4. rerank and retrieval budget first};
   \node[box=teal, align=left, minimum width=34mm, below=of tpot] (a2) {decode-bound:\\1. smaller batched-tokens budget\\2. W4A16 if concurrency is low\\3. spec decode (check acceptance)\\4. TP for latency; separate pools};
   \node[box=teal, align=left, minimum width=34mm, below=of kv] (a3) {KV-bound:\\1. cap \texttt{max\_model\_len}, \texttt{max\_tokens}\\2. FP8 KV, calibrated\\3. DP replicas / KV offload\\4. budget reasoning traces};
-  \node[layer, minimum width=118mm, align=center, below=6mm of a2] (rule) {before any of it: is the queue at the gateway, reranker or guardrail rather than the GPU? \(\cdot\) tune to goodput at your SLOs, publish the operating point\\(rate, concurrency, ISL/OSL) with every number \(\cdot\) then autoscale on \texttt{num\_requests\_waiting} and KV usage (Day 8)};
+  \node[layer, minimum width=118mm, align=center, below=6mm of a2] (rule) {Before tuning the GPU, check whether requests are waiting at the gateway, reranker, or guardrail. \(\cdot\) tune to goodput at your SLOs, publish the operating point\\(rate, concurrency, ISL/OSL) with every number \(\cdot\) then autoscale on \texttt{num\_requests\_waiting} and KV usage (Day 8)};
   \draw[flow] (root) -- (ttft);
   \draw[flow] (root) -- (tpot);
   \draw[flow] (root) -- (kv);
@@ -137,7 +137,7 @@ Closed-loop-only runs hide queueing; TPOT compared across tools with different I
   \item Parallelism layout, then disaggregation, then autoscaling on queue depth and KV usage (Day 8)
 \end{enumerate}
 \begin{bestpractice}
-Separate interactive, agent and batch traffic into pools with their own caps and priorities, so one class cannot inflate another's tail.
+Give interactive, agent, and batch traffic separate pools, limits, and priorities so one class cannot raise another's tail latency.
 \end{bestpractice}
 \end{frame}
 
@@ -145,7 +145,7 @@ Separate interactive, agent and batch traffic into pools with their own caps and
 
 \begin{frame}[label=v7-day07-restored-082]{Optimizing Cost per Million Tokens}
 \begingroup\overviewstyle
-\overviewlead{Price equivalent service outcomes over the same wall-clock interval, including idle time exactly once.}
+\overviewlead{Compare the cost of equivalent service outcomes over the same elapsed time. Count idle time once.}
 \trainingledger[dense]{
 \rowcolor{mlBg}
 \trainingrowlabel{Measured cost} & $\$/10^6\ \mathrm{output\ tokens}=10^6\times\mathrm{interval\ cost}/\mathrm{SLO\ compliant\ output\ tokens}$.\\[\mlopsLedgerGap]

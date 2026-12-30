@@ -17,7 +17,7 @@
   \item \emphk{Runtime profiles} - CPU architecture, memory, and network limits
 \end{itemize}
 \begin{keypoint}
-A design review should name, for every component, which axis drives its growth. Model count grows the control plane; traffic grows the serving pools. Confusing the two is why platforms stall at 10\(\times\).
+A design review should name, for every component, which axis drives its growth. More models increase control-plane work. More traffic increases the serving capacity required. Confusing the two is why platforms stall at 10\(\times\).
 \end{keypoint}
 \end{frame}
 
@@ -51,7 +51,7 @@ A shared cluster needs explicit interference and capacity controls. Options incl
   \item \emphk{Tiers with SLOs}: gateway, router, serving pools, feature and cache layer, each measured separately
 \end{itemize}
 \begin{tradeoff}
-LLM serving is the exception: the KV cache is \emph{soft} state that is expensive to rebuild. Design for \emphk{locality without dependence} - route for reusable prefix affinity while retaining a recomputation path. Losing active generation KV can fail a request; retry only within deadline and side-effect policy.
+LLM serving is the exception: the KV cache is \emph{soft} state that is expensive to rebuild. Route requests to workers that can reuse cached prefixes, but keep the ability to recompute missing state. Losing active generation KV can fail a request; retry only within deadline and side-effect policy.
 \end{tradeoff}
 \end{frame}
 
@@ -74,16 +74,16 @@ LLM serving is the exception: the KV cache is \emph{soft} state that is expensiv
 
 \begin{frame}[label=v7-day08-core-287]{Calculating Reproducible System Capacity}
 \begingroup\overviewstyle
-\overviewlead{Replica capacity uses measured service work. Little\textquotesingle s law uses mean time in the defined system, including queueing.}
+\overviewlead{Estimate replica capacity from measured batch size and service time. Little\textquotesingle s law uses mean time in the defined system, including queueing.}
 \trainingledger[dense]{
 \rowcolor{mlBg}
-\trainingrowlabel{Measured service} & Assume full batches of $c=8$ requests take $S=0.040$ s per replica: raw capacity $c/S=200$ RPS. At target utilization 0.65:130 RPS.\\[\mlopsLedgerGap]
+\trainingrowlabel{Measured service} & Assume full batches of $c=8$ requests take $S=0.040$ s per replica: raw capacity $c/S=200$ RPS. At 65\% utilization, each replica handles 130 RPS.\\[\mlopsLedgerGap]
 \trainingrowlabel{Baseline replicas} & $N=\lceil\lambda S/(cU)\rceil$. At $\lambda=3{,}000$ RPS: $N=\lceil 3000/130\rceil=24$. This requires a workload where that batch/latency assumption holds.\\[\mlopsLedgerGap]
 \rowcolor{mlBg}
 \trainingrowlabel{Mean concurrency} & $L=\lambda\bar W$. If measured mean end-to-end $\bar W=0.060$ s, $L=180$. The service-only value 120 excludes waiting and other latency.\\[\mlopsLedgerGap]
 \trainingrowlabel{Growth and burst} & Demand $=3000\times 1.20\times 1.30=4680$ RPS, then $\lceil 4680/130\rceil=36$ replicas. Round after applying demand factors.\\[\mlopsLedgerGap]
 \rowcolor{mlBg}
-\trainingrowlabel{Failure reserve} & 39 replicas gives one spare Pod per each of 3 zones. That is not zone-loss tolerance. For one-zone loss at 4680 RPS,54 evenly spread replicas leave 36 after a zone fails.\\[\mlopsLedgerGap]
+\trainingrowlabel{Failure reserve} & With 39 replicas across three zones, each zone has one spare Pod. That cannot cover a zone loss. At 4,680 RPS, 54 evenly spread replicas leave 36 after one zone fails.\\[\mlopsLedgerGap]
 }
 \endgroup
 \source{Little\textquotesingle s law; illustrative steady-state batch and utilization assumptions.}

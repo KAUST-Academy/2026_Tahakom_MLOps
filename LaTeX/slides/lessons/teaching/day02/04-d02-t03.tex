@@ -11,7 +11,7 @@
 \begin{frame}[label=v7-day02-core-056]{Aligning Training and Serving Features}
 \begingroup
 \overviewstyle
-\overviewlead{Training and serving must resolve the same feature meaning while respecting historical availability and current freshness requirements.}
+\overviewlead{Use the same feature definitions for training and serving. Training must respect historical availability, and serving must meet freshness requirements.}
 \begin{traininggrid}{2}
 \trainingcard[\mlopsCardGridHeight]{Feature definition}{Use a versioned feature definition for the training dataset and the serving path.}
 \trainingcard[\mlopsCardGridHeight]{Time and source identity}{Record event time, materialization time, and source identity.}
@@ -25,7 +25,7 @@
 
 \begin{frame}[label=v7-day02-core-057]{Joining Features Without Future Leakage}
 \begin{referencecanvas}
-\toolLead{Historical training rows must use features that the production system could actually access at the prediction decision.}
+\toolLead{For each historical training example, use only features available to the production system at prediction time.}
 \toolNode{event}{0}{1.05}{4.25}{1.5}{refSkyPale}{Feature event}{Event time 09:55\\Value exists in the source system.}
 \toolNode{decision}{5.15}{1.05}{4.25}{1.5}{refPurplePale}{Prediction cutoff}{Decision time 10:00\\This is the historical prediction time, not label-arrival time.}
 \toolNode{available}{10.3}{1.05}{4.25}{1.5}{refGreenPale}{Feature availability}{Available time 10:05\\The 09:55 event is ineligible for the 10:00 prediction.}
@@ -70,7 +70,7 @@
 \begin{frame}[label=v10-day02-feature-scale-1]{Distributing Feature Computation by Entity}
 \begin{mlfigure}
 \begin{tikzpicture}[node distance=5mm]
-  \node[queue,text width=25mm] (events) {validated\\transactions};
+  \node[queue,inner ysep=3.5pt,path picture={\foreach \i in {1,...,4}{\draw[mlAmber!85!black,line width=.5pt] ([xshift=\i*3.2mm-8mm]path picture bounding box.south) -- ++(0,.7mm);}},text width=25mm] (events) {validated\\transactions};
   \node[comp,right=of events,text width=27mm] (compute) {entity + window\\aggregation};
   \node[storage,right=of compute,text width=27mm] (offline) {versioned\\feature table};
   \node[svc,right=of offline,text width=26mm] (online) {separate online\\materializer};
@@ -83,7 +83,7 @@
   \item \emphk{Contract}: per-account transaction count and amount sum in five-minute UTC windows; deduplicate transaction IDs upstream.
   \item \emphk{Compute}: group by account and window; monitor hot keys, shuffle load, and state size.
   \item \emphk{Storage}: partition by window date for bounded scans; retain event time, availability time, and feature version.
-  \item \emphk{Serving}: materialize eligible windows; stop old results overwriting newer online values.
+  \item \emphk{For serving}, materialize eligible windows and prevent older results from overwriting newer online values.
 \end{itemize}
 \source{\href{https://spark.apache.org/docs/latest/api/python/reference/pyspark.sql/api/pyspark.sql.DataFrame.repartition.html}{Apache Spark: partitioning}; \href{https://nightlies.apache.org/flink/flink-docs-stable/docs/dev/datastream/operators/windows/}{Apache Flink: keyed windows}.}
 \end{frame}
@@ -157,7 +157,7 @@
 \begin{itemize}
   \item Duplicating feature business logic inside serving without a shared definition or parity tests
   \item \inlinecode{entity\_df} built with \inlinecode{SELECT *} over the label table (leaks future columns)
-  \item One shared features Redis, no namespacing or ownership
+  \item Sharing one Redis instance for features without separate namespaces or clear owners
   \item Backfilling streaming features with subtly different batch SQL
 \end{itemize}
 \end{antipattern}
@@ -175,7 +175,7 @@
 customer_activity = FeatureView(
     name="customer_activity",
     entities=[customer],
-    ttl=timedelta(days=2),          # a value older than two daily snapshots is treated as missing
+    ttl=timedelta(days=2),          # Treat values more than two days old as missing during historical retrieval.
     schema=[
         Field(name="msgs_7d", dtype=Int64),
         Field(name="complaint_share_30d", dtype=Float32),

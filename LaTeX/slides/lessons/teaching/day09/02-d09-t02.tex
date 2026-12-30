@@ -11,7 +11,7 @@
 \begin{frame}[label=v30-intro-loki,optional]{Loki Log Storage}
 \begin{referencecanvas}
 
-\obsBackdrop{LOGGING LAYER}{Retained service events explain the request path or release behind a metric symptom.}
+\obsBackdrop{LOGGING LAYER}{Use stored logs to trace a change in a metric to a request path or release.}
 \evidenceIntro{Loki separates a selective label index from compressed log-message chunks.}
 \evidenceText{0}{1.80}{2.70}{Index labels}{Stable namespace, service and environment fields.}
 \evidenceText{3.15}{1.80}{2.70}{Message content}{Diagnostic events and detailed request identifiers.}
@@ -45,7 +45,7 @@
 \draw[tool arrow] (n0.east) -- (n1.west);
 \draw[tool arrow] (n1.east) -- (n2.west);
 \toolNote{0}{3.8}{7.0}{Latency attribution}{Separate gateway, retrieval, queueing and model execution time when the instrumentation exposes those spans.}
-\toolNote{7.6}{3.8}{7.0}{Data contract}{Sampling determines which requests are retained. Set retention and safe span attributes before collecting sensitive workloads.}
+\toolNote{7.6}{3.8}{7.0}{Data contract}{Sampling determines which requests are retained. Before tracing sensitive workloads, define retention limits and safe span attributes.}
 \toolTakeaway{Choose Tempo for a dedicated tracing backend, with validated propagation and correlation into other signals.}
 \toolSource{\href{https://grafana.com/docs/tempo/latest/}{Source: official Tempo Distributed Trace Storage documentation}}
 \end{referencecanvas}
@@ -71,13 +71,13 @@ The \inlinecode{trace\_id} field is not optional - it is the join key from a log
 
 \begin{frame}[label=v7-day09-core-332]{Capturing Payloads for Production Evaluation}
 \begin{itemize}
-  \item Captures what the model saw and said: features or prompt, prediction, score, version, trace ID
+  \item Record model inputs and outputs (features or prompt, prediction, and score) along with the model version and trace ID.
   \item \emphk{Sampling}: 100\,\% of errors and canary traffic, 1-10\,\% of successes, rate as a runtime knob
   \item \emphk{Redaction at the edge}: NER plus regexes; collector \inlinecode{redaction}/\inlinecode{transform} is the backstop, not the plan
   \item \emphk{Sinks}: Parquet in object storage, partitioned by model and date, versioned schema
 \end{itemize}
 \begin{securitynote}
-Logging full prompts and completions by default is a PII, cost, and legal exposure - and their \emph{absence} slows diagnosis. Design the redacted log and the access-controlled replay path before the incident that needs them (Day 10 owns the policy side).
+Logging full prompts and completions by default can expose PII, increase costs, and create legal risks. Omitting them can slow diagnosis. Design the redacted log and the access-controlled replay path before the incident that needs them (Day 10 owns the policy side).
 \end{securitynote}
 \end{frame}
 
@@ -86,7 +86,7 @@ Logging full prompts and completions by default is a PII, cost, and legal exposu
 \begin{frame}[label=v7-day09-core-333]{Tracing a Prediction Request}
 \begingroup
 \overviewstyle
-\overviewlead{A prediction trace links service boundaries and safe model metadata under one request identity so operators can explain latency across dependencies.}
+\overviewlead{Use one request ID to link spans across services. Include safe model metadata so operators can locate delays in dependencies.}
 \begin{traininggrid}{3}
 \trainingcard[\mlopsCardChainHeight]{Span coverage}{Link gateway, feature access, preprocessing, prediction, and response spans.}
 \trainingcard[\mlopsCardChainHeight]{Request correlation}{Carry the same request identity across service boundaries.}
@@ -120,7 +120,7 @@ Logging full prompts and completions by default is a PII, cost, and legal exposu
   \node[note, align=left, anchor=west] (n) at (9.5,-4.1)
     {opt-in only: gen\_ai.input.messages, gen\_ai.output.messages,\\gen\_ai.system\_instructions - content capture is a\\PII, cost and legal decision, off by default};
   \node[box=teal, small, minimum width=50mm, anchor=west] (ev) at (9.5,-6.3)
-    {event \texttt{gen\_ai.evaluation.result}\\name=faithfulness, score=0.92, label=pass,\\judge model + judge prompt hash, explanation};
+    {event \texttt{gen\_ai.evaluation.result}\\name=faithfulness, score=0.92, label=pass,\\judge model + judge prompt hash\\Attach the explanation to the evaluation event};
   \draw[flow blue] (chat1.east) -- node[edge label,above]{emitted} (met.west);
   \draw[flow teal] (chat2.east) -- node[edge label,above]{attached} (ev.west);
 \end{tikzpicture}
@@ -133,31 +133,31 @@ Logging full prompts and completions by default is a PII, cost, and legal exposu
 
 \begin{frame}[label=v7-day09-core-335]{Routing Traces Through Collector Tiers}
 \begin{mlfigure}% --- inlined from figures/day09/collector-topology.tikz ---
-\begin{tikzpicture}[font=\sffamily\scriptsize]
+\begin{tikzpicture}[font=\sffamily\scriptsize,every node/.append style={execute at begin node={\fontsize{8.4bp}{9.8bp}\selectfont}}]
   \node[pod, minimum width=26mm] (p1) at (0,1.0) {predictor pod\\OTel SDK, /metrics};
   \node[pod, minimum width=26mm] (p2) at (0,0) {vLLM pod\\OTLP traces, /metrics};
   \node[pod, minimum width=26mm] (p3) at (0,-1.0) {gateway pod\\OTel SDK, /metrics};
-  \node[box=purple, small, minimum width=34mm] (t1) at (4.2,0)
-    {tier-1 collectors\\(DaemonSet agent)\\memory\_limiter, k8sattributes,\\separate signal pipelines};
-  \node[box=purple, small, minimum width=34mm] (t2) at (9.8,1.85)
+  \node[box=purple, small, minimum width=30mm] (t1) at (4.0,0)
+    {tier-1 collectors\\(DaemonSet agent)\\memory\_limiter,\\k8sattributes,\\separate signal pipelines};
+  \node[box=purple, small, minimum width=30mm] (t2) at (8.65,2.10)
     {tier-2 trace collectors\\(StatefulSet gateway)\\tail\_sampling: errors, slow,\\canary, 2\% baseline; batch};
-  \node[db, font=\sffamily\scriptsize] (tempo) at (14.2,1.85) {Tempo\\traces};
-  \node[db, font=\sffamily\scriptsize] (loki) at (14.2,0) {Loki\\logs (OTLP)};
-  \node[db, font=\sffamily\scriptsize] (prom) at (14.2,-1.85) {Prometheus\\OTLP + scrape};
-  \node[box=navy, small, minimum width=22mm] (graf) at (18.25,0) {Grafana\\queries};
-  \node[bad, small, minimum width=26mm] (am) at (18.25,-2.45) {Alertmanager\\route by severity, team};
-  \node[comp, small, minimum width=34mm] (op) at (4.2,-4.1)
+  \node[db, font=\sffamily\scriptsize] (tempo) at (14.0,2.10) {Tempo\\traces};
+  \node[db, font=\sffamily\scriptsize] (loki) at (14.0,0) {Loki\\logs (OTLP)};
+  \node[db, font=\sffamily\scriptsize] (prom) at (14.0,-2.10) {Prometheus\\OTLP + scrape};
+  \node[box=navy, small, minimum width=22mm] (graf) at (17.6,0) {Grafana\\queries};
+  \node[bad, small, minimum width=26mm] (am) at (17.6,-3.1) {Alertmanager\\by severity\\and team};
+  \node[comp, small, minimum width=30mm] (op) at (4.0,-4.65)
     {Prometheus Operator\\ServiceMonitor, PodMonitor,\\PrometheusRule CRDs};
-  \draw[flow] (p1.east) -- ++(5mm,0) |- ([yshift=4mm]t1.west);
+  \draw[flow] (p1.east) -- ++(3mm,0) |- ([yshift=4mm]t1.west);
   \draw[flow] (p2.east) -- (t1.west);
-  \draw[flow] (p3.east) -- ++(5mm,0) |- ([yshift=-4mm]t1.west);
+  \draw[flow] (p3.east) -- ++(3mm,0) |- ([yshift=-4mm]t1.west);
   \draw[flow purple] (t1.north) |- node[edge label,pos=.75,above=.6mm]{spans by trace ID} (t2.west);
   \draw[flow purple] (t2.east) -- (tempo.west);
   \draw[flow] (t1.east) -- node[edge label,above=.5mm]{logs via OTLP} (loki.west);
   \draw[flow] (t1.south) |- node[edge label,pos=.75,above=.5mm]{metrics via OTLP} (prom.west);
   \draw[flow blue] ([xshift=-4mm]prom.south) -- ++(0,-3mm) -| node[edge label,pos=.25,below=.4mm]{scrape /metrics every 15 s} (p3.south);
   \draw[flow dashed] (op.east) -| node[edge label,pos=.25,below=.5mm]{scrape configuration and alert rules} ([xshift=4mm]prom.south);
-  \draw[flow red] (prom.east) -- ++(4mm,0) |- node[edge label,pos=.75,below=.5mm]{alerts} (am.west);
+  \draw[flow red] (prom.east) -- ++(5mm,0) |- node[edge label,pos=.75,below=.5mm]{alerts} (am.west);
   \draw[flow] (graf.north) |- (tempo.east);
   \draw[flow] (graf.west) -- (loki.east);
   \draw[flow] (graf.south) -- ++(0,-5mm) -| ([xshift=5mm]prom.north);

@@ -13,7 +13,7 @@
 \overviewstyle
 \overviewlead{LLM requests vary in prompt and output length, so serving must manage token-dependent capacity and evaluate streaming behavior as well as application quality.}
 \begin{traininggrid}{2}
-\trainingcard[\mlopsCardShortHeight]{Variable lengths}{Requests have variable prompt lengths and variable generated output lengths.}
+\trainingcard[\mlopsCardShortHeight]{Variable lengths}{Prompt and output lengths vary across requests.}
 \trainingcard[\mlopsCardShortHeight]{Streaming measures}{Streaming introduces first-token and inter-token service measures.}
 \trainingcard[\mlopsCardShortHeight]{Capacity demand}{Context, generated tokens, and runtime state influence capacity.}
 \trainingcard[\mlopsCardShortHeight]{Application evaluation}{Evaluate the complete application, including retrieval and tool use.}
@@ -25,7 +25,7 @@
 
 \begin{frame}[label=v7-day07-restored-008,optional]{Selecting Models from Deployment Configuration}
 \begin{itemize}
-  \item Total versus \emphk{active} parameters: MoE bills compute by active, memory by total
+  \item For MoE models, estimate computation from the active parameters and weight memory from the total parameters.
   \item Attention type (MHA / GQA / MLA) sets KV cost per token - the KV Caching topic
   \item License: Apache 2.0 and MIT versus community licenses with use clauses
   \item Pre-quantized checkpoints available? FP8, NVFP4, INT4 from vendor or RedHatAI
@@ -45,7 +45,7 @@ Ranking models by aggregate score, then discovering the license forbids your use
 \trainingband{Define the engine role}{The serving engine loads the model, executes generation, manages KV-cache memory, and schedules active requests.}
 \vspace{\mlopsBridgeGap}
 \begin{traininggrid}{2}
-\trainingcard[\mlopsBridgeWideHeight]{Locate the implementation choices}{vLLM and SGLang provide LLM inference and serving; TensorRT-LLM provides NVIDIA-focused optimized LLM inference; Hugging Face Text Generation Inference is abbreviated TGI.}
+\trainingcard[\mlopsBridgeWideHeight]{Compare serving engines}{vLLM and SGLang provide LLM inference and serving; TensorRT-LLM provides NVIDIA-focused optimized LLM inference; Hugging Face Text Generation Inference is abbreviated TGI.}
 \trainingcard[\mlopsBridgeWideHeight]{Separate application controls}{Gateways own access and routing policy; application orchestration owns retrieval and tools; engines execute the selected model.}
 \end{traininggrid}
 \par\vspace{\mlopsBridgeGap}\noindent
@@ -72,7 +72,7 @@ Ranking models by aggregate score, then discovering the license forbids your use
 \draw[tool exchange] (n1.south) -- ([xshift=-2.7cm]n2.north);
 \toolNote{0}{3.9}{7.0}{Execution tier}{The engine runs behind application gateways and owns model execution, batching and attention-state allocation.}
 \toolNote{7.6}{3.9}{7.0}{Serving objective}{Benchmark time to first token, inter-token latency and throughput across realistic prompt and output lengths.}
-\toolTakeaway{Choose supported self-hosted models when measured batching and cache efficiency meet the latency budget.}
+\toolTakeaway{Choose vLLM for a supported self-hosted model when tests show that batching and caching meet the latency budget.}
 \toolSource{\href{https://docs.vllm.ai/en/latest/}{Source: official vLLM Inference Serving documentation}}
 \end{referencecanvas}
 
@@ -82,7 +82,7 @@ Ranking models by aggregate score, then discovering the license forbids your use
 
 \begin{frame}[label=v7-day07-restored-011]{LLM Production Readiness Criteria}
 \begin{checklist}
-  \item Pinned engine, model snapshot, tokenizer and template; never an \inlinecode{-latest} alias
+  \item Pin the engine, model snapshot, tokenizer, and template. Avoid aliases ending in \inlinecode{-latest}.
   \item \inlinecode{max\_tokens} and context caps; sampling defaults locked server-side
   \item Streaming tested under cancellation - a disconnect must abort generation
   \item Rails in place; per-tenant token metering and budgets at the gateway

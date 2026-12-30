@@ -11,7 +11,7 @@
 \begin{frame}[label=v7-day08-core-288]{Decoupling Inference with Durable Logs}
 \begin{itemize}
   \item A durable buffer absorbs a bounded burst. Scale from lag and oldest-event age, while bounding producer admission, consumer in-flight work and retention.
-  \item Retry and dead-letter topics expose recovery paths. Consumers still implement classification, attempt limits and repeatable side effects.
+  \item Retry and dead-letter topics expose recovery paths. Consumers must classify failures, limit retry attempts, and ensure that repeating an operation is safe.
   \item Producers and models evolve independently under a schema-registry contract
   \item Price: milliseconds to seconds of latency, and at-least-once delivery
 \end{itemize}
@@ -49,7 +49,7 @@ Fits enrichment, document and vision pipelines, batch scoring, and agent workflo
 \toolLead{Kafka acknowledges durable partition writes according to replica state. KRaft coordinates cluster metadata separately from the replicated user log.}
 \toolNode{k3}{0}{1.05}{4.3}{1.6}{refGreenPale}{Three replicas in ISR}{Replication factor 3\\acks=all waits for all current ISR replicas.\\All three acknowledge.}
 \toolNode{k2}{5.15}{1.05}{4.3}{1.6}{refSkyPale}{Two replicas in ISR}{One replica falls behind.\\With min.insync.replicas=2, writes continue after both ISR replicas acknowledge.}
-\toolNode{k1}{10.3}{1.05}{4.3}{1.6}{refRosePale}{One replica in ISR}{The minimum is unmet.\\Writes fail instead of acknowledging with the reduced durability boundary.}
+\toolNode{k1}{10.3}{1.05}{4.3}{1.6}{refRosePale}{One replica in ISR}{The minimum is unmet.\\Kafka rejects the write because too few replicas are in sync.}
 \draw[tool arrow] (k3.east)--(k2.west);
 \draw[tool arrow] (k2.east)--(k1.west);
 \toolNote{0}{3.15}{6.95}{Inference workers}{Consumer progress, processing effects and offset commits form a separate recovery contract. Design replay, deduplication and failed-record handling explicitly.}
@@ -60,7 +60,7 @@ Fits enrichment, document and vision pipelines, batch scoring, and agent workflo
 
 \mlopsFrameContext{v7-day08-core-290}
 
-\begin{frame}[label=v7-day08-core-290]{Designing Event Driven Inference Topologies}
+\begin{frame}[label=v7-day08-core-290]{Designing Event-Driven Inference Topologies}
 \begingroup
 \overviewstyle
 \overviewlead{Event-driven inference separates durable work publication from model execution and publishes identified results that downstream consumers can reconcile.}
@@ -79,7 +79,7 @@ Fits enrichment, document and vision pipelines, batch scoring, and agent workflo
 \begin{frame}[label=v7-day08-core-291]{Partitioning Streams and Guaranteeing Delivery}
 \begingroup
 \overviewstyle
-\overviewlead{Stream processing connects partitioned parallelism to key ordering, replay behavior, and the actual guarantee of the output sink.}
+\overviewlead{Choose partitions to support parallel processing while preserving required key order. Check how replay and sink behavior affect delivery guarantees.}
 \begin{traininggrid}{2}
 \trainingcard[\mlopsCardGridHeight]{Partition count}{Choose partitions from ordering requirements and the intended worker concurrency.}
 \trainingcard[\mlopsCardGridHeight]{Ordered keys}{A record key determines which work must remain ordered together.}

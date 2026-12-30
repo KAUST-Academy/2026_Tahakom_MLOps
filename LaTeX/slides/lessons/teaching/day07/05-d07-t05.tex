@@ -36,7 +36,7 @@
   \node[box=teal, align=center, minimum width=34mm, below=of thr] (w8) {W8A8: FP8 (Hopper+), INT8 (Ampere)\\NVFP4 / W4A4 on Blackwell after eval;\\FP8 quality depends on calibration and workload};
   \node[box=amber, align=center, minimum width=34mm] (kvq) at ($(w4.south)!0.5!(w8.south)+(0,-11mm)$) {KV pressure? (long context, reasoning)\\$\to$ FP8 KV: about 2$\times$ KV token capacity; decode\\KV cost $\approx$ 54\,\% of BF16};
   \node[note, align=left, right=6mm of kvq] (warn) {calibrate per-head scales (llm-compressor):\\uncalibrated 128k NIAH 91\,\% $\to$ 13\,\%;\\skip sensitive (sliding-window) layers};
-  \node[layer, minimum width=96mm, align=center, below=4mm of kvq] (leaf) {toolchain: llm-compressor $\to$ compressed-tensors (vLLM); ModelOpt $\to$ TRT-LLM / vLLM / SGLang;\\prefer published FP8 checkpoints \(\cdot\) example gate: $\geq$ 99\,\% of BF16 primary metric, no task $-2$ pts,\\long-context slice whenever KV is quantized, JSON adherence, safety slice};
+  \node[layer, minimum width=96mm, align=center, below=4mm of kvq] (leaf) {toolchain: llm-compressor $\to$ compressed-tensors (vLLM); ModelOpt $\to$ TRT-LLM / vLLM / SGLang;\\prefer published FP8 checkpoints \(\cdot\) example gate: $\geq$ 99\,\% of BF16 primary metric, per-task drop $\leq$2 percentage points,\\long-context slice whenever KV is quantized, JSON adherence, safety slice};
   \draw[flow] (root.west) -| (lat.north);
   \draw[flow] (root.east) -| (thr.north);
   \draw[flow] (lat) -- (w4);
@@ -95,7 +95,7 @@ Memory ladder, Llama-3.1-8B weights: BF16 16.1\,GB $\rightarrow$ FP8 8\,GB $\rig
   \item \inlinecode{--kv-cache-dtype fp8} roughly halves KV tensor bytes at fixed layout: the same KV memory budget can hold about twice the tokens. SLO concurrency still needs a load test.
   \item With FlashAttention-3 the attention math runs in FP8 too - decode KV cost about 54\,\% of BF16
   \item A 30k reasoning trace on an 8B GQA model: 3.75\,GiB $\rightarrow$ 1.9\,GiB
-  \item On A100-class hardware it is a memory-only win (dequantized for the math)
+  \item On A100-class hardware, FP8 saves cache memory, but values are dequantized for computation.
 \end{itemize}
 }{%
 \begin{warning}[Calibration is not optional at long context]
@@ -116,7 +116,7 @@ With default scales of 1.0, 128k needle-in-a-haystack accuracy collapsed from \t
   \item Distribution checks against BF16: sample-level disagreement, KL - never perplexity alone
 \end{checklist}
 \begin{bestpractice}
-Ship the recipe and the evaluation report as one registry artifact with the checkpoint. A vendor's ``lossless'' claim is a hypothesis until your task suite says so.
+Ship the recipe and the evaluation report as one registry artifact with the checkpoint. Verify the vendor's “lossless” claim on your own task suite before relying on it.
 \end{bestpractice}
 
 \end{frame}
@@ -127,7 +127,7 @@ Ship the recipe and the evaluation report as one registry artifact with the chec
 \twocol[0.5]{%
 \begin{bestpractice}
 \begin{itemize}
-  \item Match the regime to the traffic profile, measured
+  \item Choose a quantization method based on measured traffic patterns.
   \item Prefer published pre-quantized checkpoints
   \item Calibrate KV scales; skip sensitive layers
   \item One precision per pool, versioned as a bundle

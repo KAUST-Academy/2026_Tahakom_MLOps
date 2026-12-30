@@ -13,7 +13,7 @@
 \overviewstyle
 \overviewlead{Production must verify what an artifact contains, how it was built, and which trusted identity signed its immutable bytes.}
 \begin{traininggrid}{3}
-\trainingcard[\mlopsBridgeCardHeight]{Inventory the contents}{A software bill of materials records component inventory; scanning assesses identified vulnerabilities under the chosen policy.}
+\trainingcard[\mlopsBridgeCardHeight]{Inventory the contents}{A software bill of materials lists the components. Scanning checks them for known vulnerabilities under the selected policy.}
 \trainingcard[\mlopsBridgeCardHeight]{Record build provenance}{SLSA, Supply-chain Levels for Software Artifacts, defines requirements for trustworthy source and build evidence.}
 \trainingcard[\mlopsBridgeCardHeight]{Verify signer and bytes}{Sigstore tooling, including cosign for supported artifact workflows, verifies signatures and expected signing identities.}
 \end{traininggrid}
@@ -68,7 +68,7 @@
 \visualanchor{tracks}{(build)(source)}
 \begin{scope}
 \def\mlopsVisualWidth{\mlopsVisualThreeWidth}
-\visualnode{support0}{([yshift=-\mlopsVisualRowGap]tracks.south west)}{Provenance}{Provenance is in-toto Statements in DSSE envelopes, stored as OCI referrers next to the image}
+\visualnode{support0}{([yshift=-\mlopsVisualRowGap]tracks.south west)}{Provenance}{Record provenance as in-toto Statements wrapped in DSSE envelopes and store them as OCI referrers alongside the image.}
 \visualnode{support1}{([xshift=1*\mlopsVisualThreeStep,yshift=-\mlopsVisualRowGap]tracks.south west)}{Sigstore}{\tool{Sigstore}: Fulcio issues short-lived certificates bound to an OIDC identity, Rekor logs them; \tool{cosign} v3 uses bundles and OCI 1.1 referrers by default}
 \visualnode{support2}{([xshift=2*\mlopsVisualThreeStep,yshift=-\mlopsVisualRowGap]tracks.south west)}{Model signing}{OpenSSF \emphk{Model Signing} (OMS v1.0) signs a manifest of every file in a model directory}
 \end{scope}
@@ -82,7 +82,7 @@
 \begin{frame}[fragile,label=v7-day10-restored-084]{Verifying Image and Model Identities}
 \begingroup
 \overviewstyle
-\overviewlead{Artifact verification resolves the exact deployed bytes and checks both the expected signer and the associated admission policy.}
+\overviewlead{Identify the exact image or model files to deploy, verify who signed them, and check the applicable admission policy.}
 \small
 \begin{columns}[T,onlytextwidth]
 \column{0.317\textwidth}
@@ -126,7 +126,7 @@
 
 \begin{frame}[label=v7-day10-restored-087,optional]{Hardening the Production Software Supply Chain}
 \begin{bestpractice}
-Hash-locked dependencies (\cmd{uv lock}, \cmd{pip install --require-hashes}); base images pinned by digest; actions pinned to full commit SHAs; a private mirror with a curated allow-list and a quarantine-and-scan step; distroless or minimal non-root base images rebuilt on a CVE budget; OIDC everywhere; Scorecard as a gate on third-party repositories; SLSA Build L3 via reusable workflows; rebuild-and-compare for critical packages.
+Lock dependency hashes (\inlinecode{uv lock}, \inlinecode{pip install --require-hashes}). Pin base images by digest and actions by full commit SHA. Use a private mirror with a curated allowlist, quarantine, and scanning. Rebuild distroless or minimal non-root images within the CVE remediation budget. Use OIDC throughout. Gate third-party repositories with Scorecard. Use reusable workflows for SLSA Build L3. Rebuild critical packages and compare the results.
 \end{bestpractice}
 \begin{antipattern}[Provenance by README]
 \cmd{pip install} from the public index in production images; \inlinecode{latest} tags; models downloaded at pod start from public hubs without verification; Hugging Face and PyPI tokens in CI variables; unsigned Helm charts; a model card treated as provenance.
@@ -157,7 +157,7 @@ Hash-locked dependencies (\cmd{uv lock}, \cmd{pip install --require-hashes}); ba
 \end{code}
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace The scan gates fixable critical findings. Sign and attest the same digest.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace The scan blocks the release when it finds critical vulnerabilities with available fixes. Sign and attest the same digest.\par}
 \column{0.48\textwidth}{\scriptsize\textbf{2}\enspace The signature policy applies to matching course images in labeled namespaces. Configure the trusted workflow first.\par}
 \end{columns}
 \source{Course repository excerpt, C04.2. File and line references are in Code-examples.csv.}

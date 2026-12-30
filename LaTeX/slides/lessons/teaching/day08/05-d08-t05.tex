@@ -10,10 +10,10 @@
 
 \begin{frame}[label=v7-day08-core-305]{Forecasting Traffic Shape and Bursts}
 \begin{itemize}
-  \item ML traffic has hourly, daily and weekly seasonality plus launch-driven steps
+  \item ML traffic varies by hour, day, and week. Launches can cause abrupt changes in demand.
   \item Choose a peak/quantile and planning horizon justified by the SLO, seasonality and risk tolerance
   \item For LLMs forecast three series: requests, input tokens, output tokens
-  \item Prefill and decode consume different resources, so they size differently
+  \item Estimate prefill and decode capacity separately because they use different resources.
   \item Connect the forecast to autoscaler floors and to commitments; re-forecast per launch
 \end{itemize}
 \begin{keypoint}
@@ -40,7 +40,7 @@ Base load & 20 & 100 & 1 & 2\\
 \bottomrule
 \end{tabularx}
 \par\vspace{\mlopsGapLead}
-\textbf{Failure budget:} one replica, with working rerouting. Prewarm for peaks; size availability-zone loss separately.
+The warm spare covers one replica failure if requests can be rerouted. Prewarm for peaks; size availability-zone loss separately.
 \source{Illustrative teaching inputs; \href{https://sre.google/sre-book/introduction/}{Google SRE: demand forecasting and load-tested service capacity}.}
 \end{frame}
 
@@ -53,7 +53,7 @@ Base load & 20 & 100 & 1 & 2\\
 \par\vspace{\mlopsGapLead}
 \slidetablesmall
 \begin{tabularx}{\linewidth}{@{}Yrrrr@{}}\toprule
-\headrow \colhead{Plan} & \colhead{GPU-unit h/day} & \colhead{USD/day} & \colhead{Load ratio} & \colhead{USD/1k good}\\ \midrule
+\headrow \colhead{Plan} & \colhead{GPU-unit h/day} & \colhead{USD/day} & \colhead{Load ratio} & \colhead{USD per 1,000 requests meeting the SLO}\\ \midrule
 Fixed: $6\times24$ & 144 & 216 & 20.8\,\% & 0.01010\\
 \lightrow Scheduled: $2\times20+6\times4$ & 64 & 96 & 46.9\,\% & 0.00449\\
 \bottomrule
@@ -91,7 +91,7 @@ Fixed: $6\times24$ & 144 & 216 & 20.8\,\% & 0.01010\\
 \begin{referencecanvas}
 
 \obsBackdrop{FINOPS LAYER}{Turn cluster capacity and price information into transparent workload and team cost allocation.}
-\evidenceIntro{OpenCost's open specification and engine combine Kubernetes resource measurements and prices into workload and owner allocations.}
+\evidenceIntro{OpenCost uses Kubernetes resource measurements and prices to allocate costs to workloads and their owners according to its open specification.}
 \evidenceBand{2.15}{.70}{\textbf{Allocation cost component}\par Capacity x duration x unit rate}
 \evidenceRow{3.15}{Allocation}{Costs accumulate while capacity is provisioned}{refPurplePale}
 \evidenceRow{3.93}{Usage}{Costs follow metered consumption}{refGreenPale}
@@ -121,7 +121,7 @@ Fixed: $6\times24$ & 144 & 216 & 20.8\,\% & 0.01010\\
 \refineBox{bill}{10.3}{1.08}{4.3}{1.7}{refGreenPale}{Reconciled owner totals}{A = USD 10.67, B = USD 5.33 after rounding. The total remains USD 16 for the same hour.}
 \draw[refine arrow] (window.east)--(policy.west);\draw[refine arrow] (policy.east)--(bill.west);
 \refineText{0}{3.3}{7.0}{Measurement join}{DCGM/exporter and Prometheus supply GPU signals. Join pod, namespace, requests and owner metadata to allocation intervals and prices in OpenCost.}
-\refineText{7.6}{3.3}{7.0}{Investigation evidence}{Thanos retains and queries metric history. OTel Collectors route telemetry and Loki supplies logs. Low activity informs efficiency work without erasing reserved cost.}
+\refineText{7.6}{3.3}{7.0}{Investigation evidence}{Thanos retains and queries metric history. OTel Collectors route telemetry and Loki supplies logs. Low GPU activity can reveal wasted capacity, but the reserved GPUs still incur costs.}
 \refineBand{5.32}{State shared-service and idle policies, pricing scope and observation windows. This arithmetic is illustrative. Actual provider models and billing rules differ.}
 \refineSource{Source: OpenCost allocation specification; DCGM exporter; Thanos; OpenTelemetry and Loki.}
 \end{referencecanvas}

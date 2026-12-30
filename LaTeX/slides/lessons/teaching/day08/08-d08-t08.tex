@@ -26,7 +26,7 @@
 \column{0.46\textwidth}
 \slidetablesmall
 \begin{tabularx}{\linewidth}{@{}rY@{}}\toprule
-\headrow \colhead{Backends per request} & \colhead{Requests that hit a 1 \% slow call}\\ \midrule
+\headrow \colhead{Backends per request} & \colhead{Requests with at least one slow call (1\% chance per call)}\\ \midrule
 1 & 1.0 \%\\
 \lightrow 5 & 4.9 \%\\
 10 & 9.6 \%\\
@@ -64,11 +64,11 @@ Power of two choices & large fleets; cheap, nearly as good as global least-loade
 \begin{frame}[label=v64-d08-packing,optional]{Packing GPUs Without Fragmentation}
 \begingroup
 \overviewstyle
-\overviewlead{At fleet scale the unused GPU is rarely on an empty node: it is one free GPU on each of many partly used nodes, which no two-GPU job can use.}
+\overviewlead{A fleet can have many free GPUs but only one per node. A job that needs two GPUs on one node cannot use that scattered capacity.}
 \begin{traininggrid}{2}
 \trainingcard[\mlopsCardGridHeight]{Bin-pack, do not spread}{Score nodes by most-allocated for GPU workloads, so whole nodes stay free for large jobs and can be scaled in.}
 \trainingcard[\mlopsCardGridHeight]{Right-size the slice}{Small models on MIG slices or time slicing; large models on whole GPUs. Measure before sharing (C01.1).}
-\trainingcard[\mlopsCardGridHeight]{Consolidate}{Node autoscaler consolidation and the descheduler move movable pods off half-empty nodes during quiet hours.}
+\trainingcard[\mlopsCardGridHeight]{Consolidate}{During quiet hours, use node autoscaler consolidation and the descheduler to move eligible Pods off underused nodes.}
 \trainingcard[\mlopsCardGridHeight]{Measure fragmentation}{Track free GPUs per node, not only total free GPUs; alert when total is high but no node has two.}
 \end{traininggrid}
 \endgroup
@@ -80,7 +80,7 @@ Power of two choices & large fleets; cheap, nearly as good as global least-loade
 \begin{tabularx}{\linewidth}{@{}lYY@{}}\toprule
 \headrow \colhead{Shared resource} & \colhead{Symptom} & \colhead{Control}\\ \midrule
 GPU (time-sliced) & latency of one tenant follows another's load & separate pools for online and batch; MIG where available\\
-\lightrow CPU limits & p99 spikes from CFS throttling while CPU looks idle & requests without tight limits for latency pods; watch throttled periods\\
+\lightrow CPU limits & p99 spikes from CFS throttling while CPU looks idle & Set CPU requests for latency-sensitive Pods, avoid tight CPU limits, and monitor throttling periods.\\
 Model server queue & one tenant's burst queues everyone & per-tenant concurrency limits and priority (C05.2)\\
 \lightrow Network and PCIe & data loading slows inference on the same node & topology-aware placement; keep training and serving apart\\
 Shared dependency & a feature store or cache saturates & per-client rate limits; bulkheads (separate pools per caller)\\
@@ -95,10 +95,10 @@ Shared dependency & a feature store or cache saturates & per-client rate limits;
 \trainingflowcard{1 Per tier, apply USE}{Utilization, saturation (queue), errors for ingress, model, cache, broker.}
 \trainingflowcard{2 Little's law per tier}{In-flight = arrival rate x time in tier; the tier whose in-flight grows is the constraint.}
 \trainingflowcard{3 Change one thing}{Scale or tune only the constraint; re-measure the whole path.}
-\trainingflowcard{4 Watch the move}{The bottleneck moves: the cache shifts load from the model to the cache tier.}
+\trainingflowcard{4 Check whether the bottleneck shifted}{The bottleneck moves: the cache shifts load from the model to the cache tier.}
 \end{trainingflowrow}
 \vspace{\mlopsGapBlock}
-\trainingband{Course numbers}{C08.1: a 75 \% hit rate cut model calls to a quarter. C08.2: the replicas-to-ready gap (pod startup) was the latency debt of every scale-up, not the model.}
+\trainingband{Course numbers}{C08.1: a 75 \% hit rate cut model calls to a quarter. In C08.2, latency rose during scale-up because new Pods took time to become ready. Model execution was not the cause.}
 \endgroup
 \end{frame}
 
@@ -106,7 +106,7 @@ Shared dependency & a feature store or cache saturates & per-client rate limits;
 \begin{frame}[label=v64-d08-regression]{Performance Regression Gates}
 \begingroup
 \overviewstyle
-\overviewlead{At fixed load and utilization, 5\% longer service needs 5\% more capacity. A 5\% throughput loss needs \(1/0.95-1\approx5.26\%\) more replicas before rounding.}
+\overviewlead{At the same load and target utilization, a 5\% increase in service time requires 5\% more capacity. A 5\% throughput loss needs \(1/0.95-1\approx5.26\%\) more replicas before rounding.}
 \begin{traininggrid}{2}
 \trainingcard[\mlopsCardGridHeight]{Fixed workload}{Same request set, arrival pattern and hardware class every run; record versions and the image digest.}
 \trainingcard[\mlopsCardGridHeight]{Baseline with uncertainty}{Repeat runs; compare throughput at the SLO and p95 with intervals, not single numbers.}
@@ -137,7 +137,7 @@ def cache_key(model: str, version: str, text: str) -> str:
 \end{code}
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Model and tokenizer versions are in the key: invalidation is structural.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Changing the model or tokenizer version changes the cache key, so requests no longer match the old entry.\par}
 \column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Normalization before hashing makes equivalent texts share an entry.\par}
 \end{columns}
 \source{Course repository excerpt, C08.1. File and line references are in Code-examples.csv.}

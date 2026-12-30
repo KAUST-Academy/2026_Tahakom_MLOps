@@ -8,7 +8,7 @@
 
 \mlopsFrameContext{v7-day07-restored-057}
 
-\begin{frame}[label=v7-day07-restored-057]{Identifying Multi GPU Serving Requirements}
+\begin{frame}[label=v7-day07-restored-057]{Identifying Multi-GPU Serving Requirements}
 \begin{enumerate}
   \item \emphk{The weights do not fit} $\rightarrow$ shard with tensor or pipeline parallelism, or quantize
   \item \emphk{The KV pool or concurrency is insufficient} $\rightarrow$ replicate with data parallelism, or disaggregate
@@ -23,7 +23,7 @@ Exhaust single-GPU levers first - quantization, KV quantization, offloading - be
 
 \begin{frame}[label=v7-day07-restored-058]{Distributed LLM Strategy Selection}
 \begin{referencecanvas}
-\refineLead{Choose a distribution strategy from the constraint, then add communication and recovery complexity only when measurements justify it.}
+\refineLead{Identify the bottleneck first. Add distributed communication and recovery mechanisms only when measurements justify their cost.}
 \refineBox{fit}{0}{1.1}{4.3}{2.1}{refSkyPale}{Weights exceed capacity}{Consider TP across fast links or PP across layer stages. Inspect the resulting latency, memory layout and topology.}
 \refineBox{demand}{5.15}{1.1}{4.3}{2.1}{refGreenPale}{Requests exceed SLO capacity}{Use DP to replicate a fitting model and split requests. Each replica has its own KV capacity and scaling contract.}
 \refineBox{experts}{10.3}{1.1}{4.3}{2.1}{refPurplePale}{MoE experts dominate memory}{Evaluate EP and expert load balancing. Account for all-to-all traffic, skew and attention/KV placement.}
@@ -39,11 +39,11 @@ Exhaust single-GPU levers first - quantization, KV quantization, offloading - be
 \begin{frame}[label=v7-day07-restored-059]{Dense Model Parallelism Placement}
 \begin{referencecanvas}
 \refineLead{An illustrative 32-layer GQA model combines two pipeline stages with four-way tensor parallelism inside each node.}
-\refineBox{stagea}{0}{1.12}{7.0}{1.9}{refSkyPale}{Node A with TP4}{Pipeline stage 1 owns layers 1-16. Four GPU ranks split each layer's matrices and exchange frequent collectives on fast local links.}
+\refineBox{stagea}{0}{1.12}{7.0}{1.9}{refSkyPale}{Node A with TP4}{Pipeline stage 1 owns layers 1-16. Four GPU ranks split each layer's matrices and frequently exchange data through collectives over fast local links.}
 \refineBox{stageb}{7.6}{1.12}{7.0}{1.9}{refPurplePale}{Node B with TP4}{Pipeline stage 2 owns layers 17-32. Stage-to-stage activations use point-to-point transfer. Microbatches help fill the pipeline.}
 \draw[refine arrow] (stagea.east)--(stageb.west);
-\refineText{0}{3.6}{7.0}{KV arithmetic per GPU}{Assume 8 KV heads, head dimension 128 and BF16. With even TP4 sharding and 16 layers per stage: 2 times 16 times 2 times 128 times 2 = 16 KiB per resident token.}
-\refineText{7.6}{3.6}{7.0}{Layout and service checks}{GQA can replicate KV beyond its head count. Plain TP can duplicate MLA KV, while supported DCP changes the layout. Verify the pinned engine and compare latency and throughput per cost.}
+\refineText{0}{3.6}{7.0}{KV arithmetic per GPU}{TP4 splits 8 KV heads evenly. Per token, 2 (K and V) $\times$ 16 layers $\times$ 2 local heads $\times$ 128 elements $\times$ 2 B (BF16) = 16 KiB per GPU.}
+\refineText{7.6}{3.6}{7.0}{Layout and service checks}{GQA can replicate KV if TP ranks exceed KV~heads. Plain TP can duplicate MLA KV, while supported DCP changes the layout. Verify the pinned engine and compare latency and throughput per cost.}
 \refineBand{5.32}{TP may lower token latency but adds collectives. PP adds stage latency and bubble cost. Match layer/attention support, memory, bandwidth and recovery to the actual model.}
 \refineSource{Source: vLLM distributed serving and context parallelism. The 32-layer placement is an illustrative configuration.}
 \end{referencecanvas}
@@ -53,7 +53,7 @@ Exhaust single-GPU levers first - quantization, KV quantization, offloading - be
 
 \begin{frame}[label=v7-day07-restored-059-b,optional]{MoE Attention and Expert Placement}
 \begin{referencecanvas}
-\refineLead{Wide expert parallelism separates the placement of request-specific attention state from the expert parameters that tokens visit.}
+\refineLead{With wide expert parallelism, attention groups hold request-specific state and route tokens to a separate pool of experts.}
 \refineBox{a}{0}{1.08}{7.0}{1.55}{refSkyPale}{DP attention group A}{Owns an assigned set of requests and its KV pool. Attention may use tensor parallelism within the group.}
 \refineBox{b}{7.6}{1.08}{7.0}{1.55}{refPurplePale}{DP attention group B}{Processes another request set. DP adds throughput and cache capacity without cross-replica per-token attention synchronization.}
 \refineBox{pool}{0}{3.35}{9.2}{1.5}{refGreenPale}{Shared EP expert pool}{Route tokens to their selected experts through all-to-all communication. DeepEP offers supported high-throughput and low-latency kernels. EPLB addresses skewed expert load.}
@@ -89,7 +89,7 @@ Ideal BF16 KV token pool & no fit & 387.6k & 156.9k\\
 {\mlopsfont{detail}\raggedright
 \(B_{\mathrm{KV,rank}}=uM-W/\mathrm{TP}-R\), \quad
 \(b_{\mathrm{KV,rank}}=320\,\mathrm{KiB}/\mathrm{TP}\) for evenly sharded GQA with \(\mathrm{TP}\leq8\).\par
-8k means 8,192 total context tokens. Memory-only bounds precede block rounding and latency gates. Replace \(R\) with measured peak overhead; validate FP8 KV quality.\par}
+8k means 8,192 total context tokens. These memory estimates exclude block rounding and latency limits. Replace \(R\) with measured peak overhead; validate FP8 KV quality.\par}
 \endgroup
 \source{\href{https://vllm.ai/blog/2026-08-07-decode-context-parallelism}{vLLM KV-head sharding}; \href{https://docs.vllm.ai/en/latest/configuration/engine_args/}{vLLM engine memory limits}; illustrative course arithmetic.}
 
@@ -105,7 +105,7 @@ Ideal BF16 KV token pool & no fit & 387.6k & 156.9k\\
 \visualbar{n1}{(0,0)}{Operators}{Compatible KServe multi-node and NIM Operator paths can use LWS; the selected service and release determine the implementation.}
 \visualbar{n2}{([yshift=-\mlopsVisualBarGap]n1.south west)}{LWS group}{\emphk{LeaderWorkerSet}: one leader plus $n-1$ workers that scale, roll and fail as one group}
 \visualbar{n3}{([yshift=-\mlopsVisualBarGap]n2.south west)}{Network fabrics}{Fabrics: NVLink/NVSwitch in-node; InfiniBand, RoCE or EFA between nodes; \tool{NIXL} for KV movement}
-\visualbar{n4}{([yshift=-\mlopsVisualBarGap]n3.south west)}{Disaggregation}{Cluster disaggregation: the Endpoint Picker pairs prefill and decode pools; the xPyD ratio follows the length mix}
+\visualbar{n4}{([yshift=-\mlopsVisualBarGap]n3.south west)}{Disaggregation}{The Endpoint Picker pairs prefill and decode pools. Choose the ratio of prefill to decode workers (xPyD) based on prompt and output lengths.}
 \visualbar{n5}{([yshift=-\mlopsVisualBarGap]n4.south west)}{Measured tradeoff}{Compare one pool with chunked prefill against P/D separation. Use measured TTFT/ITL, KV-transfer cost, workload mix and recovery overhead.}
 \visualedge{n1.south}{n2.north}{}
 \draw[course connector] (n2.south) -- (n3.north);
@@ -149,7 +149,7 @@ Ideal BF16 KV token pool & no fit & 387.6k & 156.9k\\
 \twocol[0.5]{%
 \begin{bestpractice}
 \begin{itemize}
-  \item Start with a quality-valid single-device baseline when it fits. Add parallelism when memory or measured SLO capacity requires it.
+  \item If the model fits on one device, establish a baseline that meets the quality requirements there. Add parallelism when memory or measured SLO capacity requires it.
   \item Compare DP, TP, PP and EP against model structure, topology, memory and recovery cost.
   \item Choose P/D separation only when measured benefits exceed KV-transfer and operating cost.
   \item Match TP to kv\_heads; DP attention plus EP for MLA

@@ -14,7 +14,7 @@
   \item The candidate is evaluated and validated automatically before promotion
   \item TFX: the Evaluator writes a \inlinecode{ModelBlessing} the Pusher requires
   \item Databricks: a validation job sets \inlinecode{Challenger}; a deploy job flips \inlinecode{Champion}
-  \item SageMaker: \inlinecode{RegisterModel} records a \inlinecode{ModelApprovalStatus} automation watches
+  \item SageMaker automation monitors the \inlinecode{ModelApprovalStatus} recorded by \inlinecode{RegisterModel}.
 \end{itemize}
 \begin{keypoint}
 Human approval, where required, is a step \emph{in} the pipeline with a recorded identity - never a Slack thread beside it.
@@ -28,7 +28,7 @@ Human approval, where required, is a step \emph{in} the pipeline with a recorded
 \begin{mlfigurefit}[0.66]% --- inlined from figures/day04/ct-triggers.tikz ---
 \begin{tikzpicture}[font=\sffamily\scriptsize]
   % triggers
-  \node[box=amber, small] (t1) at (0mm,0mm) {schedule\\(cron floor)};
+  \node[box=amber, small] (t1) at (0mm,0mm) {Scheduled retraining\\trigger (cron)};
   \node[box=amber, small] (t2) at (24mm,0mm) {new data\\landed};
   \node[box=amber, small] (t3) at (48mm,0mm) {drift\\(PSI / KS)};
   \node[box=amber, small] (t4) at (72mm,0mm) {performance\\decay};
@@ -80,7 +80,7 @@ Human approval, where required, is a step \emph{in} the pipeline with a recorded
 
 \begin{frame}[label=v7-day04-restored-017]{Automating GPU Training and Registration}
 \begin{referencecanvas}
-\refineLead{Fast checks protect expensive GPU time. Candidate capture, production approval and traffic exposure remain separate controlled events.}
+\refineLead{Fast checks protect expensive GPU time. Record the candidate, approve it for production, and route traffic to it in separate controlled steps.}
 \refineBox{f0}{0.000}{1.1}{4.45}{2.5}{refPurplePale}{\mlopsCompactNumberBadge{1}\mlopsCardBreak Pass inexpensive checks}{Run unit, data and policy checks before the GPU training job becomes eligible.}
 \refineBox{f1}{5.075}{1.1}{4.45}{2.5}{refSkyPale}{\mlopsCompactNumberBadge{2}\mlopsCardBreak Capture and evaluate}{Persist candidate c42, run/data identity and reports even when it fails. Compare with the named champion.}
 \draw[refine arrow] (f0.east) -- (f1.west);
@@ -102,7 +102,7 @@ Human approval, where required, is a step \emph{in} the pipeline with a recorded
   \item The change is \emphk{small}: same architecture and hyperparameters, fresh data
 \end{itemize}
 \begin{keypoint}
-Anything else stops at \inlinecode{@challenger} for a human: architecture changes, new features, inconclusive evidence. Around it sit rate limits, quiet hours, and a platform-wide kill switch.
+Anything else stops at \inlinecode{@challenger} for a human: architecture changes, new features, inconclusive evidence. Limit how often automatic promotions can occur, define quiet hours, and provide a platform-wide kill switch.
 \end{keypoint}
 
 \end{frame}

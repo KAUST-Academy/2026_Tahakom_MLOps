@@ -11,7 +11,7 @@
 \begin{frame}[label=v19-tool-bridge-15]{Connecting Experiments to Governed Releases}
 \begingroup
 \overviewstyle
-\overviewlead{A model is operationally useful only when its results can be connected to the exact data, code, configuration, and artifact that produced it.}
+\overviewlead{To use a model in production, trace its results to the exact model artifact, training data, code, and configuration.}
 \begin{traininggrid}{3}
 \trainingcard[\mlopsBridgeCardHeight]{Track experiments}{MLflow records runs, parameters, metrics, artifacts, and relevant lineage.}
 \trainingcard[\mlopsBridgeCardHeight]{Manage model versions}{The model registry organizes versioned model artifacts and metadata used by release workflows.}
@@ -47,7 +47,7 @@
 \end{mlfigure}
 \begin{itemize}
   \item MLflow 3 (GA Jun 2025): \inlinecode{LoggedModel} is first-class - many models per run, one model evaluated by many runs; traces (OpenTelemetry-compatible) for GenAI apps
-  \item Metrics carry \inlinecode{model\_id} + dataset, so ``best checkpoint by val\_f1 on digest X'' is a query
+  \item Because metrics include \inlinecode{model\_id} and dataset information, you can query for the checkpoint with the highest \inlinecode{val\_f1} on dataset digest X.
 \end{itemize}
 \source{MLflow 3 release notes (mlflow.org).}
 \end{frame}
@@ -85,7 +85,7 @@
 \end{mlfigure}
 \begin{itemize}
   \item MLflow 3 stores these edges explicitly: metrics keyed by \inlinecode{model\_id}, \inlinecode{search\_logged\_models(datasets=[...])}
-  \item Day 3 Active Learning closes the feedback edge; Day 9 monitoring supplies production evidence
+  \item Day 9 monitoring supplies production data that Day 3 active learning uses to select examples for labeling.
 \end{itemize}
 \end{frame}
 
@@ -124,7 +124,7 @@
 \begin{itemize}
   \item One org server; workspaces + RBAC; SSO in front
   \item Log immutable IDs: dataset digest, image digest, git SHA
-  \item Batch metrics; log per-\(N\) steps on long runs
+  \item Batch metrics and log them every N steps during long runs.
   \item Retain lineage for the approved audit horizon; archive and delete by evidence category
 \end{itemize}
 \end{bestpractice}

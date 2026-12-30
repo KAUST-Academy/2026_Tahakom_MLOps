@@ -38,7 +38,7 @@
 
 \begin{frame}[label=v56-gate-serving-compatibility]{Serving Compatibility Gate}
 \begin{referencecanvas}
-\refineLead{Validate the executable service boundary before interpreting an offline model score as a deployable release.}
+\refineLead{Before deciding to deploy a model based on its offline score, verify that the production runtime can load it and serve requests correctly.}
 \refineBox{flow0}{0.0}{1.2}{4.45}{2.55}{refPurplePale}{\mlopsCompactNumberBadge{1}\mlopsCardBreak Resolve and verify}{Select the exact model and image digests. Verify the expected artifact identity and origin.}
 \refineBox{flow1}{5.075}{1.2}{4.45}{2.55}{refSkyPale}{\mlopsCompactNumberBadge{2}\mlopsCardBreak Load and exercise}{Check operators, shapes, dtypes and dependencies. Run a golden request and rejection cases.}
 \refineBox{flow2}{10.15}{1.2}{4.45}{2.55}{refGreenPale}{\mlopsCompactNumberBadge{3}\mlopsCardBreak Measure target behavior}{Test startup, latency, throughput and resource demand under the agreed workload.}
@@ -55,13 +55,13 @@
 
 \begin{frame}[label=v56-gate-evaluation-triage]{Evaluation Gate Failure Triage}
 \begin{referencecanvas}
-\refineLead{A failed or unresolved evaluation needs a diagnostic outcome so automation does not confuse a regression with missing evidence.}
+\refineLead{Classify each failed or inconclusive evaluation so automation can distinguish a regression from missing evidence or an invalid comparison.}
 \path[fill=refSkyPale] (0,1.1) rectangle (14.6,1.72);
 \node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.860cm] at (0.170,1.28) {Observed result};
 \node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=4.910cm] at (3.370,1.28) {Underlying issue};
 \node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=5.810cm] at (8.620,1.28) {Release response};
 \path[fill=refPale] (0,1.720) rectangle (14.6,2.953);
-\node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.860cm] at (0.170,1.870) {Comparable quality fails};
+\node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.860cm] at (0.170,1.870) {Quality below target in a valid comparison};
 \node[ref text,font=\refineBodyFont,text=refMuted,text width=4.910cm] at (3.370,1.870) {Overall or critical-slice performance violates a required threshold};
 \node[ref text,font=\refineBodyFont,text=refMuted,text width=5.810cm] at (8.620,1.870) {Reject the candidate and retain the accepted baseline.};
 \node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.860cm] at (0.170,3.103) {Evidence is insufficient};
@@ -80,7 +80,7 @@
 
 \begin{frame}[label=v7-day04-core-153]{Recording Versioned Release Gate Decisions}
 \begin{referencecanvas}
-\refineLead{A release decision evaluates a complete, identity-bound evidence bundle under a reviewed policy.}
+\refineLead{Apply the reviewed policy to the complete set of evidence for the exact candidate version.}
 \path[fill=refSkyPale] (0,1.05) rectangle (14.6,1.67);
 \node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.660cm] at (0.170,1.20) {Evidence class};
 \node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=5.660cm] at (3.170,1.20) {Fixed inputs for candidate c42};
@@ -109,7 +109,7 @@
 \begin{referencecanvas}
 \refineLead{A reproducible gate evaluates a fixed evidence set under a versioned policy and records the result before release authority is used.}
 \refineBox{flow0}{0.0}{1.2}{4.45}{2.55}{refPurplePale}{\mlopsCompactNumberBadge{1}\mlopsCardBreak Assemble evidence}{Bind model, image, configuration and schema identities to complete evaluation and operating reports.}
-\refineBox{flow1}{5.075}{1.2}{4.45}{2.55}{refSkyPale}{\mlopsCompactNumberBadge{2}\mlopsCardBreak Evaluate policy}{Compute approve, hold or reject with reasons. Escalate exceptions through the defined owner.}
+\refineBox{flow1}{5.075}{1.2}{4.45}{2.55}{refSkyPale}{\mlopsCompactNumberBadge{2}\mlopsCardBreak Evaluate policy}{Decide whether to approve, hold, or reject the candidate and record why. Escalate exceptions through the defined owner.}
 \refineBox{flow2}{10.15}{1.2}{4.45}{2.55}{refGreenPale}{\mlopsCompactNumberBadge{3}\mlopsCardBreak Record and enforce}{Persist policy/evidence identities and approval. Release only the reviewed tuple while authorization remains valid.}
 \draw[refine arrow] (flow0.east) -- (flow1.west);
 \draw[refine arrow] (flow1.east) -- (flow2.west);

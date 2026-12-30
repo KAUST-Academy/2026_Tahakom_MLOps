@@ -47,7 +47,7 @@
 \end{conceptcard}
 \column{0.317\textwidth}
 \begin{conceptcard}
-\conceptheading{Expose approval conditions}Make approvals, retention rules, and deployment restrictions inspectable.
+\conceptheading{Expose approval conditions}Let reviewers examine approvals, retention rules, and deployment restrictions.
 \end{conceptcard}
 \end{columns}
 \begin{conceptcheck}
@@ -63,7 +63,7 @@
 \begin{frame}[label=v7-day10-core-389]{Matching Governance Depth to Risk}
 \begingroup
 \overviewstyle
-\overviewlead{Governance depth follows model risk through documentation and independent challenge, with separate development, validation, approval, and deployment responsibilities.}
+\overviewlead{Match documentation and independent challenge to model risk. Assign separate responsibilities for development, validation, approval, and deployment.}
 \trainingledger[dense]{
 \rowcolor{mlBg}
 \trainingrowlabel{Risk controls} & The tier sets documentation depth, validation independence, approval quorum, monitoring cadence and retention\\[\mlopsLedgerGap]
@@ -72,7 +72,7 @@
 \trainingrowlabel{Bank guidance} & SR 26-2 (17 April 2026) supersedes SR 11-7. It is US bank supervisory guidance, expected most relevant above \$30 billion assets; apply its stated scope\\[\mlopsLedgerGap]
 \trainingrowlabel{Challenge} & \emphk{Effective challenge} is critical analysis by objective, competent, independent parties with authority to force change\\[\mlopsLedgerGap]
 \rowcolor{mlBg}
-\trainingrowlabel{Role separation} & In a pipeline that means Risk-proportionate separation of development, challenge, approval and deployment authority; document conflicts and independent review\\[\mlopsLedgerGap]
+\trainingrowlabel{Role separation} & In the pipeline, separate development, independent challenge, approval, and deployment authority according to risk. Document conflicts and independent review.\\[\mlopsLedgerGap]
 }
 \endgroup
 \source{Federal Reserve SR 26-2 (2026); ISO/IEC 42001:2023; NIST AI RMF 1.0.}
@@ -115,7 +115,7 @@
 \begin{trainingflowrow}[dense]
 \trainingflowcard{Reproduction}{Reproducibility: pinned code SHA, data snapshot, locked environment, seeds, hardware notes, and a re-train test in CI for tier-1 models}
 \trainingflowcard{Sources}{Assemble the trail from sources that already exist: registry events, Git commits, Argo CD and Rollouts events, Kubernetes audit logs, cloud IAM logs}
-\trainingflowcard{Retention}{Use evidence-class retention and deletion rules. Applicable EU high-risk logs under the actor\textquotesingle s control: at least six months, subject to other law and application dates (Arts.\ 19, 26(6)).}
+\trainingflowcard{Retention}{Apply the retention and deletion rules for each type of evidence. Applicable EU high-risk logs under the actor\textquotesingle s control: at least six months, subject to other law and application dates (Arts.\ 19, 26(6)).}
 \trainingflowcard{Retirement}{Decommissioning is governed too: retire aliases, revoke identities, archive artifacts and cards, delete training data per policy, record the sunset}
 \end{trainingflowrow}
 \endgroup

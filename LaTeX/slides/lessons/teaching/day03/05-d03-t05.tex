@@ -25,7 +25,7 @@
 \end{tikzpicture}
 \end{mlfigure}
 \begin{itemize}
-  \item MLflow stages are deprecated since 2.9 \pillred{Deprecated} - four fixed stages could not model multi-region, multi-tenant reality; aliases + tags replace them
+  \item MLflow deprecated stages in 2.9. The four fixed stages could not represent releases across multiple regions and tenants. Use aliases and tags instead.
   \item Approval state lives in tags (\inlinecode{validation\_status=approved}) or platform-native status
 \end{itemize}
 \source{MLflow model registry workflow documentation.}
@@ -78,7 +78,7 @@ PATCH & repackaging, dependency fix, identical weights & CVE bump; runtime image
 \refineLead{Verification must cover the exact model package and the authorized release identity before a loader accepts it.}
 \refineBox{manifest}{0}{1.1}{4.3}{1.8}{refSkyPale}{Signed package}{An illustrative model directory contains weights, tokenizer and configuration. Its signed manifest identifies the approved files.}
 \refineBox{verify}{5.15}{1.1}{4.3}{1.8}{refPurplePale}{Verification policy}{Resolve the model identity and verify file digests, signature, expected signer and issuer. Retain the trust evidence.}
-\refineBox{gate}{10.3}{1.1}{4.3}{1.8}{refGreenPale}{Loader admission}{Accept only the reviewed package whose identity and applicable release gates pass. Preserve its provenance record.}
+\refineBox{gate}{10.3}{1.1}{4.3}{1.8}{refGreenPale}{Loader admission}{Load the reviewed package only after verifying its identity and confirming that it passes all applicable release gates. Preserve its provenance record.}
 \draw[refine arrow] (manifest.east)--(verify.west);\draw[refine arrow] (verify.east)--(gate.west);
 \refineText{0}{3.4}{4.45}{Changed tokenizer}{Weights match, but another signed file changed. Verification must reject the package mismatch.}
 \refineText{5.05}{3.4}{4.45}{Unexpected signer}{A cryptographically valid signature from an unapproved identity fails release policy.}

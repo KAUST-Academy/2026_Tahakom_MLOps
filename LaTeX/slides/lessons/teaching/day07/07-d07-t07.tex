@@ -12,7 +12,7 @@
 \begin{itemize}
   \item LoRA is a low-rank pair $(A,B)$ per targeted matrix: $r \times \sum(d_{\text{in}}+d_{\text{out}})$ per layer
   \item Llama-3.1-8B at $r{=}16$ on all linear layers: about 42M parameters - \emphk{80\,MB against a 16\,GB base}
-  \item Two hundred adapters weigh 16\,GB: one extra base model, which is why adapters tier into host memory
+  \item Two hundred adapters use 16 GB, as much memory as another copy of the base model. Keeping some adapters in host memory reduces GPU memory demand.
   \item \emphk{Merged} serving: one deployment per variant - best latency, no density
   \item \emphk{Dynamic multi-LoRA}: frozen base, adapters applied per request inside the batch
 \end{itemize}
@@ -37,7 +37,7 @@ Multi-LoRA is Day 5's multi-model density problem solved at the tensor level: hu
   \draw[flow] (epp) -- (base);
   \draw[flow gray, dashed] (batch) -- (base);
   \draw[flow both,thin,{Stealth[length=1.6mm]}-{Stealth[length=1.6mm]}] (base) -- node[edge label,right=1mm]{load / evict} (cpu);
-\draw[flow thin] (obj.north) -- node[edge label,right=1mm]{cold load: 100s ms-s} (cpu.south);
+\draw[flow thin] (obj.north) -- node[edge label,right=1mm]{Cold load: hundreds of milliseconds to seconds} (cpu.south);
   \draw[flow dashed, gray] (n1.east) -- (cpu.west);
 \end{tikzpicture}
 % --- end figures/day07/multi-lora.tikz ---
@@ -48,7 +48,7 @@ Multi-LoRA is Day 5's multi-model density problem solved at the tensor level: hu
 
 \begin{frame}[label=v7-day07-restored-069,optional]{Accelerating Heterogeneous LoRA Batches}
 \begin{itemize}
-  \item Naive per-request adapter matmuls destroy batching - one GEMM per request
+  \item Running a separate adapter GEMM for each request prevents batching those matrix multiplications.
   \item \tool{Punica}'s \emphk{SGMV} kernel groups batch rows by adapter, one gathered GEMM per segment: about 12$\times$ prior multi-tenant systems, $\approx$ 2\,ms per token of overhead
   \item \tool{S-LoRA} added \emphk{unified paging}: one pool for KV blocks and adapter weights
 \end{itemize}
@@ -60,7 +60,7 @@ About \textbf{2{,}000 concurrent adapters on one GPU} at roughly 5\,\% throughpu
 
 \mlopsFrameContext{v7-day07-restored-070}
 
-\begin{frame}[label=v7-day07-restored-070]{Tuning vLLM Multi LoRA Serving}
+\begin{frame}[label=v7-day07-restored-070]{Tuning Multi-LoRA Serving in vLLM}
 \slidetablesmall
 \begin{center}
 \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{4.4cm}Y@{}}\toprule
@@ -82,7 +82,7 @@ About \textbf{2{,}000 concurrent adapters on one GPU} at roughly 5\,\% throughpu
 \begin{frame}[label=v7-day07-restored-072]{Routing and Governing LoRA Fleets}
 \begingroup
 \overviewstyle
-\overviewlead{A LoRA fleet routes authorized adapter identities under bounded cache and capacity policies while preserving release evidence.}
+\overviewlead{Route requests only to authorized adapters, enforce cache and capacity limits, and record which release served each request.}
 \begin{coursevisual}[dense]{2}
 \visualnode{registry}{(0,0)}{Registry}{Registry: an adapter pins base model name and revision hash, rank, target modules, data lineage}
 \visualnode{invalidation}{(\mlopsVisualTwoStep,0)}{Invalidation}{Invalidate on base, tokenizer or template change; canary and evaluate per tenant}
@@ -104,7 +104,7 @@ About \textbf{2{,}000 concurrent adapters on one GPU} at roughly 5\,\% throughpu
 
 \mlopsFrameContext{v7-day07-restored-073}
 
-\begin{frame}[label=v7-day07-restored-073,optional]{Avoiding Multi LoRA Serving Mistakes}
+\begin{frame}[label=v7-day07-restored-073,optional]{Avoiding Multi-LoRA Serving Mistakes}
 \twocol[0.5]{%
 \begin{bestpractice}
 \begin{itemize}

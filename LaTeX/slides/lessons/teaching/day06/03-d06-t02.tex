@@ -35,7 +35,7 @@
 \trainingrowlabel{Mapping} & $q=\operatorname{clip}(\operatorname{round}(x/s)+z,q_{\min},q_{\max})$, then $\hat x=s(q-z)$.\\[\mlopsLedgerGap]
 \trainingrowlabel{Rounding example} & Signed INT8, $s=0.1$, $z=0$: $x=1.26$ maps to $q=13$, then reconstructs as $1.3$.\\[\mlopsLedgerGap]
 \rowcolor{mlBg}
-\trainingrowlabel{Clipping example} & With the same scale, $x=20$ exceeds the integer range: $q=127$, then $\hat x=12.7$.\\[\mlopsLedgerGap]
+\trainingrowlabel{Clipping example} & With the same scale, $x=20$ gives 200 before clipping. INT8 clips this to $q=127$, which reconstructs as $\hat x=12.7$.\\[\mlopsLedgerGap]
 \trainingrowlabel{Accuracy controls} & Per-tensor versus per-channel scales change resolution and clipping. Calibrate on representative data and measure downstream decisions, not only tensor error.\\[\mlopsLedgerGap]
 }
 \endgroup
@@ -129,7 +129,7 @@
 \overviewlead{Post-training quantization derives settings from representative calibration data while keeping evaluation independent and the resulting artifact reproducible.}
 \begin{tikzpicture}
 \trainingflownode{v1}{0,0}{Collect model statistics}{Start from a trained model and collect the statistics needed by the method.}
-\trainingflownode{v2}{\mlopsFlowColumn,0}{Calibrate representatively}{Use representative calibration data for a static method.}
+\trainingflownode{v2}{\mlopsFlowColumn,0}{Use representative calibration data}{Use representative calibration data for a static method.}
 \trainingflownode{v3}{0,\mlopsFlowRowPosition}{Separate evaluation data}{Keep calibration data separate from the final evaluation set.}
 \trainingflownode{v4}{\mlopsFlowColumn,\mlopsFlowRowPosition}{Version quantization settings}{Record the quantization settings as part of the artifact identity.}
 \end{tikzpicture}
@@ -149,7 +149,7 @@
 \vspace{\mlopsGapBlock}
 \trainingledger[standard]{
 \rowcolor{mlBg}
-\trainingrowlabel{Operator and shape support} & Operator support and workload shape influence the useful choice.\\[\mlopsLedgerGap]
+\trainingrowlabel{Operator and shape support} & Choose between static and dynamic quantization based on supported operators and the shapes in your workload.\\[\mlopsLedgerGap]
 \trainingrowlabel{Quality gated benchmarks} & Benchmark both only when their quality gates pass.\\[\mlopsLedgerGap]
 }
 \endgroup
@@ -158,8 +158,9 @@
 \mlopsFrameContext{v7-day06-restored-021}
 
 \begin{frame}[label=v7-day06-restored-021]{Quantization Method Selection}
+\lefthyphenmin=3\relax\righthyphenmin=3\relax\uchyph=0\relax
 \begin{referencecanvas}
-\refineLead{Quantization methods protect different sources of numerical error. Match the recipe to the serving bottleneck and a validated execution path.}
+\refineLead{Different quantization methods address different sources of numerical error. Match the recipe to the serving bottleneck and a validated execution path.}
 \path[fill=refSkyPale] (0,1.02) rectangle (14.6,1.67);
 \node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=1.92cm] at (0.14,1.18) {Method};
 \node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=4.82cm] at (2.34,1.18) {Error protection};
@@ -223,7 +224,7 @@
 \path[fill=refSkyPale,rounded corners=2.5pt] (0.0,1.25) rectangle (7.0,3.12);
 \toolNote{0.25}{1.55}{6.5}{Model transformation}{Quantization and tensor representations reduce storage or arithmetic cost}
 \path[fill=refPurplePale,rounded corners=2.5pt] (7.6,1.25) rectangle (14.6,3.12);
-\toolNote{7.85}{1.55}{6.5}{Runtime realization}{Compatible kernels and serving backends turn the representation into an execution path}
+\toolNote{7.85}{1.55}{6.5}{Runtime realization}{The serving backend needs compatible kernels to run the transformed model}
 \toolNote{0}{3.8}{7.0}{Compatibility chain}{The model, chosen precision, device and kernel implementation must all support the same path.}
 \toolNote{7.6}{3.8}{7.0}{Benchmark discipline}{Compare quality, resident memory and latency against the original model under representative inputs.}
 \toolTakeaway{Choose torchao when native PyTorch integration and a validated low-precision backend fit the application.}
@@ -235,8 +236,9 @@
 \mlopsFrameContext{v34-day06-quantization-ecosystems}
 
 \begin{frame}[label=v34-day06-quantization-ecosystems]{Quantization Runtime Compatibility}
+\lefthyphenmin=3\relax\righthyphenmin=3\relax\uchyph=0\relax
 \begin{referencecanvas}
-\refineLead{A quantization method, model container and serving runtime describe different layers of one deployment contract.}
+\refineLead{Check three things before deployment: how the model was quantized, how it is stored, and whether the runtime supports that representation.}
 \refineBox{compat0}{0.0}{1.1}{4.45}{1.4}{refPurplePale}{Method}{AWQ / GPTQ / SmoothQuant choose how to reduce numerical error.}
 \refineBox{compat1}{5.075}{1.1}{4.45}{1.4}{refSkyPale}{Checkpoint representation}{Tensor layout, scales and metadata encode the prepared model.}
 \draw[refine arrow] (compat0.east) -- (compat1.west);
@@ -251,7 +253,7 @@
 \node[ref text,font=\refineBodyFont,text=refMuted,text width=5.25cm] at (3.65,3.63) {Supported layouts require compatible models, kernels and backend releases.};
 \node[ref text,font=\refineBodyFont,text=refMuted,text width=5.25cm] at (9.20,3.63) {Check the pinned GPU/backend matrix and benchmark the actual request mix.};
 \node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=3.20cm] at (0.15,4.25) {GGUF + llama.cpp};
-\node[ref text,font=\refineBodyFont,text=refMuted,text width=5.25cm] at (3.65,4.25) {GGUF holds tensors and metadata. llama.cpp executes CPU/GPU or hybrid paths.};
+\node[ref text,font=\refineBodyFont,text=refMuted,text width=5.25cm] at (3.65,4.25) {GGUF stores tensors and metadata. llama.cpp runs on CPU, GPU or both.};
 \node[ref text,font=\refineBodyFont,text=refMuted,text width=5.25cm] at (9.20,4.25) {Choose quant type and offload policy, then measure RAM/VRAM and latency.};
 \path[fill=refPale] (0,4.80) rectangle (14.6,5.42);
 \node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=3.20cm] at (0.15,4.87) {TensorRT-LLM};
@@ -265,6 +267,7 @@
 \mlopsFrameContext{v7-day06-core-216}
 
 \begin{frame}[label=v7-day06-core-216,optional]{Compressing Models Beyond Quantization}
+\lefthyphenmin=3\relax\righthyphenmin=3\relax\uchyph=0\relax
 \begin{referencecanvas}
 \refineLead{Pruning changes the computation or parameter structure, while distillation trains a smaller model to reproduce useful behavior.}
 \path[fill=refSkyPale] (0,1.1) rectangle (14.6,1.72);
@@ -295,7 +298,7 @@
 \begin{tikzpicture}
 \trainingflownode{v1}{0,0}{Freeze evaluation}{Freeze the evaluation data and the task metrics before optimizing.}
 \trainingflownode{v2}{\mlopsFlowColumn,0}{Check overall and slices}{Check both overall metrics and important slices.}
-\trainingflownode{v3}{0,\mlopsFlowRowPosition}{Agree thresholds}{Set an acceptable change threshold with the model owner.}
+\trainingflownode{v3}{0,\mlopsFlowRowPosition}{Agree on thresholds}{Set an acceptable change threshold with the model owner.}
 \trainingflownode{v4}{\mlopsFlowColumn,\mlopsFlowRowPosition}{Retain valid baseline}{Retain the baseline when a faster candidate fails a quality requirement.}
 \end{tikzpicture}
 \endgroup
@@ -307,7 +310,7 @@
 \renewcommand{\mlopscodesize}{\fontsize{6.6bp}{7.6bp}\selectfont}
 \begin{code}[title={\file{labs/C06.1-optimization-gates/opt/quantize.py}}]{python}
 def embedding_nodes(model_path: str) -> list[str]:
-    """Gather nodes reading an initializer = embedding lookups; kept in FP32 (a gather, not compute)."""
+    """In this model, treat Gather nodes that read an initializer as embedding lookups. Keep them in FP32 because they retrieve values rather than perform arithmetic."""
     import onnx
     g = onnx.load(model_path).graph
     inits = {i.name for i in g.initializer}

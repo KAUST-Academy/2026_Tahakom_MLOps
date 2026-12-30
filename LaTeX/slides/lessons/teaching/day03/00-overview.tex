@@ -10,7 +10,7 @@
 \begin{frame}[label=v21-day03-part-1-intro]{Connecting Training Runs to Evidence}
 \begingroup
 \overviewstyle
-\overviewlead{Production training must turn distributed computation and parameter search into comparable model candidates with reproducible evaluation evidence.}
+\overviewlead{When distributing training and searching over parameters, record enough information to reproduce evaluations and compare candidate models.}
 \begin{traininggrid}{3}
 \trainingcard[\mlopsPartIntroCardHeight]{1 Distribute the workload}{Choose parallelism, precision, topology, and checkpointing from memory limits, communication cost, and time-to-result requirements.}
 \trainingcard[\mlopsPartIntroCardHeight]{2 Coordinate experiments}{Bound search spaces and trial budgets, prune weak trials, and record configuration, data identity, checkpoints, and lineage.}
@@ -25,7 +25,7 @@
 
 \begin{frame}[label=v56-intro-training-contract]{Training Release Evidence Contract}
 \begin{referencecanvas}
-\refineLead{A useful training result is a reproducible candidate plus enough evidence to decide whether it deserves production exposure.}
+\refineLead{A training run should produce a reproducible candidate and enough evidence to decide whether to deploy it.}
 \path[fill=refSkyPale] (0,1.1) rectangle (14.6,1.72);
 \node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.860cm] at (0.170,1.28) {Record};
 \node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=4.910cm] at (3.370,1.28) {Required identity};
@@ -53,6 +53,7 @@
 \mlopsFrameContext{v7-day03-restored-004}
 
 \begin{frame}[label=v7-day03-restored-004]{Distributing Training Across Parallelism Axes}
+\lefthyphenmin=3\relax\righthyphenmin=3\relax\uchyph=0\relax
 \begin{mlfigure}
 \begin{tikzpicture}[node distance=3mm and 10mm, font=\sffamily\scriptsize]
   \node[tag] (t1) {DATA};

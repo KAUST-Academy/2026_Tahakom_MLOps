@@ -51,7 +51,7 @@
 % workload regions
 \draw[mlRed, dashed, line width=0.7pt] (axis cs:1,1) -- (axis cs:1,20000);
 \draw[mlRed, dashed, line width=0.7pt] (axis cs:4,1) -- (axis cs:4,20000);
-\node[font=\sffamily\small, text=mlRed, anchor=south west, align=left] at (axis cs:1.05,3000) {LLM decode, batch 1\\AI $\approx$ 1-4: memory-bound};
+\node[font=\sffamily\small, text=mlRed, anchor=south west, align=left] at (axis cs:4.2,950) {LLM decode, batch 1\\Arithmetic intensity\\$\approx$1--4 FLOP/byte\\(memory-bound)};
 \draw[mlTeal!80!black, dashed, line width=0.7pt] (axis cs:300,1) -- (axis cs:300,20000);
 \node[font=\sffamily\small, text=mlTeal!80!black, anchor=south west, align=left] at (axis cs:330,1.4) {convs, prefill,\\batch GEMM:\\check the ridge};
 \node[font=\sffamily\small, text=mlNavy, anchor=north west] at (axis cs:33,45) {ridge points 153 / 295 / 206 / 562 / 1,125};
@@ -66,7 +66,7 @@
 
 \begin{frame}[label=v7-day06-restored-033]{Locating Workloads on the Roofline}
 \begingroup\overviewstyle
-\overviewlead{Arithmetic intensity compares useful operations with stated data movement. Roofline bounds exclude launch, scheduling and service overhead.}
+\overviewlead{Arithmetic intensity measures useful operations per byte transferred. Roofline bounds exclude launch, scheduling and service overhead.}
 \trainingledger[dense]{
 \rowcolor{mlBg}
 \trainingrowlabel{Layer assumptions} & Dense $4096\times 4096$ FP16 linear; two FLOPs per multiply-add. Count weights, input and output once, with no extra traffic or fusion.\\[\mlopsLedgerGap]
@@ -85,7 +85,7 @@
 
 \begin{frame}[label=v7-day06-restored-034]{Optimizing GPU Execution Techniques}
 \begin{itemize}
-  \item Fusion attacks both axes: fewer launches \emph{and} fewer HBM round trips
+  \item Fusion reduces kernel launches and round trips to HBM.
   \item Canonical fusions: GEMM+bias+activation, LayerNorm/RMSNorm, attention, Q/DQ folded into the GEMM
   \item CUDA graphs remove 5-10\,\(\mu\)s of launch overhead per kernel - decisive at small batch
   \item \cmd{trtexec} captures graphs by default in 11.x; ORT has \inlinecode{enable\_cuda\_graph}; PyTorch has \inlinecode{mode="reduce-overhead"}
@@ -105,7 +105,7 @@ A graph-on/off comparison is a clue. Confirm host enqueue time, GPU execution, s
 \begin{tabularx}{\linewidth}{@{}YYYY@{}}\toprule
 \headrow \colhead{Mechanism} & \colhead{Execution behavior} & \colhead{Isolation and limits} & \colhead{Suitable workload}\\ \midrule
 CUDA streams & Work queues within a process/context & Overlap depends on kernels and dependencies & Pipelining copy/compute and independent work\\
-\lightrow Time-slicing & Driver schedules contexts in time & No reserved framebuffer or compute share & Best-effort notebooks and CI\\
+\lightrow Time-slicing & The driver gives each context a turn on the GPU & No reserved framebuffer or compute share & Best-effort notebooks and CI\\
 MPS & Concurrent cooperative client kernels & Separate Volta+ address spaces; configured limits; shared fatal-fault scope & Small trusted processes\\
 \lightrow MIG & Supported hardware resource partitions & Profile-specific memory/SM/fault boundaries & Tenants fitting a validated partition\\
 MIG + MPS & MPS clients inside a MIG instance & MIG boundary plus MPS sharing constraints & Small cooperative services per tenant\\
@@ -117,6 +117,7 @@ MIG + MPS & MPS clients inside a MIG instance & MIG boundary plus MPS sharing co
 \mlopsFrameContext{v7-day06-restored-037}
 
 \begin{frame}[label=v7-day06-restored-037]{Interpreting GPU Utilization Metrics}
+\lefthyphenmin=3\relax\righthyphenmin=3\relax\uchyph=0\relax
 \begin{mlfigure}% --- inlined from figures/day06/gpu-util-vs-sm-active.tikz ---
 \begin{tikzpicture}[font=\sffamily\scriptsize, x=1mm, y=1mm]
   % time axis
@@ -132,7 +133,7 @@ MIG + MPS & MPS clients inside a MIG instance & MIG boundary plus MPS sharing co
   \node[anchor=west, align=left] at (102,26) {GPU-Util 100\%\\SM-active 85\% $\cdot$ tensor 60\%};
   % annotations
   \draw[decorate, decoration={brace, amplitude=2pt}, mlGray] (0,14.5) -- (10,14.5) node[midway, above=1pt, lbl]{one block on one SM counts as busy};
-  \node[lbl dark, align=left, anchor=west, text width=118mm] at (0,40) {GPU-Util = fraction of time \emph{any} kernel ran (DCGM\_FI\_DEV\_GPU\_UTIL). Read PROF\_SM\_ACTIVE (1002), SM\_OCCUPANCY (1003), PIPE\_TENSOR\_ACTIVE (1004), DRAM\_ACTIVE (1005) instead.};
+  \node[lbl dark, align=left, anchor=west, text width=118mm] at (0,40) {GPU-Util measures time with any kernel running. White gaps separate kernels and represent no idle time.\\Compare DCGM\_FI\_DEV\_GPU\_UTIL with PROF\_SM\_ACTIVE (1002), SM\_OCCUPANCY (1003),\\PIPE\_TENSOR\_ACTIVE (1004) and DRAM\_ACTIVE (1005).};
 \end{tikzpicture}
 % --- end figures/day06/gpu-util-vs-sm-active.tikz ---
 \end{mlfigure}
@@ -153,7 +154,7 @@ MIG + MPS & MPS clients inside a MIG instance & MIG boundary plus MPS sharing co
 \end{conceptcard}
 \column{0.317\textwidth}
 \begin{conceptcard}
-\conceptheading{Measure execution activity}SM and tensor-pipeline activity describe how that capacity is being exercised.
+\conceptheading{Measure execution activity}SM and tensor-pipeline activity show how the workload uses its allocated GPU capacity.
 \end{conceptcard}
 \column{0.317\textwidth}
 \begin{conceptcard}
@@ -195,7 +196,7 @@ MIG + MPS & MPS clients inside a MIG instance & MIG boundary plus MPS sharing co
 \begin{frame}[label=v7-day06-restored-039,optional]{Optimizing Attention Beyond Compilation}
 \begingroup
 \overviewstyle
-\overviewlead{Attention optimization must target the actual sequence lengths and hardware because memory access and execution scheduling can dominate compiled graph gains.}
+\overviewlead{Tune attention for the sequence lengths and hardware you use. Memory access and scheduling costs can outweigh gains from graph compilation.}
 \trainingledger[dense]{
 \rowcolor{mlBg}
 \trainingrowlabel{FA2} & FlashAttention-2 (2.8.3) is the stable Ampere/Ada/Hopper kernel\\[\mlopsLedgerGap]
@@ -252,7 +253,7 @@ if [[ -n "$CALIB" ]]; then
 \end{code}
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Polygraphy compares engine outputs with ONNX Runtime before any speed number counts.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Use Polygraphy to compare TensorRT engine outputs with ONNX Runtime outputs before accepting any speedup.\par}
 \column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Build time and engine size are recorded with the latency results.\par}
 \end{columns}
 \source{Course repository excerpt, C06.1. File and line references are in Code-examples.csv.}

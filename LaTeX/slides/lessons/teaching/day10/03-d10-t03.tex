@@ -59,7 +59,7 @@ Denial of service & unbounded consumption; adversarial long inputs; sponge examp
 \begin{frame}[label=v7-day10-core-382,optional]{AI Security Reference Selection}
 \begingroup
 \overviewstyle
-\overviewlead{AI security references contribute complementary attack taxonomies and lifecycle guidance that teams translate into a concrete review plan.}
+\overviewlead{Use attack taxonomies to identify threats and lifecycle guidance to plan when to review them.}
 \begin{traininggrid}{2}
 \trainingcard[\mlopsCardGridHeight]{MITRE ATLAS}{MITRE ATLAS organizes adversary behavior against AI systems.}
 \trainingcard[\mlopsCardGridHeight]{NIST adversarial ML}{NIST adversarial ML guidance provides an attack and mitigation taxonomy.}
@@ -101,7 +101,7 @@ Improper Output Handling & LLM05 & LLM10\\\bottomrule
 \overviewstyle
 \overviewlead{Workload and agent identities restrict each component to its intended actions while short-lived credentials and approval controls bound consequential access.}
 \begin{coursevisual}[dense]{2}
-\visualbar{workload}{(0,0)}{Workload identity}{Above the cluster the same split, with \emphk{workload identity} - IRSA, EKS Pod Identity, GKE Workload Identity Federation, Azure Workload Identity, SPIFFE - replacing static keys}
+\visualbar{workload}{(0,0)}{Workload identity}{For access beyond the cluster, replace static keys with workload identity using IRSA, EKS Pod Identity, GKE Workload Identity Federation, Azure Workload Identity, or SPIFFE.}
 \visualnode{rbac}{([yshift=-\mlopsVisualRowGap]workload.south west)}{RBAC scope}{\emphk{Role}: permissions within a namespace. \emphk{RoleBinding}: grants a Role or ClusterRole within that namespace.\par\medskip\emphk{ClusterRole}: reusable or cluster-resource permissions. \emphk{ClusterRoleBinding}: grants those permissions cluster-wide.}
 \visualnode{tokens}{([xshift=\mlopsVisualTwoStep,yshift=-\mlopsVisualRowGap]workload.south west)}{Least privilege}{Scope pipeline/service API permissions and avoid \inlinecode{cluster-admin}. Cloud IAM separately governs model-bucket and registry access.\par\medskip\inlinecode{automountServiceAccountToken: false} wherever no token is needed; OPA or Kyverno add attribute rules.}
 \visualanchor{cluster}{(rbac)(tokens)}
@@ -129,9 +129,9 @@ Improper Output Handling & LLM05 & LLM10\\\bottomrule
   \node[box=gray, below=of eg, minimum width=80mm] (mon) {monitoring, rate limits, red-team regression \pill{LLM06} \pill{LLM05}};
   \draw[flow] (u) -- (in); \draw[flow] (in) -- (ret); \draw[flow] (ret) -- (m);
   \draw[flow] (m) -- (out); \draw[flow] (out) -- (eg); \draw[flow] (eg) -- (world);
-  \draw[flow gray, dashed] (mon.west) -| (world.south);
-  \draw[flow gray, dashed] (mon.east) -| (out.south);
-  \node[lbl, below=1mm of mon] {assume the model will be fooled; make the system safe anyway};
+  \draw[flow gray, dashed] (mon.north -| world.south) -- (world.south);
+  \draw[flow gray, dashed] (mon.north -| out.south) -- (out.south);
+  \node[lbl, below=1mm of mon] {OWASP GenAI Top 10 (2026). Keep controls effective even if the model is misled.};
 \end{tikzpicture}
 % --- end figures/day10/llm-defense.tikz ---
 \end{mlfigure}
@@ -151,7 +151,7 @@ Software bill of materials & what is inside, for later CVE matching & Syft, Triv
 \bottomrule
 \end{tabularx}
 \vspace{\mlopsGapBlock}
-\trainingband{Two moments}{Scan at build to gate the release, and rescan stored images nightly: new CVEs are published against images that already passed.}
+\trainingband{When to scan and rescan}{Scan at build to gate the release, and rescan stored images nightly: new CVEs are published against images that already passed.}
 \end{frame}
 
 \mlopsFrameContext{v64-d10-vulntriage}
@@ -169,7 +169,7 @@ Any severity, no fix yet & risk-register entry with a VEX statement (affected or
 \vspace{\mlopsGapBlock}
 \begin{traininggrid}{2}
 \trainingcard[2.0cm]{Gate on what you can fix}{\inlinecode{--ignore-unfixed} keeps the gate actionable; unfixable findings go to the register, not to a permanently red build.}
-\trainingcard[2.0cm]{Bind results to a digest}{Scan the digest you will sign and deploy, attest the SBOM to it, and let admission check the signature (Lab C04.2).}
+\trainingcard[2.0cm]{Bind results to a digest}{Scan the exact image you plan to sign and deploy. Bind the SBOM attestation to its digest and check the signature at admission (Lab C04.2).}
 \end{traininggrid}
 \endgroup
 \source{Course repository: \file{labs/C04.2-gpu-infrastructure-delivery/workflows/image.yml}; CycloneDX VEX; OpenSSF guidance on model formats.}

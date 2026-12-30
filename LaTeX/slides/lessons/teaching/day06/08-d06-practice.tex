@@ -3,7 +3,7 @@
 % >>> phase2 content
 \subsection{Optimization in Practice}
 \mlopsFrameContext{v64-d06-order}
-\begin{frame}[label=v64-d06-order]{An Optimization Order That Pays Off}
+\begin{frame}[label=v64-d06-order]{Which Inference Optimization to Try First}
 \slidetablesmall
 \begin{tabularx}{\linewidth}{@{}rlYl@{}}\toprule
 \headrow \colhead{\#} & \colhead{Lever} & \colhead{Typical effect and risk} & \colhead{Gate}\\ \midrule
@@ -32,7 +32,7 @@ INT8, mismatched calibration & highest macro F1 of all candidates & fail: 2 \% o
 \vspace{\mlopsGapBlock}
 \begin{traininggrid}{2}
 \trainingcard[2.1cm]{Lesson 1}{An aggregate metric can improve while individual decisions change: gate on per-item agreement.}
-\trainingcard[2.1cm]{Lesson 2}{Smaller is not always faster: know which operation dominates before choosing the lever.}
+\trainingcard[2.1cm]{Lesson 2}{A smaller model may still run at the same speed. Identify the slowest operation before choosing an optimization.}
 \end{traininggrid}
 \source{Course repository, Lab C06.1 reference results (CPU route; GPU numbers depend on the device).}
 \end{frame}

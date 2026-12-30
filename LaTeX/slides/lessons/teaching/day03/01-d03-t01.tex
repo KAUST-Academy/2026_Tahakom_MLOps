@@ -18,7 +18,7 @@
 \draw[tool arrow] (n0.east) -- ++(.43,0) |- ([yshift=3mm]n2.west);
 \draw[tool arrow] (n1.east) -- (n2.west |- n1.east);
 \draw[tool arrow] (n2.east) -- (n3.west |- n2.east);
-\toolNote{0}{3.9}{7.0}{Execution layer}{DDP lives inside the training program above collectives such as NCCL. A launcher creates processes on allocated workers.}
+\toolNote{0}{3.9}{7.0}{Execution layer}{DDP runs inside the training program and uses collective operations from libraries such as NCCL. A launcher creates processes on allocated workers.}
 \toolNote{7.6}{3.9}{7.0}{Input and batch contract}{Use DistributedSampler or an equivalent input partitioner. With 8 ranks, batch 4 per rank and 2 accumulation steps, effective batch = 64.}
 \toolTakeaway{Use DDP as the data-parallel baseline before introducing model-state sharding.}
 \toolSource{\href{https://docs.pytorch.org/tutorials/intermediate/ddp_tutorial.html}{Source: official PyTorch DDP Gradient Synchronization documentation}}
@@ -28,7 +28,7 @@
 
 \mlopsFrameContext{v7-day03-restored-010}
 
-\begin{frame}[label=v7-day03-restored-010]{Calculating Ring All Reduce Communication}
+\begin{frame}[label=v7-day03-restored-010]{Calculating Communication Volume for Ring All-Reduce}
 \begin{mlfigure}
 \begin{tikzpicture}[node distance=8mm and 14mm, font=\sffamily\scriptsize]
   \node[gpu, minimum width=16mm] (g0) {GPU 0};
@@ -86,7 +86,7 @@
 \end{axis}
 \end{tikzpicture}};
 \refineText{0}{4.28}{7.1}{Memory assumptions}{16 B = 2 B BF16 weights + 2 B gradients + 12 B FP32 master and Adam moments, in memory. A checkpoint (Day 1) saves 14 B: no gradients. Excludes activations and buffers.}
-\refineText{7.7}{4.28}{6.9}{Communication and offload}{The paper models ZeRO-1/2 communication near DDP and ZeRO-3 near 1.5x. Supported CPU/NVMe offload adds transfer and host-resource costs. Test throughput and checkpoint recovery.}
+\refineText{7.7}{4.28}{6.9}{Communication and offload}{The paper estimates data transfer at about 1$\times$ DDP for ZeRO-1 and ZeRO-2 and 1.5$\times$ for ZeRO-3. Supported CPU/NVMe offload adds transfer and host-resource costs. Test throughput and checkpoint recovery.}
 \refineSource{\href{https://arxiv.org/abs/1910.02054}{ZeRO paper, state-memory model and Figure 1}; \href{https://www.deepspeed.ai/tutorials/zero/}{DeepSpeed ZeRO documentation}}
 \end{referencecanvas}
 
@@ -101,7 +101,7 @@
 \refineBox{fs0}{0.0}{1.1}{4.45}{1.5}{refSkyPale}{All-gather}{Materialize the full parameters.}
 \refineBox{fs1}{5.075}{1.1}{4.45}{1.5}{refPurplePale}{Forward}{Compute with the gathered group.}
 \refineBox{fs2}{10.15}{1.1}{4.45}{1.5}{refPale}{Release full copy}{Retain each rank's local shards.}
-\refineBox{fs3}{0.0}{3.22}{4.45}{1.5}{refSkyPale}{All-gather again}{Required if forward resharded.}
+\refineBox{fs3}{0.0}{3.22}{4.45}{1.5}{refSkyPale}{All-gather again}{Required if parameters were resharded after the forward pass.}
 \refineBox{fs4}{5.075}{3.22}{4.45}{1.5}{refPurplePale}{Backward}{Compute gradients for the group.}
 \refineBox{fs5}{10.15}{3.22}{4.45}{1.5}{refPale}{Reduce-scatter}{Keep gradient shards for updates.}
 \draw[refine arrow] (fs0.east) -- (fs1.west);
@@ -132,7 +132,7 @@ CP & sequence & ring / AG of KV & as needed & long-context memory\\
 \end{tabular}
 \end{center}
 \begin{keypoint}
-Start from a fitting DDP baseline. Compare FSDP/HSDP for state memory, TP/PP for model partitioning, CP for long context and EP for MoE. Select from measured memory, topology and step time. No universal GPU count selects HSDP.
+Start from a fitting DDP baseline. Compare FSDP/HSDP for state memory, TP/PP for model partitioning, CP for long context and EP for MoE. Select from measured memory, topology and step time. GPU count alone cannot determine whether to use HSDP.
 \end{keypoint}
 \source{Megatron-LM parallelism guide; Korthikanti et al., sequence parallelism (2022): each TP all-reduce becomes an all-gather and a reduce-scatter.}
 \end{frame}
@@ -149,7 +149,7 @@ Start from a fitting DDP baseline. Compare FSDP/HSDP for state memory, TP/PP for
 \draw[tool arrow] (n1.east) -- (n2.west);
 \toolNote{0}{3.8}{7.0}{Integration point}{PyTorch or JAX model modules call Transformer Engine kernels. Distributed placement remains a separate layer.}
 \toolNote{7.6}{3.8}{7.0}{Hardware contract}{FP8 and newer formats require compatible GPU support, kernels and model recipes.}
-\toolTakeaway{Adopt low precision only when measured throughput or memory gains preserve the task-quality target.}
+\toolTakeaway{Use low precision only if it improves measured throughput or reduces memory use while still meeting the task-quality target.}
 \toolSource{\href{https://docs.nvidia.com/deeplearning/transformer-engine/}{Source: official Transformer Engine Precision Management documentation}}
 \end{referencecanvas}
 
@@ -189,7 +189,7 @@ MXFP8 & 8 & block-of-32, E4M3 & Blackwell & TE 2.18 recipe\\
 \draw[tool arrow] ([yshift=-3mm]n0.east) -- ++(.45,0) |- (n2.west);
 \draw[tool arrow] (n1.east) -- ++(.43,0) |- ([yshift=3mm]n3.west);
 \draw[tool arrow] (n2.east) -- ++(.43,0) |- ([yshift=-3mm]n3.west);
-\toolNote{0}{3.9}{7.0}{Recovery contract}{The application also owns step counters, scheduler and random state needed for a correct restart.}
+\toolNote{0}{3.9}{7.0}{Recovery contract}{The application must also save and restore the step counters, scheduler state, and random state needed to restart correctly.}
 \toolNote{7.6}{3.9}{7.0}{Compatibility gate}{Test save completion, restore correctness and version support. Async saves require additional staging resources.}
 \toolTakeaway{Choose DCP for compatible sharded PyTorch jobs and prove restoration before depending on it.}
 \toolSource{\href{https://docs.pytorch.org/tutorials/recipes/distributed_checkpoint_recipe.html}{Source: official PyTorch Distributed Checkpointing documentation}}
@@ -202,7 +202,7 @@ MXFP8 & 8 & block-of-32, E4M3 & Blackwell & TE 2.18 recipe\\
 \begin{frame}[fragile,label=v7-day03-restored-016]{Launching Training Across Cluster Platforms}
 \begingroup
 \overviewstyle
-\overviewlead{A distributed launch must align reserved capacity and rendezvous configuration with restart behavior that can recover valid checkpoints.}
+\overviewlead{Before launching distributed training, reserve capacity, configure worker rendezvous, and verify that workers can restart from valid checkpoints.}
 \small
 \begin{columns}[T,onlytextwidth]
 \column{0.317\textwidth}
@@ -237,7 +237,7 @@ MXFP8 & 8 & block-of-32, E4M3 & Blackwell & TE 2.18 recipe\\
 \path[fill=refPale,rounded corners=2pt] (0,3.99) rectangle (14.6,4.56);\path[fill=brandaccent,rounded corners=2pt] (0,3.99) rectangle (6.132,4.56);
 \node[anchor=center,font=\refineHeadFont,text=white] at (3.066,4.275) {42\% useful model FLOPs};\node[anchor=center,font=\refineBodyFont,text=refMuted] at (10.366,4.275) {58\% remaining nominal peak};
 \refineText{0}{4.7}{7.05}{Interpret the denominator}{Remaining nominal peak does not measure idle time. HFU includes recomputation. Record tokens/s/GPU, goodput and ETTR alongside MFU.}
-\refineText{7.55}{4.7}{7.05}{Compare the same contract}{Match precision, peak convention, model and sequence length. The 6N estimate omits attention terms; include them when material. Cross-paper bars are context, not a ranking.}
+\refineText{7.55}{4.7}{7.05}{Match benchmark conditions}{Match precision, peak convention, model and sequence length. The 6N estimate omits attention terms; include them when material. Cross-paper bars are context, not a ranking.}
 \refineSource{\href{https://cloud.google.com/blog/products/compute/the-worlds-largest-distributed-llm-training-job-on-tpu-v5e}{Google Cloud training-efficiency accounting; example assumptions are hypothetical}}
 \end{referencecanvas}
 \end{frame}
@@ -245,10 +245,11 @@ MXFP8 & 8 & block-of-32, E4M3 & Blackwell & TE 2.18 recipe\\
 \mlopsFrameContext{v7-day03-restored-018}
 
 \begin{frame}[label=v7-day03-restored-018]{Hardening Training for Production}
+\lefthyphenmin=3\relax\righthyphenmin=3\relax\uchyph=0\relax
 \begin{referencecanvas}
 \refineLead{A production training run needs a reproducible baseline, recoverable progress and a diagnostic sequence that separates symptoms from causes.}
 \refineText{0}{1.05}{7.05}{Run evidence and preflight}{Pin NCCL, driver and CUDA. Validate supported DCGM diagnostics and nccl-tests before large runs. Record rank seeds, source/config and framework version. Measure MFU, tokens/s/GPU and stragglers.}
-\refineText{7.55}{1.05}{7.05}{Checkpoint and restoration}{For blocking writes, \(T\approx\sqrt{2CM}\), with pause cost C and job MTBF M in the same units. Async cadence must also bound time to durable commit. Use DCP for sharded state and test restores.}
+\refineText{7.55}{1.05}{7.05}{Checkpoint and restoration}{Blocking writes: \(T\approx\sqrt{2CM}\) (pause C, job MTBF M, same units). Choose an async interval that meets the durable storage deadline. Use DCP for sharded state and test restores.}
 \refineBox{diag0}{0.0}{2.85}{4.45}{2.2}{refPurplePale}{\mlopsCompactNumberBadge{1}\mlopsCardBreak Application evidence}{Find the first failed rank. Inspect exceptions/OOM, collective order, shapes and rank participation.}
 \refineBox{diag1}{5.075}{2.85}{4.45}{2.2}{refSkyPale}{\mlopsCompactNumberBadge{2}\mlopsCardBreak Communication evidence}{Inspect transport/topology logs. Compare collective tests and per-rank step times. One slow rank can delay the group.}
 \draw[refine arrow] (diag0.east) -- (diag1.west);

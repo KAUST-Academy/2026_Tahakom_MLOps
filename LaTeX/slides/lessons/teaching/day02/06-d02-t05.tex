@@ -12,7 +12,7 @@
 \twocol[0.54]{%
 \begin{itemize}
   \item Reproducing a model needs the exact \emph{bytes} of data, code, environment, and config
-  \item Date-partitioned paths mutate: backfills overwrite, copies fork silently
+  \item Backfills can overwrite data at a date-based path, and copies can diverge without warning.
   \item Nothing links data state to the git commit and run that consumed it
   \item Versioning tools give an immutable identifier for a dataset state + cheap storage via dedup and copy-on-write
 \end{itemize}
@@ -36,8 +36,8 @@
 \overviewlead{The run manifest links exact inputs and executable versions to output identities so an operator can reconstruct a pipeline decision.}
 \begin{traininggrid}{3}
 \trainingcard[\mlopsCardChainHeight]{Input identity}{Data identity describes the exact input snapshot or content.}
-\trainingcard[\mlopsCardChainHeight]{Executable identity}{Code and environment identities describe the executable transformation.}
-\trainingcard[\mlopsCardChainHeight]{Output identities}{Artifact identities describe the outputs produced by the run.}
+\trainingcard[\mlopsCardChainHeight]{Executable identity}{Record which code and environment versions ran the transformation.}
+\trainingcard[\mlopsCardChainHeight]{Output identities}{Record the identifier of each artifact the run produced.}
 \end{traininggrid}
 \vspace{\mlopsGapBlock}
 \trainingband{Reproduction manifest}{Join these identities in a manifest that supports reproduction and audit.}
@@ -66,6 +66,7 @@
 \mlopsFrameContext{v30-intro-lakefs}
 
 \begin{frame}[label=v30-intro-lakefs]{lakeFS Dataset Version Control}
+\lefthyphenmin=3\relax\righthyphenmin=3\relax\uchyph=0\relax
 \begin{referencecanvas}
 \toolLead{lakeFS isolates data-lake changes until a validated version is ready for shared consumption.}
 \toolNode{n0}{0}{1.15}{3.95}{1.35}{refSkyPale}{Branch}{Create an isolated logical view of object data}
@@ -77,7 +78,7 @@
 \draw[tool arrow] (n2.west) -- (n3.east);
 \draw[tool arrow] (n3.north) -- (n0.south);
 \toolNote{9.35}{1.18}{5.15}{Training reference}{Pin an immutable commit identity when a training run must recover the exact input view.}
-\toolNote{9.35}{3.22}{5.15}{Integration boundary}{lakeFS versions data-lake state above object storage. Validate engine integration and edition-specific behavior.}
+\toolNote{9.35}{3.22}{5.15}{Integration boundary}{lakeFS tracks versions of the data lake's contents in object storage. Validate engine integration and edition-specific behavior.}
 \toolTakeaway{Choose branch-based data publication when several pipelines share a changing data lake.}
 \toolSource{\href{https://docs.lakefs.io/}{Source: official lakeFS Dataset Version Control documentation}}
 \end{referencecanvas}
@@ -91,7 +92,7 @@
 \refineLead{A failed validation must leave the shared dataset and existing training references unchanged.}
 \refineBox{main}{0}{1.08}{4.3}{1.7}{refSkyPale}{Accepted state C0}{The shared branch points to C0. An accepted tag resolves to C0 and a training manifest records its commit ID.}
 \refineBox{candidate}{5.15}{1.08}{4.3}{1.7}{refPurplePale}{Candidate branch C1}{Ingest and transform on an isolated logical branch. Commit the candidate and evaluate the versioned validation suite.}
-\refineBox{fail}{10.3}{1.08}{4.3}{1.7}{refRosePale}{Rejected candidate}{A quality rule fails. Keep evidence on C1 and preserve the shared C0 state for other consumers.}
+\refineBox{fail}{10.3}{1.08}{4.3}{1.7}{refRosePale}{Rejected candidate}{A quality rule fails. Keep validation results on C1 and let other consumers continue reading C0.}
 \draw[refine arrow] (main.east)--(candidate.west);\draw[refine arrow] (candidate.east)--(fail.west);
 \refineBox{pass}{0}{3.45}{7.0}{1.45}{refGreenPale}{Controlled publication C2}{Correct the data, validate C2 and merge through the required policy. Tag the accepted state and record the resolved commit in new training runs.}
 \refineBox{identity}{7.6}{3.45}{7.0}{1.45}{refPale}{Branch versus training reference}{The branch can advance. Pin the immutable commit for reproduction and protect accepted tags and retained objects under policy.}

@@ -9,10 +9,11 @@
 \mlopsFrameContext{v30-intro-terraform}
 
 \begin{frame}[label=v30-intro-terraform]{Terraform Infrastructure Provisioning}
+\lefthyphenmin=3\relax\righthyphenmin=3\relax\uchyph=0\relax
 \begin{referencecanvas}
 \toolLead{Terraform converts reviewed infrastructure configuration into provider API changes tracked in shared state.}
 \toolNode{n0}{0.0}{1.35}{4.467}{1.65}{refSkyPale}{Declare resources}{Modules describe network, identity, storage and compute}
-\toolNode{n1}{5.067}{1.35}{4.467}{1.65}{refPurplePale}{Review the plan}{Inspect dependency-ordered creates, updates and deletions}
+\toolNode{n1}{5.067}{1.35}{4.467}{1.65}{refPurplePale}{Review the plan}{Review planned resource creations, updates, and deletions in dependency order}
 \toolNode{n2}{10.133}{1.35}{4.467}{1.65}{refGreenPale}{Apply approved changes}{Providers call infrastructure APIs and update state}
 \draw[tool arrow] (n0.east) -- (n1.west);
 \draw[tool arrow] (n1.east) -- (n2.west);
@@ -66,7 +67,7 @@
 \headrow \colhead{Decision} & \colhead{Course default} & \colhead{Why}\\ \midrule
 Where state lives & S3 bucket, versioned and encrypted, one key per team & state is the source of truth for what Terraform owns; a laptop copy diverges\\
 \lightrow Locking & \inlinecode{use\_lockfile = true} (S3-native lock, Terraform 1.10+) & concurrent writes risk corruption; the lock makes the second one wait or fail\\
-Blast radius & separate state per environment and per team, not one big state & state separates records. Scope IAM roles and provider credentials to restrict changes\\
+Blast radius & separate state per environment and per team, not one big state & Separate state files keep resource records apart. Scope IAM roles and provider credentials to restrict changes\\
 \lightrow Secrets in state & Plan and apply read state. Only apply writes state. & Restrict sensitive state. Grant lock users separate read, write and delete access to the lock file.\\
 Workspaces & avoid for environments; use separate directories or keys & workspaces share code and backend, so prod and dev differ only by a variable\\
 \bottomrule
@@ -108,7 +109,7 @@ variable "instance_types" {
 \begin{trainingflowrow}[standard]
 \trainingflowcard{1 Pull request}{Validate and scan. The planning role reads resources and state, locks state and posts a summary.}
 \trainingflowcard{2 Review}{Review the code and plan together. Check additions, replacements and deletions.}
-\trainingflowcard{3 Apply on main}{A fresh plan and \cmd{apply} behind the \inlinecode{infra} environment approval, with the apply role.}
+\trainingflowcard{3 Apply on main}{After the infra environment approval, use the apply role to generate and apply a fresh plan.}
 \trainingflowcard{4 Nightly drift}{With \cmd{-detailed-exitcode}, 2 means a successful plan with changes. Investigate the cause.}
 \end{trainingflowrow}
 \vspace{\mlopsGapBlock}
@@ -142,7 +143,7 @@ variable "instance_types" {
 \overviewlead{A serving application contains related Kubernetes resources that must be configured and delivered consistently across environments.}
 \begin{traininggrid}{3}
 \trainingcard[\mlopsBridgeCardHeight]{Package the application}{Helm packages templates and metadata into a chart.}
-\trainingcard[\mlopsBridgeCardHeight]{Supply environment values}{Reviewed values render the required manifests for development, staging, or production.}
+\trainingcard[\mlopsBridgeCardHeight]{Supply environment values}{Helm uses reviewed values to render manifests for development, staging, or production.}
 \trainingcard[\mlopsBridgeCardHeight]{Apply through delivery}{Helm can manage a release directly; a GitOps controller can instead render the chart and reconcile the resources.}
 \end{traininggrid}
 \par\vspace{\mlopsBridgeGap}\noindent
@@ -162,7 +163,7 @@ variable "instance_types" {
 \refineLead{Helm packages Kubernetes resources so reviewed values and immutable release identities can be installed and tested consistently.}
 \refineBox{flow0}{0.0}{1.2}{4.45}{2.55}{refPurplePale}{\mlopsCompactNumberBadge{1}\mlopsCardBreak Package the service}{Chart.yaml, values.yaml and templates define the resources. Include required CRDs and test hooks where applicable.}
 \refineBox{flow1}{5.075}{1.2}{4.45}{2.55}{refSkyPale}{\mlopsCompactNumberBadge{2}\mlopsCardBreak Resolve environment values}{Apply reviewed environment settings. Validate values.schema.json and pin model/image identities with resource and routing policy.}
-\refineBox{flow2}{10.15}{1.2}{4.45}{2.55}{refGreenPale}{\mlopsCompactNumberBadge{3}\mlopsCardBreak Test the installed contract}{Lint/render, install in an isolated target environment, then submit a golden prediction and enforce response correctness.}
+\refineBox{flow2}{10.15}{1.2}{4.45}{2.55}{refGreenPale}{\mlopsCompactNumberBadge{3}\mlopsCardBreak Test the installed contract}{Lint and render the chart, then install it in an isolated target environment. Send a golden test request and check the prediction against the expected response.}
 \draw[refine arrow] (flow0.east) -- (flow1.west);
 \draw[refine arrow] (flow1.east) -- (flow2.west);
 \refineText{0}{4.18}{7.0}{Delivery integration}{GitOps controllers can render Helm charts and reconcile approved intent. Packaging and production traffic control are different responsibilities.}
@@ -177,7 +178,7 @@ variable "instance_types" {
 \begin{referencecanvas}
 \toolLead{Argo CD continuously compares an approved application definition with the resources running in Kubernetes.}
 \toolNode{n0}{0}{1.15}{3.95}{1.35}{refSkyPale}{Git revision}{Reviewed manifests, Helm values or Kustomize configuration}
-\toolNode{n1}{4.8}{1.15}{3.95}{1.35}{refPurplePale}{Render and compare}{Application controller detects desired versus live differences}
+\toolNode{n1}{4.8}{1.15}{3.95}{1.35}{refPurplePale}{Render and compare}{The application controller compares the desired state with live resources}
 \toolNode{n2}{4.8}{3.35}{3.95}{1.35}{refGreenPale}{Synchronize}{Manual or automatic policy applies the authorized change}
 \toolNode{n3}{0}{3.35}{3.95}{1.35}{refPale}{Observe health}{Sync and resource health expose delivery status}
 \draw[tool arrow] (n0.east) -- (n1.west);
@@ -205,7 +206,7 @@ variable "instance_types" {
 \draw[tool arrow] ([yshift=-3mm]n0.east) -- ++(.45,0) |- (n2.west);
 \draw[tool arrow] (n1.east) -- ++(.43,0) |- ([yshift=3mm]n3.west);
 \draw[tool arrow] (n2.east) -- ++(.43,0) |- ([yshift=-3mm]n3.west);
-\toolNote{0}{3.9}{7.0}{Controller composition}{Separate source acquisition from manifest application and chart release management. Define dependencies explicitly.}
+\toolNote{0}{3.9}{7.0}{Controller composition}{Fetch sources, apply manifests, and manage chart releases with separate controllers. Define dependencies explicitly.}
 \toolNote{7.6}{3.9}{7.0}{Repository boundaries}{Scope credentials and reconciliation privileges to the teams and namespaces they govern.}
 \toolTakeaway{Choose Flux when Kubernetes-native controller composition fits Helm and Kustomize delivery.}
 \toolSource{\href{https://fluxcd.io/flux/}{Source: official Flux GitOps Reconciliation documentation}}
@@ -224,7 +225,7 @@ variable "instance_types" {
 \refineBox{sync}{5.15}{3.0}{4.3}{1.7}{refSkyPale}{Apply approved state}{Auto-sync evaluates the commit SHA and application parameters. Configure retry policy explicitly.}
 \refineBox{heal}{10.3}{3.0}{4.3}{1.7}{refGreenPale}{Repair live drift}{Enabled selfHeal can sync the same revision again. Its default timeout is 5 s, separately configured.}
 \draw[refine arrow] (poll.east)--(sync.west);\draw[refine arrow] (sync.east)--(heal.west);
-\refineBand{5.2}{Keep secrets in an external authority or reviewed encrypted bootstrap. Use workload identity. A live hotfix needs Git reconciliation or an audited pause and resume.}
+\refineBand{5.2}{Keep secrets in an external authority or reviewed encrypted bootstrap. Use workload identity. Record a live hotfix in Git for reconciliation, or audit the pause and subsequent resumption of reconciliation.}
 \refineSource{Source: Argo CD automated sync semantics; Flux sources and reconciliation. Version references retained from the course baseline.}
 \end{referencecanvas}
 \end{frame}
@@ -287,7 +288,7 @@ resource "aws_eks_node_group" "gpu" {
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]
 \column{0.48\textwidth}{\scriptsize\textbf{1}\enspace The taint keeps CPU work off GPU nodes; labels feed node selectors and Kueue flavors.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace desired\_size is ignored after creation: the autoscaler or parking owns it.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace After creation, Terraform ignores changes to \inlinecode{desired\_size} so the autoscaler or parking process can manage it.\par}
 \end{columns}
 \source{Course repository excerpt, C04.2. File and line references are in Code-examples.csv.}
 \end{frame}

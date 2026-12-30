@@ -25,7 +25,7 @@
   \node[ref text,text width=6.37cm,font=\refSmall,text=refRose] at (.22,2.72) {The driver can keep running and waste resources; no automatic group restart policy is shared.};
   \node[anchor=north west,inner sep=0pt,text=refGreenInk,font=\refLabel] at (7.87,1.32) {WITH JOBSET\quad COORDINATED LIFECYCLE};
   \node[ref node,anchor=north west,text width=6.10cm,minimum height=.49cm,inner sep=3pt,align=left,draw=refGreen!22] at (7.87,1.65) {{\refSmall\textbf{JobSet Managed Parent Spec}}\\{\refSmall Job A (Group 1)\hfill Job B (Group 2)}};
-  \node[ref text,text width=6.35cm,font=\refSmall,text=refGreenInk] at (7.87,2.60) {Job B failure applies the configured policy: restart the Job or group, or fail the workload.};
+  \node[ref text,text width=6.35cm,font=\refSmall,text=refGreenInk] at (7.87,2.60) {If Job B fails, JobSet follows the configured policy to restart the Job, restart the group, or mark the workload as failed.};
   \node[font=\refLabel,text=refSlate,inner sep=0pt] at (7.27,2.24) {vs.};}
 \newcommand{\trainingreflayer}[7]{%
   \trainingrefpanel{0}{#2}{14.55}{1.08}{#3}

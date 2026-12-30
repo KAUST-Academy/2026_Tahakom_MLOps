@@ -2,7 +2,7 @@
 \mlopsFrameContext{v64-d04-recap}
 \begin{frame}[label=v64-d04-recap]{Day 4 Recap}
 \begin{itemize}
-  \item A pull request is the only path to the registry and the cluster; a red run stays in the history.
+  \item In this workflow, registry and cluster changes must go through a pull request. Failed runs remain in the history.
   \item Admission enforces what CI cannot: digests, signatures, model cards.
   \item Infrastructure changes are planned in review, applied from main, and checked nightly for drift.
 \end{itemize}

@@ -1,5 +1,5 @@
 Slide,Repository path,Source lines (omissions allowed)
-19,Code/labs/C01.1-gpu-container-isolation/manifests/50-probe-job.yaml,4-21
+19,Code/labs/C01.1-gpu-container-isolation/manifests/50-probe-job.yaml,4-22
 29,Code/labs/C01.1-gpu-container-isolation/docker/Dockerfile,"5-6, 8-16, 18-22"
 41,Code/labs/C01.1-gpu-container-isolation/manifests/20-kueue.yaml,"20, 25-39"
 54,Code/labs/C03.1-training-hpo-recovery/manifests/ddp-single-node.yaml,"18-25, 29-31"
@@ -60,13 +60,13 @@ Slide,Repository path,Source lines (omissions allowed)
 558,Code/capstone/services/stream.py,"81-84, 88-91, 99-104"
 567,Code/platform/list-images.sh,"18-20, 30-37"
 568,Code/labs/C08.1-tiers-and-caching/edge/edge_node.py,"123-126, 132-135, 139-144"
-575,Code/labs/C08.2-autoscaling-recovery/keda/scaledobject-intent.yaml,4-21
+575,Code/labs/C08.2-autoscaling-recovery/keda/scaledobject-intent.yaml,4-19
 583,Code/labs/C01.2-gpu-platform-evidence/tools/showback.py,"22-27, 30-31, 33"
 593,Code/labs/C04.2-gpu-infrastructure-delivery/charts/intent-serving/templates/pdb.yaml,1-9
 600,Code/labs/C08.2-autoscaling-recovery/sim/autoscale_sim.py,51-59
 609,Code/labs/C08.1-tiers-and-caching/tiers/cache.py,"12, 18, 20, 23-25"
 615,Code/platform/airgap/load.py,47-64
-633,Code/labs/C09.1-telemetry-drift-eval/monitoring/recording-rules.yaml,1-18
+633,Code/labs/C09.1-telemetry-drift-eval/monitoring/recording-rules.yaml,"4-16, 21-22"
 642,Code/labs/C09.1-telemetry-drift-eval/monitoring/otel-collector.yaml,"15-21, 27-32"
 651,Code/labs/C01.2-gpu-platform-evidence/tools/util_report.py,"32-33, 35-41, 44-49"
 661,Code/labs/C09.1-telemetry-drift-eval/drift/thresholds.yaml,1-14
@@ -74,7 +74,7 @@ Slide,Repository path,Source lines (omissions allowed)
 676,Code/src/mlopslab/metrics.py,"71-79, 82-83, 85-87"
 685,Code/labs/C09.2-incident-response/alerts/slo-alerts.yaml,24-34
 694,Code/labs/C09.2-incident-response/incident/predict_alert.py,"19-23, 32-39"
-708,Code/labs/C10.1-canary-rollback/rollouts/rollout.yaml,14-31
+708,Code/labs/C10.1-canary-rollback/rollouts/rollout.yaml,"14-25, 31-33"
 716,Code/labs/C10.1-canary-rollback/rollouts/analysis-template.yaml,13-24
 726,Code/labs/C07.2-agent-operations/services/tool_gateway.py,53-66
 733,Code/capstone/governance/check_pack.py,17-32
@@ -82,6 +82,6 @@ Slide,Repository path,Source lines (omissions allowed)
 742,Code/capstone/governance/risk_register.yaml,1-18
 751,Code/src/mlopslab/redact.py,"16-23, 26-28"
 759,Code/labs/C04.2-gpu-infrastructure-delivery/workflows/image.yml,"51-58, 68-70, 73-76"
-768,Code/platform/addons/external-secrets.yaml,21-35
+768,Code/platform/addons/external-secrets.yaml,20-33
 776,Code/capstone/governance/prr.md,"1, 3-4, 6-16, 18"
 784,Code/labs/X3-pdpl-compliance/pdpl_check.py,86-97

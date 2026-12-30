@@ -91,7 +91,7 @@
 \overviewlead{Latency-sensitive GPU inference can benefit from compiling a validated model for the intended hardware, precision, and input shapes.}
 \begin{traininggrid}{3}
 \trainingcard[\mlopsBridgeCardHeight]{Optimize with TensorRT}{NVIDIA TensorRT is an inference optimization and execution SDK that builds optimized engines for supported deployments.}
-\trainingcard[\mlopsBridgeCardHeight]{Build an engine artifact}{The build selects optimized implementations under shape and precision constraints; compatibility requirements travel with the artifact.}
+\trainingcard[\mlopsBridgeCardHeight]{Build an engine artifact}{TensorRT selects implementations that meet the shape and precision constraints. Keep the engine's compatibility requirements with the artifact.}
 \trainingcard[\mlopsBridgeCardHeight]{Choose the integration path}{Run an engine directly, through Triton, or through ONNX Runtime’s TensorRT execution provider for supported subgraphs.}
 \end{traininggrid}
 \par\vspace{\mlopsBridgeGap}\noindent
@@ -106,7 +106,7 @@
 
 \mlopsFrameContext{v7-day06-restored-012}
 
-\begin{frame}[label=v7-day06-restored-012]{Building Hardware Specific TensorRT Plans}
+\begin{frame}[label=v7-day06-restored-012]{Building Hardware-Specific TensorRT Plans}
 \begin{mlfigure}% --- inlined from figures/day06/trt-build-flow.tikz ---
 \begin{tikzpicture}[node distance=5mm and 7mm, font=\sffamily\scriptsize]
   % build time
@@ -150,7 +150,7 @@
 \headrow \colhead{Setting} & \colhead{Runs on} & \colhead{Cost / caveat}\\ \midrule
 Default & same TRT version, same GPU model and CC, same OS/arch & none; fastest tactics\\
 \lightrow \inlinecode{AMPERE\_PLUS} & any Ampere-or-newer GPU & excludes non-portable tactics\\
-\inlinecode{SAME\_COMPUTE\_\allowbreak CAPABILITY} & other SKUs of the same SM & keeps FP8/FP4 tactics\\
+\inlinecode{SAME\_COMPUTE\_\allowbreak CAPABILITY} & Other GPU SKUs with the same compute capability & keeps FP8/FP4 tactics\\
 \lightrow \inlinecode{VERSION\_\allowbreak COMPATIBLE} & newer TensorRT runtimes only, never older & embeds a lean runtime\\
 JetPack / DriveOS & - & hardware compatibility unsupported\\
 \bottomrule\end{tabularx}
@@ -178,7 +178,7 @@ JetPack / DriveOS & - & hardware compatibility unsupported\\
 \begin{frame}[label=v7-day06-core-204]{Optimizing CPU Inference Systematically}
 \begingroup
 \overviewstyle
-\overviewlead{CPU optimization uses a controlled measurement loop so each change has an attributable effect on quality and service performance.}
+\overviewlead{Change one CPU setting at a time and measure its effect on model quality and service performance under the same workload.}
 \begin{trainingflowrow}[standard]
 \trainingflowcard{1 Establish baseline}{Start with a correct baseline and a stated service objective.}
 \trainingflowcard{2 Measure segments}{Measure preprocessing, runtime execution, and response handling separately.}
@@ -198,7 +198,7 @@ JetPack / DriveOS & - & hardware compatibility unsupported\\
 \refineBox{quota}{0}{3.75}{6.9}{0.84}{refGreenPale}{Shared CPU quota}{All workers compete for a container budget of four CPUs.}
 \draw[refine arrow] (workers.south) -- (pools.north);
 \draw[refine arrow] (pools.south) -- (quota.north);
-\refineText{7.55}{1.15}{7.05}{Illustrative oversubscription}{4 workers x 4 runtime threads create up to 16 potential computation threads against 4 CPUs. Contention can worsen tail latency. This is a budget worksheet, not a benchmark.}
+\refineText{7.55}{1.15}{7.05}{Illustrative oversubscription}{Four workers with four runtime threads each can have up to 16 compute threads competing for four CPUs. Contention can worsen tail latency. This is a budget worksheet, not a benchmark.}
 \refineText{7.55}{3.1}{7.05}{Parallelism controls}{Intra-op parallelism splits one operator. Inter-op parallelism runs independent operators when enabled. Pool sharing, affinity and NUMA placement can change contention.}
 \refineText{0}{5.05}{14.6}{Controlled tuning}{Hold CPU limits, placement and the arrival pattern fixed. Sweep runtime threads under expected request concurrency, then adjust worker count. Compare goodput, p95/p99 latency and CPU throttling.}
 \refineSource{\href{https://onnxruntime.ai/docs/performance/tune-performance/threading.html}{ONNX Runtime thread management}}
@@ -211,7 +211,7 @@ JetPack / DriveOS & - & hardware compatibility unsupported\\
 \renewcommand{\mlopscodesize}{\fontsize{6.6bp}{7.5bp}\selectfont}
 \renewcommand{\mlopsCodeGap}{1.5pt}
 \renewcommand{\mlopsCodeVerticalPadding}{2pt}
-\begin{code}[title={\file{labs/C06.1-optimization-gates/opt/ep\_ladder.py}}]{python}
+\begin{code}[listing options app={breakatwhitespace=true},title={\file{labs/C06.1-optimization-gates/opt/ep\_ladder.py}}]{python}
 PROVIDERS = {
     "CPU": ("CPUExecutionProvider", {}),
     "CUDA": ("CUDAExecutionProvider", {}),

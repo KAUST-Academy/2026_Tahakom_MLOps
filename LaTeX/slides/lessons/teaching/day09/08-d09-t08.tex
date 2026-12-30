@@ -14,7 +14,7 @@
 \begin{tikzpicture}[node distance=5mm and 6mm, font=\sffamily\scriptsize]
   \node[box=blue, small, minimum width=26mm, minimum height=12mm] (det) {detect\\alert, user report,\\eval regression, KPI dip};
   \node[box=blue, small, minimum width=26mm, minimum height=12mm, right=of det] (tri) {triage\\severity, blast radius,\\IC + scribe + SMEs};
-  \node[bad, small, minimum width=26mm, minimum height=12mm, right=of tri] (mit) {mitigate (minutes)\\stop the bleeding\\before diagnosis};
+  \node[bad, small, minimum width=26mm, minimum height=12mm, right=of tri] (mit) {mitigate (minutes)\\Limit user impact\\before diagnosing\\the cause};
   \node[box=teal, small, minimum width=26mm, minimum height=12mm, right=of mit] (res) {resolve (hours-days)\\root cause fix,\\verify burn $<$ 1};
   \node[box=purple, small, minimum width=26mm, minimum height=12mm, right=of res] (learn) {learn\\blameless postmortem\\$\le$ 5 business days};
   \draw[flow] (det) -- (tri);
@@ -23,14 +23,14 @@
   \draw[flow] (res) -- (learn);
   \draw[flow dashed] (learn.north) -- ++(0,3mm) -| node[edge label, pos=0.25]{action items, regression tests, game days} (det.north);
   % ML mitigation decision tree
-  \node[box=amber, small, minimum width=30mm, below=12mm of det, xshift=8mm] (q1) {serving path down?\\rollback last deploy or retrain,\\scale, shed load, fallback scorer};
+  \node[box=amber, small, minimum width=30mm, below=12mm of det, xshift=8mm] (q1) {serving path down?\\restore the last working release, \\scale, shed load, fallback scorer};
   \node[box=amber, small, minimum width=30mm, right=of q1] (q2) {quality bad, service up?\\freeze retrain / promotion, route\\to N$-$1 model or fallback provider};
   \node[box=amber, small, minimum width=30mm, right=of q2] (q3) {data stale or corrupt?\\last-known-good snapshot,\\disable dependent features};
   \node[box=amber, small, minimum width=30mm, right=of q3] (q4) {GPU fault or capacity?\\cordon / drain, cut concurrency,\\spill to CPU or smaller model};
   \node[box=amber, small, minimum width=30mm, below=4mm of q2, xshift=16mm] (q5) {cost spike or provider 429s?\\tenant caps, circuit breaker,\\failover, queue non-urgent work};
   \begin{scope}[on background layer]
     \node[group filled, fit=(q1)(q2)(q3)(q4)(q5), inner sep=5pt,
-      label={[group label]north west:mitigation-first playbook: pre-approved switches, rehearsed in game days}] (pb) {};
+      label={[group label]north west:Rehearsed mitigation playbook}] (pb) {};
   \end{scope}
   \draw[flow red] (mit.south) -- (pb.north -| mit.south);
   \node[lbl dark, below=2mm of pb, align=center] {clock: MTTD (start $\rightarrow$ detect) $\cdot$ MTTA (acknowledge) $\cdot$ MTTM (mitigate) $\cdot$ MTTR (resolve); ML MTTD is dominated by \emph{silent} failures};
@@ -53,7 +53,7 @@
 \visualnode{liaison}{([xshift=2*\mlopsVisualThreeStep,yshift=-\mlopsVisualRowGap]severity.south west)}{Liaison}{\emphk{Liaison} handles customers, support, and executives on a fixed cadence}
 \visualanchor{roles}{(commander)(scribe)(liaison)}
 \visualbar{quality}{([yshift=-\mlopsVisualRowGap]roles.south west)}{Quality incidents}{ML overlay: quality incidents run for days, so communication must survive shift changes}
-\visualbar{cost}{([yshift=-\mlopsVisualBarGap]quality.south west)}{Cost incidents}{ML overlay: cost incidents need their own trigger - nobody feels them until the invoice}
+\visualbar{cost}{([yshift=-\mlopsVisualBarGap]quality.south west)}{Cost incidents}{Set a separate alert threshold for cost incidents so teams can detect them before the invoice arrives.}
 \end{coursevisual}
 \endgroup
 \source{PagerDuty public severity ladder, adapted for ML incidents.}
@@ -64,7 +64,7 @@
 \begin{frame}[label=v7-day09-restored-088]{Choosing Safe Incident Mitigations}
 \begin{coursevisual}[dense]{2}
 \visualcaption{(0,0)}{Question / Mitigation (minutes) / Precondition}
-\visualnode{n1}{(0.0,-0.38)}{Serving burning?}{\textbf{Precondition:} N$-$1 warm and schema-compatible\par\textcolor{mlBlue}{\(\rightarrow\)}\ \textbf{Mitigation (minutes):} roll back the deploy \emph{or the retrain}; scale; shed load}
+\visualnode{n1}{(0.0,-0.38)}{Is the serving tier consuming its error budget too quickly?}{\textbf{Precondition:} N$-$1 warm and schema-compatible\par\textcolor{mlBlue}{\(\rightarrow\)}\ \textbf{Mitigation (minutes):} roll back the deploy \emph{or the retrain}; scale; shed load}
 \visualnode{n2}{(7.35,-0.38)}{Quality bad, service up?}{\textbf{Precondition:} freeze switch wired; flags per tool and source\par\textcolor{mlBlue}{\(\rightarrow\)}\ \textbf{Mitigation (minutes):} freeze retrains and promotions; route to N$-$1 or fallback provider; disable a tool or source}
 \visualanchor{row1}{(n1)(n2)}
 \visualnode{n3}{([xshift=0*\mlopsVisualTwoStep,yshift=-\mlopsVisualRowGap]row1.south west)}{Data stale or corrupt?}{\textbf{Precondition:} snapshots addressable; null-tolerant contract\par\textcolor{mlBlue}{\(\rightarrow\)}\ \textbf{Mitigation (minutes):} last-known-good feature snapshot; disable dependent features; pause backfills}
@@ -97,7 +97,7 @@
 \end{conceptcard}
 \end{columns}
 \begin{conceptcheck}
-\textbf{Check:} What should an on-call engineer do before spending time on a perfect root-cause explanation?
+\textbf{Check:} What should the on-call engineer do before investigating the root cause in depth?
 \end{conceptcheck}
 
 \endgroup
@@ -111,7 +111,7 @@ Impact 09:12-11:40 UTC: 41k transactions wrongly declined (0.9\,\% of volume), s
 \end{casestudy}
 \begin{itemize}
   \item Root cause: feature schema v3 in training, v2 in serving - training/serving skew
-  \item Contributing: canary AUC ran offline on a sample that never exercised the new column
+  \item The offline canary AUC calculation used a sample that never exercised the new column, so it missed the schema mismatch.
   \item Actions: schema-hash check in the promotion gate; decline-rate guardrail in canary analysis
 \end{itemize}
 
@@ -126,7 +126,7 @@ Impact 09:12-11:40 UTC: 41k transactions wrongly declined (0.9\,\% of volume), s
 \visualnode{n2}{(7.35,-0.38)}{Cost spike}{\textbf{Signal:} spend rate, tokens per task, agent steps per session\par\textcolor{mlBlue}{\(\rightarrow\)}\ \textbf{First response:} per-tenant caps; kill loops; downgrade tier; then read the trace}
 \visualanchor{row1}{(n1)(n2)}
 \visualnode{n3}{([xshift=0*\mlopsVisualTwoStep,yshift=-\mlopsVisualRowGap]row1.south west)}{Provider 429s}{\textbf{Signal:} gateway 429 and 5xx ratio, TTFT\par\textcolor{mlBlue}{\(\rightarrow\)}\ \textbf{First response:} circuit breaker; failover; degrade context and tools}
-\visualnode{n4}{([xshift=1*\mlopsVisualTwoStep,yshift=-\mlopsVisualRowGap]row1.south west)}{Latency collapse}{\textbf{Signal:} TTFT p95, queue time, KV usage, preemptions\par\textcolor{mlBlue}{\(\rightarrow\)}\ \textbf{First response:} admission control; context limits; smaller model for low tiers}
+\visualnode{n4}{([xshift=1*\mlopsVisualTwoStep,yshift=-\mlopsVisualRowGap]row1.south west)}{Latency spike}{\textbf{Signal:} TTFT p95, queue time, KV usage, preemptions\par\textcolor{mlBlue}{\(\rightarrow\)}\ \textbf{First response:} admission control; context limits; smaller model for low tiers}
 \visualanchor{row2}{(n3)(n4)}
 \visualnode{n5}{([xshift=0*\mlopsVisualTwoStep,yshift=-\mlopsVisualRowGap]row2.south west)}{Provider model update}{\textbf{Signal:} judge scores, refusal rate, format failures\par\textcolor{mlBlue}{\(\rightarrow\)}\ \textbf{First response:} pin the version; run the golden set; route to the pinned model}
 \visualanchor{row3}{(n5)}
@@ -144,7 +144,7 @@ Impact 09:12-11:40 UTC: 41k transactions wrongly declined (0.9\,\% of volume), s
   \item Monthly alert review deletes or downgrades what nobody acted on
   \item 30\,\% of Grafana's 2026 survey respondents named alert fatigue the top obstacle to faster response
 \end{itemize}
-\begin{antipattern}[Debugging while users bleed]
+\begin{antipattern}[Debugging before limiting user impact]
 Diagnosing before mitigating; rolling forward a retrain to fix a retrain; silencing an alert during an incident with no follow-up ticket; blaming the data scientist; postmortems with no measurable action items.
 \end{antipattern}
 \source{Grafana Labs 2026 Observability Survey ($n = 1{,}363$, fielded October 2025 - January 2026).}
@@ -158,7 +158,7 @@ Diagnosing before mitigating; rolling forward a retrain to fix a retrain; silenc
 def window_ratio(series: list[float], t: int, w: int) -> float:
     lo = max(0, t - w + 1)
     pts = series[lo:t + 1]
-    pad = w - len(pts)                      # minutes before t=0 were clean
+    pad = w - len(pts)                      # Assume zero errors in the minutes before t=0.
     return sum(pts) / (len(pts) + pad)
 # ...
     series = [a.error_rate if t < a.duration_min else 0.0 for t in range(a.horizon_min)]

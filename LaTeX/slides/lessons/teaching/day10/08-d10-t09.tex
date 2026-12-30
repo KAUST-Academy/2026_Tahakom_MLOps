@@ -15,7 +15,7 @@
 \begin{traininggrid}{3}
 \trainingcard[\mlopsBridgeCardHeight]{Prefer workload identity}{Exchange a workload’s identity for authorized access where the target platform supports federation.}
 \trainingcard[\mlopsBridgeCardHeight]{Issue leased credentials}{Vault or OpenBao can issue supported dynamic secrets with limited scope and lifetime.}
-\trainingcard[\mlopsBridgeCardHeight]{Synchronize only when required}{External Secrets Operator reconciles supported external secret values into Kubernetes Secrets for consumers that require that delivery pattern.}
+\trainingcard[\mlopsBridgeCardHeight]{Synchronize only when required}{When an application needs a Kubernetes Secret, External Secrets Operator synchronizes values from a supported external secret store.}
 \end{traininggrid}
 \par\vspace{\mlopsBridgeGap}\noindent
 % --- inlined stack diagram v19-tool-bridge-38 ---
@@ -30,6 +30,7 @@
 \mlopsFrameContext{v30-intro-external-secrets}
 
 \begin{frame}[label=v30-intro-external-secrets]{External Secrets Operator Synchronization}
+\lefthyphenmin=3\relax\righthyphenmin=3\relax\uchyph=0\relax
 \begin{referencecanvas}
 \toolLead{External Secrets Operator reconciles externally managed credentials into Kubernetes Secrets required by applications.}
 \toolNode{n0}{0.0}{1.35}{4.467}{1.65}{refSkyPale}{External provider}{Retain the authoritative credential in a supported secret manager}
@@ -59,7 +60,7 @@
 \draw[tool arrow] (n2.west) -- (n3.east);
 \draw[tool arrow] (n3.north) -- (n0.south);
 \toolNote{9.35}{1.18}{5.15}{Central authority}{Vault separates credential issuance and encryption services from container images and deployment configuration.}
-\toolNote{9.35}{3.22}{5.15}{Operating contract}{Own availability, audit, backup and recovery. Dynamic secrets, stored values and encryption keys have different rotation behavior.}
+\toolNote{9.35}{3.22}{5.15}{Operating contract}{Assign responsibility for Vault availability, auditing, backups, and recovery. Dynamic secrets, stored values and encryption keys have different rotation behavior.}
 \toolTakeaway{Choose Vault when supported engines, licensing and the ability to operate the authority match the security requirements.}
 \toolSource{\href{https://developer.hashicorp.com/vault/docs/what-is-vault}{Source: official Vault Secrets Lifecycle Management documentation}}
 \end{referencecanvas}
@@ -72,7 +73,7 @@
 \begin{referencecanvas}
 \toolLead{OpenBao provides an open-source secrets authority with identity-based access and supported cryptographic services.}
 \toolNode{n0}{0}{1.18}{8.6}{0.98}{refSkyPale}{Workload authentication}{Validate the client through a configured auth method}
-\toolNode{n1}{0}{2.41}{8.6}{0.98}{refPurplePale}{Policy and secrets engines}{Authorize paths and issue supported secrets or cryptographic operations}
+\toolNode{n1}{0}{2.41}{8.6}{0.98}{refPurplePale}{Policy and secrets engines}{Authorize access to paths, issue secrets, and perform supported cryptographic operations}
 \toolNode{n2}{0}{3.6399999999999997}{8.6}{0.98}{refGreenPale}{Authorized runtime consumer}{Use scoped access and respect credential lifetime}
 \draw[tool control] (n0.south) -- (n1.north);
 \draw[tool control] (n1.south) -- (n2.north);
@@ -138,7 +139,7 @@
 \end{conceptcard}
 \column{0.317\textwidth}
 \begin{conceptcard}
-\conceptheading{Refresh and audit consumers}Refresh, reload, and audit the consumer path when credentials change.
+\conceptheading{Refresh and audit consumers}When credentials change, update them, verify that the application reloads them, and audit the update.
 \end{conceptcard}
 \end{columns}
 \begin{conceptcheck}
@@ -171,7 +172,7 @@
   \draw[flow teal, dashed] (eso) -- (stg);
   \draw[flow teal, dashed] (eso.east) -| (prod.south);
   \draw[flow teal, dashed] (eso.west) -| (dev.south);
-  \node[lbl, below=1mm of eso] {every runtime behavior change: a commit, a reviewer, a rollback};
+  \node[lbl, below=1mm of eso] {Every runtime change requires a commit, a reviewer, and a rollback path.};
 \end{tikzpicture}
 % --- end figures/day10/config-promotion.tikz ---
 \end{mlfigurefit}
@@ -186,6 +187,7 @@
 \begin{frame}[fragile,label=v64-code-08-d10-t09]{In Code: Secrets Through External Secrets}
 \renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
 \begin{code}[title={\file{platform/addons/external-secrets.yaml}}]{yaml}
+apiVersion: external-secrets.io/v1
 kind: ExternalSecret
 metadata:
   name: gateway-signing-key
@@ -199,12 +201,10 @@ spec:
   data:
     - secretKey: public.pem
       remoteRef: {key: course/team-a/gateway, property: public_pem}
----
-apiVersion: external-secrets.io/v1
 \end{code}
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace The cluster holds a reference; the secret store holds the value.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace The ExternalSecret manifest holds a reference. The external store supplies the value that ESO synchronizes into a Kubernetes Secret.\par}
 \column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Rotation happens in the store; no secret is ever committed to git.\par}
 \end{columns}
 \source{Course repository excerpt, Platform. File and line references are in Code-examples.csv.}

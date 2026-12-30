@@ -11,11 +11,11 @@
 \begin{frame}[label=v7-day09-core-347]{Choosing Online Evaluation Designs}
 \begin{coursevisual}[dense]{3}
 \visualcaption{(0,0)}{Design / Measures / Use when}
-\visualnode{shadow}{(0,-0.35)}{Shadow}{\textbf{Measures:} output agreement, latency, cost; no user impact\par\textbf{Use when:} first exposure of any new model or provider}
+\visualnode{shadow}{(0,-0.35)}{Shadow}{\textbf{Measures:} agreement, latency, cost. Discard shadow replies, isolate side effects and monitor shared capacity.\par\textbf{Use when:} first exposure of any new model or provider}
 \visualnode{canary}{(\mlopsVisualThreeStep,-0.35)}{Canary}{\textbf{Measures:} SLIs, guardrails, judge scores on 1-10\,\% of traffic\par\textbf{Use when:} every promotion, including retrains}
-\visualnode{ab}{(2*\mlopsVisualThreeStep,-0.35)}{A/B test}{\textbf{Measures:} business metrics with confidence, days to weeks\par\textbf{Use when:} the decision that actually ships a change}
+\visualnode{ab}{(2*\mlopsVisualThreeStep,-0.35)}{A/B test}{\textbf{Measures:} business metrics with confidence, days to weeks\par\textbf{Use when:} deciding whether to release the change}
 \visualanchor{release}{(shadow)(canary)(ab)}
-\visualedge{shadow.east}{canary.west}{}
+\visualedge{shadow.east |- canary.west}{canary.west}{}
 \visualedge{canary.east}{ab.west}{}
 \visualbar{interleaving}{([yshift=-\mlopsVisualRowGap]release.south west)}{Interleaving}{\textbf{Measures:} pairwise ranker preference, near-zero user impact\par\textbf{Use when:} stage-1 filter for search and recommenders}
 \visualbar{bandit}{([yshift=-\mlopsVisualBarGap]interleaving.south west)}{Bandit}{\textbf{Measures:} cumulative reward; biased effect estimates\par\textbf{Use when:} many variants, stationary rewards, cheap outcomes}
@@ -26,6 +26,7 @@
 \mlopsFrameContext{v56-evaluation-sampling-contract}
 
 \begin{frame}[label=v56-evaluation-sampling-contract]{Production Evaluation Sampling}
+\lefthyphenmin=3\relax\righthyphenmin=3\relax\uchyph=0\relax
 \begin{referencecanvas}
 \refineLead{Production evaluation needs an explicit sampling and comparison design before collected scores can support a population-level claim.}
 \path[fill=refSkyPale] (0,1.1) rectangle (14.6,1.72);
@@ -42,7 +43,7 @@
 \path[fill=refPale] (0,4.187) rectangle (14.6,5.420);
 \node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.860cm] at (0.170,4.337) {Candidate comparison};
 \node[ref text,font=\refineBodyFont,text=refMuted,text width=4.910cm] at (3.370,4.337) {Exposure assignment, release identity and uncertainty plan};
-\node[ref text,font=\refineBodyFont,text=refMuted,text width=5.810cm] at (8.620,4.337) {Different traffic mixes or repeated unplanned peeking can create misleading comparisons.};
+\node[ref text,font=\refineBodyFont,text=refMuted,text width=5.810cm] at (8.620,4.337) {Results can be misleading if candidates see different traffic mixes or if you repeatedly check results outside the analysis plan.};
 \refineBand{5.65}{Keep a representative measurement stream and a separate failure-discovery stream. Match the statistical analysis to the sampling design.}
 \end{referencecanvas}
 \end{frame}
@@ -91,7 +92,7 @@
 \refineLead{A production judge-score change needs a controlled comparison before the team attributes it to model quality.}
 \refineBox{identity}{0}{1.08}{4.3}{2.05}{refSkyPale}{Pin the measurement}{Record judge model/version, rubric prompt hash, application release, cohort, sampling policy and label provenance with each score.}
 \refineBox{agreement}{5.15}{1.08}{4.3}{2.05}{refPurplePale}{Monitor agreement}{Use representative random or stratified human-reviewed samples. Track agreement, uncertainty and performance on important slices over time.}
-\refineBox{change}{10.3}{1.08}{4.3}{2.05}{refGreenPale}{Recalibrate changes}{Replay a fixed labeled anchor set when the judge or rubric changes. Review disagreements and version the accepted measurement contract.}
+\refineBox{change}{10.3}{1.08}{4.3}{2.05}{refGreenPale}{When to recalibrate}{Replay a fixed labeled anchor set when the judge or rubric changes. Review disagreements and version the accepted measurement contract.}
 \draw[refine arrow] (identity.east)--(agreement.west);\draw[refine arrow] (agreement.east)--(change.west);
 \refineText{0}{3.6}{7.0}{Investigate the score drop}{Compare judge version, traffic mix and sample selection first. A shifted measurement process can lower scores without a model regression.}
 \refineText{7.6}{3.6}{7.0}{Keep two review queues}{A representative queue estimates agreement. A separate low-confidence/high-impact queue finds failures. Do not report targeted review rates as population accuracy.}
@@ -107,7 +108,7 @@
 \refineLead{Delayed labels require a stable prediction-to-outcome join and mature cohorts so the quality metric reflects comparable observation windows.}
 \refineBox{flow0}{0.0}{1.2}{4.45}{2.55}{refPurplePale}{\mlopsCompactNumberBadge{1}\mlopsCardBreak Record the prediction}{Retain request/entity identity, time, release, score and permitted evaluation metadata.}
 \refineBox{flow1}{5.075}{1.2}{4.45}{2.55}{refSkyPale}{\mlopsCompactNumberBadge{2}\mlopsCardBreak Wait and reconcile}{Join authorized labels by identity. Track label delay, missingness, coverage and provenance.}
-\refineBox{flow2}{10.15}{1.2}{4.45}{2.55}{refGreenPale}{\mlopsCompactNumberBadge{3}\mlopsCardBreak Evaluate mature cohorts}{Compare outcomes at the same maturity window and report uncertainty and critical slices.}
+\refineBox{flow2}{10.15}{1.2}{4.45}{2.55}{refGreenPale}{\mlopsCompactNumberBadge{3}\mlopsCardBreak Evaluate mature cohorts}{Give each cohort the same amount of time for outcomes to arrive. Report uncertainty and results for critical slices.}
 \draw[refine arrow] (flow0.east) -- (flow1.west);
 \draw[refine arrow] (flow1.east) -- (flow2.west);
 \refineText{0}{4.18}{7.0}{Early evidence}{Service SLIs and validated quality proxies remain useful while labels mature. They do not directly prove task accuracy.}
@@ -143,8 +144,8 @@ def main() -> int:
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]
 \column{0.48\textwidth}{\scriptsize\textbf{1}\enspace A fixed, labelled set is replayed against the live endpoint.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace It catches models that are fast, error-free and wrong.\par}
-\end{columns}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace The probe catches incorrect predictions even when requests complete quickly without service errors.\par}
+\end{columns}\renewcommand{\mlopsSourceOffset}{0.52cm}
 \source{Course repository excerpt, Src. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

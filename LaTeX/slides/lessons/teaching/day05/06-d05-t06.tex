@@ -75,7 +75,7 @@
 \begin{trainingflowrow}[standard]
 \trainingflowcard{1 Identify sequence}{A sequence identity links requests that share model state.}
 \trainingflowcard{2 Define lifecycle}{Define start, continue, end, and timeout behavior.}
-\trainingflowcard{3 Locate state owner}{Keep requests on a compatible state owner or externalize the state.}
+\trainingflowcard{3 Locate state owner}{Route each sequence's requests to the replica that holds its state, or store that state externally.}
 \trainingflowcard{4 Test recovery}{Test interrupted sequences and recovery after a replica replacement.}
 \end{trainingflowrow}
 \endgroup
@@ -86,7 +86,7 @@
 \begin{frame}[label=v7-day05-core-195]{Aligning State and Batching Contracts}
 \begingroup
 \overviewstyle
-\overviewlead{Batching stateful inference is safe only when sequence identity, compatible requests, retained state, and output attribution remain explicit.}
+\overviewlead{Batch only compatible requests, keep each sequence's state separate, and match each output to the correct request.}
 \begin{traininggrid}{2}
 \trainingcard[\mlopsCardGridHeight]{Sequence isolation}{Keep the state belonging to each sequence separate.}
 \trainingcard[\mlopsCardGridHeight]{Safe batches}{Batch only requests the runtime can execute without mixing sequence state.}
@@ -101,7 +101,7 @@
 \begin{frame}[fragile,label=v7-day05-restored-069]{Configuring Stateful Sequence Batching}
 \begingroup
 \overviewstyle
-\overviewlead{Sequence batching preserves request state through explicit lifetime controls and correlation identity while bounding retained server resources.}
+\overviewlead{Sequence batching uses correlation IDs to associate requests with state. Lifetime controls and resource limits bound how much state the server keeps.}
 \small
 \begin{columns}[T,onlytextwidth]
 \column{0.317\textwidth}
@@ -139,7 +139,7 @@
 \trainingrowlabel{Queue size} & \inlinecode{max\_queue\_size} sheds load instead of letting the queue grow without bound\\[\mlopsLedgerGap]
 \trainingrowlabel{Timeout budget} & Budget queue, compute and network time inside the propagated deadline; use bounded retries and explicit cancellation behavior\\[\mlopsLedgerGap]
 \rowcolor{mlBg}
-\trainingrowlabel{Coalescing} & Singleflight coalesces identical in-flight work. Triton\textquotesingle s response cache reuses completed results; they solve different duplication cases\\[\mlopsLedgerGap]
+\trainingrowlabel{Coalescing} & Singleflight coalesces identical in-flight work. Triton's response cache reuses completed results. Singleflight handles duplicate requests while work is still in progress.\\[\mlopsLedgerGap]
 \trainingrowlabel{Ray batching} & Ray Serve equivalent: \inlinecode{@serve.batch(max\_batch\_size=10, batch\_wait\_timeout\_s=0.01)}\\[\mlopsLedgerGap]
 }
 \endgroup
@@ -151,7 +151,7 @@
 \begin{frame}[fragile,label=v7-day05-core-196]{Validating Serving Tuning with Benchmarks}
 \begingroup
 \overviewstyle
-\overviewlead{A serving benchmark tests each tuning hypothesis under both concurrency and offered-rate load, then retains enough evidence to reproduce the result.}
+\overviewlead{Test each tuning change by varying concurrency and by setting the request arrival rate. Record enough detail to reproduce both tests.}
 \small
 \begin{columns}[T,onlytextwidth]
 \column{0.317\textwidth}

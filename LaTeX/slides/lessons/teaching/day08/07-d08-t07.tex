@@ -43,9 +43,9 @@
 
 \begin{frame}[label=v7-day08-core-315]{Recovering Work Through Durable State}
 \begin{referencecanvas}
-\refineLead{Recover completed effects and unfinished work through durable progress records plus a replay contract.}
+\refineLead{Use durable progress records to identify completed operations and replay only the work that still needs to finish.}
 \refineBox{f0}{0.000}{1.1}{4.45}{2.5}{refPurplePale}{\mlopsCompactNumberBadge{1}\mlopsCardBreak Classify and retry}{Use bounded exponential backoff with jitter, delayed retry topics and a DLQ. Separate transient failures from poison records.}
-\refineBox{f1}{5.075}{1.1}{4.45}{2.5}{refSkyPale}{\mlopsCompactNumberBadge{2}\mlopsCardBreak Coordinate the effect}{Bind the operation key to atomic effect/result publication and committed progress. Define concurrency behavior and deduplication retention.}
+\refineBox{f1}{5.075}{1.1}{4.45}{2.5}{refSkyPale}{\mlopsCompactNumberBadge{2}\mlopsCardBreak Coordinate the effect}{Use one key for the effect, result and committed progress. Publish both outputs atomically where supported. Define concurrency and deduplication.}
 \draw[refine arrow] (f0.east) -- (f1.west);
 \refineBox{f2}{10.150}{1.1}{4.45}{2.5}{refGreenPale}{\mlopsCompactNumberBadge{3}\mlopsCardBreak Resume verified progress}{Restore the last durable training checkpoint or skip accepted batch chunks. Replay repaired DLQ work under the same contract.}
 \draw[refine arrow] (f1.east) -- (f2.west);
@@ -63,7 +63,7 @@
 \toolLead{Chaos Mesh tests a resilience hypothesis by injecting a bounded fault into a Kubernetes workload.}
 \toolNode{n0}{0}{1.15}{3.95}{1.35}{refSkyPale}{Define the hypothesis}{State the service behavior that should survive}
 \toolNode{n1}{4.8}{1.15}{3.95}{1.35}{refPurplePale}{Constrain the experiment}{Select targets, fault type, duration and blast radius}
-\toolNode{n2}{4.8}{3.35}{3.95}{1.35}{refGreenPale}{Inject and observe}{Compare service objectives with the expected response}
+\toolNode{n2}{4.8}{3.35}{3.95}{1.35}{refGreenPale}{Inject and observe}{Compare observed service behavior with the expected response and service objectives}
 \toolNode{n3}{0}{3.35}{3.95}{1.35}{refPale}{Recover and inspect}{Stop the fault and verify actual recovery}
 \draw[tool arrow] (n0.east) -- (n1.west);
 \draw[tool arrow] (n1.south) -- (n2.north);
@@ -106,7 +106,7 @@
 \trainingrowlabel{Faults} & Chaos Mesh 2.8.3 and LitmusChaos 3.31.0 inject pod, network, I/O and stress faults\\[\mlopsLedgerGap]
 \trainingrowlabel{SLO guardrails} & Run in staging first, then as production game days with SLO guardrails that abort on burn\\[\mlopsLedgerGap]
 \rowcolor{mlBg}
-\trainingrowlabel{DR contract} & DR is a table of RTO and RPO per asset class, each row a rehearsed procedure\\[\mlopsLedgerGap]
+\trainingrowlabel{DR contract} & For each asset class, document the RTO, RPO, and a rehearsed disaster recovery procedure.\\[\mlopsLedgerGap]
 \trainingrowlabel{Model artifacts} & Immutable versions need verified durable copies. Near-zero RPO requires proven replication; test registry recovery, retrieval, and warmup\\[\mlopsLedgerGap]
 \rowcolor{mlBg}
 \trainingrowlabel{Online features} & RPO limits acceptable data loss. Kafka retention bounds replay history; RTO includes detection, recovery, backfill, and validation\\[\mlopsLedgerGap]

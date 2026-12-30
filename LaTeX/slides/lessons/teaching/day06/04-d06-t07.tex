@@ -11,7 +11,7 @@
 \begin{frame}[label=v7-day06-core-222]{Balancing Throughput and Latency}
 \begingroup
 \overviewstyle
-\overviewlead{Serving capacity is useful only when completed throughput and request latency remain within the same operating objective.}
+\overviewlead{Measure how much work the service can complete per second while meeting both throughput and latency targets.}
 \begin{traininggrid}{2}
 \trainingcard[\mlopsCardGridHeight]{Throughput}{Throughput counts completed work per unit time.}
 \trainingcard[\mlopsCardGridHeight]{Latency}{Latency measures elapsed time for an individual unit of work.}
@@ -66,7 +66,7 @@
 \begin{traininggrid}{3}
 \trainingcard[\mlopsCardFocusHeight]{Consistent means and units}{Use consistent units and means over the same observation interval.}
 \trainingcard[\mlopsCardFocusHeight]{Queue versus execution}{Separate queue time from execution time when diagnosing the bottleneck.}
-\trainingcard[\mlopsCardFocusHeight]{Percentile limitation}{A percentile latency cannot be substituted into the law as an exact equality.}
+\trainingcard[\mlopsCardFocusHeight]{Percentile limitation}{Little's law requires mean latency. Substituting a latency percentile does not give the exact mean concurrency.}
 \end{traininggrid}
 \endgroup
 \end{frame}
@@ -76,7 +76,7 @@
 \begin{frame}[label=v7-day06-core-228]{Decomposing Inference Request Latency}
 \begingroup
 \overviewstyle
-\overviewlead{Latency diagnosis follows one request across service segments so a local improvement can be checked against the complete caller experience.}
+\overviewlead{Trace one request across the service to check whether speeding up one stage reduces the caller's total wait.}
 \begin{trainingflowrow}[standard]
 \trainingflowcard{1 Account for segments}{Account for gateway time, queue wait, preprocessing, prediction, and postprocessing.}
 \trainingflowcard{2 Correlate request identity}{Trace the segments for the same request identity.}
@@ -91,7 +91,7 @@
 \begin{frame}[label=v7-day06-core-230]{Budgeting Inference Request Latency}
 \begingroup
 \begin{trainingflowrow}[standard]
-\trainingflowcard{1 Deadline}{Allocate a deadline across the caller, gateway, queue, and prediction path.}
+\trainingflowcard{1 Deadline}{Divide the time available before the deadline among the caller, gateway, queue, and prediction stages.}
 \trainingflowcard{2 Downstream work}{Keep downstream work inside the remaining caller budget.}
 \trainingflowcard{3 Wait and retry}{Bound batch waiting time and retry time explicitly.}
 \trainingflowcard{4 Failures}{Measure deadline failures as part of the service result.}
@@ -105,7 +105,7 @@
 \renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
 \renewcommand{\mlopsCodeGap}{1.5pt}
 \renewcommand{\mlopsCodeVerticalPadding}{2pt}
-\begin{code}[title={\file{labs/C06.1-optimization-gates/opt/gate.py}}]{python}
+\begin{code}[listing options app={breakatwhitespace=true},title={\file{labs/C06.1-optimization-gates/opt/gate.py}}]{python}
 recipes, verdicts = {}, {}
 for d in sorted(p for p in q.iterdir() if (p / "eval.json").exists()):
     ev, rc = json.loads((d / "eval.json").read_text()), json.loads((d / "recipe.json").read_text())

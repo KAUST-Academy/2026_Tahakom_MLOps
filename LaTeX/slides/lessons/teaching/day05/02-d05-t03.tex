@@ -20,7 +20,7 @@
 \trainingledger[standard]{
 \rowcolor{mlBg}
 \trainingrowlabel{Test workload} & Compare transports with the intended payload sizes, concurrency, and deadlines.\\[\mlopsLedgerGap]
-\trainingrowlabel{Connections} & Bound connection use and measure complete caller behavior under load.\\[\mlopsLedgerGap]
+\trainingrowlabel{Connections} & Limit connection use and measure end-to-end behavior from the caller's perspective under load.\\[\mlopsLedgerGap]
 }
 \endgroup
 \end{frame}
@@ -30,7 +30,7 @@
 \begin{frame}[label=v7-day05-core-184]{Designing Durable Inference API Contracts}
 \begingroup
 \overviewstyle
-\overviewlead{A durable inference API preserves request identity and outcome visibility across asynchronous execution, retries, and partial failure.}
+\overviewlead{Callers must be able to identify a request and check its outcome even after retries, asynchronous execution, or partial failure.}
 \trainingledger[dense]{
 \rowcolor{mlBg}
 \trainingrowlabel{Contract} & \emphk{Version the contract}, not the weights: input names, dtypes, shapes, output semantics\\[\mlopsLedgerGap]
@@ -82,7 +82,7 @@ OpenAI Batch API & 24\,h window, 50\,\% discount, at most 50{,}000 requests and 
 \begin{itemize}
   \item \inlinecode{/v1/chat/completions} with SSE token streaming, \inlinecode{/v1/completions}, \inlinecode{/v1/embeddings}, \inlinecode{/v1/models}
   \item Served by vLLM, Triton's OpenAI frontend, Ray Serve LLM, KServe HF/vLLM runtime
-  \item Agent Router maps many hosted providers (18 in its provider table) and self-hosted models to that one surface
+  \item Agent Router exposes hosted providers (18 in its provider table) and self-hosted models through the same API.
   \item KServe 0.20 added an Anthropic Messages (\inlinecode{/v1/messages}) route
 \end{itemize}
 \begin{llmnote}
@@ -96,7 +96,7 @@ Design the gateway so OIP for tensors and OpenAI-compatible endpoints for genera
 \begin{frame}[fragile,label=v7-day05-core-183]{Dispatching Inference Through Event Messages}
 \begingroup
 \overviewstyle
-\overviewlead{Event-driven inference needs an explicit delivery contract from broker consumption through request adaptation to safe repeated execution.}
+\overviewlead{Specify how consumers receive events, how adapters build inference requests, and how retries avoid duplicate effects.}
 \small
 \begin{columns}[T,onlytextwidth]
 \column{0.317\textwidth}

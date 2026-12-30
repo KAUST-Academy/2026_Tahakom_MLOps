@@ -11,13 +11,13 @@
 \begin{frame}[label=v30-intro-dcgm]{DCGM GPU Health Management}
 \begin{referencecanvas}
 
-\obsBackdrop{GPU INFRASTRUCTURE}{Device-specific evidence connects GPU health, thermal behavior, and workload recovery decisions.}
+\obsBackdrop{GPU INFRASTRUCTURE}{Device-level data helps determine how GPU health and temperature affect decisions about when and how to resume workloads.}
 \evidenceIntro{DCGM supplies device diagnostics and activity measurements for supported NVIDIA data-center GPUs.}
 \evidenceCell{0}{2.13}{1.83}{.78}{refPurplePale}{\textbf{Errors}\par Memory and ECC}{gpu-errors}
 \evidenceCell{2.03}{2.13}{1.83}{.78}{refSkyPale}{\textbf{Thermals}\par Heat and throttling}{gpu-thermals}
 \evidenceCell{4.06}{2.13}{1.83}{.78}{refGreenPale}{\textbf{Activity}\par Device utilization}{gpu-activity}
 \evidenceText{0}{3.20}{5.80}{Interpret the symptom}{Correlate these signals with affected workloads before treating degraded throughput as a model regression.}
-\evidenceBand{4.57}{1.10}{Validate driver support and diagnostic safety. Assign quarantine, repair and workload recovery to a separate, tested policy.}
+\evidenceBand{4.57}{1.10}{Validate driver support and diagnostic safety. Use a separate, tested policy to decide when to quarantine or repair a GPU and when to resume workloads.}
 \obsPanel{GPU TELEMETRY PIPELINE}
 \obsNode{10.36}{1.93}{6.80}{0.72}{refPurplePale}{NVIDIA GPU Hardware}{Device activity, memory errors, ECC and thermal signals}
 \obsNode{10.36}{2.94}{6.80}{0.72}{refSkyPale}{DCGM Engine}{Device health, diagnostics and management}
@@ -38,9 +38,9 @@
 \begin{frame}[label=v30-intro-node-problem-detector,optional]{Node Problem Detector}
 \begin{referencecanvas}
 
-\obsBackdrop{NODE HEALTH}{Translate local operating-system symptoms into Kubernetes-visible evidence before policy chooses a response.}
+\obsBackdrop{NODE HEALTH}{Report operating-system faults as Kubernetes conditions or events so a remediation policy can determine how to respond.}
 \evidenceIntro{Node Problem Detector turns configured host faults into Kubernetes conditions and events.}
-\evidenceCell{0}{1.90}{5.90}{.98}{refSkyPale}{\textbf{Node Ready}\par Basic readiness can pass while kernel or filesystem faults persist.}{ready-signal}
+\evidenceCell{0}{1.90}{5.90}{.98}{refSkyPale}{\textbf{Node Ready}\par A node can report Ready even while kernel or filesystem faults persist.}{ready-signal}
 \evidenceCell{0}{3.10}{5.90}{.98}{refPurplePale}{\textbf{Additional problem evidence}\par Tested rules expose configured operating-system and hardware symptoms.}{problem-signal}
 \evidenceText{0}{4.35}{5.80}{Reporting does not isolate a node}{A separate policy must cordon, drain or repair it. Test detectors and assign explicit remediation ownership.}
 \obsPanel{DETECTION AND REMEDIATION LOOP}
@@ -62,13 +62,13 @@
 
 \begin{frame}[label=v7-day01-core-032]{GPU Maintenance Decision Framework}
 \begin{referencecanvas}
-\refineLead{Planned maintenance and unexpected degradation enter through different controls, then converge on verified return to service.}
+\refineLead{Planned maintenance and unexpected faults require different initial actions. In both cases, verify the node before returning it to service.}
 \refineBox{planned}{0}{1.1}{6.7}{1.15}{refPurplePale}{Planned maintenance}{Cordon first. Confirm spare capacity, workload recovery and disruption rules before draining.}
 \refineBox{degraded}{0}{2.85}{6.7}{1.15}{refSkyPale}{Unexpected degradation}{Capture first-failure evidence. Quarantine unsafe capacity and select a scoped drain, reset or escalation.}
 \refineBox{verified}{7.8}{1.85}{6.8}{1.7}{refGreenPale}{Verified return}{Repair or upgrade. Repeat supported diagnostics and a representative workload. Authorize production admission only after checks pass.}
 \draw[refine arrow] (planned.east) -- ++(.55,0) |- ([yshift=4mm]verified.west);
 \draw[refine arrow] (degraded.east) -- ++(.55,0) |- ([yshift=-4mm]verified.west);
-\refineText{0}{4.55}{7.0}{Example decision}{A long run with no recent durable checkpoint needs an approved pause or accepted loss before a planned drain.}
+\refineText{0}{4.55}{7.0}{Example decision}{Before draining a node during a long run with no recent durable checkpoint, obtain approval to pause the run or accept the loss of progress.}
 \refineText{7.55}{4.55}{7.05}{Keep the control state}{Record owner, node/GPU identity, failure evidence and validation. Flapping nodes stay quarantined.}
 \refineBand{5.80}{Admission, containment and recovery need separate evidence. A reboot alone does not prove the node is fit for production.}
 \end{referencecanvas}
@@ -79,12 +79,12 @@
 \begin{frame}[label=v7-day01-restored-060]{Operating the Node Lifecycle}
 \begin{referencecanvas}
 \refineLead{Control node admission through validation, evidence-based containment and verified recovery.}
-\refineBox{provision}{0}{.65}{4.3}{1.7}{refSkyPale}{Provisioning}{Allocate the reviewed node configuration. Keep new capacity outside production admission.}
+\refineBox{provision}{0}{.65}{4.3}{1.7}{refSkyPale}{Provisioning}{Allocate the reviewed node configuration. Keep production workloads off new nodes until validation passes.}
 \refineBox{burn}{5.15}{.65}{4.3}{1.7}{refPurplePale}{Burn-in}{Run supported dcgmi diagnostics, nccl-tests and HBM stress. Validate the node before admission.}
 \refineBox{service}{10.3}{.65}{4.3}{1.7}{refGreenPale}{In service}{After all checks pass, uncordon the node and admit approved workloads.}
 \refineBox{repair}{0}{3.23}{4.3}{1.7}{refPale}{Repair or RMA}{Reboot, repair or replace as indicated. Revalidate before capacity returns to service.}
 \refineBox{drain}{5.15}{3.23}{4.3}{1.7}{refSkyPale}{Drained}{Cordon before a safe, approved drain. Record the maintenance owner and evidence. Keep flapping nodes quarantined.}
-\refineBox{degraded}{10.3}{3.23}{4.3}{1.7}{refRosePale}{Degraded}{Correlate Xid, health and bandwidth evidence. Choose scoped containment and escalation.}
+\refineBox{degraded}{10.3}{3.23}{4.3}{1.7}{refRosePale}{Degraded}{Compare Xid events with health indicators and bandwidth measurements. Choose scoped containment and escalation.}
 \draw[refine arrow] (provision.east)--(burn.west);\draw[refine arrow] (burn.east)--(service.west);
 \draw[refine arrow] (service.south)--(degraded.north);\draw[refine arrow] (degraded.west)--(drain.east);\draw[refine arrow] (drain.west)--(repair.east);
 \draw[refine control] (repair.north)--(2.15,2.91)--(7.3,2.91)--(burn.south);
@@ -100,7 +100,7 @@
 \trainingledger[dense]{
 \rowcolor{mlBg}
 \trainingrowlabel{13 / 31 / 43 / 45} & Engine/page/processing errors; 45 can be cleanup Correlate first failure, rank/app logs and driver events. App defects, driver or device faults can contribute.\\[\mlopsLedgerGap]
-\trainingrowlabel{48 / 94 / 95} & Uncorrectable or contained/uncontained memory errors Use platform-specific recovery guidance. Contain impacted workloads; distinguish restart from reset scope.\\[\mlopsLedgerGap]
+\trainingrowlabel{48 / 94 / 95} & Uncorrectable or contained/uncontained memory errors Use platform-specific recovery guidance. Contain the affected workloads. Determine which workloads need a restart and which devices need a reset.\\[\mlopsLedgerGap]
 \rowcolor{mlBg}
 \trainingrowlabel{63 / 64 / 92} & Remap event/failure; corrected-error-rate signal Check remap state, recurrence and diagnostics before choosing maintenance or escalation.\\[\mlopsLedgerGap]
 \trainingrowlabel{74 / 79} & NVLink error; device lost from PCIe Inspect fabric, PCIe, power, driver and peer evidence. Quarantine unsafe capacity and follow recovery guidance.\\[\mlopsLedgerGap]
@@ -116,7 +116,7 @@
 \begin{frame}[fragile,label=v7-day01-restored-064]{Planning GPU Driver Upgrades}
 \begingroup
 \overviewstyle
-\overviewlead{A driver upgrade limits disruption by draining selected capacity, validating a canary, and expanding only after workload checks pass.}
+\overviewlead{To limit disruption, drain selected nodes, upgrade a canary pool, and expand the rollout only after workload checks pass.}
 \small
 \begin{columns}[T,onlytextwidth]
 \column{0.317\textwidth}
@@ -147,7 +147,7 @@
 \overviewstyle
 \overviewlead{Admitted GPU work still waits when no compatible node has available capacity.}
 \begin{traininggrid}{3}
-\trainingcard[\mlopsBridgeCardHeight]{Detect unmet capacity}{Pending Pods expose resource and placement requirements that existing nodes cannot satisfy.}
+\trainingcard[\mlopsBridgeCardHeight]{Identify unmet GPU demand}{Pending Pods expose resource and placement requirements that existing nodes cannot satisfy.}
 \trainingcard[\mlopsBridgeCardHeight]{Provision with Karpenter}{Karpenter provisions compatible Kubernetes nodes under NodePool constraints and capacity limits.}
 \trainingcard[\mlopsBridgeCardHeight]{Reclaim carefully}{Disruption and consolidation policies must respect active work, checkpoint recovery, and GPU startup time.}
 \end{traininggrid}
@@ -181,7 +181,7 @@ p6-b300 (8x B300) & 112.32 & 14.04\\
 \end{itemize}
 }{%
 \begin{itemize}
-  \item Portfolio: reserved base + Capacity Blocks (1-182 days, prepaid) for planned runs + spot for the rest
+  \item Reserve baseline capacity, prepay for Capacity Blocks of 1–182 days for planned runs, and use Spot for the remaining demand.
   \item Spot discounts vary. AWS gives a best-effort two-minute warning. GCP has configurable notice plus a best-effort shutdown period of up to 30 seconds.
   \item GCP Dynamic Workload Scheduler: flex-start and calendar modes
 \end{itemize}
@@ -198,7 +198,7 @@ p6-b300 (8x B300) & 112.32 & 14.04\\
 \begin{frame}[label=v7-day01-core-034,optional]{Defining Infrastructure Service Objectives}
 \begingroup
 \overviewstyle
-\overviewlead{Infrastructure objectives become actionable when availability, waiting, restore behavior, and artifact access have named owners and responses.}
+\overviewlead{For each availability, queue wait, restore, and artifact access objective, name an owner and specify what to do if the objective is missed.}
 \trainingledger[standard]{
 \rowcolor{mlBg}
 \trainingrowlabel{Service objectives} & Define objectives for availability, queue wait, and artifact access.\\[\mlopsLedgerGap]
@@ -215,7 +215,7 @@ p6-b300 (8x B300) & 112.32 & 14.04\\
 \begin{frame}[label=v7-day01-core-035]{Rehearsing Infrastructure Recovery and Restore}
 \begingroup
 \overviewstyle
-\overviewlead{Recovery readiness requires evidence that replicas, interrupted jobs, and stored artifacts can return to the agreed operating contract.}
+\overviewlead{Test whether the service stays available after a replica fails, interrupted jobs resume safely, and restored artifacts match their recorded digests.}
 \begin{traininggrid}{2}
 \trainingcard[\mlopsCardGridHeight]{Replica failure}{Stop a replica and confirm that the service stays available.}
 \trainingcard[\mlopsCardGridHeight]{Job interruption}{Interrupt a Job and verify a safe retry or checkpoint resume.}
@@ -227,7 +227,7 @@ p6-b300 (8x B300) & 112.32 & 14.04\\
 
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-07-d01-t06}
-\begin{frame}[fragile,label=v64-code-07-d01-t06]{In Code: From Xid to Quarantine, as Code}
+\begin{frame}[fragile,label=v64-code-07-d01-t06]{In Code: From Xid to Quarantine}
 \renewcommand{\mlopscodesize}{\fontsize{6.7bp}{7.6bp}\selectfont}
 \begin{code}[title={\file{labs/C01.2-gpu-platform-evidence/tools/remediate.py}}]{python}
 cond = kube.condition(node)

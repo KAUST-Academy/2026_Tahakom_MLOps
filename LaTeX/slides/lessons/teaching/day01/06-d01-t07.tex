@@ -11,7 +11,7 @@
 \begin{frame}[label=v7-day01-core-029]{Establishing Platform Security Baselines}
 \begingroup
 \overviewstyle
-\overviewlead{Platform security limits what workloads can do and verifies both authorized access and deliberate denial.}
+\overviewlead{Limit workload permissions and verify that the platform allows authorized requests and rejects unauthorized ones.}
 \begin{traininggrid}{2}
 \trainingcard[\mlopsCardGridHeight]{Least privilege}{Apply least privilege to service accounts and deployment identities.}
 \trainingcard[\mlopsCardGridHeight]{Runtime isolation}{Restrict container privileges and set a default-deny network posture.}
@@ -30,7 +30,7 @@
 \begin{coursevisual}[standard]{2}
 \visualbar{r1}{(0,0)}{1 Check admission}{Admission policy checks a workload before it starts.}
 \visualnode{r2}{([yshift=-\mlopsVisualRowGap]r1.south west)}{2 Require reviewed artifacts}{Require approved image sources and reviewed artifact identities.}
-\visualnode{r3}{([xshift=\mlopsVisualTwoStep,yshift=-\mlopsVisualRowGap]r1.south west)}{3 Reject unsafe workloads}{Reject missing resource requests or forbidden privileges.}
+\visualnode{r3}{([xshift=\mlopsVisualTwoStep,yshift=-\mlopsVisualRowGap]r1.south west)}{3 Reject unsafe workloads}{Reject workloads that omit resource requests or request forbidden privileges.}
 \visualanchor{checks}{(r2)(r3)}
 \visualbar{r4}{([yshift=-\mlopsVisualRowGap]checks.south west)}{4 Retain decisions}{Keep policy versions and decision records available for audit.}
 \draw[course flow] (r1.south -| r2.north) -- (r2.north);
@@ -82,7 +82,7 @@
 \begin{frame}[label=v19-tool-bridge-5]{GitOps Cluster Reconciliation}
 \begingroup
 \overviewstyle
-\overviewlead{Reviewed configuration must remain aligned with the cluster after deployment and after manual changes.}
+\overviewlead{After deployment or a manual change, reconcile the cluster with the reviewed configuration.}
 \begin{traininggrid}{3}
 \trainingcard[\mlopsBridgeCardHeight]{Store desired state}{Git records the reviewed Kubernetes configuration for each environment.}
 \trainingcard[\mlopsBridgeCardHeight]{Reconcile with a controller}{Argo CD and Flux are GitOps delivery controllers that compare declared state with the running cluster.}
@@ -102,7 +102,7 @@
 
 \begin{frame}[label=v7-day01-core-031]{GitOps Drift and Emergency Changes}
 \begin{referencecanvas}
-\refineLead{A live repair survives reconciliation only when incident policy and the reviewed source of truth converge.}
+\refineLead{To keep an emergency fix after reconciliation, follow the incident policy and commit the approved fix to Git.}
 \refineBox{desired}{0}{1.12}{4.3}{1.55}{refSkyPale}{Reviewed revision A}{Git declares the GPU operator configuration. Argo CD or Flux reconciles the cluster.}
 \refineBox{drift}{5.15}{1.12}{4.3}{1.55}{refRosePale}{Unrecorded live edit}{A manual change creates drift. Enabled self-healing can restore revision A.}
 \refineBox{incident}{10.3}{1.12}{4.3}{1.55}{refPurplePale}{Incident decision}{Prefer a reviewed hotfix in Git. Use a recorded, scoped pause only when the runbook requires it.}
@@ -117,7 +117,8 @@
 
 \mlopsFrameContext{v30-intro-cert-manager}
 
-\begin{frame}[label=v30-intro-cert-manager,optional]{Certificate Lifecycle with Cert Manager}
+\begin{frame}[label=v30-intro-cert-manager,optional]{Certificate Lifecycle with cert-manager}
+\lefthyphenmin=3\relax\righthyphenmin=3\relax\uchyph=0\relax
 \begin{referencecanvas}
 \toolLead{cert-manager keeps workload TLS certificates current through an automated issuance and renewal loop.}
 \toolNode{n0}{0}{1.15}{3.95}{1.35}{refSkyPale}{Declare}{Certificate names the DNS identity and issuer}
@@ -128,7 +129,7 @@
 \draw[tool arrow] (n1.south) -- (n2.north);
 \draw[tool arrow] (n2.west) -- (n3.east);
 \draw[tool arrow] (n3.north) -- (n0.south);
-\toolNote{9.35}{1.18}{5.15}{Service dependency}{Ingress controllers and workloads must pick up renewed material. Monitor renewal failures and expiry.}
+\toolNote{9.35}{1.18}{5.15}{Service dependency}{Ingress controllers and workloads must load the renewed certificates and keys. Monitor renewal failures and expiry.}
 \toolNote{9.35}{3.22}{5.15}{Trust boundary}{Certificate issuance establishes identity material. Applications still need trusted roots and authorization policies.}
 \toolTakeaway{Use issuer-backed certificate automation, with protected private keys and verified reload behavior.}
 \toolSource{\href{https://cert-manager.io/docs/}{Source: official Certificate Lifecycle with Cert Manager documentation}}
@@ -188,7 +189,7 @@ spec:
 \end{code}
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Use requests.nvidia.com/gpu. A limits quota may be accepted without enforcement.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Use requests.nvidia.com/gpu. Kubernetes may accept a quota on limits without enforcing it.\par}
 \column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Each team has a two-GPU ceiling. Kueue allows one nominal GPU plus one borrowed GPU.\par}
 \end{columns}
 \source{Course repository excerpt, C01.1. File and line references are in Code-examples.csv.}

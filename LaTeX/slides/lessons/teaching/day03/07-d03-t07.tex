@@ -27,7 +27,7 @@
 \end{tikzpicture}
 \end{mlfigure}
 \begin{itemize}
-  \item Promotion is a \emphk{registry operation}; deployment is a \emphk{platform operation} - decouple them; a configured integration resolves the alias to a pinned version/digest, rolls out, warms and verifies it
+  \item Keep registry promotion separate from platform deployment. The configured integration resolves the alias to a pinned version or digest, then rolls out, warms up, and verifies that version.
   \item Keep the hotfix path identical - no ``emergency'' bypass without an audit tag
 \end{itemize}
 
@@ -41,7 +41,7 @@
   \item Offline eval vs champion with CIs: primary, guardrail and slice metrics
   \item Fairness, robustness, calibration; LLM safety/red-team suite (\tool{promptfoo})
   \item Dependency, container, license, model-file scans; signature verification
-  \item Signature matches the serving contract; feature-store version pinned
+  \item The model's input/output signature matches the serving contract, and the feature-store version is pinned.
   \item Latency/throughput benchmark on target hardware at target QPS (p95/p99)
   \item Model card completeness; data-governance checks; lineage pointers present
 \end{checklist}
@@ -58,13 +58,13 @@ Gates are code; results are version tags; humans approve \emph{evidence}.
 \refineBox{candidate}{0}{1.3}{3.5}{1.4}{refPurplePale}{Candidate version}{Resolve model, image, configuration and data-contract identities.}
 \refineBox{evaluate}{4.25}{1.3}{4.0}{1.4}{refSkyPale}{Evaluate required gates}{Apply the versioned policy to comparable evidence.}
 \refineBox{approved}{9.0}{1.0}{5.6}{1.12}{refGreenPale}{Approve exact version}{Record the decision before changing deployment intent.}
-\refineBox{held}{9.0}{2.58}{5.6}{1.12}{refPale}{Hold or reject}{Hold missing or incomparable evidence. Reject a demonstrated policy failure.}
+\refineBox{held}{9.0}{2.58}{5.6}{1.12}{refPale}{Hold or reject}{Hold if evidence is missing or incomparable. Reject a demonstrated policy failure.}
 \draw[refine arrow] (candidate.east) -- (evaluate.west);
 \draw[refine arrow] (evaluate.east) -- (8.65,2.12) |- (approved.west);
 \draw[refine arrow] (8.65,2.12) |- (held.west);
 \refineText{0}{4.45}{7.0}{Separate approval from rollout}{An approved model can remain undeployed. Progressive delivery controls exposure and observes live behavior.}
 \refineText{7.55}{4.45}{7.05}{Preserve decision history}{A later rejection or rollback appends a new decision. It does not erase the accepted candidate and evidence.}
-\refineBand{5.65}{Mutable aliases are navigation conveniences. The deployment and rollback records retain resolved immutable identities.}
+\refineBand{5.65}{Use mutable aliases to look up model versions. The deployment and rollback records retain resolved immutable identities.}
 \end{referencecanvas}
 \end{frame}
 
@@ -97,7 +97,7 @@ Gates are code; results are version tags; humans approve \emph{evidence}.
 \begin{frame}[label=v34-agentic-workflows-state]{Agentic Releases and State}
 \begingroup
 \toolcontextstyle
-\overviewlead{An agent release includes the loop and its compatible state contract, beyond a single-turn model endpoint.}
+\overviewlead{An agent release must specify the execution loop and the state it can use, as well as the model endpoint.}
 {\mlopsfont{table-compact}\textbf{LangGraph}: stateful graphs.\quad\textbf{CrewAI}: crew/task flows.\quad\textbf{Dify}: visual agent workflows.\par}
 \vspace{\mlopsGapSmall}
 \begin{coursevisual}[compact]{3}

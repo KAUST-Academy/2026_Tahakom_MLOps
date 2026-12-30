@@ -12,7 +12,7 @@
 \overviewstyle
 \overviewlead{Scalable AI services need compatible scaling signals, realistic capacity forecasts, and failure handling that protects the user-facing service objective.}
 \begin{traininggrid}{3}
-\trainingcard[\mlopsPartIntroCardHeight]{1 Match signals to controls}{Choose autoscalers and metrics from workload behavior, queue depth, concurrency, memory constraints, and the underlying node supply.}
+\trainingcard[\mlopsPartIntroCardHeight]{1 Match signals to controls}{Choose scaling metrics and autoscalers based on workload behavior, queue depth, concurrency, memory limits, and available nodes.}
 \trainingcard[\mlopsPartIntroCardHeight]{2 Plan sustainable capacity}{Forecast bursts, size replicas with headroom, assess successful-request cost, and evaluate availability across regions and dependencies.}
 \trainingcard[\mlopsPartIntroCardHeight]{3 Recover without amplifying failure}{Combine model-aware health checks, overload shedding, bounded retries, durable state, and tested release rollback.}
 \end{traininggrid}
@@ -26,7 +26,7 @@
 \begin{frame}[label=v56-intro-regional-inference]{Regional Inference Operating Scenario}
 \begin{referencecanvas}
 \refineLead{A regional inference service must absorb bursty demand, preserve durable work and remain within its service contract when capacity disappears.}
-\refineBox{flow0}{0.0}{1.2}{4.45}{2.55}{refPurplePale}{\mlopsCompactNumberBadge{1}\mlopsCardBreak Accept bounded work}{Route interactive requests and durable events into separate demand and deadline contracts.}
+\refineBox{flow0}{0.0}{1.2}{4.45}{2.55}{refPurplePale}{\mlopsCompactNumberBadge{1}\mlopsCardBreak Accept bounded work}{Set separate demand limits and deadlines for interactive requests and durable events.}
 \refineBox{flow1}{5.075}{1.2}{4.45}{2.55}{refSkyPale}{\mlopsCompactNumberBadge{2}\mlopsCardBreak Place ready capacity}{Scale the correct serving pool using validated signals, available hardware and realistic startup time.}
 \refineBox{flow2}{10.15}{1.2}{4.45}{2.55}{refGreenPale}{\mlopsCompactNumberBadge{3}\mlopsCardBreak Recover and measure}{Use failure-domain reserves, durable state and controlled recovery. Re-test latency, throughput and unit cost.}
 \draw[refine arrow] (flow0.east) -- (flow1.west);

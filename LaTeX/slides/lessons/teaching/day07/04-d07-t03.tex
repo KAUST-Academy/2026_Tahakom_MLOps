@@ -8,7 +8,8 @@
 
 \mlopsFrameContext{v30-intro-tensorrt-llm}
 
-\begin{frame}[label=v30-intro-tensorrt-llm,optional]{TensorRT LLM Inference Optimization}
+\begin{frame}[label=v30-intro-tensorrt-llm,optional]{Optimizing Inference with TensorRT-LLM}
+\lefthyphenmin=3\relax\righthyphenmin=3\relax\uchyph=0\relax
 \begin{referencecanvas}
 \toolLead{TensorRT-LLM specializes LLM execution for supported NVIDIA hardware and model architectures.}
 \toolNode{n0}{0}{1.18}{8.6}{0.98}{refSkyPale}{Serving interface}{Accept generation requests behind the application or gateway}
@@ -26,7 +27,7 @@
 
 \mlopsFrameContext{v7-day07-restored-028}
 
-\begin{frame}[fragile,label=v7-day07-restored-028,optional]{Operating TensorRT LLM Inference}
+\begin{frame}[fragile,label=v7-day07-restored-028,optional]{Running Inference with TensorRT-LLM}
 \begingroup
 \overviewstyle
 \overviewlead{TensorRT-LLM deployment ties a pinned model and runtime to hardware-specific token and memory limits verified under representative traffic.}
@@ -132,7 +133,7 @@ Hardware & NVIDIA, AMD, Intel, TPU, CPU & NVIDIA, AMD & NVIDIA only\\
 \draw[tool control] (n1.east) -- (12.5,1.695) -- (n3.north);
 \toolNote{0}{3.9}{7.0}{Engine interoperability}{Supported backends include vLLM, SGLang and TensorRT-LLM. Dynamo adds system-level coordination around them.}
 \toolNote{7.6}{3.9}{7.0}{Disaggregation decision}{Separate pools can address different compute and memory needs, but KV transfer and coordination add cost.}
-\toolTakeaway{Choose Dynamo when measured pool coordination and cache reuse outweigh distributed-serving overhead.}
+\toolTakeaway{Choose Dynamo when measured gains from coordinating worker pools and reusing cached state outweigh the overhead of distributed serving.}
 \toolSource{\href{https://docs.nvidia.com/dynamo/latest/index.html}{Source: official NVIDIA Dynamo Distributed Serving documentation}}
 \end{referencecanvas}
 
@@ -142,7 +143,7 @@ Hardware & NVIDIA, AMD, Intel, TPU, CPU & NVIDIA, AMD & NVIDIA only\\
 
 \begin{frame}[label=v30-intro-inference-extension,optional]{Gateway API Inference Extension}
 \begin{referencecanvas}
-\toolLead{Gateway API Inference Extension adds a standard boundary for inference-aware endpoint selection.}
+\toolLead{Gateway API Inference Extension defines a standard way for gateways to select inference endpoints using serving metrics and policies.}
 \toolNode{n0}{0}{1.65}{3.65}{1.4}{refSkyPale}{Compatible gateway}{Accept a routed inference request}
 \toolNode{n1}{4.5}{1.65}{4.35}{1.4}{refPurplePale}{Endpoint picker}{Use serving metrics and policy to score pool members}
 \toolNode{n2}{9.75}{1.05}{4.85}{1.15}{refGreenPale}{Selected model server}{Receive the request on the eligible engine endpoint}
@@ -170,7 +171,7 @@ Hardware & NVIDIA, AMD, Intel, TPU, CPU & NVIDIA, AMD & NVIDIA only\\
 \draw[tool arrow] (n0.east) -- (n1.west);
 \draw[tool arrow] (n1.east) -- (n3.west);
 \draw[tool exchange] (n1.south) -- ([xshift=-2.7cm]n2.north);
-\toolNote{0}{3.9}{7.0}{Reuse boundary}{KV cache stores model execution state, rather than a completed answer. Model, tokenization and cache compatibility must match.}
+\toolNote{0}{3.9}{7.0}{Reuse boundary}{KV cache stores model execution state, rather than a completed answer. Reuse KV state only when the model, tokenization, and cache format are compatible.}
 \toolNote{7.6}{3.9}{7.0}{Economic test}{Compare saved prefill computation against transfer time, storage cost and cache-management overhead.}
 \toolTakeaway{Choose tiered KV reuse for measured repeated-prefix or long-context workloads, with tenant-safe cache boundaries.}
 \toolSource{\href{https://docs.lmcache.ai/}{Source: official LMCache Attention State Management documentation}}
@@ -206,7 +207,7 @@ Hardware & NVIDIA, AMD, Intel, TPU, CPU & NVIDIA, AMD & NVIDIA only\\
 
 \begin{frame}[label=v7-day07-restored-031]{Assembling the Kubernetes LLM Stack}
 \begin{referencecanvas}
-\refineLead{The gateway forwards requests to serving engines. The Endpoint Picker advises endpoint selection through a separate control call.}
+\refineLead{The gateway forwards requests to serving engines. The gateway makes a separate control call to the Endpoint Picker, which returns the selected endpoint.}
 \refineBox{client}{0}{1.1}{2.6}{1.12}{refPale}{Client}{Sends an inference request.}
 \refineBox{gateway}{3.35}{1.1}{4.45}{1.12}{refSkyPale}{Gateway and HTTPRoute}{Authenticate and route to the selected engine endpoint.}
 \refineBox{engine}{10.1}{1.1}{4.5}{1.12}{refGreenPale}{Serving engine pool}{vLLM replicas. Use LWS groups for supported multi-node execution.}

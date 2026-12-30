@@ -9,7 +9,7 @@
 
 \begin{frame}[label=v56-intro-llm-request-contract]{LLM Request Operating Contract}
 \begin{referencecanvas}
-\refineLead{LLM operations connects application behavior to variable token work, stateful memory and an explicit response-quality contract.}
+\refineLead{For each request, define the required response quality and account for how token counts and retained state affect the application.}
 \path[fill=refSkyPale] (0,1.1) rectangle (14.6,1.72);
 \node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.860cm] at (0.170,1.28) {Request boundary};
 \node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=4.910cm] at (3.370,1.28) {Operating requirement};
@@ -32,10 +32,11 @@
 \mlopsFrameContext{v56-intro-llm-scenario}
 
 \begin{frame}[label=v56-intro-llm-scenario]{Enterprise Assistant Operating Scenario}
+\lefthyphenmin=3\relax\righthyphenmin=3\relax\uchyph=0\relax
 \begin{referencecanvas}
 \refineLead{A policy assistant combines retrieval and generation, then applies stronger controls before any tool can change enterprise state.}
 \refineBox{request}{0}{1.3}{3.8}{1.45}{refPurplePale}{Authorized request}{Bind tenant, user intent and prompt/configuration version.}
-\refineBox{retrieve}{4.55}{1.3}{4.0}{1.45}{refSkyPale}{Retrieve and generate}{Read permitted documents, budget context, and run the selected model.}
+\refineBox{retrieve}{4.55}{1.3}{4.0}{1.45}{refSkyPale}{Retrieve and generate}{Read authorized documents, fit text to the context budget, and run the chosen model.}
 \refineBox{response}{9.3}{1.3}{5.3}{1.45}{refGreenPale}{Answer or controlled action}{Return supported content. Authorize and approve consequential writes.}
 \draw[refine arrow] (request.east) -- (retrieve.west);
 \draw[refine arrow] (retrieve.east) -- (response.west);

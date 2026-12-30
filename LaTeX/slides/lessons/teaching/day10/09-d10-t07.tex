@@ -33,7 +33,7 @@
 \visualnode{review0}{([yshift=-\mlopsVisualRowGap]prrall.south west)}{Acceptance}{The SRE production readiness review verifies that a service ``meets accepted standards of production setup and operational readiness'' before SRE takes it on}
 \visualnode{review1}{([xshift=\mlopsVisualTwoStep]review0.north west)}{Scope}{It examines architecture and dependencies, instrumentation and monitoring, emergency response, capacity planning, change management and performance}
 \visualanchor{reviewrow1}{(review0)(review1)}
-\visualnode{review2}{([yshift=-\mlopsVisualRowGap]reviewrow1.south west)}{Early engagement}{The Early Engagement model moves SRE into design and build, using dark launches to learn before exposure}
+\visualnode{review2}{([yshift=-\mlopsVisualRowGap]reviewrow1.south west)}{Early engagement}{In the Early Engagement model, SRE joins design and development and uses dark launches to test the service before users see the new version.}
 \visualnode{review3}{([xshift=\mlopsVisualTwoStep]review2.north west)}{ML adaptation}{\emphk{The ML adaptation adds}: data dependencies, evaluation evidence, drift, labels, documentation, supply chain, compliance and cost}
 \visualanchor{reviewrow2}{(review2)(review3)}
 \visualanchor{reviewall}{(review0)(review1)(review2)(review3)}
@@ -44,7 +44,7 @@
 
 \mlopsFrameContext{v7-day10-core-396}
 
-\begin{frame}[label=v7-day10-core-396]{Risk Based Production Readiness}
+\begin{frame}[label=v7-day10-core-396]{Risk-Based Production Readiness}
 \begin{mlfigurefit}[0.9]% --- inlined from figures/day10/prr-flow.tikz ---
 \begin{tikzpicture}[node distance=6mm and 7mm, font=\sffamily\scriptsize]
   \node[box=blue] (in) {intake};
@@ -73,7 +73,7 @@
 \trainingflowcard{1 Identify release artifacts}{Identify the reviewed model, runtime image, configuration, and data contract.}
 \trainingflowcard{2 Attach operating evidence}{Attach service, quality, security, and recovery evidence.}
 \trainingflowcard{3 Record review decision}{Record the decision, owner, policy version, and unresolved conditions.}
-\trainingflowcard{4 Gate exact identities}{Let automation gate only on the reviewed record and exact artifact identities.}
+\trainingflowcard{4 Gate exact identities}{Allow a release only when its artifact identifiers match the approved review record.}
 \end{trainingflowrow}
 \endgroup
 \end{frame}
@@ -82,7 +82,7 @@
 
 \begin{frame}[label=v56-readiness-exception-governance,optional]{Production Readiness Exceptions}
 \begin{referencecanvas}
-\refineLead{A readiness review records the release decision and makes any permitted residual risk accountable, bounded and reviewable.}
+\refineLead{Record the release decision. For any accepted residual risk, name an owner, define limits, and specify when to review it.}
 \path[fill=refSkyPale] (0,1.1) rectangle (14.6,1.72);
 \node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.860cm] at (0.170,1.28) {Decision};
 \node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=4.910cm] at (3.370,1.28) {Required evidence};
@@ -161,7 +161,7 @@
 
 \begin{frame}[label=v53-capstone-handoff]{Enterprise MLOps Capstone Handoff}
 \begin{referencecanvas}
-\toolLead{The capstone combines the course into a production design whose release and operating claims are supported by reviewable evidence.}
+\toolLead{In the capstone, design a production ML service and show reviewers the evidence behind your release and operating decisions.}
 \toolNode{capdata}{0}{1.05}{4.25}{1.6}{refSkyPale}{Reproducible candidate}{Version data, features and training. Track experiments, evaluate critical slices and register the release artifact.}
 \toolNode{caprelease}{5.15}{1.05}{4.25}{1.6}{refPurplePale}{Controlled deployment}{Use tested infrastructure and CI/CD gates. Select a serving architecture and rehearse a compatible rollback.}
 \toolNode{capoperate}{10.3}{1.05}{4.25}{1.6}{refGreenPale}{Evidence-backed operation}{Demonstrate SLO capacity, quality/drift monitoring, incident response, cost and governance controls.}
@@ -199,9 +199,9 @@ Reviewers (separation of duties: author is not approver):
 \end{code}
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Each item names its evidence record, not a description.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace For each review item, identify the record that proves the check was performed.\par}
 \column{0.48\textwidth}{\scriptsize\textbf{2}\enspace A failed item blocks launch or carries an owner and a date.\par}
-\end{columns}
+\end{columns}\renewcommand{\mlopsSourceOffset}{0.52cm}
 \source{Course repository excerpt, Capstone. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

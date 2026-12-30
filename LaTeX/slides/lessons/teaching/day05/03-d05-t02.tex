@@ -30,7 +30,7 @@
 
 \mlopsFrameContext{v30-intro-triton}
 
-\begin{frame}[label=v30-intro-triton]{Triton Model Inference Serving}
+\begin{frame}[label=v30-intro-triton]{Serving Models with Triton}
 \begin{referencecanvas}
 \toolLead{Triton Inference Server centralizes model loading, scheduling and execution behind standard inference APIs.}
 \toolNode{n0}{0}{1.18}{8.6}{0.98}{refSkyPale}{HTTP or gRPC interface}{Clients submit inference requests through a shared serving API}
@@ -101,17 +101,18 @@
 \mlopsFrameContext{v7-day05-restored-021}
 
 \begin{frame}[label=v7-day05-restored-021]{Safe Triton Model Loading}
+\lefthyphenmin=3\relax\righthyphenmin=3\relax\uchyph=0\relax
 \begin{referencecanvas}
 \refineLead{A model becomes eligible for traffic only after its complete artifact, loading outcome and prediction contract pass separate checks.}
-\refineBox{load0}{0.00}{1.1}{3.2}{2.30}{refPurplePale}{\mlopsCompactNumberBadge{1}\mlopsCardBreak Publish complete}{Resolve signed digests. Complete and verify the model version before publication.}
-\refineBox{load1}{3.80}{1.1}{3.2}{2.30}{refSkyPale}{\mlopsCompactNumberBadge{2}\mlopsCardBreak Load approved}{Use the selected control mode and an authorized controller to load the approved version.}
+\refineBox{load0}{0.00}{1.1}{3.2}{2.30}{refPurplePale}{\mlopsCompactNumberBadge{1}\mlopsCardBreak Publish model}{Resolve signed digests. Complete and verify the model version before publication.}
+\refineBox{load1}{3.80}{1.1}{3.2}{2.30}{refSkyPale}{\mlopsCompactNumberBadge{2}\mlopsCardBreak Load model}{Use the selected control mode and an authorized controller to load the approved version.}
 \draw[refine arrow] (load0.east) -- (load1.west);
 \refineBox{load2}{7.60}{1.1}{3.2}{2.30}{refGreenPale}{\mlopsCompactNumberBadge{3}\mlopsCardBreak Verify the model}{Check model readiness. Run representative warmup and a golden inference request.}
 \draw[refine arrow] (load1.east) -- (load2.west);
 \refineBox{load3}{11.40}{1.1}{3.2}{2.30}{refPale}{\mlopsCompactNumberBadge{4}\mlopsCardBreak Admit traffic}{Route to verified ready capacity. Drain work before unloading or replacing models.}
 \draw[refine arrow] (load2.east) -- (load3.west);
-\refineText{0}{3.95}{7.05}{Control-mode choice}{NONE loads at startup and ignores repository changes. EXPLICIT uses load/unload requests. POLL can observe incomplete changes and is not recommended for production.}
-\refineText{7.55}{3.95}{7.05}{Failure and recovery}{A failed load or quality check keeps the candidate off traffic. Preserve a verified serving version and a compatible rollback tuple.}
+\refineText{0}{3.95}{7.05}{Control-mode choice}{NONE loads once at startup. EXPLICIT uses load/unload requests. Avoid POLL in production as it can read partial updates.}
+\refineText{7.55}{3.95}{7.05}{Failure and recovery}{Do not route traffic to a candidate that fails to load or fails a quality check. Preserve a verified serving version and a compatible rollback tuple.}
 \refineBand{5.4}{Process health, model readiness and accepted predictions answer different questions. Include loading and warmup in the service startup budget.}
 \refineSource{\href{https://docs.nvidia.com/deeplearning/triton-inference-server/user-guide/docs/user_guide/model_management.html}{NVIDIA Triton model management}}
 \end{referencecanvas}
@@ -124,7 +125,7 @@
 \toolLead{KServe standardizes the Kubernetes service contract while the selected runtime executes model requests.}
 \toolNode{n0}{0}{1.18}{8.6}{0.98}{refSkyPale}{InferenceService and runtime configuration}{Declare model location, serving requirements and lifecycle policy}
 \toolNode{n1}{0}{2.41}{8.6}{0.98}{refPurplePale}{KServe controllers}{Reconcile the configured deployment mode and platform resources}
-\toolNode{n2}{0}{3.6399999999999997}{8.6}{0.98}{refGreenPale}{Predictor runtime Pods}{Load approved artifacts and execute inference traffic}
+\toolNode{n2}{0}{3.6399999999999997}{8.6}{0.98}{refGreenPale}{Predictor runtime Pods}{Load approved artifacts and process inference requests}
 \draw[tool control] (n0.south) -- (n1.north);
 \draw[tool control] (n1.south) -- (n2.north);
 \toolNote{9.25}{1.2}{5.25}{Platform contract}{Teams declare model services through shared APIs instead of rebuilding deployment plumbing for every model.}
@@ -159,7 +160,7 @@
 \overviewlead{KServe deployment choices combine a format-compatible runtime with an operating mode whose routing and scaling behavior matches the service contract.}
 \trainingfontprofile{dense-card}
 \begin{traininggrid}{2}
-\trainingcard[\mlopsCardRuntimeHeight]{\textbf{Serving runtimes} map format \(\rightarrow\) container}{sklearn, xgboost, lightgbm, pmml, MLServer (incl.\ MLflow), TF Serving, Triton, Paddle\par\vspace{\mlopsGapSmall}Hugging Face with a vLLM backend for generative tasks; OpenVINO (0.17), AutoGluon (0.20)\par\vspace{\mlopsGapSmall}No TorchServe - removed with the archive}
+\trainingcard[\mlopsCardRuntimeHeight]{\textbf{Serving runtimes} map format \(\rightarrow\) container}{sklearn, xgboost, lightgbm, pmml, MLServer (incl.\ MLflow), TF Serving, Triton, Paddle\par\vspace{\mlopsGapSmall}Hugging Face with a vLLM backend for generative tasks; OpenVINO (0.17), AutoGluon (0.20)\par\vspace{\mlopsGapSmall}KServe removed support for TorchServe when the TorchServe project was archived.}
 \trainingcard[\mlopsCardRuntimeHeight]{\textbf{Deployment modes}}{\emphk{Standard}: plain Deployments + HPA or KEDA - ``full resource control, GPU workloads, production''\par\vspace{\mlopsGapSmall}\emphk{Knative}: revisions + KPA, scale-to-zero, burst handling\par\vspace{\mlopsGapSmall}Cluster default in the \inlinecode{inferenceservice-config} ConfigMap; per-service override via a \inlinecode{deploymentMode} annotation}
 \end{traininggrid}
 \endgroup
@@ -172,7 +173,7 @@
 \begin{referencecanvas}
 \refineLead{NVIDIA NIM packages a supported model behind a documented inference API; choose it when its model, hardware and runtime profile fit the service contract.}
 \refineBox{nim0}{0.0}{1.18}{3.2}{1.48}{refSkyPale}{Client or gateway}{Send requests through the documented API.}
-\refineBox{nim1}{3.8}{1.18}{3.2}{1.48}{refPurplePale}{NIM API service}{Package model-serving behavior and operational interfaces.}
+\refineBox{nim1}{3.8}{1.18}{3.2}{1.48}{refPurplePale}{NIM API service}{Expose the model's inference API and operational interfaces.}
 \draw[refine arrow] (nim0.east) -- (nim1.west);
 \refineBox{nim2}{7.6}{1.18}{3.2}{1.48}{refGreenPale}{Supported engine}{Execute the backend selected by the model profile.}
 \draw[refine arrow] (nim1.east) -- (nim2.west);
@@ -195,7 +196,7 @@
 \toolNode{n0}{0.0}{1.35}{3.2}{1.65}{refSkyPale}{Ingress deployment}{Validate the request and coordinate the application}
 \toolNode{n1}{3.8}{1.35}{3.2}{1.65}{refPurplePale}{Preprocessing deployment}{Transform inputs on suitable CPU replicas}
 \toolNode{n2}{7.6}{1.35}{3.2}{1.65}{refGreenPale}{Model deployment}{Execute the model with declared GPU resources}
-\toolNode{n3}{11.399999999999999}{1.35}{3.2}{1.65}{refPale}{Application response}{Compose results and return the serving contract}
+\toolNode{n3}{11.399999999999999}{1.35}{3.2}{1.65}{refPale}{Application response}{Combine the results and return a response that follows the serving contract}
 \draw[tool arrow] (n0.east) -- (n1.west);
 \draw[tool arrow] (n1.east) -- (n2.west);
 \draw[tool arrow] (n2.east) -- (n3.west);
@@ -248,7 +249,7 @@
 \trainingcard[\mlopsCardGridHeight]{GPU scheduling hint}{\inlinecode{num\_gpus=0.5} is a logical resource allocation; Ray assigns visible GPUs, while VRAM/SM shares remain unenforced}
 \trainingcard[\mlopsCardGridHeight]{Batched execution}{\inlinecode{@serve.batch} turns single-item calls into batched execution}
 \trainingcard[\mlopsCardGridHeight]{Service composition}{\inlinecode{.bind()} composes; \inlinecode{.remote()} returns an awaitable response}
-\trainingcard[\mlopsCardGridHeight]{Managed upgrades}{\inlinecode{RayService} (KubeRay) can coordinate application upgrades; ready capacity, health checks, draining and long-lived streams determine interruption}
+\trainingcard[\mlopsCardGridHeight]{Managed upgrades}{RayService (KubeRay) can coordinate upgrades. Whether service is interrupted depends on ready capacity, health checks, draining, and long-lived streams.}
 \end{traininggrid}
 \endgroup
 
@@ -313,8 +314,8 @@ network:                         # declared per run with --network-path; must ma
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]
 \column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Same model digest, CPUs, replicas, batching, sweep, repeats and network path; one platform at a time.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace compare.py refuses another protocol or model and flags differing conditions; overlapping knee ranges mean no ranking.\par}
-\end{columns}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace compare.py rejects runs with a different protocol or model and flags other differences. If the estimated saturation knee ranges overlap, do not rank the platforms.\par}
+\end{columns}\renewcommand{\mlopsSourceOffset}{0.52cm}
 \source{Course repository excerpt, C05.1. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

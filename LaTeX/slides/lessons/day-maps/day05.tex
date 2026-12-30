@@ -1,7 +1,7 @@
 \mlopsFrameContext{v54-day05-architecture}
 \begin{frame}[label=v54-day05-architecture]{Production Serving Architecture}
 \begin{referencecanvas}
-\dayMapLead{Serving connects a stable caller contract to composed model execution, with separate runtime, scaling and control-plane responsibilities.}
+\dayMapLead{Keep the caller interface stable while the runtime executes model stages, scaling adjusts capacity, and the control plane manages deployments.}
 \dayMapKey
 
 \dayMapBox{patterns}{0}{1.35}{4.3}{1.85}{refSkyPale}{Inference patterns}{Batch jobs, online requests, asynchronous work and streaming events enter through an appropriate contract.}

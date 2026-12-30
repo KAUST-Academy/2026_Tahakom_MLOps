@@ -11,7 +11,7 @@
 \begin{frame}[label=v7-day01-core-017]{Building Immutable Runtime Images}
 \begingroup
 \overviewstyle
-\overviewlead{An immutable release carries pinned dependencies and verified identities unchanged through environment promotion.}
+\overviewlead{As an immutable release moves between environments, its pinned dependencies and verified artifact identities stay the same.}
 \begin{trainingflowrow}[standard]
 \trainingflowcard{1 Pin dependencies}{Pin the runtime image and dependencies used by a release.}
 \trainingflowcard{2 Record identities}{Record image identity alongside model and dataset identities.}
@@ -26,7 +26,7 @@
 \begin{frame}[label=v7-day01-core-018,optional]{Defining Container Build Boundaries}
 \begingroup
 \overviewstyle
-\overviewlead{A production container separates build-time tooling from the minimum runtime files and privileges needed to execute the model.}
+\overviewlead{Keep build tools separate from the production runtime. Include only the files and privileges the model needs to run.}
 \begin{traininggrid}{2}
 \trainingcard[\mlopsCardGridHeight]{Build environment}{Separate build tools from the runtime environment.}
 \trainingcard[\mlopsCardGridHeight]{Runtime files}{Copy only the files needed to serve the model into the runtime image.}
@@ -43,8 +43,8 @@
 \begin{itemize}
   \item Host owns \inlinecode{nvidia.ko} and \inlinecode{libcuda.so} (driver 580.x/595.x branches)
   \item Container brings the CUDA toolkit: \inlinecode{libcudart}, cuBLAS, cuDNN, NCCL, framework
-  \item The pair must satisfy the compatibility floor (CUDA compatibility decisions next)
-  \item Consequence: driver upgrades are fleet decisions; CUDA upgrades are image decisions
+  \item The host driver must meet the CUDA version's minimum driver requirement (see the next slide).
+  \item Manage driver upgrades across the fleet and CUDA upgrades in the container image.
 \end{itemize}
 }{%
 \begin{mlfigure}
@@ -72,7 +72,7 @@
 \trainingledger[dense]{
 \rowcolor{mlBg}
 \trainingrowlabel{Compatibility modes} & Newer drivers normally support older runtimes. Minor-version compatibility covers a CUDA major family with documented limits. Forward compatibility requires a supported GPU/driver combination and compatibility package.\\[\mlopsLedgerGap]
-\trainingrowlabel{Family floors} & Minor-compatibility examples: CUDA13.x requires driver family 580 or newer; CUDA12.x 525 or newer; CUDA11.x 450 or newer. Check the exact release/platform matrix.\\[\mlopsLedgerGap]
+\trainingrowlabel{Minimum drivers by CUDA family} & Minor-compatibility examples: CUDA13.x requires driver family 580 or newer; CUDA12.x 525 or newer; CUDA11.x 450 or newer. Check the exact release/platform matrix.\\[\mlopsLedgerGap]
 \rowcolor{mlBg}
 \trainingrowlabel{Decision example} & CUDA13.x on driver 570 does not meet the normal major-family floor. Driver 580+ meets that floor, but newer APIs/PTX may still require a newer driver.\\[\mlopsLedgerGap]
 \trainingrowlabel{Version evidence} & \cmd{nvidia-smi} reports the CUDA level supported by the driver. It does not report the toolkit installed inside the container.\\[\mlopsLedgerGap]
@@ -97,7 +97,7 @@
 % --- inlined stack diagram v19-tool-bridge-3 ---
 % Editable stack placement; all original concepts retained.
 \begin{stackplacementcanvas}
-\stackrow{0}{1.1}{GPU-enabled image + host driver|container runtime and toolkit|GPU-visible container}
+\stackrow{0}{1.1}{GPU-enabled image + host driver|container runtime and toolkit|Container with GPU access}
 \end{stackplacementcanvas}
 \par
 \endgroup

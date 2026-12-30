@@ -83,8 +83,8 @@ RoCE without lossless config (PFC/ECN) or default MTU; training and storage on o
 
 \mlopsFrameContext{v7-day01-restored-040}
 
-\begin{frame}[label=v7-day01-restored-040,optional]{Designing Rail Optimized GPU Fabrics}
-\overviewlead{Rail wiring extends GPU/NIC locality across nodes; spine switches provide paths between leaf groups.}
+\begin{frame}[label=v7-day01-restored-040,optional]{Designing Rail-Optimized GPU Fabrics}
+\overviewlead{Within a unit, NIC \(k\) on every node connects to leaf \(k\). Spines connect leaf groups.}
 \begin{mlfigure}
 \begin{tikzpicture}[font=\sffamily\scriptsize]
   \tikzset{rail/.style={draw=refSlate,line width=.65pt,{Stealth[length=1.55mm,width=1.15mm]}-{Stealth[length=1.55mm,width=1.15mm]}}}
@@ -102,7 +102,7 @@ RoCE without lossless config (PFC/ECN) or default MTU; training and storage on o
 \end{tikzpicture}
 \end{mlfigure}
 \begin{itemize}
-  \item Each node connects NIC \(k\) to leaf \(k\). Peers in the same unit share that rail leaf.
+  \item Same-rail traffic within a unit stays on one leaf switch.
   \item B200 example: 127 nodes (4 $\times$ 32 less 1 for UFM), 1{,}016 GPUs, 32 leaves, 16 spines.
 \end{itemize}
 \source{NVIDIA DGX SuperPOD B200 reference architecture.}
@@ -111,6 +111,7 @@ RoCE without lossless config (PFC/ECN) or default MTU; training and storage on o
 \mlopsFrameContext{v30-intro-network-operator}
 
 \begin{frame}[label=v30-intro-network-operator,optional]{NVIDIA Network Operator}
+\lefthyphenmin=3\relax\righthyphenmin=3\relax\uchyph=0\relax
 \begin{referencecanvas}
 \infraBackdrop{INFRASTRUCTURE AUTOMATION}{Automating node networking software for high-speed GPU cluster fabrics}
 \infraPanel{0}{1.00}{7.05}{4.80}{refPale}
@@ -121,7 +122,7 @@ RoCE without lossless config (PFC/ECN) or default MTU; training and storage on o
 \infraEdge{net-control}{south}{net-operator}{north}
 \infraEdge{net-operator}{south}{net-fabric}{north}
 \infraCard{7.40}{1.00}{7.20}{2.20}{refPale}{What It Solves}{Network Operator is a Kubernetes operator for node network software. Central reconciliation reduces driver and plugin drift and enables configured RDMA and GPUDirect paths.}
-\infraCard{7.40}{3.55}{7.20}{2.25}{refPale}{When to Deploy}{Choose supported NVIDIA networking hardware on Kubernetes when node network components need central orchestration. Keep physical switches, fabric policy and performance validation under separate ownership.}
+\infraCard{7.40}{3.55}{7.20}{2.25}{refPale}{When to Deploy}{Use Network Operator to manage node networking software centrally on Kubernetes clusters with supported NVIDIA hardware. Keep physical switches, fabric policy and performance validation under separate ownership.}
 \infraSource{Source: NVIDIA Network Operator documentation}
 \end{referencecanvas}
 
@@ -148,7 +149,7 @@ RoCE without lossless config (PFC/ECN) or default MTU; training and storage on o
 \end{tikzpicture}
 \end{mlfigure}
 \begin{itemize}
-  \item Needs \inlinecode{nvidia-peermem}/DMA-BUF and NIC-GPU PCIe locality
+  \item GPUDirect RDMA needs \inlinecode{nvidia-peermem} or DMA-BUF and PCIe locality between the NIC and GPU.
   \item GDS: no \inlinecode{nvidia-fs.ko} for local NVMe with CUDA \(\geq\) 12.8; ``\(\geq\) 2\(\times\) peak bandwidth'' is a vendor claim
 \end{itemize}
 \source{NVIDIA GPUDirect Storage overview guide.}
@@ -157,6 +158,7 @@ RoCE without lossless config (PFC/ECN) or default MTU; training and storage on o
 \mlopsFrameContext{v30-intro-nccl}
 
 \begin{frame}[label=v30-intro-nccl]{NCCL Collective Communication}
+\lefthyphenmin=3\relax\righthyphenmin=3\relax\uchyph=0\relax
 \begin{referencecanvas}
 \infraBackdrop{DISTRIBUTED INTERCONNECT}{High-throughput tensor exchange tailored to hardware topology}
 \infraPanel{0}{1.00}{14.60}{1.75}{refPurplePale}
@@ -165,7 +167,7 @@ RoCE without lossless config (PFC/ECN) or default MTU; training and storage on o
 \infraNode{nccl-hardware}{12.25}{1.88}{4.10}{1.00}{refPurplePale}{Physical Hardware}{NVLink / RoCE / InfiniBand}
 \infraEdge{nccl-framework}{east}{nccl-primitives}{west}
 \infraEdge{nccl-primitives}{east}{nccl-hardware}{west}
-\infraCard{0}{3.10}{4.66}{2.65}{refPale}{Purpose}{NVIDIA Collective Communications Library optimizes multi-GPU gradient and tensor synchronization beneath distributed framework operations. Choose it as a supported NVIDIA GPU communication backend.}
+\infraCard{0}{3.10}{4.66}{2.65}{refPale}{Purpose}{Distributed frameworks use the NVIDIA Collective Communications Library to synchronize gradients and other tensors efficiently across GPUs. Choose it as a supported NVIDIA GPU communication backend.}
 \infraCard{4.97}{3.10}{4.66}{2.65}{refPale}{Bottleneck Focus}{Large model updates exchange large tensors. NCCL reduces collective overhead, while slow or congested interconnects can still stall workers and dominate training iteration time.}
 \infraCard{9.94}{3.10}{4.66}{2.65}{refPale}{Best Practice}{Validate the underlying transport topology and communication performance before attributing slowdowns to model computation. Match the backend and transport to the supported hardware.}
 \infraSource{Source: NVIDIA NCCL user guide}
@@ -176,7 +178,7 @@ RoCE without lossless config (PFC/ECN) or default MTU; training and storage on o
 \mlopsFrameContext{v7-day01-restored-050}
 
 \begin{frame}[label=v7-day01-restored-050]{Tiering Storage for Training Workloads}
-\overviewlead{Stage datasets toward GPU memory and drain checkpoints toward durable storage; each tier trades capacity, bandwidth and cost.}
+\overviewlead{Move datasets toward GPU memory and write checkpoints to durable storage. Each tier offers a different balance of capacity, bandwidth, and cost.}
 \begin{mlfigure}
 \begin{tikzpicture}[node distance=1.2mm, font=\sffamily\scriptsize, layer/.append style={minimum height=7.5mm}]
   \node[layer, minimum width=30mm] (hbm) {GPU HBM: 80-288 GB/GPU, TB/s};
@@ -196,7 +198,7 @@ RoCE without lossless config (PFC/ECN) or default MTU; training and storage on o
 
 \begin{frame}[label=v7-day01-core-022]{Matching Storage to Access Patterns}
 \begin{referencecanvas}
-\refineLead{Datasets, checkpoints, model distribution and telemetry need distinct contracts: choose a durable record, an efficient working tier and exact consumer identity.}
+\refineLead{For each dataset, checkpoint, model distribution workflow, and telemetry stream, specify the durable source of record, the working storage tier, and the exact consumer identity.}
 \path[fill=refSkyPale] (0,1.1) rectangle (14.6,1.72);
 \node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.860cm] at (0.170,1.28) {Storage layer};
 \node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=4.910cm] at (3.370,1.28) {Production role};
@@ -211,7 +213,7 @@ RoCE without lossless config (PFC/ECN) or default MTU; training and storage on o
 \path[fill=refPale] (0,3.570) rectangle (14.6,4.495);
 \node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.860cm] at (0.170,3.720) {Local and ephemeral storage};
 \node[ref text,font=\refineBodyFont,text=refMuted,text width=4.910cm] at (3.370,3.720) {NVMe staging, scratch files and reconstructible caches};
-\node[ref text,font=\refineBodyFont,text=refMuted,text width=5.810cm] at (8.620,3.720) {Expect loss with node/Pod lifecycle. Stage before expensive work; verify dataset identity.};
+\node[ref text,font=\refineBodyFont,text=refMuted,text width=5.810cm] at (8.620,3.720) {Node or Pod loss can erase data. Stage before expensive work; verify dataset identity.};
 \node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.860cm] at (0.170,4.645) {Persistent volume};
 \node[ref text,font=\refineBodyFont,text=refMuted,text width=4.910cm] at (3.370,4.645) {Data that must survive Pod replacement};
 \node[ref text,font=\refineBodyFont,text=refMuted,text width=5.810cm] at (8.620,4.645) {Check access modes, capacity, ownership and cleanup for the actual implementation.};
@@ -225,14 +227,14 @@ RoCE without lossless config (PFC/ECN) or default MTU; training and storage on o
 
 \begin{frame}[label=v7-day01-core-026]{Budgeting Training Checkpoint Stalls}
 \begin{referencecanvas}
-\refineLead{Checkpoint design balances the recoverable state, interruption of useful training and the durability of the completed write.}
+\refineLead{Decide what state to save, how long training can pause, and when the checkpoint counts as durable.}
 \refineBox{flow0}{0.0}{1.2}{4.45}{2.55}{refPurplePale}{\mlopsCompactNumberBadge{1}\mlopsCardBreak Estimate write demand}{Count the actual model, optimizer and other saved state. Divide bytes by effective shared write throughput.}
 \refineBox{flow1}{5.075}{1.2}{4.45}{2.55}{refSkyPale}{\mlopsCompactNumberBadge{2}\mlopsCardBreak Compare pause budget}{0.98 TB / 20 GB/s takes 49 s. For 1,800 s of work, a 2\% wall-time cap allows 36.7 s of pause.}
-\refineBox{flow2}{10.15}{1.2}{4.45}{2.55}{refGreenPale}{\mlopsCompactNumberBadge{3}\mlopsCardBreak Measure the whole path}{Include serialization, synchronization and contention. Stage/shard asynchronously only with a verified completion and restore contract.}
+\refineBox{flow2}{10.15}{1.2}{4.45}{2.55}{refGreenPale}{\mlopsCompactNumberBadge{3}\mlopsCardBreak Measure the whole path}{Include serialization, synchronization and contention. Before staging or sharding asynchronously, test completion checks and restores.}
 \draw[refine arrow] (flow0.east) -- (flow1.west);
 \draw[refine arrow] (flow1.east) -- (flow2.west);
 \refineText{0}{4.18}{7.0}{Durability boundary}{A host-memory or local-NVMe staging copy is not the same as a completed durable checkpoint.}
-\refineText{7.55}{4.18}{7.05}{Acceptance evidence}{Measure useful-work pause and write completion separately. Verify restores and test the intended failure scope.}
+\refineText{7.55}{4.18}{7.05}{Acceptance evidence}{Measure how long training pauses separately from how long the checkpoint takes to finish writing. Verify restores and test the intended failure scope.}
 \refineBand{5.65}{Saved state: 14 B/param = 2 BF16 weights + 4 FP32 master + 8 Adam moments; gradients are not saved. In GPU memory they add 2 B: the 16 B/param of Day 3 ZeRO.}
 \end{referencecanvas}
 \end{frame}
@@ -276,10 +278,10 @@ def budget(params: float, write_mbps: float, interval_min: float, kind: str = "a
 \end{code}
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace 14 B/param saved: BF16 weights 2, FP32 master 4, Adam moments 8; gradients are not saved (16 B in memory, Day 3).\par}
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Each checkpoint saves 14 B per parameter (2 B BF16 weight, 4 B FP32 master weight, 8 B Adam moments). Gradients add 2 B in memory (Day 3).\par}
 \column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Stall share = pause / (useful interval + pause). A 49 s pause after 1,800 s of work costs 2.65\%.\par}
 \end{columns}
-\vspace*{16bp}
-\source{Course repository excerpt, C01.2. File and line references are in Code-examples.csv.}
+\vspace*{0bp}
+\renewcommand{\mlopsSourceOffset}{0.52cm}\source{Course repository excerpt, C01.2. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

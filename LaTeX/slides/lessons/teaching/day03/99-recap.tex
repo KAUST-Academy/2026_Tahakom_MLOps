@@ -3,9 +3,9 @@
 \begin{frame}[label=v64-d03-recap]{Day 3 Recap}
 \begin{itemize}
   \item Every run carries lineage: data digests, code SHA, environment, model id.
-  \item The best HPO trial is optimistic; confirm on fresh seeds before believing it.
+  \item The best HPO trial can overestimate performance. Repeat it with new random seeds to confirm the result.
   \item Decide with a written rule, paired intervals and slices, not one aggregate number.
-  \item Spend labels where the model is unsure, and compare against random before claiming a gain.
+  \item Prioritize uncertain examples for labeling and compare the gain with random sampling.
 \end{itemize}
 \vspace{\mlopsGapBlock}
 \begin{traininggrid}{3}

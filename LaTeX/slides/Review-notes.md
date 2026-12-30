@@ -1,3 +1,152 @@
+# MLOps classroom slides v3.0
+
+This edition addresses the 96 findings in MLOps_v2.9_Final_Review.html on 83 slides. Slide 1 carries the new version number and retains the November 2026 course date. The 788-slide order, 16:9 theme, vector artwork and editable LaTeX diagrams are preserved.
+
+## How to build
+
+Compile main.tex with XeLaTeX and allow latexmk to complete all passes for navigation and diagram positioning. The ten daily entry points share the same sources. See README-OVERLEAF.md for setup.
+
+## Code and examples
+
+The repository snapshot is 689be4ac. Code-examples.csv lists the updated ranges for the 86 indexed excerpts. Slides 613 and 707 contain the four additional illustrative code blocks. Python and other executable statements are unchanged. Explanatory comments and excerpt boundaries were edited for teaching. Use complete repository files to run the labs.
+
+- Slide 19 includes the node selector and qualifies the queue default.
+- Slide 575 ends at the fallback policy. Its caption states the trigger target and the complete query remains in the repository.
+- Slide 633 shows the complete request-rate and p95 expressions. The omission marker skips the error-ratio rule.
+- Slide 708 shows the 10% weight and the first two-minute pause. The omission marker skips the analysis arguments.
+- Slide 768 includes the API version of the displayed ExternalSecret and excludes the next resource.
+
+## Review index
+
+The list follows the finding order in the review. Slide numbers refer to the combined PDF. The slide source contains the exact final wording.
+
+1. Slide 19 (Technical) — Qualify default queue selection.
+2. Slide 19 (Code display) — Show the GPU pool selector and locate the remaining settings in the manifest.
+3. Slide 59 (Wording) — Scope the leaf mapping to a unit and clarify same-rail traffic.
+4. Slide 60 (Layout) — Protect names and short word fragments from line breaks.
+5. Slide 62 (Layout) — Protect names and short word fragments from line breaks.
+6. Slide 67 (Wording) — Identify each byte contribution and the extra memory for gradients.
+7. Slide 74 (Layout) — Protect names and short word fragments from line breaks.
+8. Slide 115 (Layout) — Shorten partition marks below the text.
+9. Slide 118 (Code display) — Use whitespace-aware code wrapping for channel.
+10. Slide 124 (Layout) — Shorten partition marks below the text.
+11. Slide 141 (Layout) — Protect names and short word fragments from line breaks.
+12. Slide 150 (Layout) — Protect names and short word fragments from line breaks.
+13. Slide 152 (Code display) — Use whitespace-aware code wrapping for cached and error.
+14. Slide 158 (Layout) — Protect names and short word fragments from line breaks.
+15. Slide 170 (Wording) — Specify the asynchronous checkpoint scheduling decision.
+16. Slide 170 (Layout) — Protect names and short word fragments from line breaks.
+17. Slide 186 (Layout) — Protect names and short word fragments from line breaks.
+18. Slide 199 (Wording) — Remove the duplicate deprecation badge.
+19. Slide 212 (Wording) — Describe random sampling from the unselected pool.
+20. Slide 223 (Wording) — Name the configuration files and charts tracked in version control.
+21. Slide 228 (Layout) — Shift CD and CT headings clear of the incoming lines.
+22. Slide 237 (Layout) — Protect names and short word fragments from line breaks.
+23. Slide 255 (Layout) — Protect names and short word fragments from line breaks.
+24. Slide 261 (Technical) — Distinguish scheduled attempts from guaranteed retraining.
+25. Slide 285 (Layout) — Protect names and short word fragments from line breaks.
+26. Slide 314 (Layout) — Protect names and short word fragments from line breaks.
+27. Slide 336 (Layout) — Place the client label beside the connector.
+28. Slide 350 (Wording) — Replace the incident ranking with a CPU threshold example.
+29. Slide 352 (Wording) — Separate the assumed mean from measured p99.
+30. Slide 369 (Technical) — Include session creation and the first inference in cold-start time.
+31. Slide 369 (Code display) — Use whitespace-aware code wrapping for CPUExecutionProvider.
+32. Slide 381 (Code display) — Use whitespace-aware code wrapping for CPUExecutionProvider.
+33. Slide 389 (Layout) — Protect names and short word fragments from line breaks.
+34. Slide 392 (Layout) — Protect names and short word fragments from line breaks.
+35. Slide 393 (Layout) — Protect names and short word fragments from line breaks.
+36. Slide 403 (Code display) — Use whitespace-aware code wrapping for min_f1_ratio_to_fp32 and max_disagreement.
+37. Slide 409 (Layout) — Explain the timeline separators and keep field names intact.
+38. Slide 409 (Layout) — Protect names and short word fragments from line breaks.
+39. Slide 418 (Layout) — Protect names and short word fragments from line breaks.
+40. Slide 419 (Layout) — Shorten partition marks below the text.
+41. Slide 428 (Layout) — Shorten partition marks below the text.
+42. Slide 433 (Code display) — Use whitespace-aware code wrapping for inf.
+43. Slide 440 (Layout) — Protect names and short word fragments from line breaks.
+44. Slide 453 (Layout) — Protect names and short word fragments from line breaks.
+45. Slide 456 (Wording) — Consolidate the placement instructions.
+46. Slide 456 (Technical) — Measure latency and error rates on the actual workload.
+47. Slide 459 (Technical) — Document the character-count heuristic and its digits-only limitation.
+48. Slide 462 (Technical) — Distinguish per-token KV size from memory available for concurrency.
+49. Slide 471 (Technical) — Explain per-precision filtering and the default sequence count.
+50. Slide 471 (Technical) — Distinguish standard cache arithmetic from the MLA branch.
+51. Slide 473 (Layout) — Protect names and short word fragments from line breaks.
+52. Slide 496 (Wording) — Label the factors in the KV calculation.
+53. Slide 523 (Layout) — Protect names and short word fragments from line breaks.
+54. Slide 536 (Wording) — Identify the four-GPU comparison and the surviving replica.
+55. Slide 538 (Technical) — Distinguish Arabic-block matches from letters.
+56. Slide 539 (Technical) — Define the ratio and the digits-only counterexample.
+57. Slide 550 (Layout) — Separate utilization, demand and replica counts.
+58. Slide 572 (Layout) — Protect names and short word fragments from line breaks.
+59. Slide 575 (Technical) — Separate replica minimum from placement.
+60. Slide 575 (Technical) — Identify queued and in-flight work and the trigger target.
+61. Slide 575 (Technical) — Explain the fallback floor and current replica count.
+62. Slide 587 (Layout) — Increase diagram label size and check clearance.
+63. Slide 596 (Wording) — Relate the operation key to committed progress and sink guarantees.
+64. Slide 615 (Technical) — Separate local verification from the registry digest check.
+65. Slide 615 (Code display) — Use whitespace-aware code wrapping for MISMATCH.
+66. Slide 627 (Layout) — Protect names and short word fragments from line breaks.
+67. Slide 628 (Layout) — Protect names and short word fragments from line breaks.
+68. Slide 633 (Code display) — Show complete rate and percentile rules.
+69. Slide 641 (Layout) — Increase diagram label size and check clearance.
+70. Slide 644 (Wording) — Distinguish available metrics from optional vLLM telemetry.
+71. Slide 645 (Wording) — Name the MFU flag and explain the denominator.
+72. Slide 646 (Layout) — Increase diagram label size and check clearance.
+73. Slide 648 (Layout) — Protect names and short word fragments from line breaks.
+74. Slide 651 (Technical) — Identify the classification as a heuristic and list follow-up checks.
+75. Slide 651 (Code display) — Use whitespace-aware code wrapping for sm_active.
+76. Slide 655 (Technical) — Distinguish provisional and mature outcomes and identify the eligible cohort.
+77. Slide 655 (Layout) — Increase diagram label size and check clearance.
+78. Slide 657 (Layout) — Protect names and short word fragments from line breaks.
+79. Slide 660 (Wording) — Qualify the selection bias claim.
+80. Slide 663 (Technical) — Clarify shadow replies, side effects and resource contention.
+81. Slide 664 (Layout) — Protect names and short word fragments from line breaks.
+82. Slide 676 (Technical) — Distinguish positive vector totals from empty bins.
+83. Slide 683 (Layout) — Give absolute burst and page times and assumptions.
+84. Slide 683 (Layout) — Increase diagram label size and check clearance.
+85. Slide 685 (Wording) — Identify who is paged and which windows trigger it.
+86. Slide 687 (Layout) — Keep the playbook heading clear of the arrow.
+87. Slide 687 (Wording) — Restore the working release during an outage.
+88. Slide 701 (Wording) — Keep shadow responses out of the live reply.
+89. Slide 704 (Layout) — Number only the three traffic stages.
+90. Slide 708 (Technical) — Explain the zero-based analysis index and show the first two steps.
+91. Slide 713 (Layout) — Shorten partition marks below the text.
+92. Slide 723 (Wording) — Specify the OWASP edition and connect monitoring at the node border.
+93. Slide 738 (Technical) — Apply Article 99 turnover rules and the SME exception.
+94. Slide 741 (Technical) — Explicitly compare rates across groups.
+95. Slide 762 (Layout) — Protect names and short word fragments from line breaks.
+96. Slide 768 (Code display) — Display a single YAML resource with its own API version.
+
+---
+
+# MLOps classroom slides v2.9
+
+This release addresses all 571 recommendations from MLOps_v2.8_Language_Review.xlsx on 486 slides. The 788 slides retain their original order. The cover uses version 2.9 and retains the November 2026 course date.
+
+Some revisions use shorter wording to fit the existing cards, tables and diagram labels. On slides 640 and 767, captions and connector labels remain separate. The roofline annotation on slide 405 moves clear of the chart boundary. Slide 67 uses less trailing space. Source notes on slides 212, 323, 575, 651, 661, 668, 676 and 776 sit 1 mm lower to leave room for the explanations.
+
+Across 90 code blocks, only nine comments and one docstring changed, on slides 128, 212, 258, 395, 575, 661, 694 and 768. Executable statements and the repository reference file are unchanged.
+
+Compile main.tex with XeLaTeX for the combined course. See README-OVERLEAF.md for daily builds.
+
+## Review coverage
+
+Each range below refers to the numbered slides in the combined PDF. Counts include titles and diagram text.
+
+| Slides | Slides revised | Recommendations addressed |
+|---|---:|---:|
+| 1–100 | 72 | 98 |
+| 101–200 | 56 | 61 |
+| 201–300 | 67 | 79 |
+| 301–400 | 52 | 57 |
+| 401–500 | 56 | 60 |
+| 501–600 | 62 | 73 |
+| 601–700 | 65 | 77 |
+| 701–788 | 56 | 66 |
+| Total | 486 | 571 |
+
+---
+
 # MLOps classroom slides v2.8
 
 The combined course contains 788 slides in the same order as v2.7. This release revises 55 editable diagram slides. The daily builds share the same sources. Compile main.tex with XeLaTeX.

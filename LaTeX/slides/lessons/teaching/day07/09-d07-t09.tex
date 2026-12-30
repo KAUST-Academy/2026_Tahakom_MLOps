@@ -10,19 +10,20 @@
 
 \begin{frame}[label=v7-day07-core-266]{Understanding Agent Workload Requirements}
 \begin{itemize}
-  \item The unit of cost and latency is the \emphk{task}, not the call - a distribution over steps with a long tail
-  \item Side effects flow through tools, so safety is \emphk{permissioning}, not output filtering
+  \item Measure cost and latency per task. A task can take many calls, and the number of steps has a long-tailed distribution.
+  \item Enforce permissions on tools that can change external systems. Filtering model output alone cannot control those actions.
   \item State outlives the request: pauses for approval and pod restarts need a checkpoint
   \item Correctness is \emphk{task success} judged over the trajectory, not string similarity on an answer
 \end{itemize}
 \begin{keypoint}
-Day 7 topics LLM Deployment through LLM Performance are the substrate that serves each call. AgentOps is the control plane for the loop's behavior.
+The serving techniques covered earlier on Day 7 support each model call. AgentOps is the control plane for the loop's behavior.
 \end{keypoint}
 \end{frame}
 
 \mlopsFrameContext{v30-intro-mcp}
 
 \begin{frame}[label=v30-intro-mcp]{MCP External Tool Integration}
+\lefthyphenmin=3\relax\righthyphenmin=3\relax\uchyph=0\relax
 \begin{referencecanvas}
 \toolLead{MCP standardizes how an AI application discovers and invokes capabilities exposed by external servers.}
 \toolNode{n0}{0}{1.18}{8.6}{0.98}{refSkyPale}{Agent host and MCP client}{Discover tools, resources and prompts through a common protocol}
@@ -98,7 +99,7 @@ Day 7 topics LLM Deployment through LLM Performance are the substrate that serve
 \draw[tool arrow] (n2.west) -- (n3.east);
 \draw[tool arrow] (n3.north) -- (n0.south);
 \toolNote{9.35}{1.18}{5.15}{Durable orchestration}{A configured checkpointer supports resuming long-running work without treating every restart as a new conversation.}
-\toolNote{9.35}{3.22}{5.15}{Side-effect discipline}{Retries can revisit work. Make external actions idempotent or explicitly guarded, and version graph and state schemas.}
+\toolNote{9.35}{3.22}{5.15}{Side-effect discipline}{A retry may repeat a step that already ran. Make external actions idempotent or explicitly guarded, and version graph and state schemas.}
 \toolTakeaway{Choose LangGraph for branching, persisted workflows that need controlled recovery or human intervention.}
 \toolSource{\href{https://docs.langchain.com/oss/python/langgraph/overview}{Source: official LangGraph Stateful Agent Execution documentation}}
 \end{referencecanvas}
@@ -115,7 +116,7 @@ Day 7 topics LLM Deployment through LLM Performance are the substrate that serve
 \refineBox{resume}{10.3}{1.08}{4.3}{2.05}{refPurplePale}{Resume the same task}{Authenticate the reviewer and bind approval to T42 and the proposed action. Load the compatible checkpoint and continue.}
 \draw[refine arrow] (pause.east)--(stop.west);\draw[refine arrow] (stop.east)--(resume.west);
 \refineBox{effect}{0}{3.6}{7.0}{1.4}{refGreenPale}{Guard the side effect}{The refund API enforces a stable operation key. A retried node returns the stored outcome or follows its concurrency contract.}
-\refineBox{evidence}{7.6}{3.6}{7.0}{1.4}{refPale}{Record the completed action}{Persist the tool result and audit identity, then checkpoint progress. Define recovery for the gap between API completion and checkpoint persistence.}
+\refineBox{evidence}{7.6}{3.6}{7.0}{1.4}{refPale}{Record the completed action}{Persist the tool result and audit identity, then checkpoint progress. Plan recovery if the worker stops after the API call succeeds but before saving the checkpoint.}
 \refineBand{5.32}{Durable graph state enables recovery. Authorization, schema compatibility and idempotent tool effects make the resumed action safe. T42 is an illustrative thread.}
 \refineSource{Source: LangGraph durable execution, interrupts and persistence; Day 5 idempotency contract.}
 \end{referencecanvas}
@@ -125,7 +126,7 @@ Day 7 topics LLM Deployment through LLM Performance are the substrate that serve
 
 \begin{frame}[label=v7-day07-core-272]{Authorizing MCP Tool Integrations}
 \begin{referencecanvas}
-\refineLead{MCP integration treats tools as governed capabilities whose identity, permissions, transport, and execution records must be explicit.}
+\refineLead{For each MCP tool, document its identity, permissions, transport, and execution records.}
 \refineBox{mcp-protocol}{0}{1.25}{3.3}{3.20}{refPurplePale}{\mlopsCompactNumberBadge{1}\mlopsCardBreak Protocol}{MCP exposes tools, resources, and prompts through a client-server protocol.}
 \refineBox{mcp-trust}{3.75}{1.25}{3.3}{3.20}{refSkyPale}{\mlopsCompactNumberBadge{2}\mlopsCardBreak Trust boundary}{Local and remote transports have different trust and authorization boundaries.}
 \refineBox{mcp-token}{7.50}{1.25}{3.3}{3.20}{refPale}{\mlopsCompactNumberBadge{3}\mlopsCardBreak Token validation}{Validate tokens for the intended resource when using authenticated remote transport.}
@@ -142,7 +143,7 @@ Day 7 topics LLM Deployment through LLM Performance are the substrate that serve
 \begin{center}
 \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}\toprule
 \headrow \colhead{System} & \colhead{Architecture} & \colhead{Strength} & \colhead{Operational note}\\ \midrule
-Mem0 & LLM-gated extraction on write; vector (+ graph) & lightest bolt-on; Apache 2.0 & extraction cost per write; tune the write gate\\
+Mem0 & LLM-gated extraction on write; vector (+ graph) & Lightest add-on in this comparison (Apache 2.0) & extraction cost per write; tune the write gate\\
 \lightrow Zep / Graphiti & bi-temporal knowledge graph with validity intervals & auditability; contradictions invalidated & Neo4j or FalkorDB to operate; graph growth\\
 Letta (MemGPT) & core / recall / archival tiers managed by the agent & self-managed context; long personas & the runtime is the framework\\
 \lightrow Checkpointer & exact graph state per step & resume, replay, audit & \emphk{not memory} - do not query it for facts\\

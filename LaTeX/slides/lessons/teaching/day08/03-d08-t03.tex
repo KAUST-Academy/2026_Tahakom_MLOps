@@ -11,7 +11,7 @@
 \begin{frame}[label=v7-day08-core-293]{Dividing Edge and Cloud Responsibilities}
 \begingroup
 \overviewstyle
-\overviewlead{Edge and cloud divide local continuity from centralized fleet management while distributing verified artifacts and reconciling operating state.}
+\overviewlead{Edge devices keep working during outages. Central services distribute verified artifacts and check which versions devices are running.}
 \begin{traininggrid}{2}
 \trainingcard[\mlopsCardGridHeight]{Local continuity}{Keep local work available when a connection is interrupted.}
 \trainingcard[\mlopsCardGridHeight]{Central telemetry}{Send versioned results and approved telemetry to central services.}
@@ -26,7 +26,7 @@
 \begin{frame}[label=v7-day08-core-294]{Packaging Artifacts for Target Runtimes}
 \begingroup
 \overviewstyle
-\overviewlead{A deployable edge artifact must match the target runtime, pass evaluation in that form, and retain a compatible rollback version.}
+\overviewlead{Verify that the artifact runs on the target device and passes evaluation in the form you will deploy. Keep a compatible previous version for rollback.}
 \begin{trainingflowrow}[standard]
 \trainingflowcard{1 Build for the target}{Build and test the artifact for the intended runtime and architecture.}
 \trainingflowcard{2 Record compatibility}{Record runtime compatibility in the release manifest.}
@@ -60,7 +60,7 @@
 \begin{frame}[fragile,label=v7-day08-core-295]{Reconciling Desired State Across Fleets}
 \begingroup
 \overviewstyle
-\overviewlead{Fleet reconciliation connects a versioned deployment ring to verified local artifacts and health-based decisions about regional escalation.}
+\overviewlead{Check each device's artifacts against the version approved for its deployment ring. Use health rules to decide when to request regional support.}
 \small
 \begin{columns}[T,onlytextwidth]
 \column{0.317\textwidth}
@@ -88,7 +88,7 @@
 
 \begin{frame}[label=v7-day08-core-296]{Serving Offline with Confidence Cascades}
 \begin{itemize}
-  \item An edge tier that fails when the link fails is not an edge tier
+  \item The edge tier must keep operating when its network connection fails.
   \item Offline means local decisioning, store-and-forward telemetry, a local registry mirror
   \item Time-bounded licenses and keys must survive a week without connectivity
   \item \emphk{Confidence cascade}: small on-device model handles the common case, escalates uncertain inputs
@@ -104,7 +104,7 @@ When disconnected, an uncertain case must follow an approved policy: abstain, de
 
 \begin{frame}[label=v7-day08-core-297]{Protecting Models on Untrusted Hardware}
 \begin{securitynote}
-Design for extraction rather than against it. Secure and measured boot with a TPM 2.0 and PCR-anchored attestation \emph{before} a device may fetch weights; disk and model encryption with keys sealed to the TPM; signed models and containers verified by the agent; least-privilege runtimes and tamper detection.
+Design protections on the assumption that an attacker may extract the model. Secure and measured boot with a TPM 2.0 and PCR-anchored attestation \emph{before} a device may fetch weights; disk and model encryption with keys sealed to the TPM; signed models and containers verified by the agent; least-privilege runtimes and tamper detection.
 \end{securitynote}
 \begin{itemize}
   \item These controls stop casual theft, not a determined, funded attacker
@@ -121,7 +121,7 @@ Design for extraction rather than against it. Secure and measured boot with a TP
 \overviewstyle
 \overviewlead{Hybrid placement must satisfy data residency and operating requirements across both storage and execution boundaries.}
 \begin{coursevisual}[dense]{3}
-\visualbar{placement}{(0,0)}{Placement}{Pair on-premises or sovereign capacity for the regulated core with cloud burst}
+\visualbar{placement}{(0,0)}{Placement}{Keep regulated workloads on premises or in a sovereign environment and use cloud capacity for demand spikes where permitted.}
 \visualbar{federation}{([yshift=-\mlopsVisualBarGap]placement.south west)}{Federation}{At Uber's scale, a federation layer across GCP, OCI, AWS and Azure keeps clouds interchangeable}
 \visualbar{control}{([yshift=-\mlopsVisualBarGap]federation.south west)}{Control plane}{Above the providers: Kubernetes, a Karpenter-style provisioner per cloud, Kueue MultiKueue}
 \visualnode{aws}{([yshift=-\mlopsVisualRowGap]control.south west)}{AWS}{\tool{AWS}: second-generation Outposts racks; the AWS European Sovereign Cloud}

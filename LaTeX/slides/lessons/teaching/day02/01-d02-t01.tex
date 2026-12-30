@@ -42,7 +42,7 @@
 \toolLead{Kubeflow Pipelines turns containerized ML steps into repeatable runs with explicit artifact dependencies.}
 \toolNode{n0}{0}{1.65}{3.6}{1.45}{refSkyPale}{Validated dataset}{A run starts with versioned inputs and parameters}
 \toolNode{n1}{4.55}{1.05}{4.3}{1.15}{refPurplePale}{Train component}{A container produces a model artifact}
-\toolNode{n2}{4.55}{2.55}{4.3}{1.15}{refGreenPale}{Baseline component}{A parallel component produces comparison evidence}
+\toolNode{n2}{4.55}{2.55}{4.3}{1.15}{refGreenPale}{Baseline component}{A parallel component generates baseline results for comparison}
 \toolNode{n3}{9.8}{1.65}{4.8}{1.45}{refPale}{Evaluate candidate}{Metrics and artifacts support the release decision}
 \draw[tool arrow] ([yshift=3mm]n0.east) -- ++(.45,0) |- (n1.west);
 \draw[tool arrow] ([yshift=-3mm]n0.east) -- ++(.45,0) |- (n2.west);
@@ -97,7 +97,7 @@
 \begin{traininggrid}{2}
 \trainingcard[\mlopsCardGridHeight]{Component interfaces}{A component declares the data and artifacts it consumes and produces.}
 \trainingcard[\mlopsCardGridHeight]{Pinned runtime}{Pin its runtime image and dependency identity.}
-\trainingcard[\mlopsCardGridHeight]{Typed artifacts}{Use typed artifact interfaces to make pipeline boundaries visible.}
+\trainingcard[\mlopsCardGridHeight]{Typed artifacts}{Declare the artifact types each component accepts and produces.}
 \trainingcard[\mlopsCardGridHeight]{Run identities}{Record code, environment, and data identities with the run.}
 \end{traininggrid}
 \endgroup
@@ -108,7 +108,7 @@
 \begin{frame}[label=v30-intro-airflow]{Apache Airflow Workflow Orchestration}
 \begin{referencecanvas}
 \toolLead{Apache Airflow coordinates bounded workflow runs across the systems that perform the actual computation.}
-\toolNode{n0}{0}{1.18}{8.6}{0.98}{refSkyPale}{Dag definition}{Python declares dependencies and a run schedule}
+\toolNode{n0}{0}{1.18}{8.6}{0.98}{refSkyPale}{DAG definition}{Python declares dependencies and a run schedule}
 \toolNode{n1}{0}{2.41}{8.6}{0.98}{refPurplePale}{Scheduler and executor}{Create task instances and dispatch eligible work}
 \toolNode{n2}{0}{3.6399999999999997}{8.6}{0.98}{refGreenPale}{Workers and services}{Run operators that call Spark, training jobs or external APIs}
 \draw[tool arrow] (n0.south) -- (n1.north);
@@ -142,7 +142,7 @@
 \end{tikzpicture}
 \end{mlfigure}
 \begin{itemize}
-  \item Contrast with 2.x: workers wrote to the DB directly - custom hooks doing that break on migration
+  \item In Airflow 2.x, workers wrote directly to the metadata database. Custom hooks that still do this will fail after migration.
 \end{itemize}
 \source{Airflow architecture and release notes. Lab image 3.1.0 predates asset partitions (3.2) and fan-out mapping (3.3).}
 \end{frame}

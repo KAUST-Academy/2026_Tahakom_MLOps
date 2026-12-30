@@ -71,7 +71,7 @@
 \refineText{8.65}{1.05}{5.95}{Retry within bounds}{Allow up to two retries for transient 5xx or timeout errors within the deadline.}
 \refineText{8.65}{2.65}{5.95}{Approve every alternative}{Preserve safety, authorization, residency, response semantics, context and spending limits.}
 \refineText{8.65}{4.25}{5.95}{Handle context overflow}{Explicitly reject, truncate under policy or choose a compatible long-context route.}
-\refineText{0}{4.05}{8.1}{Reject or degrade explicitly}{If no approved backend meets the remaining deadline, return documented failure or an approved degraded mode.}
+\refineText{0}{4.05}{8.1}{Reject or degrade explicitly}{If no approved backend can respond before the deadline, return a documented error or switch to an approved degraded mode.}
 \refineBand{5.65}{Record alias, tenant, policy revision, selected backend, actual usage, fallback reason and final outcome. Treat fallback rate as an SLI.}
 \end{referencecanvas}
 \end{frame}
@@ -101,13 +101,13 @@
 \begin{frame}[label=v7-day07-core-249]{Versioning and Evaluating Prompt Artifacts}
 \begin{itemize}
   \item Registry model: immutable versions plus mutable labels (\inlinecode{production}, \inlinecode{staging}, per tenant)
-  \item A label flip changes registry intent without a code redeploy. SDK caches and refresh policies determine when each client adopts it.
+  \item Reassigning a label changes the prompt version it points to in the registry without redeploying code. SDK caches and refresh policies determine when each client adopts it.
   \item Configuration travels with the prompt: sampling, tool schemas, policy versions, retrieval $k$
   \item A/B by serving two labels and splitting at the gateway
   \item Log resolved prompt/config versions in each request trace. Verify fleet adoption and the rollback version, including cached clients.
 \end{itemize}
 \begin{bestpractice}
-Apply Day 3's model discipline to prompts: evaluate before the label flip, canary adoption, and verify the previous version is actually serving after rollback.
+Apply Day 3's model release process to prompts. Evaluate the new version before moving the label, roll it out to a canary group, and verify that clients use the previous version after rollback.
 \end{bestpractice}
 \source{Langfuse prompt management and MLflow 3 Prompt Registry documentation (Aug 2026).}
 
@@ -116,8 +116,9 @@ Apply Day 3's model discipline to prompts: evaluate before the label flip, canar
 \mlopsFrameContext{v60-rag-publication-foundations}
 
 \begin{frame}[label=v60-rag-publication-foundations]{Retrieval Publication and Evaluation}
+\lefthyphenmin=3\relax\righthyphenmin=3\relax\uchyph=0\relax
 \begin{referencecanvas}
-\refineLead{A retrieval service joins a versioned document-to-index pipeline to a query-to-context pipeline. Evaluate both before release.}
+\refineLead{One pipeline builds a versioned index from documents. A second uses that index to retrieve context for each query. Evaluate both before release.}
 \refineBox{rag0}{0.0}{1.15}{4.45}{2.0}{refPurplePale}{Prepare trusted content}{Ingest authorized documents. Clean, chunk and retain document/chunk identities.}
 \refineBox{rag1}{5.075}{1.15}{4.45}{2.0}{refSkyPale}{Publish an index revision}{Embed with a pinned encoder. Build and validate a corpus/index snapshot.}
 \draw[refine arrow] (rag0.east) -- (rag1.west);
@@ -178,7 +179,7 @@ Apply Day 3's model discipline to prompts: evaluate before the label flip, canar
 \draw[tool arrow] (n0.east) -- (n1.west);
 \draw[tool arrow] (n1.east) -- (n2.west);
 \draw[tool arrow] (n1.east) -- (n3.west);
-\toolNote{0}{3.9}{7.0}{Application integration}{Controls wrap model and tool interactions. Different rails run at the boundary relevant to the rule.}
+\toolNote{0}{3.9}{7.0}{Application integration}{Controls wrap model and tool interactions. Each rail checks the interaction at the stage its rule covers, such as retrieval or output.}
 \toolNote{7.6}{3.9}{7.0}{Evaluation requirement}{Measure false positives, bypass attempts and added latency. Keep authorization and secure tool execution independent.}
 \toolTakeaway{Choose programmable rails when explicit interaction policies can be tested against real application behavior.}
 \toolSource{\href{https://docs.nvidia.com/nemo/guardrails/latest/index.html}{Source: official NeMo Guardrails Application Controls documentation}}
@@ -210,12 +211,12 @@ Apply Day 3's model discipline to prompts: evaluate before the label flip, canar
   \node[tag, above=3mm of ret] {orchestrator};
   \node[tag, above=3mm of out] {app};
   \coordinate (b) at (exec.south -| user.west);
-  \node[note, below=3mm of b, anchor=north west, align=left] {placement: cheap scanners at the gateway (every request); model-based rails in the app; schema validation\\always at the output. Each rail adds 10-300+ ms and its own FP/FN rate: measure block rate, keep an appeal path.};
+  \node[note, below=3mm of b, anchor=north west, align=left] {Measure each guardrail's latency, block rate and false-positive and false-negative rates on this workload.\\Give users a way to appeal incorrect blocks.};
 \end{tikzpicture}
 % --- end figures/day07/guardrails-layers.tikz ---
 \end{mlfigure}
 \begin{itemize}
-  \item Placement follows cost: cheap scanners at the gateway, model-based rails in the app, schema validation always
+  \item Run inexpensive checks at the gateway and model-based guardrails in the application. Always validate the output schema.
 \end{itemize}
 \source{NeMo Guardrails taxonomy; OWASP Top 10 for LLM Applications (2025).}
 \end{frame}
@@ -227,7 +228,7 @@ Apply Day 3's model discipline to prompts: evaluate before the label flip, canar
 \overviewstyle
 \overviewlead{Application response, retrieval, and runtime caches reuse different artifacts and therefore need distinct identities and authorization boundaries.}
 \begin{traininggrid}{3}
-\trainingcard[\mlopsCardChainHeight]{Response cache}{A response cache stores a completed answer under a semantic request contract.}
+\trainingcard[\mlopsCardChainHeight]{Response cache}{A response cache stores a completed answer and defines which equivalent requests may reuse it.}
 \trainingcard[\mlopsCardChainHeight]{Retrieval cache}{A retrieval cache stores versioned retrieval results or intermediate work.}
 \trainingcard[\mlopsCardChainHeight]{Runtime cache}{A runtime cache reuses eligible model-processing state.}
 \end{traininggrid}
@@ -275,8 +276,8 @@ def arabic_share(s: str) -> float:
 
 
 def guardrails(message: str, draft: str) -> dict:
-    # Language match by share of letters, not by "contains any Arabic": an English draft that
-    # quotes the Arabic question must fail (found by labs/X2-arabic-llm/arabic_llm_eval.py).
+    # Heuristic: count Arabic-block characters (including digits and punctuation) and ASCII letters.
+    # Arabic-Indic digits alone score 1.0. This is not a reliable language detector.
     lang_ok = (arabic_share(message) >= 0.5) == (arabic_share(draft) >= 0.5) or not draft.strip()
     pii_echo = sorted(set(redact(draft)[1]))
     return {"language_matches": lang_ok, "no_credential_request": not UNSAFE.search(draft),
@@ -285,7 +286,7 @@ def guardrails(message: str, draft: str) -> dict:
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]
 \column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Check input and retrieved documents before generation. Redaction can miss identifiers. Require citations for policy claims.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace If the draft fails, the service substitutes a review message in Arabic or English. This cannot reverse earlier disclosure.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace If the draft fails, the service substitutes a review message in Arabic or English. Replacing the draft cannot undo any information disclosure that occurred earlier.\par}
 \end{columns}
 \source{Course repository excerpt, Capstone. File and line references are in Code-examples.csv.}
 \end{frame}

@@ -16,7 +16,7 @@
 \toolNode{n2}{10.133}{1.35}{4.467}{1.65}{refGreenPale}{Sink}{Render, encode or deliver the processed output}
 \draw[tool arrow] (n0.east) -- (n1.west);
 \draw[tool arrow] (n1.east) -- (n2.west);
-\toolNote{0}{3.8}{7.0}{Flow control}{Queues decouple stages. Buffer limits and dropping policies determine backpressure and frame-age behavior.}
+\toolNote{0}{3.8}{7.0}{Flow control}{Queues decouple stages. Buffer limits and frame-dropping policies affect backpressure and how old frames are when processed.}
 \toolNote{7.6}{3.8}{7.0}{Framework role}{Elements manage timestamps, synchronization and media transport. Inference becomes a pipeline plugin rather than the entire application.}
 \toolTakeaway{Choose GStreamer for composable media workflows with supported sources, codecs and timing requirements.}
 \toolSource{\href{https://gstreamer.freedesktop.org/documentation/application-development/introduction/gstreamer.html}{Source: official GStreamer Media Pipeline Composition documentation}}
@@ -48,6 +48,7 @@
 \mlopsFrameContext{v30-intro-deepstream}
 
 \begin{frame}[label=v30-intro-deepstream]{DeepStream Video Analytics Pipelines}
+\lefthyphenmin=3\relax\righthyphenmin=3\relax\uchyph=0\relax
 \begin{referencecanvas}
 \toolLead{DeepStream extends GStreamer with accelerated building blocks for camera-to-event analytics on NVIDIA platforms.}
 \toolNode{n0}{0.0}{1.35}{4.467}{1.65}{refSkyPale}{Ingest and decode}{Normalize frames from supported video sources}
@@ -80,7 +81,7 @@
   \node[box=blue,cell,minimum width=30mm] (sg) at (39,19) {Async SGIE\\nvdsanalytics};
   \node[box=gray,cell,minimum width=30mm] (osd) at (0,38) {Tiler and nvdsosd\\Encode or display};
   \node[svc,cell,minimum width=30mm] (msg) at (39,38) {nvmsgconv\\nvmsgbroker};
-  \node[queue,cell,minimum width=30mm] (bus) at (78,38) {Kafka / MQTT\\Event consumers};
+  \node[queue,inner ysep=3.5pt,path picture={\foreach \i in {1,...,4}{\draw[mlAmber!85!black,line width=.5pt] ([xshift=\i*3.2mm-8mm]path picture bounding box.south) -- ++(0,.7mm);}},cell,inner ysep=3.5pt,minimum width=30mm] (bus) at (78,38) {Kafka / MQTT\\Event consumers};
   \begin{scope}[on background layer]
     \node[group filled,fit=(dec)(mux)(pg)(sg)(trk),inner sep=3mm,label={[group label]north west:DeepStream GPU pipeline}] {};
   \end{scope}
@@ -201,7 +202,7 @@ config-file=${PRECISION_CONFIG}
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]
 \column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Batch size equals the number of sources; the push timeout is one frame period.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace interval skips detector frames; the tracker carries boxes in between.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace The interval setting skips detection on some frames. The tracker updates bounding boxes between detections.\par}
 \end{columns}
 \source{Course repository excerpt, C06.2. File and line references are in Code-examples.csv.}
 \end{frame}

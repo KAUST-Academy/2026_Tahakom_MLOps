@@ -35,7 +35,7 @@
   \coordinate (kvl) at ([yshift=-4mm]pre.south west);
   \coordinate (kvr) at ([yshift=-4mm]det.south west);
   \fill[mlAmber!30, draw=mlAmber!85!black] (kvl) -- (kvr) -- ([yshift=-6mm]kvr) -- ([yshift=-3mm]kvl) -- cycle;
-  \node[lbl dark, anchor=north west, align=left] at ([yshift=-7mm]kvl) {KV cache: prompt K/V written during prefill, then +1 token of K/V per decode step.\\Dense full-attention decode uses active weights and required KV; small batches often stress bandwidth.\\MoE, attention windows, cache reuse, batch and kernels change the physical reads and limiting resource.};
+  \node[lbl dark, anchor=north west, align=left] at ([yshift=-7mm]kvl) {KV cache: prompt K/V written during prefill, then +1 token of K/V per decode step.\\Dense full-attention decode uses active weights and required KV; small batches often stress bandwidth.\\MoE, attention windows, cache reuse, batch size, and kernel choice affect how much data the GPU reads and which resource limits performance.};
   \node[lbl, anchor=south west] at ([xshift=1mm,yshift=0.2mm]kvl) {KV bytes};
 \end{tikzpicture}
 % --- end figures/day07/prefill-decode.tikz ---
@@ -59,7 +59,7 @@
   \item Llama-3.1-70B (80 layers, 8 KV heads): \textbf{320\,KiB per token}
 \end{itemize}
 \begin{keypoint}
-Attention design - not parameter count - is the first-order determinant of concurrency per GPU.
+Attention architecture sets KV bytes per token. Memory left after weights and runtime allocations limits resident tokens per GPU.
 \end{keypoint}
 \end{frame}
 
@@ -71,12 +71,12 @@ Attention design - not parameter count - is the first-order determinant of concu
 \trainingledger[dense]{
 \rowcolor{mlBg}
 \trainingrowlabel{Stated units} & Illustrative decimal-GB worksheet: 80 GB device, 90\% engine budget = 72 GB. Use actual reported bytes when sizing a device advertised in GiB.\\[\mlopsLedgerGap]
-\trainingrowlabel{Runtime reserve} & 8 B BF16 weights 16.1 GB. Let measured non-KV reserve be $R$ GB for activations, graphs and workspaces: KV budget $=55.9-R$ GB.\\[\mlopsLedgerGap]
+\trainingrowlabel{Runtime reserve} & An 8-billion-parameter model uses 16.1 GB for BF16 weights in this example. Let measured non-KV reserve be $R$ GB for activations, graphs and workspaces: KV budget $=55.9-R$ GB.\\[\mlopsLedgerGap]
 \rowcolor{mlBg}
 \trainingrowlabel{Example reserve} & If $R=5$ GB, KV $=50.9$ GB. At 131,072 bytes/token: about 388 k resident tokens, or 47 full 8,192-token sequences before block effects.\\[\mlopsLedgerGap]
 \trainingrowlabel{Context and KV dtype} & FP8 KV roughly halves KV bytes if supported/validated. 30,720 BF16 tokens occupy 3.75 GiB per sequence; 131,072 occupy 16 GiB.\\[\mlopsLedgerGap]
 \rowcolor{mlBg}
-\trainingrowlabel{Operating limit} & Startup capacity is a memory ceiling. Measure SLO concurrency, block fragmentation, context/output lengths, preemption and the actual profiled KV budget.\\[\mlopsLedgerGap]
+\trainingrowlabel{Operating limit} & The capacity reported at startup is an upper bound based on memory. Measure SLO concurrency, block fragmentation, context/output lengths, preemption and the actual profiled KV budget.\\[\mlopsLedgerGap]
 }
 \endgroup
 \source{vLLM GPU worker memory profiling and engine capacity logs. R = 5 GB is an illustrative assumption.}
@@ -127,7 +127,7 @@ Attention design - not parameter count - is the first-order determinant of concu
     \draw[mlGray, dashed, line width=0.4pt, fill=mlGrayLight] (\s,\r) rectangle (\e,\r+0.85);
     \node[anchor=west, font=\sffamily\tiny, text=mlGray] at (\s+0.1,\r+0.42) {idle slot};
   }
-  \node[anchor=west, font=\sffamily\tiny, text=mlRed] at (0,4.3) {R5-R8 wait in the queue until step 8: dead space = idle GPU, inflated TTFT};
+  \node[anchor=west, font=\sffamily\tiny, text=mlRed] at (0,4.3) {R5–R8 wait until step 8 while freed batch slots sit idle, increasing TTFT.};
   % - continuous batching panel
   \node[title, anchor=west] at (0,5.5) {continuous batching: requests join and leave every iteration; chunked prefill (P) rides with decodes};
   \foreach \r/\s/\e/\c/\t in {6.6/0/8/mlBlue/R1, 7.6/0/3/mlPurple/R2, 7.6/3/6/mlTeal/R5, 7.6/6/8/mlAmber/R7, 8.6/0/5/mlPurple/R3, 8.6/5/8/mlTeal/R6, 9.6/0/2/mlPurple/R4, 9.6/2/8/mlTeal/R8} {
@@ -154,7 +154,7 @@ Attention design - not parameter count - is the first-order determinant of concu
 \begin{frame}[label=v7-day07-restored-042]{Controlling Chunked Prefill and Preemption}
 \twocol[0.52]{%
 \begin{itemize}
-  \item A long prompt admitted whole monopolizes a step and stalls every running decode
+  \item Processing a long prompt in one step can delay decoding for all active requests.
   \item Chunked prefill (default on) batches prompt chunks \emph{with} decodes; decodes are prioritized
   \item Budget trade: $\approx$ 2{,}048 favors ITL; $\geq$ 8{,}192 favors TTFT and throughput
   \item Preemption evicts and \emph{recomputes} the lowest-priority sequences when the pool fills
@@ -219,7 +219,7 @@ The chain is measurable: \inlinecode{kv\_cache\_usage\_perc} saturates, \inlinec
 \begin{frame}[label=v7-day07-core-257]{Sizing LLM Serving Concurrency}
 \begingroup
 \overviewstyle
-\overviewlead{LLM concurrency must stay within memory and execution limits so admission policy protects useful completed work instead of merely accepting more requests.}
+\overviewlead{Set admission limits so active requests can finish within the service objective without exceeding memory or execution limits.}
 \begin{traininggrid}{2}
 \trainingcard[\mlopsCardGridHeight]{Request lifecycle}{A runtime can admit and complete requests at different times.}
 \trainingcard[\mlopsCardGridHeight]{Concurrency constraints}{The useful concurrency limit depends on latency, memory, and the workload.}
@@ -236,7 +236,7 @@ The chain is measurable: \inlinecode{kv\_cache\_usage\_perc} saturates, \inlinec
 \overviewstyle
 \overviewlead{Long prompts add prefill work that can delay other callers, so request scheduling must control prompt length and observe its effect on first-token latency.}
 \begin{traininggrid}{2}
-\trainingcard[\mlopsCardGridHeight]{Initial prompt work}{Long prompts and short prompts create different amounts of initial work.}
+\trainingcard[\mlopsCardGridHeight]{Initial prompt work}{Longer prompts require more prefill work.}
 \trainingcard[\mlopsCardGridHeight]{TTFT evidence}{Record prompt length when explaining time to first token.}
 \trainingcard[\mlopsCardGridHeight]{Separate limits}{Separate limits for input length, generated tokens, and active requests.}
 \trainingcard[\mlopsCardGridHeight]{Caller interference}{Test whether long requests delay other callers.}
@@ -272,9 +272,9 @@ def options(m: Model, hw: Hardware, max_len: int, min_seqs: int = 8) -> list[dic
 \end{code}
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace KV bytes per token = 2 x layers x KV heads x head dim x dtype bytes.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace The smallest layout that fits eight full-length sequences wins.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace KV bytes/token: layers $\times$ bytes/element $\times$ (2 $\times$ KV heads $\times$ head dimension). For MLA, replace the parenthesis with mla\_kv\_dim.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Find the smallest TP per precision that fits the target (default 8 full sequences). Rank by precision, then TP.\par}
 \end{columns}
-\source{Course repository excerpt, C07.1. File and line references are in Code-examples.csv.}
+\renewcommand{\mlopsSourceOffset}{0.52cm}\source{Course repository excerpt, C07.1. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

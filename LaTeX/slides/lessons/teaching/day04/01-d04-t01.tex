@@ -20,7 +20,7 @@
   \node[tag amber, right=40mm of t2] (t3) {MODEL + CONFIG};
   \node[comp, below=3mm of t3, text width=37mm] (a3) {weights, thresholds,\\hyperparameters, prompts};
   \node[lbl, below=2mm of a3, text width=37mm] (l3) {trigger: retrain / approval\\store: model registry\\tests: eval, slices, fairness};
-  \node[note, below=4mm of l2, text width=86mm] (n) {classic CI/CD covers the code axis only - and production degrades with no commit at all};
+  \node[note, below=4mm of l2, text width=86mm] (n) {Code-only CI/CD can miss production degradation caused by data or model changes between commits.};
 \end{tikzpicture}
 % --- end figures/day04/slide-change-cube.tikz ---
 \end{mlfigure}
@@ -32,7 +32,7 @@
 
 \mlopsFrameContext{v7-day04-core-125}
 
-\begin{frame}[label=v7-day04-core-125]{Connecting CI CD and CT}
+\begin{frame}[label=v7-day04-core-125]{Connecting CI, CD, and CT}
 \begin{mlfigurefit}[0.72]% --- inlined from figures/day04/three-loops.tikz ---
 \begin{tikzpicture}[font=\sffamily\scriptsize]
   % - CI row
@@ -51,7 +51,7 @@
   \node[svc, small, minimum width=18mm] (d3) at (44mm,-18mm) {production};
   \draw[flow] (d1) -- (d2); \draw[flow] (d2) -- (d3);
   \begin{scope}[on background layer]
-    \node[group, fit=(d1)(d3), label={[group label]north west:CD: pipeline first, then models}] (cd) {};
+    \node[group, fit=(d1)(d3), label={[group label,xshift=14mm]north west:CD: pipeline first, then models}] (cd) {};
   \end{scope}
   % - CT row
   \node[box=purple, small] (t1) at (0mm,-40mm) {trigger};
@@ -61,7 +61,7 @@
   \node[box=purple, small] (t5) at (80mm,-40mm) {promote};
   \draw[flow] (t1) -- (t2); \draw[flow] (t2) -- (t3); \draw[flow] (t3) -- (t4); \draw[flow] (t4) -- (t5);
   \begin{scope}[on background layer]
-    \node[group, fit=(t1)(t5), label={[group label]north west:CT: the deployed pipeline runs on triggers}] (ct) {};
+    \node[group, fit=(t1)(t5), label={[group label,xshift=30mm]north west:CT: triggers run the deployed pipeline}] (ct) {};
   \end{scope}
   % - cross-loop flows
   \draw[flow] (c4.south) -- ++(0,-4.5mm) -| node[edge label, pos=0.25]{tested, packaged pipeline} (d1.north);
@@ -102,8 +102,8 @@
 \refineBox{run}{5.15}{1.06}{4.3}{2.05}{refPurplePale}{Triggered run R204}{New data, a schedule or approved monitoring evidence starts CT. Validate data, prepare features, train, evaluate and validate the model.}
 \refineBox{model}{10.3}{1.06}{4.3}{2.05}{refGreenPale}{Model candidate v42}{Register the model with data, run and evaluation identities. Model CD exposes it only after the release policy passes.}
 \draw[refine arrow] (pipeline.east)--(run.west);\draw[refine arrow] (run.east)--(model.west);
-\refineBox{failure}{0}{3.5}{7.0}{1.4}{refRosePale}{Candidate gate fails}{Keep the current prediction service on its approved version. A completed training run alone grants no production exposure.}
-\refineBox{feedback}{7.6}{3.5}{7.0}{1.4}{refPale}{Monitoring closes the loop}{Prediction/service evidence informs another trigger or a reviewed CI change. Reuse the tested pipeline without rebuilding it for every run.}
+\refineBox{failure}{0}{3.5}{7.0}{1.4}{refRosePale}{Candidate gate fails}{Keep the current prediction service on its approved version. Completing a training run does not authorize serving the model in production.}
+\refineBox{feedback}{7.6}{3.5}{7.0}{1.4}{refPale}{Monitoring closes the loop}{Use prediction and service metrics to decide whether to trigger training again or review a change in CI. Reuse the tested pipeline without rebuilding it for every run.}
 \refineBand{5.32}{Record distinct identities for source, pipeline artifact, run, dataset, model and deployment. P17, R204 and v42 are illustrative identifiers.}
 \refineSource{Source: Google Cloud MLOps levels; Day 2 pipeline contracts; Day 3 registry and Day 4 delivery controls.}
 \end{referencecanvas}
@@ -113,7 +113,7 @@
 
 \begin{frame}[label=v7-day04-restored-013]{Operating Dedicated GPU CI Runners}
 \begin{referencecanvas}
-\refineLead{GPU-dependent tests run on isolated ephemeral workers, with explicit boundaries for event trust, artifact access and credential lifetime.}
+\refineLead{Run GPU tests on isolated, short-lived workers. Define which events to trust, which artifacts each job can access, and when credentials expire.}
 \refineBox{event}{0}{1.15}{3.8}{1.4}{refSkyPale}{Workflow event}{Apply reviewed event and permission policy.}
 \refineBox{controller}{5.0}{1.15}{4.2}{1.4}{refPurplePale}{Runner controller}{Provision an ephemeral worker for the approved job.}
 \refineBox{worker}{10.2}{1.15}{4.4}{1.4}{refGreenPale}{Trusted GPU test job}{Execute the pinned environment on an isolated GPU allocation.}
@@ -137,7 +137,7 @@
 \begin{tabularx}{\linewidth}{@{}lYY@{}}\toprule
 \headrow \colhead{Concern} & \colhead{Monorepo} & \colhead{Multi-repo per deployable}\\ \midrule
 Atomic train + serve change & one PR & coordinated PRs and version pins\\
-\lightrow Permissions & CODEOWNERS per path; coarse & repo-level; platform vs DS clean\\
+\lightrow Permissions & CODEOWNERS per path; Repository-level permissions separate platform and data science teams.\\
 CI cost control & needs \inlinecode{on.paths}, sparse checkout, merge queue & natural; each repo builds itself\\
 \lightrow Skew risk & low if train and serve import one module & higher; contract tests mandatory\\
 Fits & platform plus few products, one team & many teams, regulated separation\\
@@ -153,7 +153,7 @@ One repository per deployable plus a shared internal feature package, so trainin
 \begin{frame}[fragile,label=v7-day04-restored-015]{Pinning Training Dependency Versions}
 \begingroup
 \overviewstyle
-\overviewlead{A reproducible training environment connects declared dependencies and accelerator package sources to a reviewed, enforced lockfile.}
+\overviewlead{To reproduce training, specify dependencies and accelerator package sources, review the resolved lockfile, and enforce it in CI.}
 \small
 \begin{columns}[T,onlytextwidth]
 \column{0.317\textwidth}
@@ -186,7 +186,7 @@ One repository per deployable plus a shared internal feature package, so trainin
   \item Images pinned by \inlinecode{@sha256}, actions by commit SHA
 \end{itemize}
 \begin{warning}[Tags move; digests do not]
-NVIDIA discontinued CUDA 10.x and 11.2.1 images in 2023 and broke every pipeline pulling by tag. Mirror your bases.
+NVIDIA discontinued CUDA 10.x and 11.2.1 images in 2023 and broke every pipeline pulling by tag. Mirror the base images your builds depend on.
 \end{warning}
 
 

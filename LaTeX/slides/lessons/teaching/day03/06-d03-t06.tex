@@ -45,7 +45,7 @@
 \vspace{\mlopsGapBlock}
 \trainingledger[standard]{
 \rowcolor{mlBg}
-\trainingrowlabel{Query budget} & Rank uncertainty, choose a diverse subset, label and retrain, then measure improvement per label against the same deployment objective.\\[\mlopsLedgerGap]
+\trainingrowlabel{Query budget} & Rank examples by uncertainty and select a diverse subset. Label it, retrain, and measure improvement per label against the same deployment objective.\\[\mlopsLedgerGap]
 \trainingrowlabel{Independent holdout} & Retain a random holdout so the evaluation does not follow the sampling bias.\\[\mlopsLedgerGap]
 }
 \endgroup
@@ -72,7 +72,7 @@
 \node[ref text,font=\refineBodyFont,text=refMuted,text width=4.860cm] at (3.470,3.490) {Repeated examples can give little new coverage.};
 \node[ref text,font=\refineBodyFont,text=refMuted,text width=5.760cm] at (8.670,3.490) {Label A1, B and C, then retrain under the same protocol.};
 \node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.960cm] at (0.170,4.340) {Evaluation};
-\node[ref text,font=\refineBodyFont,text=refMuted,text width=4.860cm] at (3.470,4.340) {A queried sample overstates the selected difficulty.};
+\node[ref text,font=\refineBodyFont,text=refMuted,text width=4.860cm] at (3.470,4.340) {Selecting uncertain examples overrepresents difficult cases in the evaluation sample.};
 \node[ref text,font=\refineBodyFont,text=refMuted,text width=5.760cm] at (8.670,4.340) {Compare gain per label on a fixed, randomly sampled holdout.};
 \refineBand{5.35}{Illustrative scores and groups demonstrate the selection tradeoff. Audit label quality and slice coverage before the next round.}
 \end{referencecanvas}
@@ -92,7 +92,7 @@
 \trainingcard[\mlopsCardComparisonHeight]{4 Item provenance}{Record item ID, labeler identity, rubric version, selection strategy, and the model/version that produced any pre-label.}
 \end{traininggrid}
 \vspace{\mlopsGapSmall}
-\trainingband{Publish reviewed data}{Admit approved labels into a versioned dataset. Tag human, synthetic, and model-assisted sources so training mixtures and audits remain controllable.}
+\trainingband{Publish reviewed data}{Admit approved labels into a versioned dataset. Tag human, synthetic, and model-assisted sources so teams can control and audit the mix of training data.}
 \endgroup
 \source{Retained Day 3 handbook: Labeling operations; Synthetic data and LLM feedback.}
 \end{frame}
@@ -104,7 +104,7 @@
 \begin{antipattern}
 \begin{itemize}
   \item Evaluating on AL-selected items
-  \item Model picks what is labeled \emph{and} judged: blind spots
+  \item If the model selects both labeling and evaluation examples, the review may miss its blind spots.
   \item Auto-retraining with no eval gate
 \end{itemize}
 \end{antipattern}
@@ -141,7 +141,7 @@ Record model/prompt/seed provenance; review labels and keep independent holdouts
 Retest configured protections and review domain-specific failures.}
 \end{traininggrid}
 \vspace{\mlopsGapSmall}
-\trainingband{Promotion evidence}{Freeze the test suite and slice thresholds. Gate hallucinations, bias and jailbreaks; tests and runtime rails do not establish exhaustive safety.}
+\trainingband{Promotion evidence}{Freeze the test suite and slice thresholds. Apply release thresholds for hallucinations, bias, and jailbreaks. Tests and runtime guardrails cannot establish safety in every case.}
 \endgroup
 \source{\href{https://docs.nvidia.com/nemo/curator/curate-text/synthetic/nemo-data-designer}{NeMo generation/curation}; \href{https://docs.giskard.ai/}{Giskard}; \href{https://docs.nvidia.com/nemo/guardrails/evaluation/llm-vulnerability-scanning}{Guardrails evaluation}.}
 \end{frame}
@@ -157,7 +157,7 @@ def select(probs: np.ndarray, budget: int, per_intent: int, random_share: float,
            seed: int = 0) -> tuple[np.ndarray, int]:
     """Return (indices, n_uncertain); the uncertain picks come first, the rest is a random slice."""
     top2 = np.sort(probs, axis=1)[:, -2:]
-    margin = top2[:, 1] - top2[:, 0]                       # small margin = the model is torn
+    margin = top2[:, 1] - top2[:, 0]                       # A small margin means the two highest predicted probabilities are close.
     pred = probs.argmax(1)
     n_random = int(budget * random_share)
     picked, per = [], {}
@@ -169,14 +169,14 @@ def select(probs: np.ndarray, budget: int, per_intent: int, random_share: float,
             per[pred[i]] = per.get(pred[i], 0) + 1
     n_unc = len(picked)
     rest = np.setdiff1d(np.arange(len(probs)), picked)
-    rng = np.random.default_rng(seed)                       # the per-intent cap may leave budget: fill it randomly
+    rng = np.random.default_rng(seed)                       # Fill the remaining budget randomly, including slots left by the cap.
     picked += list(rng.choice(rest, size=min(budget - n_unc, len(rest)), replace=False))
 \end{code}
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Rank by margin, limit picks per intent and sample the remaining pool at random.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Cap uncertain picks per intent. Fill the remaining budget by sampling unselected items at random.\par}
 \column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Reference run: 57 \% of uncertain picks are errors, 3 \% of random picks.\par}
-\end{columns}
+\end{columns}\renewcommand{\mlopsSourceOffset}{0.52cm}
 \source{Course repository excerpt, Capstone. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame
@@ -203,7 +203,7 @@ def select(probs: np.ndarray, budget: int, per_intent: int, random_share: float,
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]
 \column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Same pool, same budget, same seed and epochs: only the choice of items differs.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Reference: 64 vs 22 model errors selected; retrained F1 gain within seed noise.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace In the reference run, the active and random selections captured 64 and 22 model errors, respectively. After retraining, the F1 gain was within the variation across seeds.\par}
 \end{columns}
 \source{Course repository excerpt, C03.2. File and line references are in Code-examples.csv.}
 \end{frame}

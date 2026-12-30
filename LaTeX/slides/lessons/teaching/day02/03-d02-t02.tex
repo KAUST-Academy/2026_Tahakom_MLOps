@@ -57,7 +57,7 @@
 \toolNode{n2}{10.133}{1.35}{4.467}{1.65}{refGreenPale}{Publish results}{Sinks write features or downstream events}
 \draw[tool arrow] (n0.east) -- (n1.west);
 \draw[tool arrow] (n1.east) -- (n2.west);
-\toolNote{0}{3.5}{7.0}{Time semantics}{Event 10:04 arrives after watermark 10:05. Allowed lateness decides whether its [10:00,10:05) window can update or sends it to a late-data path.}
+\toolNote{0}{3.5}{7.0}{Time semantics}{Event 10:04 arrives after watermark 10:05. The allowed lateness setting determines whether the event can still update the [10:00,10:05) window or must follow the late-data path.}
 \toolNote{7.6}{3.5}{7.0}{Recovery semantics}{Checkpoints capture consistent processing state. End-to-end guarantees also depend on sources, sinks and configuration.}
 \toolTakeaway{Choose Flink for continuous stateful computation when event time and low-latency updates matter.}
 \toolSource{\href{https://flink.apache.org/what-is-flink/flink-architecture/}{Source: official Apache Flink Stream Processing documentation}}
@@ -79,7 +79,7 @@
 \end{tikzpicture}
 \end{mlfigure}
 \begin{itemize}
-  \item Buy freshness only where a business decision needs it; measure whether decision value justifies the required freshness
+  \item Require fresher data only when it improves a business decision enough to justify the cost.
 \end{itemize}
 \source{Compare workload-specific compute, state, recovery and operations costs; no universal cost multiplier.}
 
@@ -89,7 +89,7 @@
 
 \begin{frame}[label=v7-day02-core-053]{Capturing Source Data Changes}
 \begin{referencecanvas}
-\refineLead{Change data capture combines a consistent initial view with resumable source-log changes and a repeatable sink operation.}
+\refineLead{Change data capture starts with a consistent snapshot, resumes from recorded log positions, and applies changes at the sink in a way that tolerates replay.}
 \refineBox{f0}{0.000}{1.1}{4.45}{2.5}{refPurplePale}{\mlopsCompactNumberBadge{1}\mlopsCardBreak Snapshot and handoff}{Read an initial snapshot. Preserve the connector checkpoint that coordinates the transition into source-log changes.}
 \refineBox{f1}{5.075}{1.1}{4.45}{2.5}{refSkyPale}{\mlopsCompactNumberBadge{2}\mlopsCardBreak Publish ordered changes}{Carry primary key, operation, source position and schema identity. Maintain the required per-key order.}
 \draw[refine arrow] (f0.east) -- (f1.west);
@@ -107,7 +107,7 @@
 \begin{frame}[label=v7-day02-core-054]{Guaranteeing Processing at the Sink}
 \begin{mlfigure}
 \begin{tikzpicture}[node distance=4mm and 11mm, font=\sffamily\scriptsize]
-  \node[queue, wide] (kafka) {Kafka topic\\replayable offsets};
+  \node[queue,inner ysep=3.5pt,path picture={\foreach \i in {1,...,4}{\draw[mlAmber!85!black,line width=.5pt] ([xshift=\i*3.2mm-8mm]path picture bounding box.south) -- ++(0,.7mm);}}, wide] (kafka) {Kafka topic\\replayable offsets};
   \node[comp, right=of kafka, wide] (job) {streaming job\\deterministic transform};
   \node[storage, right=of job, wide] (table) {Delta / Iceberg table\\transactional commit};
   \node[db, below=11mm of job] (chk) {checkpoint:\\offsets + commit log};
@@ -132,7 +132,7 @@
 \begin{frame}[label=v7-day02-core-055]{Defining Data Ingestion Contracts}
 \begingroup
 \overviewstyle
-\overviewlead{An ingestion contract makes producer data replayable and reconcilable by defining validation, identity, and event-time semantics before consumption.}
+\overviewlead{Before consuming data, define how to validate records, identify them, and interpret event time so you can replay and reconcile them.}
 \begin{trainingflowrow}[standard]
 \trainingflowcard{1 Validate producer data}{Validate schema and identity at the producer boundary.}
 \trainingflowcard{2 Define keys and time}{Use stable record keys and explicit event-time semantics.}
@@ -179,7 +179,7 @@ Evolution & Hidden partitioning; schema and partition evolution & Schema enforce
 \renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
 \renewcommand{\mlopsCodeGap}{1.5pt}
 \renewcommand{\mlopsCodeVerticalPadding}{2pt}
-\begin{code}[title={\file{capstone/services/stream.py}}]{python}
+\begin{code}[listing options app={breakatwhitespace=true},title={\file{capstone/services/stream.py}}]{python}
 def replay(bus, rate: float, burst: float | None, seconds: float, split: str = "replay_baseline") -> int:
     from mlopslab.data import load_split
 
@@ -225,7 +225,7 @@ def replay(bus, rate: float, burst: float | None, seconds: float, split: str = "
 \end{code}
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace The offset is committed only after the batch is on disk: a crash replays it, never skips it.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Commit the offset only after writing the batch to disk. A crash between the write and the commit causes replay without skipping the batch.\par}
 \column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Reference run: a crash after batch 3 redelivers 200 events, writes 0 duplicates, loses 0.\par}
 \end{columns}
 \source{Course repository excerpt, C02.1. File and line references are in Code-examples.csv.}

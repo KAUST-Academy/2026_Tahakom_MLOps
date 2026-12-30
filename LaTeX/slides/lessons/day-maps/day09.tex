@@ -1,11 +1,11 @@
 \mlopsFrameContext{v54-day09-architecture}
 \begin{frame}[label=v54-day09-architecture]{AI Observability Operating Loop}
 \begin{referencecanvas}
-\dayMapLead{Correlated telemetry and quality evidence become useful when they drive owned reliability decisions and verified recovery.}
+\dayMapLead{Use telemetry and quality measurements together to decide who should respond, what to do, and how to verify recovery.}
 \dayMapKey
 
 \dayMapBox{signal}{0}{1.35}{4.3}{1.85}{refSkyPale}{Production signals}{Services, models, data and GPU infrastructure emit events, timing, health and prediction/outcome records.}
-\dayMapBox{collect}{5.15}{1.35}{4.3}{1.85}{refPurplePale}{Correlated instrumentation}{OpenTelemetry instruments services; DCGM exports GPU signals. Join trace, request, version and resource identity.}
+\dayMapBox{collect}{5.15}{1.35}{4.3}{1.85}{refPurplePale}{Correlated instrumentation}{OpenTelemetry instruments services; DCGM exports GPU signals. Correlate trace, request, version, and resource identifiers.}
 \dayMapBox{observe}{10.3}{1.35}{4.3}{1.85}{refPale}{Operational evidence}{Prometheus, Loki, Tempo and Pyroscope retain their signals. Grafana connects metrics, logs, traces and profiles.}
 \dayMapBox{quality}{0}{4.05}{4.3}{1.95}{refGreenPale}{Quality and drift evidence}{Labels, judges and data/drift checks assess model behavior. Evidently / NannyML provide monitoring or estimation.}
 \dayMapBox{sre}{5.15}{4.05}{4.3}{1.95}{refSkyPale}{Reliability decisions}{SLIs, SLOs and burn budgets connect user impact to severity, ownership and response policy.}

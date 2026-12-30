@@ -26,7 +26,7 @@
 \begin{frame}[label=v7-day05-core-187]{Choosing Model Composition Patterns}
 \begingroup
 \overviewstyle
-\overviewlead{Model composition places orchestration at different boundaries; choose the boundary whose latency, failure, and capacity behavior you can operate.}
+\overviewlead{Decide whether the caller, a service, or a workflow should coordinate the models. Consider latency, failure isolation, and available capacity.}
 \begin{traininggrid}{3}
 \trainingcard[\mlopsCardCompositionHeight]{Caller orchestration}{A caller can orchestrate several independent model services.}
 \trainingcard[\mlopsCardCompositionHeight]{Internal composition}{A service can compose preprocessing, prediction, and postprocessing internally.}
@@ -127,7 +127,7 @@
 \end{conceptcard}
 \column{0.317\textwidth}
 \begin{conceptcard}
-\conceptheading{Budget each branch}Each branch needs its own capacity and failure behavior.
+\conceptheading{Budget each branch}Specify how much capacity each branch needs and what happens if it fails.
 \end{conceptcard}
 \end{columns}
 \begin{conceptcheck}

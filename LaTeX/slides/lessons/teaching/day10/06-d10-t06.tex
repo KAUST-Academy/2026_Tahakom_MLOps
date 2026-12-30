@@ -14,10 +14,10 @@
 \trainingledger[dense]{
 \rowcolor{mlBg}
 \trainingrowlabel{Lawful basis} & Choose and document the applicable Article 6 basis. Legitimate interest alone uses the purpose, necessity and balancing test; consent and contract have their own conditions.\\[\mlopsLedgerGap]
-\trainingrowlabel{Further use} & Assess purpose compatibility under Articles 5/6(4) and applicable conditions. Further training is not automatically covered or automatically required to use a new basis.\\[\mlopsLedgerGap]
+\trainingrowlabel{Further use} & Assess purpose compatibility under Articles 5/6(4) and applicable conditions. Assess whether the existing lawful basis covers further training or whether a new basis is required.\\[\mlopsLedgerGap]
 \rowcolor{mlBg}
 \trainingrowlabel{Minimization} & Limit feature scope and retention; assess sensitive data, transparency and DPIA requirements for the actual processing.\\[\mlopsLedgerGap]
-\trainingrowlabel{Article 22} & Identify solely automated decisions with legal/similarly significant effects. Apply a valid exception where available and required safeguards; safeguards alone do not authorize every decision.\\[\mlopsLedgerGap]
+\trainingrowlabel{Article 22} & Identify solely automated decisions with legal/similarly significant effects. Check whether a valid exception applies and implement the required safeguards. Safeguards alone do not authorize every decision.\\[\mlopsLedgerGap]
 \rowcolor{mlBg}
 \trainingrowlabel{Erasure} & Assess the right, exceptions and affected artifacts with the privacy owner. Verify a legally adequate remedy; filtering or a retraining schedule alone does not establish compliance.\\[\mlopsLedgerGap]
 }
@@ -30,7 +30,7 @@
 \begin{frame}[label=v7-day10-restored-064]{Assessing Privacy Risks in Trained Models}
 \begingroup
 \overviewstyle
-\overviewlead{A claim that a trained model is anonymous requires documented extraction risk assessment and attack evidence, not merely transformed identifiers.}
+\overviewlead{Before claiming that a trained model is anonymous, document the risk of extracting personal data and the results of attack tests. Transforming identifiers alone is insufficient.}
 \trainingledger[narrow]{
 \rowcolor{mlBg}
 \trainingrowlabel{Anonymity} & \emphk{EDPB Opinion 28/2024} (18 December 2024): a model may be treated as anonymous only if both extracting personal data and obtaining it through queries are ``very unlikely'' - assessed case by case, with documentation and attack testing\\[\mlopsLedgerGap]
@@ -80,7 +80,7 @@ PII redaction & leakage via logs, prompts, RAG corpora & detector recall; false 
 \lightrow Pseudonymization & direct identification; cross-system joins & key management; still personal data\\
 DP-SGD & membership and attribute inference from a released model & utility loss at small \(\varepsilon\); compute; tuning\\
 \lightrow Federated + secure aggregation & centralizing raw data & orchestration; gradients leak without DP\\
-Confidential computing & cloud operator or co-tenant reading data or weights & platform constraints; attestation plumbing\\
+Confidential computing & cloud operator or co-tenant reading data or weights & Platform constraints and the work needed to integrate attestation\\
 \lightrow HE / SMPC & plaintext exposure to specified parties under a defined threat model & benchmark computation, network and allowed outputs; no universal slowdown\\
 \bottomrule
 \end{tabularx}
@@ -94,7 +94,7 @@ Confidential computing & cloud operator or co-tenant reading data or weights & p
 \node[ref text,font=\refineHeadFont,text width=14.6cm] at (0,1.02) {$\Pr[M(D)\in S]\leq e^{\varepsilon}\Pr[M(D^{\prime})\in S]+\delta$ for every allowed neighboring pair $D,D^{\prime}$ and measurable output set $S$.};
 \refineBox{unit}{0}{1.85}{7.05}{1.42}{refPurplePale}{Privacy unit and adjacency}{State record-level or user-level protection and add/remove versus replace adjacency. Ten records from one person need user-level contribution control for a user-level claim.}
 \refineBox{mechanism}{7.55}{1.85}{7.05}{1.42}{refSkyPale}{Training mechanism}{Clip contributions at the declared unit and add calibrated noise. Per-example DP-SGD normally protects records unless a user-level construction changes the contract.}
-\refineText{0}{3.70}{7.05}{Budget and composition}{Epsilon bounds multiplicative distinguishability. Delta adds slack. Account for sampled steps, tuning and repeated model releases.}
+\refineText{0}{3.70}{7.05}{Budget and composition}{Epsilon sets the multiplicative factor exp($\epsilon$) in the bound on output probabilities for neighboring datasets. Delta is the additive allowance in the probability bound. Account for sampled steps, tuning and repeated model releases.}
 \refineText{7.55}{3.70}{7.05}{Utility and evidence}{Report the accountant, clipping/noise, unit, adjacency, epsilon/delta and task utility. Attack measurements illustrate risk but do not establish the formal DP guarantee.}
 \refineBand{5.55}{Smaller epsilon strengthens privacy only under comparable definitions and assumptions. A record-level guarantee does not automatically become a user-level guarantee.}
 \node[ref text,font=\toolSmallFont,text=refSlate,text width=14.6cm] at (0,6.4) {\href{https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-226.pdf}{NIST SP 800-226}};
@@ -105,7 +105,7 @@ Confidential computing & cloud operator or co-tenant reading data or weights & p
 
 \begin{frame}[label=v7-day10-restored-070]{Verifying Privacy Claims with Evidence}
 \begin{bestpractice}
-DPIA and data map before training; minimize and redact at ingestion; tenant isolation in vector stores; DP for user-level telemetry and models on sensitive data; test with membership-inference and extraction attacks before claiming anonymity; retention timers on prompts and embeddings; region-pin everything, including logs.
+Complete the DPIA and map the data before training. Minimize and redact data at ingestion. Isolate tenants in vector stores. Use DP for user-level telemetry and models trained on sensitive data. Test membership inference and extraction before claiming anonymity. Set retention limits for prompts and embeddings. Pin all data to the required region, including logs.
 \end{bestpractice}
 \begin{antipattern}[Privacy by assertion]
 ``We hash e-mails so it is anonymous''; full prompts logged to a shared observability tool; a single shared vector index with app-side filtering; production PII in evaluation sets; ``the vendor does not train on our data'' read as ``the vendor does not retain our data.''
@@ -114,12 +114,12 @@ DPIA and data map before training; minimize and redact at ingestion; tenant isol
 
 \mlopsFrameContext{v7-day10-core-394}
 
-\begin{frame}[label=v7-day10-core-394]{Isolating Tenants Across RAG Retrieval}
+\begin{frame}[label=v7-day10-core-394]{Isolating Tenants During Retrieval in RAG Systems}
 \begin{itemize}
   \item Per-tenant indexes or row-level ACLs propagated from source systems; application-side filtering alone is the anti-pattern
   \item Cache keys include the tenant; memory features are scoped per user
   \item ``No training on customer data'' is not ``no retention''
-  \item Residency means region-pinned storage \emph{and} inference - and the usual leak path is the telemetry pipeline
+  \item Apply regional restrictions to storage and inference, and check the telemetry pipeline for unintended transfers.
 \end{itemize}
 \begin{casestudy}[Slack AI, August 2024]
 PromptArmor showed that a message planted in a public channel could steer Slack AI into exfiltrating data from private channels the attacker could not read - the retrieval layer, not the model, decided what the model saw.

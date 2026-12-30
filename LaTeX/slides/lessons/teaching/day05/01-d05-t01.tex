@@ -23,7 +23,7 @@
 
 \mlopsFrameContext{v7-day05-core-170}
 
-\begin{frame}[label=v7-day05-core-170]{Defining SLOs Before Serving Patterns}
+\begin{frame}[label=v7-day05-core-170]{Define SLOs Before Choosing a Serving Pattern}
 \begin{bestpractice}
 Batch: idempotent, partitioned, versioned outputs. Streaming: bounded per-event latency, late-event handling, exactly-once sinks where money moves. Async: durable job id first, no caller blocked on a socket beyond \(\sim\)30\,s, signed webhooks, TTL, dead-letter queue.
 \end{bestpractice}
@@ -41,7 +41,7 @@ Batch: idempotent, partitioned, versioned outputs. Streaming: bounded per-event 
 \begin{tabularx}{\linewidth}{@{}lYYY@{}}\toprule
 \headrow \colhead{Pattern} & \colhead{Trigger / latency} & \colhead{Freshness} & \colhead{Cost profile}\\ \midrule
 Batch & schedule or data arrival; minutes-hours & stale until next run & cheapest per prediction; pays for unused scores\\
-\lightrow Online & synchronous; 5-500 ms p99 & request-time features & pays for idle capacity and tail headroom\\
+\lightrow Online & synchronous; 5-500 ms p99 & request-time features & Pays for idle capacity and spare capacity needed to meet tail-latency targets\\
 Streaming & event on a topic; sub-second to seconds & continuous & throughput-optimized; backpressure, not timeouts\\
 \lightrow Async & returns a job id; seconds-hours & on completion & scale-to-zero friendly; large payloads\\
 \bottomrule
@@ -58,7 +58,7 @@ Streaming & event on a topic; sub-second to seconds & continuous & throughput-op
 \begingroup
 \overviewstyle
 \overviewlead{A request that depends on several downstream calls can miss its deadline even when each dependency usually responds quickly.}
-\trainingband{Slowest branch}{A caller that waits for every branch is exposed to the slowest branch.}
+\trainingband{Slowest branch}{If the caller needs every result, it must wait for the slowest call.}
 \vspace{\mlopsGapBlock}
 \begin{traininggrid}{3}
 \trainingcard[\mlopsCardFocusHeight]{Fan out probability}{With independent slow-event probability p across n calls, the chance of at least one slow branch is 1 - (1 - p) to the power n.}
@@ -80,7 +80,7 @@ Streaming & event on a topic; sub-second to seconds & continuous & throughput-op
 \draw[tool arrow] (n0.east) -- (n1.west);
 \draw[tool arrow] (n1.east) -- (n2.west);
 \draw[tool arrow] (n1.east) -- (n3.west);
-\toolNote{0}{3.9}{7.0}{Model boundary}{The sink or adapter invokes the model runtime and translates its request and response contract.}
+\toolNote{0}{3.9}{7.0}{Model boundary}{The sink or adapter translates the request into the format the runtime expects, invokes the model, and translates the response back.}
 \toolNote{7.6}{3.9}{7.0}{Delivery discipline}{Validate broker guarantees, retry limits and dead-letter handling. Make downstream side effects idempotent.}
 \toolTakeaway{Choose Eventing for reusable Kubernetes event integration, with an explicit delivery contract.}
 \toolSource{\href{https://knative.dev/docs/eventing/}{Source: official Knative Eventing Inference Routing documentation}}
@@ -117,7 +117,7 @@ Streaming & event on a topic; sub-second to seconds & continuous & throughput-op
   \draw[flow] (c3) -- (c4);
   \begin{scope}[on background layer]
     \node[group filled, fit=(a1)(a4), inner sep=5pt, label={[group label]north west:(a) RPC to a model server: simple; couples latency and availability}] {};
-    \node[group filled, fit=(b1)(b4), inner sep=5pt, label={[group label]north west:(b) embedded model: lowest latency; model management is yours}] {};
+    \node[group filled, fit=(b1)(b4), inner sep=5pt, label={[group label]north west:(b) Embedded model: lowest latency in this comparison, with your team responsible for managing the model}] {};
     \node[group filled, fit=(c1)(c4), inner sep=5pt, label={[group label]north west:(c) Kafka-native / eventing: server-side model lifecycle, at-least-once delivery}] {};
   \end{scope}
 \end{tikzpicture}
@@ -131,7 +131,7 @@ Streaming & event on a topic; sub-second to seconds & continuous & throughput-op
 \begin{frame}[label=v7-day05-core-171]{Separating Serving Process Responsibilities}
 \begingroup
 \overviewstyle
-\overviewlead{A serving process must load a valid model, schedule bounded work, expose operating evidence, and replace versions safely.}
+\overviewlead{A serving process must load a valid model, schedule requests within limits, expose telemetry, and switch versions safely.}
 \begin{traininggrid}{2}
 \trainingcard[\mlopsCardGridHeight]{Load and validate}{Load a reviewed model version and validate its input contract.}
 \trainingcard[\mlopsCardGridHeight]{Schedule requests}{Schedule requests within explicit resource and deadline limits.}

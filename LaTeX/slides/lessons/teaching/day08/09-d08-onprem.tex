@@ -7,12 +7,12 @@
 \end{frame}
 
 \mlopsFrameContext{v65-op-why}
-\begin{frame}[label=v65-op-why]{From Public Cloud to Air-Gapped}
+\begin{frame}[label=v65-op-why]{From Public Cloud to Air-Gapped Deployment}
 \slidetablesmall
 \begin{tabularx}{\linewidth}{@{}lYY@{}}\toprule
 \headrow \colhead{Option} & \colhead{When it fits} & \colhead{What the platform team now owns}\\ \midrule
 Public cloud, in-Kingdom region & data may leave the premises but should stay in the Kingdom & provider registration for the data classification; region choice per store\\
-\lightrow Dedicated or sovereign cloud & regulated workloads that still want managed services & contract terms, operator access, key ownership\\
+\lightrow Dedicated or sovereign cloud & Regulated workloads for which the team prefers managed services & contract terms, operator access, key ownership\\
 On premises, connected & steady GPU utilization, data that must stay on site & hardware lifecycle, drivers, capacity planning, upgrades\\
 \lightrow On premises, air-gapped & classified or critical workloads & everything arrives as a verified bundle; no live pulls, no SaaS telemetry\\
 \bottomrule
@@ -73,7 +73,7 @@ image: nvcr.io/nvidia/tritonserver@sha256:...
 Vulnerabilities & scanner downloads its database at run time & bring the scanner database in each bundle; rescan stored images in the enclave\\
 \lightrow Models & pull weights from a hub at pod start & weights on a volume, registered and gated like any artifact\\
 LLM APIs & call a hosted model for a judge or embeddings & self-host the judge and the embedding model; budget their GPUs\\
-\lightrow Telemetry & send traces and errors to a SaaS & collector, storage and dashboards inside; same SLOs\\
+\lightrow Telemetry & send traces and errors to a SaaS & Run the collector, storage, and dashboards inside the disconnected environment. Keep the same SLOs.\\
 Time and certificates & public NTP and ACME & internal time source and certificate authority\\
 \lightrow Support & vendor logs in remotely & documented break-glass access, recorded and time-limited\\
 \bottomrule
@@ -84,7 +84,7 @@ Time and certificates & public NTP and ACME & internal time source and certifica
 \mlopsFrameContext{v64-code-09-d08-onprem}
 \begin{frame}[fragile,label=v64-code-09-d08-onprem]{In Code: Digest-Preserving Load}
 \renewcommand{\mlopscodesize}{\fontsize{6.3bp}{7.5bp}\selectfont}
-\begin{code}[title={\file{platform/airgap/load.py}}]{python}
+\begin{code}[listing options app={breakatwhitespace=true},title={\file{platform/airgap/load.py}}]{python}
     bad = [f for f, h in man["files"].items() if not (b / f).exists() or sha256(b / f) != h]
     print(f"verify: {len(man['files'])} files, {len(bad)} mismatched or missing")
     for f in bad[:10]:
@@ -106,8 +106,8 @@ Time and certificates & public NTP and ACME & internal time source and certifica
 \end{code}
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Any hash mismatch stops the load before anything is pushed.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace The pushed digest must equal the upstream digest, so pins and signatures still hold.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Missing local files or mismatched file hashes block all pushes.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace After each push, compare the registry digest with the upstream digest and report mismatches.\par}
 \end{columns}
 \source{Course repository excerpt, Platform. File and line references are in Code-examples.csv.}
 \end{frame}

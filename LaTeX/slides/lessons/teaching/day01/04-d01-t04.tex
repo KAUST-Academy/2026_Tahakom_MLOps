@@ -14,7 +14,7 @@
 \begin{referencecanvas}
 \fill[white] (0,0) rectangle (14.55,6.00);
 \trainingrefpill{0}{0}{refPurple}{KUBERNETES ORCHESTRATION}
-\node[ref text,font=\refLead,text width=14.45cm] at (0,.48) {Multi-node model execution combines reusable framework launch settings, worker synchronization, and coordinated lifecycle control on Kubernetes.};
+\node[ref text,font=\refLead,text width=14.45cm] at (0,.48) {To run a model across nodes on Kubernetes, reuse framework launch settings, synchronize workers, and coordinate the Jobs' lifecycles.};
 \refineBox{trainer-overview}{0}{1.50}{7.05}{2.50}{refPurplePale}{\mlopsCompactNumberBadge{1}\mlopsCardBreak Kubeflow Trainer}{\textbf{Unified APIs and training runtimes}\\Define a reusable launch contract for distributed training and fine-tuning across supported frameworks.}
 \refineBox{jobset-overview}{7.50}{1.50}{7.05}{2.50}{refSkyPale}{\mlopsCompactNumberBadge{2}\mlopsCardBreak JobSet Controller}{\textbf{Multi-job coordinated workloads}\\Group related Kubernetes Jobs and apply shared startup, completion, and failure policies.}
 \refineText{0}{4.62}{14.55}{Distributed training architecture}{Trainer defines the launch contract; JobSet coordinates Job lifecycles. Admission, Pod placement, framework synchronization, and checkpoint recovery remain distinct responsibilities.}
@@ -36,7 +36,7 @@
 \trainingcontractdiagram
 \node[ref text,font=\evidenceHeading,text=refPurpleInk] at (0,3.13) {One training API, explicit execution responsibilities};
 \trainingEvidenceRow{3.55}{TrainJob intent}{Describe the training or fine-tuning workload and select an approved runtime.}
-\trainingEvidenceRow{4.25}{Reusable runtime}{TrainingRuntime or ClusterTrainingRuntime supplies the reusable framework launch contract.}
+\trainingEvidenceRow{4.25}{Reusable runtime}{TrainingRuntime or ClusterTrainingRuntime defines reusable settings for launching the framework.}
 \trainingEvidenceRow{4.95}{Managed execution}{The Trainer creates a JobSet. Framework workers still synchronize the training computation.}
 \trainingEvidenceBand{5.66}{Use Trainer to standardize supported framework launches on Kubernetes. Queue admission and Pod placement remain separate controls.}
 \end{referencecanvas}
@@ -80,7 +80,7 @@
 \begin{referencecanvas}
 \trainingrefpill{0}{0}{refGreen}{ARCHITECTURE SYNTHESIS}
 \trainingrefpill{12.28}{0}{refGreen}{Stack Integration}
-\node[ref text,text width=14.3cm,font=\refLead] at (0,.45) {Combine framework-level developer abstractions with multi-job lifecycle coordination, then place and run workers on the Kubernetes GPU platform.};
+\node[ref text,text width=14.3cm,font=\refLead] at (0,.45) {Use Trainer to configure the framework, JobSet to coordinate Jobs, and Kubernetes to place and run workers on GPU nodes.};
 \trainingstackdiagram
 \trainingrefpanel{0}{5.35}{14.55}{.66}{refPale}
 \node[ref text,text width=13.95cm,font=\refSmall] at (.23,5.48) {\textcolor{refAmber}{\textbf{Key point}}\quad Use Trainer for reusable framework launch contracts and JobSet for coordinated Job lifecycle policies. Scheduling and application recovery remain distinct responsibilities.};
@@ -94,7 +94,7 @@
 \begin{frame}[fragile,label=v7-day01-restored-013]{Declaring Distributed Training Jobs}
 \begingroup
 \overviewstyle
-\overviewlead{Distributed training starts only when the runtime launch contract, worker allocation, and queue admission requirements agree.}
+\overviewlead{Before training starts, confirm that the runtime can launch the requested workers and that the queue has admitted the workload.}
 \small
 \begin{columns}[T,onlytextwidth]
 \column{0.317\textwidth}
@@ -123,7 +123,7 @@
 \begin{frame}[fragile,label=v7-day01-restored-033]{Placing Training Gangs Within Racks}
 \begingroup
 \overviewstyle
-\overviewlead{Topology-aware admission places a complete training gang within the network boundaries required by its communication pattern.}
+\overviewlead{Admit a training gang only if all its workers can fit within the network boundaries their communication requires.}
 \small
 \begin{columns}[T,onlytextwidth]
 \column{0.317\textwidth}
@@ -153,7 +153,7 @@
 \begin{itemize}
   \item Training: bin-pack (\inlinecode{MostAllocated} / \inlinecode{RequestedToCapacityRatio} scoring) to keep whole NVLink sets free
   \item Inference: spread across nodes/zones with \inlinecode{PodTopologySpread} + PDBs; pack \emph{within} MIG/MPS pools for utilization
-  \item Fragmentation KPI: GPUs idle because free-per-node \(<\) smallest job size
+  \item Fragmentation KPI: GPUs left idle because no node has enough free GPUs for the smallest job
   \item Example PriorityClass policy: \inlinecode{prod-inference} \(>\) \inlinecode{prod-training} \(>\) \inlinecode{dev-interactive} \(>\) \inlinecode{best-effort}
   \item Kueue adds queue-level preemption and fair sharing (weights, usage-over-time)
 \end{itemize}
@@ -167,7 +167,7 @@ Guarantee = configured entitlement; borrowing = opportunistic. Preempt only work
 \begin{frame}[label=v7-day01-core-015]{Controlling Queueing and Admission}
 \begingroup
 \overviewstyle
-\overviewlead{Queue admission applies sharing policy before execution so workloads receive usable capacity and operators can distinguish waiting from running.}
+\overviewlead{Before work starts, admission applies sharing rules so workloads receive usable capacity. Track waiting time separately from execution time.}
 \begin{traininggrid}{2}
 \trainingcard[\mlopsCardGridHeight]{Queue decision}{A queue decides which waiting workload may consume capacity next.}
 \trainingcard[\mlopsCardGridHeight]{Sharing policy}{Quotas and priorities express the policy for sharing a cluster.}
@@ -182,7 +182,7 @@ Guarantee = configured entitlement; borrowing = opportunistic. Preempt only work
 \begin{frame}[label=v7-day01-core-016]{Recovering Through Retries and Checkpoints}
 \begingroup
 \overviewstyle
-\overviewlead{Reliable recovery combines repeatable effects and atomic publication with a checkpoint that survives an interrupted execution test.}
+\overviewlead{Make retries safe, publish outputs atomically, and test that the job can resume from a checkpoint after an interruption.}
 \begin{coursevisual}[standard]{3}
 \visualnode{r1}{(0,0)}{1 Safe retry}{A retry is safe when repeated work produces a consistent final state.}
 \visualnode{r2}{(4.95,0)}{2 Atomic outputs}{Write intermediate artifacts under a run identity and publish completed outputs atomically.}
@@ -210,7 +210,7 @@ Guarantee = configured entitlement; borrowing = opportunistic. Preempt only work
 \draw[refine arrow] (flow0.east) -- (flow1.west);
 \draw[refine arrow] (flow1.east) -- (flow2.west);
 \refineText{0}{4.18}{7.0}{Architectural role}{Slurm manages cluster resources and job lifecycles. Allocation, process launch and application-level recovery have distinct responsibilities.}
-\refineText{7.55}{4.18}{7.05}{Selection context}{Choose established HPC operations and batch-dominated training. The following comparison considers mixed training, inference and data services.}
+\refineText{7.55}{4.18}{7.05}{Selection context}{Consider Slurm when the team already operates HPC systems and most training runs as batch jobs. The following comparison considers mixed training, inference and data services.}
 \refineSource{\href{https://slurm.schedmd.com/overview.html}{SchedMD Slurm overview and resource allocation}}
 \end{referencecanvas}
 
@@ -241,7 +241,7 @@ Guarantee = configured entitlement; borrowing = opportunistic. Preempt only work
 \node[ref text,text width=5.20cm] at (9.075,3.57) {Cloud-native enterprise platform operations};
 \infraPanel{0}{4.60}{14.60}{1.20}{refGreenPale}
 \node[ref text,font=\refHeading,text=refGreenInk] at (0.20,4.76) {Selection Rule of Thumb};
-\node[ref text,font=\refBody,text width=14.20cm] at (0.20,5.19) {Illustrative workload mix: over 80\% of GPU-hours in batch training with HPC-focused teams favors Slurm. Mixed training, continuous inference, data pipelines and web services favors Kubernetes with queueing.};
+\node[ref text,font=\refBody,text width=14.20cm] at (0.20,5.19) {Illustrative workload mix: over 80\% of GPU-hours in batch training with HPC-focused teams favors Slurm. A mix of training, continuous inference, data pipelines, and web services favors Kubernetes with queueing.};
 \infraSource{Sources: Slurm overview; Kubernetes concepts. The 80\% example is an instructional heuristic.}
 \end{referencecanvas}
 

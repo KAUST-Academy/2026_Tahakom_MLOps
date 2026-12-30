@@ -18,7 +18,7 @@
 \def\mlopsVisualWidth{8.9cm}
 \visualnode{a3}{([xshift=-1.225cm,yshift=-\mlopsVisualBarGap]a4.south west)}{3 Runtime checks}{Test the serving contract and load on the intended CPU or GPU runtime.}
 \def\mlopsVisualWidth{11.35cm}
-\visualnode{a2}{([xshift=-1.225cm,yshift=-\mlopsVisualBarGap]a3.south west)}{2 Model checks}{Add model behavior tests and champion regression on versioned datasets.}
+\visualnode{a2}{([xshift=-1.225cm,yshift=-\mlopsVisualBarGap]a3.south west)}{2 Model checks}{Test model behavior and check for regressions against the champion on versioned datasets.}
 \def\mlopsVisualWidth{\mlopsVisualWideWidth}
 \visualnode{a1}{([xshift=-1.225cm,yshift=-\mlopsVisualBarGap]a2.south west)}{1 Feature checks}{Run inexpensive feature and data checks on each relevant change.}
 \end{coursevisual}
@@ -29,14 +29,14 @@
 
 \begin{frame}[label=v7-day04-core-136]{Assessing the ML Test Score}
 \begingroup\overviewstyle
-\overviewlead{The ML Test Score turns missing production evidence into owned readiness work.}
+\overviewlead{Use the ML Test Score to find gaps in production readiness and assign someone to close each gap.}
 \trainingledger[dense]{
 \rowcolor{mlBg}
 \trainingrowlabel{Original rubric} & 28 tests cover data/features, model development, infrastructure and monitoring. Each test scores 0 for missing evidence, 0.5 for documented manual execution or 1 for repeated automation.\\[\mlopsLedgerGap]
 \trainingrowlabel{Example test} & Can the serving model be rolled back? Evidence is a tested prior release tuple, a recovery exercise and the verified service outcome.\\[\mlopsLedgerGap]
 \rowcolor{mlBg}
 \trainingrowlabel{Worked assessment} & Example: a documented manual rollback rehearsal scores 0.5; repeated automated rehearsal scores 1. A script without execution evidence earns 0.\\[\mlopsLedgerGap]
-\trainingrowlabel{Owned improvement} & Sum each area and take the minimum area total. The weakest area owns the next improvement: platform/model owners automate the rollback rehearsal and record verified recovery.\\[\mlopsLedgerGap]
+\trainingrowlabel{Owned improvement} & Sum each area and take the minimum area total. Start with the lowest-scoring area. In this example, platform and model owners automate the rollback rehearsal and verify and record recovery.\\[\mlopsLedgerGap]
 }
 \endgroup
 \source{Breck et al., The ML Test Score (2017). Scoring follows the paper. Rollback evidence is an illustrative application.}
@@ -74,7 +74,7 @@
 \path[fill=refSkyPale,rounded corners=2.5pt] (0,1.1) rectangle (14.6,1.86);
 \node[ref text,font=\toolHeadFont,text=brandprimary,text width=3.55cm] at (.2,1.25) {Minimum functionality};
 \node[ref text,font=\toolBodyFont,text width=4.05cm] at (4.05,1.25) {A short negated sentence};
-\node[ref text,font=\toolBodyFont,text width=5.75cm] at (8.6,1.25) {The classifier handles the required language capability};
+\node[ref text,font=\toolBodyFont,text width=5.75cm] at (8.6,1.25) {The classifier interprets the negation correctly};
 \path[fill=refPurplePale,rounded corners=2.5pt] (0,1.98) rectangle (14.6,2.74);
 \node[ref text,font=\toolHeadFont,text=brandprimary,text width=3.55cm] at (.2,2.13) {Invariance};
 \node[ref text,font=\toolBodyFont,text width=4.05cm] at (4.05,2.13) {A meaning-preserving rewrite};
@@ -95,7 +95,7 @@
 
 \begin{frame}[label=v7-day04-core-138]{CheckList Sentiment Regression Example}
 \begin{referencecanvas}
-\refineLead{An explicit capability contract turns language changes into testable expectations before the next model release.}
+\refineLead{Before release, specify how each change to the input text should affect the model's prediction.}
 \refineBox{mft}{0}{1.1}{4.3}{2.25}{refSkyPale}{MFT case}{Input: ``The service was not good.''\par\smallskip Expected: negative sentiment. A focused negation example tests a required capability.}
 \refineBox{inv}{5.15}{1.1}{4.3}{2.25}{refPurplePale}{INV case}{Compare ``The service was good.'' with its approved punctuation-only rewrite.\par\smallskip Expected: preserve the positive label within the stated tolerance.}
 \refineBox{dir}{10.3}{1.1}{4.3}{2.25}{refGreenPale}{DIR case}{Change ``The service was good.'' to ``The service was bad.''\par\smallskip Expected: the positive-sentiment score decreases under this task contract.}
@@ -108,6 +108,7 @@
 \mlopsFrameContext{v30-intro-pytest}
 
 \begin{frame}[label=v30-intro-pytest]{pytest Automated Test Execution}
+\lefthyphenmin=3\relax\righthyphenmin=3\relax\uchyph=0\relax
 \begin{referencecanvas}
 \toolLead{pytest turns Python ML contracts into repeatable tests with isolated dependencies and useful failure reports.}
 \toolNode{n0}{0.0}{1.35}{4.467}{1.65}{refSkyPale}{Arrange fixtures}{Create controlled inputs, services or test doubles}
@@ -125,7 +126,7 @@
 
 \mlopsFrameContext{v30-intro-hypothesis}
 
-\begin{frame}[label=v30-intro-hypothesis]{Hypothesis Property Based Testing}
+\begin{frame}[label=v30-intro-hypothesis]{Property-Based Testing with Hypothesis}
 \begin{referencecanvas}
 \toolLead{Hypothesis searches an input domain for counterexamples to a property that should always hold.}
 \toolNode{n0}{0}{1.15}{3.95}{1.35}{refSkyPale}{Declare a strategy}{Describe valid inputs and important boundaries}
@@ -154,7 +155,7 @@
   \item Tools are interchangeable: TFDV, Great Expectations, pandera, Deequ
 \end{itemize}
 \begin{warning}[The regression that was a data change]
-An evaluation set that changes silently between two PRs manufactures a ``regression'' that is really a shift in the test data. Every gate result must carry the eval-set digest it was computed on.
+If two PRs use different evaluation sets, a change in test data can look like a model regression. Every gate result must carry the eval-set digest it was computed on.
 \end{warning}
 \end{frame}
 
@@ -164,7 +165,7 @@ An evaluation set that changes silently between two PRs manufactures a ``regress
 \renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
 \begin{code}[title={\file{labs/C03.2-candidate-evaluation/gate/acceptance\_rule.yaml}}]{yaml}
 # The written acceptance rule for promoting an intent-model candidate.
-# Owner: model risk + product. Changing it is a reviewed pull request.
+# Owner: model risk + product. Submit changes to the acceptance rule through a pull request for review.
 rule_version: 2026.1
 candidate_must:
   overall_macro_f1_min: 0.85              # absolute floor on the frozen test set
@@ -182,7 +183,7 @@ decision: all criteria pass -> PROMOTE candidate; otherwise KEEP baseline and re
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]
 \column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Non-inferiority uses the lower bound of the paired CI, not the point estimate.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Slices and robustness have their own floors, so an average cannot hide them.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Separate minimum thresholds for slice performance and robustness prevent a high average from masking failures.\par}
 \end{columns}
 \source{Course repository excerpt, C03.2. File and line references are in Code-examples.csv.}
 \end{frame}

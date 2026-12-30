@@ -11,7 +11,7 @@
 \begin{frame}[label=v7-day02-core-050]{Scheduling Workflows from Data Events}
 \begingroup
 \overviewstyle
-\overviewlead{Event-driven scheduling converts a data update into a declared dependency while preserving the identity of the data that triggered execution.}
+\overviewlead{Declare which data updates trigger each workflow and record the version of the data that triggered each run.}
 \begin{trainingflowrow}[standard]
 \trainingflowcard{1 Observe asset update}{An upstream asset update can trigger downstream work.}
 \trainingflowcard{2 Declare dependency}{Represent the data dependency explicitly rather than guessing its arrival time.}
@@ -26,7 +26,7 @@
 \begin{frame}[label=v7-day01-core-014]{Running Jobs on Schedules}
 \begingroup
 \overviewstyle
-\overviewlead{Scheduled execution combines a bounded Job with a recurring trigger and explicit controls for failure and overlap.}
+\overviewlead{Schedule a Job to run at regular intervals and specify how to handle failures and overlapping runs.}
 \begin{traininggrid}{2}
 \trainingcard[\mlopsCardGridHeight]{Job}{A Job records completion for a bounded unit of work.}
 \trainingcard[\mlopsCardGridHeight]{CronJob}{A CronJob starts Jobs on a schedule.}
@@ -79,12 +79,12 @@ Test late, repeated, and missing events. A completed run records the partition, 
 \begin{referencecanvas}
 \refineLead{A backfill reprocesses an explicit historical interval while protecting the accepted dataset and current production workload.}
 \refineBox{flow0}{0.0}{1.2}{4.45}{2.55}{refPurplePale}{\mlopsCompactNumberBadge{1}\mlopsCardBreak Bound the replay}{Choose logical intervals, pin input and transformation versions, and cap parallel work.}
-\refineBox{flow1}{5.075}{1.2}{4.45}{2.55}{refSkyPale}{\mlopsCompactNumberBadge{2}\mlopsCardBreak Write isolated outputs}{Use interval-aware idempotency and staging. Validate completeness and feature-time semantics.}
+\refineBox{flow1}{5.075}{1.2}{4.45}{2.55}{refSkyPale}{\mlopsCompactNumberBadge{2}\mlopsCardBreak Write isolated outputs}{Stage outputs by interval and make repeated writes for the same interval idempotent. Validate completeness and feature-time semantics.}
 \refineBox{flow2}{10.15}{1.2}{4.45}{2.55}{refGreenPale}{\mlopsCompactNumberBadge{3}\mlopsCardBreak Publish accepted result}{Promote an immutable manifest after checks pass. Retain evidence linking superseded and replacement outputs.}
 \draw[refine arrow] (flow0.east) -- (flow1.west);
 \draw[refine arrow] (flow1.east) -- (flow2.west);
 \refineText{0}{4.18}{7.0}{Catchup and backfill}{Catchup creates missing scheduled intervals. A backfill is a deliberate historical reprocessing request.}
-\refineText{7.55}{4.18}{7.05}{Failure behavior}{Resume only incomplete work. Repeated scheduler delivery must not create duplicate business effects.}
+\refineText{7.55}{4.18}{7.05}{Failure behavior}{Resume only incomplete work. If the scheduler delivers a task more than once, the task must not repeat the business operation's effects.}
 \refineBand{5.65}{A scheduled trigger is not an exactly-once execution guarantee. The sink and publication contract must tolerate retries.}
 \end{referencecanvas}
 \end{frame}
