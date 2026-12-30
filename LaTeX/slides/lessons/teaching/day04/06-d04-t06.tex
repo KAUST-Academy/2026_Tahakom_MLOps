@@ -122,14 +122,9 @@
 
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-06-d04-t06}
-\begin{frame}[fragile,label=v64-code-06-d04-t06]{In Code: Admission That CI Cannot Bypass}
+\begin{frame}[fragile,label=v64-code-06-d04-t06]{In Code: Admission Checks for Team Pods}
 \renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
 \begin{code}[title={\file{labs/C04.2-gpu-infrastructure-delivery/policies/require-image-digest.yaml}}]{yaml}
-  validationFailureAction: Enforce
-  background: true
-  rules:
-    - name: pods-use-digests
-      match:
         any:
           - resources:
               kinds: [Pod]
@@ -137,18 +132,22 @@
                 matchExpressions:
                   - {key: course.mlops/tenant, operator: Exists}
       validate:
-        message: "Image {{ images.containers.*.name }} must be referenced by digest (repo@sha256:...), not a tag."
+        message: "Image {{ request.object.spec.containers[].image }} must be referenced by digest (repo@sha256:...), not a tag."
         foreach:
           - list: "request.object.spec.[containers, initContainers][]"
             deny:
               conditions:
                 any:
+                  - key: "{{ contains(element.image, '@sha256:') }}"
+                    operator: Equals
+                    value: false
 \end{code}
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Enforced at the API server for every client, including kubectl from a laptop.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Kyverno CLI tests run the same policy offline in CI.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace The rule checks Pods in namespaces labeled course.mlops/tenant, including direct kubectl requests.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace CI tests the same rule. Checking for a digest marker alone does not verify a signature.\par}
 \end{columns}
+\vspace*{16bp}
 \source{Course repository, Lab C04.2. Tested on the CPU route; see the lab README for the GPU route.}
 \end{frame}
 % <<< generated code frame

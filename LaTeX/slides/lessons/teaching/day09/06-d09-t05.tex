@@ -46,10 +46,10 @@ PSI & binned numeric or categorical, any $N$; bands 0.10 / 0.25 & bin choice; sm
 Wasserstein-1 & numeric, $>$ 1{,}000 rows, threshold 0.1 & normalize by reference std\\
 \lightrow JS distance & categorical or binned, $>$ 1{,}000 rows, 0.1 & keep the log base consistent\\
 MMD (RBF, permutation) & multivariate and embeddings, $p < 0.05$ & kernel bandwidth; compute cost\\
-\lightrow Domain classifier & tabular, text, embeddings; ROC-AUC $> 0.55$ & needs rows to train; explains \emph{where}\\
+\lightrow Domain classifier & Evidently text: ROC-AUC $>0.55$ for $N_{ref}>1{,}000$ & otherwise use the random AUC 95th percentile\\
 \bottomrule
 \end{tabularx}
-\source{Evidently drift-detection defaults; Alibi Detect; ``Failing Loudly'' (NeurIPS 2019).}
+\source{Evidently text drift uses reference size. Check separate tabular and embedding methods. Alibi Detect; ``Failing Loudly'' (NeurIPS 2019).}
 \end{frame}
 
 \mlopsFrameContext{v7-day09-core-353}

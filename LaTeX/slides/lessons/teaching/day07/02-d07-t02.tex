@@ -278,7 +278,7 @@ Apply Day 3's model discipline to prompts: evaluate before the label flip, canar
 \begin{frame}[fragile,label=v64-code-02-d07-t02]{In Code: Grounded Drafts with Guardrails}
 \renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
 \begin{code}[title={\file{capstone/services/assist.py}}]{python}
-    safe_message, _ = redact(message)                       # the LLM never sees raw identifiers
+    safe_message, _ = redact(message)
     hits = index.search(safe_message, k=3)
     context = "\n\n".join(f"[{h['doc']}]\n{h['text'][:1500]}" for h in hits)
     system = PROMPT_FILE.read_text().replace("{CONTEXT}", context)
@@ -297,8 +297,8 @@ Apply Day 3's model discipline to prompts: evaluate before the label flip, canar
 \end{code}
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Retrieval first; the draft must cite the retrieved policy documents.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Guardrails run on the output before a human agent sees it.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Redaction can miss identifiers. Check both user input and retrieved documents before sending either to the model.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace The draft must cite retrieved policies. Output checks and human review cannot undo an earlier disclosure.\par}
 \end{columns}
 \source{Course repository, Lab Capstone. Tested on the CPU route; see the lab README for the GPU route.}
 \end{frame}

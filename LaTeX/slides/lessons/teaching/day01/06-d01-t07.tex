@@ -172,10 +172,8 @@ metadata:
   namespace: team-a
 spec:
   hard:
-    requests.nvidia.com/gpu: "1"
-    requests.cpu: "4"
-    requests.memory: 16Gi
-    pods: "10"
+    requests.nvidia.com/gpu: "2"
+    # ...
 ---
 apiVersion: v1
 kind: ResourceQuota
@@ -183,11 +181,13 @@ metadata:
   name: gpu-quota
   namespace: team-b
 spec:
+  hard:
+    requests.nvidia.com/gpu: "2"
 \end{code}
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Extended resources are quota'd on requests only; a limits.nvidia.com/gpu quota is invalid.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Quota is the hard cap; Kueue decides admission order under it.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Use requests.nvidia.com/gpu. A limits quota may be accepted without enforcement.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Each team has a two-GPU ceiling. Kueue allows one nominal GPU plus one borrowed GPU.\par}
 \end{columns}
 \source{Course repository, Lab C01.1. Tested on the CPU route; see the lab README for the GPU route.}
 \end{frame}

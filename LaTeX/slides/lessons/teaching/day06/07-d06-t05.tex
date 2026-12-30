@@ -11,13 +11,13 @@
 \begin{frame}[label=v7-day06-restored-055]{Calculating GPU Camera Capacity Limits}
 \begingroup
 \begin{coursevisual}[dense]{3}
-\visualnode{a1}{(0,0)}{Decode}{Decode ceiling \(=\) NVDEC engines \(\times\) per-engine fps at maximum video clock}
-\visualnode{a2}{(\mlopsVisualThreeStep,0)}{Inference}{Inference ceiling \(=\) measured end-to-end fps \(\div\) target per-stream frame rate}
-\visualnode{a4}{(9.9,0)}{Surface memory}{Each decoded 1080p NV12 surface is about 3.1\,MB \(\times\) pool depth \(\times\) streams}
+\visualnode{a1}{(0,0)}{Decode}{Engines × fps per engine / camera fps. Example: \(\lfloor 2\times600/30\rfloor=40\).}
+\visualnode{a2}{(\mlopsVisualThreeStep,0)}{Inference}{Measured inference fps / required fps per stream. Example: \(450/15=30\) streams.}
+\visualnode{a4}{(9.9,0)}{Surface memory}{Free pool bytes / bytes per stream. Example: 2,976 MB / (10 surfaces at 3.1 MB) = 96.}
 \visualanchor{constraints}{(a1)(a2)(a4)}
-\visualbar{a3}{([yshift=-\mlopsVisualRowGap]constraints.south west)}{Bottleneck}{Effective streams \(= \min\)(decode, inference, tracker/CPU, PCIe, memory)}
-\visualbar{a5}{([yshift=-\mlopsVisualBarGap]a3.south west)}{Tuning controls}{Only then apply \inlinecode{interval}, \inlinecode{drop-frame-interval}, ROI cropping and lower resolution}
-\visualbar{a6}{([yshift=-\mlopsVisualBarGap]a5.south west)}{Camera budget}{Capacity template: cameras \(=\) GPUs \(\times \min(\ldots) \times 0.75\)}
+\visualbar{a3}{([yshift=-\mlopsVisualRowGap]constraints.south west)}{Bottleneck}{Streams per GPU: \(\min(40,30,50,80,96)=30\) for decode, inference, CPU/tracker, PCIe and memory.}
+\visualbar{a5}{([yshift=-\mlopsVisualBarGap]a3.south west)}{Shared limits}{Divide CPU/tracker and PCIe budgets per GPU by demand per stream. Round down to 50 and 80 streams.}
+\visualbar{a6}{([yshift=-\mlopsVisualBarGap]a5.south west)}{Camera budget}{With 25\% headroom, allow \(\lfloor 0.75\times30\rfloor=22\) cameras per GPU. Recheck shared limits at scale.}
 \draw[course flow] (a1.south) -- ++(0,-0.12cm) -| (a3.north);
 \draw[course flow] (a2.south) -- ++(0,-0.12cm) -| (a3.north);
 \draw[course flow] (a4.south) -- ++(0,-0.12cm) -| (a3.north);

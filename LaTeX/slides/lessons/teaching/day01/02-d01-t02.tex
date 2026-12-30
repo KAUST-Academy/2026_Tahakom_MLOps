@@ -50,7 +50,7 @@
 \begin{mlfigure}
 \begin{tikzpicture}[node distance=2.8mm, font=\sffamily\scriptsize]
   \node[box=purple, wide] (app) {application code};
-  \node[comp, wide, below=of app] (fw) {PyTorch 2.13 (NGC 26.07)};
+  \node[comp, wide, below=of app] (fw) {NGC 26.07: PyTorch\\2.13.0a0+9186a08b2c};
   \node[comp, wide, below=of fw] (cuda) {CUDA 13.3 runtime + cuDNN + NCCL};
   \node[box=teal, wide, below=7mm of cuda] (drv) {kernel driver 580.x + libcuda};
   \node[gpu, wide, below=of drv] (hw) {GPU hardware};

@@ -244,8 +244,8 @@ Letta (MemGPT) & core / recall / archival tiers managed by the agent & self-mana
 \end{code}
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace interrupt() pauses the graph; any process can resume the thread later.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace The idempotency key comes from checkpointed state, so a replay cannot double-refund.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Only refunds above the configured threshold pause for approval. The default is SAR 100.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Replay uses a stable call key. The receiving tool must enforce deduplication before issuing a refund.\par}
 \end{columns}
 \source{Course repository, Lab C07.2. Tested on the CPU route; see the lab README for the GPU route.}
 \end{frame}

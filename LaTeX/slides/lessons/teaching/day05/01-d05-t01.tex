@@ -167,8 +167,8 @@ async def submit(body: JobIn, response: Response, idempotency_key: str | None = 
 \end{code}
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace 202 plus Location: the client polls instead of holding a connection.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace A retried submit with the same key returns the same job, never a duplicate.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace The lab stores keys and jobs in memory. Retries can duplicate work across workers or restarts.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Use a shared durable store with atomic key reservation, payload checks and transactional job enqueueing.\par}
 \end{columns}
 \source{Course repository, Lab C05.1. Tested on the CPU route; see the lab README for the GPU route.}
 \end{frame}

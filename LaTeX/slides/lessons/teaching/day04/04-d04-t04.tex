@@ -114,27 +114,23 @@ Anything else stops at \inlinecode{@challenger} for a human: architecture change
 \begin{code}[title={\file{platform/helm-values/kube-prometheus-stack.yaml}}]{yaml}
   config:
     route:
-      receiver: course-webhook
+      receiver: "null"   # the default kube-prometheus rules fire permanently on kind: keep them out of the incident log
       group_by: [alertname, service]
       group_wait: 10s
       group_interval: 1m
       repeat_interval: 30m
       routes:
-        - matchers: ['severity="page"']
-          receiver: course-webhook
         - matchers: ['alertname="ModelInputDrift"']
           receiver: ct-trigger
+        - matchers: ['service=~"icop-intent|gpu-platform"']   # the course alerts only (pages and tickets)
+          receiver: course-webhook
     receivers:
-      - name: course-webhook
-        webhook_configs:
-          - url: http://incident-log.observability.svc:8080/alert   # C09.2 timeline recorder
-            send_resolved: true
-      - name: ct-trigger
+      - name: "null"
 \end{code}
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace ModelInputDrift is routed to the continuous-training webhook, not to a pager.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace The webhook starts a pipeline run; promotion still needs the gates.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace The first match sends ModelInputDrift to ct-trigger, even for a page. Promotion still requires checks.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Other matching course services use course-webhook. Unmatched alerts go to the null receiver.\par}
 \end{columns}
 \source{Course repository, Lab C04.1. Tested on the CPU route; see the lab README for the GPU route.}
 \end{frame}

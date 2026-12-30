@@ -111,7 +111,7 @@
 \end{mlfigure}
 \begin{itemize}
   \item Artifacts: presigned-URL transfers (3.15) or proxied \inlinecode{--serve-artifacts}
-  \item Batch metrics: volume drives DB size; SQLite is single-user
+  \item SQLite supports multiple readers but serializes writes. Use PostgreSQL for concurrent writers.
 \end{itemize}
 \source{MLflow self-hosting documentation; MLflow 3.13-3.15 release notes.}
 \end{frame}

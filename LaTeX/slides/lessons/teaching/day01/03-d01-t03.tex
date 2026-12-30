@@ -79,8 +79,8 @@ Device plugins still run the overwhelming majority of production clusters; DRA i
   \item A 4-node job that gets 3 nodes holds 24 GPUs and makes no progress
   \item Two half-placed jobs can deadlock each other permanently
   \item Gang = all-or-nothing placement of a job's Pods
-  \item The default scheduler alone cannot do this for multi-node jobs
-  \item Implementations: Kueue admission + \inlinecode{waitForPodsReady}; Volcano \inlinecode{minAvailable}; YuniKorn placeholders; KAI PodGroups; coscheduling plugin
+  \item The stock Kubernetes 1.34 lab scheduler places Pods individually
+  \item Kueue \inlinecode{waitForPodsReady} evicts and requeues on timeout. For group placement use Volcano \inlinecode{minAvailable} or a gang scheduler.
 \end{itemize}
 }{%
 \begin{mlfigurefit}[0.9]
@@ -255,15 +255,8 @@ Device plugins still run the overwhelming majority of production clusters; DRA i
 \begin{frame}[fragile,label=v64-code-03-d01-t03]{In Code: Quota and Borrowing with Kueue}
 \renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
 \begin{code}[title={\file{labs/C01.1-gpu-container-isolation/manifests/20-kueue.yaml}}]{yaml}
-kind: ClusterQueue
-metadata:
-  name: cq-team-a
-spec:
   cohort: course
-  namespaceSelector:
-    matchLabels:
-      course.mlops/tenant: team-a
-  queueingStrategy: BestEffortFIFO
+  # ...
   preemption:
     reclaimWithinCohort: Any
     withinClusterQueue: LowerPriority
@@ -273,11 +266,17 @@ spec:
         - name: gpu-l4
           resources:
             - name: cpu
+              nominalQuota: 4
+            - name: memory
+              nominalQuota: 16Gi
+            - name: nvidia.com/gpu
+              nominalQuota: 1
+              borrowingLimit: 1
 \end{code}
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Both teams share a cohort, so idle GPUs can be borrowed and reclaimed.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Preemption policy says who loses borrowed capacity when the owner returns.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Team A can use one nominal GPU and borrow one idle GPU from the cohort.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Set the namespace cap to two GPUs so borrowed work can run. Reclaim policy governs preemption.\par}
 \end{columns}
 \source{Course repository, Lab C01.1. Tested on the CPU route; see the lab README for the GPU route.}
 \end{frame}

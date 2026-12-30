@@ -96,7 +96,7 @@
   \draw[flow dashed, mlPurple] (rest.east) -- (vlm.west);
   \draw[flow dashed, mlPurple] (pgie.south) -- (vlm.north);
   \begin{scope}[on background layer]
-    \node[group filled, fit=(dec)(mux)(pgie)(trk)(sgie)(osd), label={[group label]north west:NVMM device memory: zero-copy}] {};
+    \node[group filled, fit=(dec)(mux)(pgie)(trk)(sgie)(osd), label={[group label]north west:NVMM buffers: verify copies across each link}] {};
   \end{scope}
 \end{tikzpicture}
 % --- end figures/day06/deepstream-pipeline.tikz ---
@@ -108,13 +108,13 @@
 
 \begin{frame}[label=v7-day06-restored-044]{Understanding DeepStream Elements and Metadata}
 \begin{definition}[NVMM memory]
-\inlinecode{memory:NVMM} caps backed by \inlinecode{NvBufSurface} in device or unified memory: can enable GPU-resident processing. Actual copies depend on memory type, plugins, mapping, conversions and synchronization.
+\inlinecode{memory:NVMM} caps backed by \inlinecode{NvBufSurface} can use CUDA memory or Jetson surface arrays. Actual copies depend on memory type, plugins, mapping, conversions and synchronization.
 \end{definition}
 \begin{itemize}
   \item GStreamer model: \emphk{elements} connected through \emphk{pads} that negotiate capabilities; \emphk{buffers} flow downstream carrying metadata
   \item DeepStream adds the \inlinecode{NvDsBatchMeta} hierarchy: batch \(\rightarrow\) frame \(\rightarrow\) object \(\rightarrow\) classifier and user metadata
   \item Fixed-function engines do the video work: NVDEC (H.264, HEVC, VP9, AV1), NVENC, NVJPG, optical flow - all off the SMs
-  \item Jetson uses the same plugins with unified memory; AGX Orin decodes 22 \(\times\) 1080p30 HEVC, Orin Nano Super has no NVENC
+  \item Jetson defaults to surface arrays, distinct from CUDA unified memory; AGX Orin decodes 22 \(\times\) 1080p30 HEVC, Orin Nano Super has no NVENC
 \end{itemize}
 \source{DeepStream 9.1 documentation; NVDEC application note; Jetson Orin datasheet (Aug 2026).}
 \end{frame}

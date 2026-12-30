@@ -32,47 +32,47 @@ Generative AI Guidelines (2024) & SDAIA & government: binding checklist & output
 Purpose and lawful basis & a record of processing activities (RoPA) per activity, reviewed by the DPO & \file{ropa.yaml}\\
 \lightrow Minimisation & redaction before logs and LLM calls; predictions carry ids, not text & C05.2, C09.1\\
 Retention and destruction & topic and bucket retention equal the RoPA, checked in CI & X3 \inlinecode{pdpl\_check}\\
-\lightrow Data subject rights (30 days) & locate and erase across snapshots, features, label queues; model decision & X3 \inlinecode{dsr\_erasure}\\
-Breach notification (72 hours to SDAIA) & breach clock on the incident timeline; facts ready for the DPO & X3 \inlinecode{breach\_clock}\\
-\lightrow Transfers outside the Kingdom & every store has a location; abroad needs a mechanism and a risk assessment & X3 \inlinecode{pdpl\_check}\\
+\lightrow Rights requests & Act within 30 days. For disproportionate effort or multiple requests, give advance reasons for up to 30 extra days. & X3 \inlinecode{dsr\_erasure}\\
+Breach notification & Potential harm to data or people, or conflict with rights or interests: notify SDAIA within 72 hours of awareness. & X3 \inlinecode{breach\_clock}\\
+\lightrow Transfers abroad & Record destinations, legal mechanism and applicable risk assessment triggers. & X3 \inlinecode{pdpl\_check}\\
 \bottomrule
 \end{tabularx}
 \vspace{\mlopsGapBlock}
-\trainingband{Penalties}{Administrative fines up to SAR 5 million per violation (doubled for repeats); disclosing sensitive data to cause harm or for gain: up to two years and up to SAR 3 million.}
-\source{PDPL and Implementing Regulation as summarised by DLA Piper (Feb 2024) and Clyde \& Co (Oct 2026). Not legal advice: the DPO owns conclusions.}
+\trainingband{Penalties}{Administrative fines can reach SAR 5 million and may double for repeats. Unlawful sensitive data disclosure intended to harm or benefit personally can bring up to two years in prison, SAR 3 million, or both.}
+\source{Saudi PDPL Arts. 35–36 and Implementing Regulation Arts. 3, 24. Notify affected people without undue delay if their data may be damaged or rights or interests affected.}
 \end{frame}
 
 \mlopsFrameContext{v65-sa-draft}
-\begin{frame}[label=v65-sa-draft,optional]{PDPL Draft Amendments to Watch}
+\begin{frame}[label=v65-sa-draft,optional]{PDPL Consultation and Existing Duties}
 \slidetablesmall
 \begin{tabularx}{\linewidth}{@{}lYY@{}}\toprule
-\headrow \colhead{Draft change} & \colhead{Today} & \colhead{Build now, so the platform is ready}\\ \midrule
+\headrow \colhead{Consultation proposal} & \colhead{Existing regulation} & \colhead{Engineering response}\\ \midrule
 Storage in the Kingdom (Art. 23) & no general localisation duty & a location on every store; in-Kingdom production stores\\
-\lightrow Breach notice regardless of harm (Art. 24) & notify SDAIA where harm is likely & the 72-hour clock starts for every personal-data incident\\
-Wider DPIA triggers (Art. 25) & large-scale and high-risk processing & DPIA for automated decisions such as intent routing\\
-\lightrow Registration for transfers abroad (Art. 34) & registration criteria set by SDAIA & transfers listed in the RoPA, owner named\\
+\lightrow Breach notice regardless of harm (Art. 24) & potential harm or rights conflict & record awareness time and assess both notice duties\\
+Wider DPIA triggers (Art. 25) & already includes automated decisions and sensitive data & document impact before processing\\
+\lightrow Registration for transfers abroad (Art. 34) & check Art. 29 and transfer rules & transfers listed in the RoPA, owner named\\
 Requests deemed rejected after 30 days & 30 days, extendable & request tracking with a due date (X3 access report)\\
-\lightrow Responses to SDAIA within 20 business days (Art. 36) & no fixed period & evidence retrievable on demand\\
+\lightrow Responses to SDAIA within 20 business days (Art. 36) & check applicable deadlines & evidence retrievable on demand\\
 \bottomrule
 \end{tabularx}
 \vspace{\mlopsGapBlock}
-\trainingband{Status}{Public consultation from 6 October to 5 November 2026; if adopted, in force 60 days after publication. Re-check before each delivery.}
-\source{Clyde \& Co, ``SDAIA publishes draft amendments to the Implementing Regulations of the PDPL'' (Oct 2026); Reed Smith (2026).}
+\trainingband{Existing duties}{Disclose solely automated decisions. When relying on consent for these decisions, obtain explicit consent. Check the enacted text before applying any proposal.}
+\source{Saudi Implementing Regulation Arts. 4, 11, 25. Consultation proposals shown for comparison only. Verify status with SDAIA.}
 \end{frame}
 
 \mlopsFrameContext{v65-sa-transfer}
 \begin{frame}[label=v65-sa-transfer]{Every API Call Can Be a Transfer}
 \begingroup
 \overviewstyle
-\overviewlead{Sending a customer message to a hosted LLM, embedding or judge API outside the Kingdom transfers personal data, whatever the API is called.}
+\overviewlead{Trace personal data in prompts, logs, backups and support access. Processing abroad can trigger Saudi transfer rules even when the main API is hosted locally.}
 \begin{traininggrid}{2}
-\trainingcard[\mlopsCardGridHeight]{Conditions today}{Specified purpose, minimum data, no harm to national interests; then adequacy, safeguards (contractual clauses, common rules, certification) or a listed exception, with a risk assessment.}
+\trainingcard[\mlopsCardGridHeight]{Conditions today}{Check permitted purpose, minimum data and national interests. Document adequacy, appropriate safeguards or an applicable exemption.}
 \trainingcard[\mlopsCardGridHeight]{Engineering choices}{Redact before any external call; self-host the judge and embeddings; choose in-Kingdom regions; record every endpoint and its region in the RoPA.}
-\trainingcard[\mlopsCardGridHeight]{Training data}{Fine-tuning on a foreign GPU cloud with real messages is a transfer of the whole dataset, not of one message.}
-\trainingcard[\mlopsCardGridHeight]{Check it in CI}{Lab X3 fails the build when a store or endpoint is outside the Kingdom without a declared mechanism.}
+\trainingcard[\mlopsCardGridHeight]{Risk assessment}{Assess transfers under safeguards or exemptions and continuous or large-scale transfers of sensitive data. Document the applicable trigger.}
+\trainingcard[\mlopsCardGridHeight]{Check it in CI}{X3 requires a mechanism and assessment for declared personal data sent to foreign stores. This course policy goes beyond the statutory triggers.}
 \end{traininggrid}
 \endgroup
-\source{PDPL Art. 29 and the Regulation on Personal Data Transfer outside the Kingdom, as summarised by DLA Piper (2024). Not legal advice.}
+\source{Saudi PDPL Art. 29 and Regulation on Personal Data Transfer Outside the Kingdom, Arts. 5, 6 and 8. Verify the applicable route with the DPO.}
 \end{frame}
 
 \mlopsFrameContext{v65-sa-nca}
@@ -109,7 +109,7 @@ Low & Restricted\\
 \headrow \colhead{Principle} & \colhead{Where the course makes it testable}\\ \midrule
 Fairness & slice floors in the acceptance rule (Arabic, call transcripts); Arabic quality gate (X2)\\
 \lightrow Privacy and security & redaction, RoPA checks, data subject drill, signed images, admission (C04.2, C05.2, X3)\\
-Humanity & a human agent reviews and sends every drafted reply; agents cannot act without approval (C07.2)\\
+Humanity & Humans review drafts. C07.2 requires approval for refunds above a configurable limit (default SAR 100).\\
 \lightrow Social and environmental benefits & GPU showback and efficiency, right-sized models and precision (C01.2, C06.1)\\
 Reliability and safety & quality gates, canary with a golden set, burn-rate alerts (C03.2, C09.2, C10.1)\\
 \lightrow Transparency and explainability & model card, sources returned with every draft, version headers (C03.2, capstone)\\

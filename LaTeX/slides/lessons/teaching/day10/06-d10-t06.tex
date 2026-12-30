@@ -135,7 +135,8 @@ PromptArmor showed that a message planted in a public channel could steer Slack 
 PATTERNS = [
     ("card", re.compile(r"\b(?:\d[ -]?){13,19}\b")),
     ("iban", re.compile(r"\bSA\d{2}(?:\s?[0-9A-Z]{4}){5}\b", re.I)),
-    ("national_id", re.compile(r"\b[12]\d{9}\b")),                 # citizen (1...) or iqama (2...)
+    # citizen (1...) or iqama (2...); not the integer part of a Unix timestamp such as 1795682779.664
+    ("national_id", re.compile(r"(?<!\.)\b[12]\d{9}\b(?!\.\d)")),
     ("phone", re.compile(r"(?:\+966|00966|0)?5\d(?:[ -]?\d){7}\b")),
     ("email", re.compile(r"\b[\w.+-]+@[\w-]+\.[\w.-]+\b")),
 ]
@@ -144,17 +145,11 @@ PATTERNS = [
 def _tag(kind: str, value: str) -> str:
     h = hashlib.sha256((SALT + value).encode()).hexdigest()[:8]
     return f"[{kind}:{h}]"
-
-
-def redact(text: str) -> tuple[str, list[str]]:
-    """Return (redacted_text, kinds_found)."""
-    found = []
-    for kind, pat in PATTERNS:
 \end{code}
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Saudi national id, IBAN, phone, card and email patterns.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Logs keep the kinds of PII present, never the values.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace The ID pattern excludes decimal timestamps. Test missed identifiers and false matches on realistic inputs.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Tags remain linkable. Restrict logged fields and access, protect the salt and check for residual personal data.\par}
 \end{columns}
 \source{Course repository, Lab C05.2. Tested on the CPU route; see the lab README for the GPU route.}
 \end{frame}

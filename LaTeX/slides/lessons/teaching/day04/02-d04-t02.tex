@@ -65,9 +65,9 @@
 \begin{tabularx}{\linewidth}{@{}lYY@{}}\toprule
 \headrow \colhead{Decision} & \colhead{Course default} & \colhead{Why}\\ \midrule
 Where state lives & S3 bucket, versioned and encrypted, one key per team & state is the source of truth for what Terraform owns; a laptop copy diverges\\
-\lightrow Locking & \inlinecode{use\_lockfile = true} (S3-native lock, Terraform 1.10+) & two applies at once corrupt state; the lock makes the second one wait or fail\\
-Blast radius & separate state per environment and per team, not one big state & a bad plan can only touch what that state owns\\
-\lightrow Secrets in state & state readable only by the apply role & resource attributes (passwords, keys) are stored in plain text in state\\
+\lightrow Locking & \inlinecode{use\_lockfile = true} (S3-native lock, Terraform 1.10+) & concurrent writes risk corruption; the lock makes the second one wait or fail\\
+Blast radius & separate state per environment and per team, not one big state & state separates records. Scope IAM roles and provider credentials to restrict changes\\
+\lightrow Secrets in state & state readable only by the apply role & resource attributes (passwords, keys) may appear in readable form in state\\
 Workspaces & avoid for environments; use separate directories or keys & workspaces share code and backend, so prod and dev differ only by a variable\\
 \bottomrule
 \end{tabularx}
@@ -82,27 +82,18 @@ Workspaces & avoid for environments; use separate directories or keys & workspac
 \renewcommand{\mlopscodesize}{\fontsize{6.5bp}{7.5bp}\selectfont}
 \begin{code}[title={\file{modules/gpu-node-pool/variables.tf}}]{hcl}
 variable "instance_types" {
-  type = list(string)
+  type    = list(string)
+  default = ["g6.xlarge"]
   validation {
-    condition = alltrue([for t in var.instance_types :
-      can(regex("^(g4dn|g5|g6|g6e|p4d|p5)\\.", t))])
-    error_message = "instance_types must be GPU families"
-  }
-}
-variable "sharing_mode" {
-  type    = string
-  default = "exclusive"
-  validation {
-    condition = contains(["exclusive", "time-sliced-4"],
-                         var.sharing_mode)
-    error_message = "unknown GPU sharing mode"
+    condition     = alltrue([for t in var.instance_types : can(regex("^(g4dn|g5|g6|g6e|p4d|p5)\\.", t))])
+    error_message = "instance_types must be NVIDIA GPU families (g4dn, g5, g6, g6e, p4d, p5)"
   }
 }
 \end{code}
 \column{0.44\textwidth}
 \footnotesize
 \begin{itemize}
-  \item \textbf{Interface}: a module exposes typed variables with validation and documented outputs; callers cannot pass a CPU instance to a GPU pool.
+  \item \textbf{Interface}: a module exposes typed variables with validation and documented outputs; this rule checks instance family prefixes.
   \item \textbf{Pins}: \inlinecode{required\_providers} with \inlinecode{\textasciitilde>} constraints, registry modules by exact version, \file{.terraform.lock.hcl} committed.
   \item \textbf{Static checks}: \cmd{fmt -check}, \cmd{validate}, \cmd{tflint}, \cmd{trivy config} (or Checkov) on every pull request.
   \item \textbf{Policy as code}: Conftest/OPA on \inlinecode{terraform show -json} for rules the scanner does not know (allowed regions, GPU quota per team).

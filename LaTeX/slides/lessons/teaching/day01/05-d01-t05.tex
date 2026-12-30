@@ -220,7 +220,7 @@ RoCE without lossless config (PFC/ECN) or default MTU; training and storage on o
 \begin{referencecanvas}
 \refineLead{Checkpoint design balances the recoverable state, interruption of useful training and the durability of the completed write.}
 \refineBox{flow0}{0.0}{1.2}{4.45}{2.55}{refPurplePale}{\mlopsCompactNumberBadge{1}\mlopsCardBreak Estimate write demand}{Count the actual model, optimizer and other saved state. Divide bytes by effective shared write throughput.}
-\refineBox{flow1}{5.075}{1.2}{4.45}{2.55}{refSkyPale}{\mlopsCompactNumberBadge{2}\mlopsCardBreak Compare pause budget}{Illustrative 0.98 TB / 20 GB/s is about 49 s. A 2\% budget over 30 minutes allows 36 s.}
+\refineBox{flow1}{5.075}{1.2}{4.45}{2.55}{refSkyPale}{\mlopsCompactNumberBadge{2}\mlopsCardBreak Compare pause budget}{0.98 TB / 20 GB/s takes 49 s. For 1,800 s of work, a 2\% wall-time cap allows 36.7 s of pause.}
 \refineBox{flow2}{10.15}{1.2}{4.45}{2.55}{refGreenPale}{\mlopsCompactNumberBadge{3}\mlopsCardBreak Measure the whole path}{Include serialization, synchronization and contention. Stage/shard asynchronously only with a verified completion and restore contract.}
 \draw[refine arrow] (flow0.east) -- (flow1.west);
 \draw[refine arrow] (flow1.east) -- (flow2.west);
@@ -265,15 +265,14 @@ def budget(params: float, write_mbps: float, interval_min: float, kind: str = "a
         "stall_pct": round(100 * sync_s / (interval_s + sync_s), 2),
         "async_stall_s": round(async_s, 2),
         "async_stall_pct": round(100 * async_s / (interval_s + async_s), 3),
-        # Expected lost work after a failure is half an interval plus the restart cost.
-        "expected_rework_min_per_failure": round(interval_min / 2, 1),
     }
 \end{code}
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]
 \column{0.48\textwidth}{\scriptsize\textbf{1}\enspace 14 B/param saved: BF16 weights 2, FP32 master 4, Adam moments 8; gradients are not saved (16 B in memory, Day 3).\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace The stall is a fraction of the checkpoint interval, so storage bandwidth is a training-time cost.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Stall share = pause / (useful interval + pause). A 49 s pause after 1,800 s of work costs 2.65\%.\par}
 \end{columns}
+\vspace*{16bp}
 \source{Course repository, Lab C01.2. Tested on the CPU route; see the lab README for the GPU route.}
 \end{frame}
 % <<< generated code frame

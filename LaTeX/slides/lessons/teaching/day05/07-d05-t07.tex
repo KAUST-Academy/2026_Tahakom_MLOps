@@ -13,7 +13,7 @@
 \column{0.5\textwidth}
 \begin{itemize}
   \item Good signals: queue wait, pending requests per replica, batch fill, KV-cache percentage
-  \item KEDA 2.20 adds Prometheus and OpenTelemetry triggers plus scale-to-zero
+  \item KEDA supports Prometheus and scale-to-zero. OpenTelemetry export sends metrics. Scaling on them needs a compatible backend or external scaler.
   \item KServe 0.18 added a Workload Variant Autoscaler for LLMs (KV-cache use, queue depth)
 \end{itemize}
 \column{0.47\textwidth}

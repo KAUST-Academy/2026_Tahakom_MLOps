@@ -202,7 +202,7 @@ NVIDIA discontinued CUDA 10.x and 11.2.1 images in 2023 and broke every pipeline
     needs: train-evaluate
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    environment: model-registry      # required reviewers: the run waits here for approval
+    environment: model-registry
     env:
       MLFLOW_TRACKING_URI: ${{ secrets.MLFLOW_TRACKING_URI }}
       MLFLOW_TRACKING_USERNAME: ${{ secrets.MLFLOW_TRACKING_USERNAME }}
@@ -218,7 +218,7 @@ NVIDIA discontinued CUDA 10.x and 11.2.1 images in 2023 and broke every pipeline
 \end{code}
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace The environment adds a required reviewer and scopes secrets to this job.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Configure required reviewers on model-registry and scope secrets there. Naming the environment alone adds no gate.\par}
 \column{0.48\textwidth}{\scriptsize\textbf{2}\enspace register depends on the gate job, so a red gate means no registration.\par}
 \end{columns}
 \source{Course repository, Lab C04.1. Tested on the CPU route; see the lab README for the GPU route.}

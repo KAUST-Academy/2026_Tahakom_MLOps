@@ -46,8 +46,8 @@
 \begin{itemize}
   \item \inlinecode{schedule=} accepts time schedules or assets; retain the logical date, data interval, and input version.
   \item Set \inlinecode{catchup=False} explicitly; approve historical backfills with a bounded range.
-  \item Partition-aware asset scheduling scopes downstream work to the changed slice.
-  \item \inlinecode{FanOutMapper} and \inlinecode{RollupMapper} map partition events; \inlinecode{wait\_policy} controls readiness.
+  \item Asset partitions require Airflow 3.2+. The pinned 3.1.0 lab lacks partition mappers.
+  \item In 3.3, \inlinecode{FanOutMapper} and \inlinecode{RollupMapper} map partition events; \inlinecode{wait\_policy} controls readiness.
   \item Deferrable operators release worker slots while a triggerer waits; pools and priority weights bound concurrency.
 \end{itemize}
 \begin{keypoint}
@@ -101,20 +101,20 @@ def _harden(task, cpu: str = "1", memory: str = "2Gi"):
     kubernetes.mount_pvc(task, pvc_name="c021-work", mount_path=WORK)
     return task
 # ...
-@dsl.pipeline(name="c021-intent-pipeline", description="validate -> transform -> train -> evaluate")
 def intent_pipeline(raw: str = "/course/data/fixtures/train.parquet", epochs: int = 3, lr: float = 3e-3,
                     seed: int = 0, fail_once: str = ""):
     v = _harden(validate_op(raw=raw, fail_once=fail_once))
     t = _harden(transform_op(validated=v.outputs["validated"], fail_once=fail_once, seed=seed))
     m = _harden(train_op(features=t.outputs["features"], fail_once=fail_once, epochs=epochs, lr=lr, seed=seed),
-                cpu="2", memory="4Gi")
+                cpu="1", memory="1Gi")
     _harden(evaluate_op(features=t.outputs["features"], model=m.outputs["model"], fail_once=fail_once))
 \end{code}
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Each component runs in the course image, pinned by digest.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace set\_retry and caching are per task; the PVC carries the work directory.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace The tiny training task requests one CPU and 1 GiB. A PVC path can keep its name as the data changes.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Pass an immutable snapshot ID or content digest as a task input. Disable caching for mutable inputs.\par}
 \end{columns}
+\vspace*{16bp}
 \source{Course repository, Lab C02.1. Tested on the CPU route; see the lab README for the GPU route.}
 \end{frame}
 % <<< generated code frame

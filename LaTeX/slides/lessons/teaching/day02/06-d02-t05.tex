@@ -130,14 +130,13 @@ def _key(step_fn, inputs: dict[str, str], params: dict) -> str:
     return h.hexdigest()[:16]
 # ...
 def _commit(d: Path, result: StepResult) -> StepResult:
-    """Write the result marker last: a crashed step leaves no marker and is redone."""
     (d / "_RESULT.json").write_text(json.dumps(asdict(result), indent=2))
     return result
 \end{code}
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace The output directory is named by the digest of inputs, parameters and code.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace A result marker is written last, so a crash never leaves a half-committed step.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace The lab writes the marker directly. A crash can leave partial JSON. Validate the marker and output hashes on recovery.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace For durable local commits, sync outputs, flush and fsync a temporary marker, atomically replace it and sync the directory.\par}
 \end{columns}
 \source{Course repository, Lab C02.1. Tested on the CPU route; see the lab README for the GPU route.}
 \end{frame}

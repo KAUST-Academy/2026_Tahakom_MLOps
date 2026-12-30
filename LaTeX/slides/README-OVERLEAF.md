@@ -1,4 +1,4 @@
-# MLOps classroom slides v2.1, student edition: Overleaf project
+# MLOps classroom slides v2.2, student edition: Overleaf project
 
 1. Overleaf: **New Project > Upload Project**, choose this zip (files are at the zip root).
 2. **Menu > Compiler: XeLaTeX** (the included `latexmkrc` forces XeLaTeX anyway).
@@ -7,7 +7,7 @@
 
 | Main document | Builds |
 |---|---|
-| `main.tex` | the full deck, student edition (788 pages; about 2.5 minutes for a first build) |
+| `main.tex` | the full deck, student edition (788 pages) |
 | `main-day01.tex` | Day 1 only |
 | `main-day02.tex` | Day 2 only |
 | `main-day03.tex` | Day 3 only |
@@ -21,7 +21,6 @@
 
 Student edition: the sources contain no speaker notes. Cross-day links in a single-day build show as unresolved: expected.
 
-**Plan needed:** the free Overleaf plan stops compiles after 10 seconds. Use a premium, group or
-institutional (Commons) account (240 s), or build locally with `latexmk -pdf <main file>`.
+For local compilation run `latexmk -xelatex main.tex` from this directory. The first pass collects positions and navigation targets. Let latexmk finish all passes. Use a daily entry point if the combined build exceeds the available compile time.
 
-Fonts are bundled in `fonts/` and loaded by path; nothing needs installing. No shell escape is used.
+The project bundles the original fonts and artwork. XeLaTeX embeds each logo once and reuses it on the remaining pages. No shell escape is needed. Review-notes.md and Code-examples.csv document the revisions and source snapshot.

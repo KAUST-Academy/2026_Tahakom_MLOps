@@ -271,18 +271,21 @@ def wrap(model, strategy: str, dev):
 
         return DDP(model, device_ids=[dev.index] if dev.type == "cuda" else None)
     if strategy == "fsdp2":
+        from torch.distributed.device_mesh import init_device_mesh
         from torch.distributed.fsdp import fully_shard
 
+        # explicit mesh: the default one probes the MPS accelerator on macOS and crashes
+        mesh = init_device_mesh(dev.type, (dist.get_world_size(),))
         for mod in model.modules():   # shard leaf layers first, then the root
             if isinstance(mod, (torch.nn.Linear, torch.nn.Embedding)) and mod is not model:
-                fully_shard(mod)
-        fully_shard(model)
+                fully_shard(mod, mesh=mesh)
+        fully_shard(model, mesh=mesh)
         return model
     return model
 \end{code}
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace FSDP2 shards each layer with fully\_shard, then the root module.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace FSDP2 uses an explicit device mesh. Shard Linear and Embedding modules first, then the root.\par}
 \column{0.48\textwidth}{\scriptsize\textbf{2}\enspace The same training loop runs on gloo (CPU) and NCCL (GPU).\par}
 \end{columns}
 \source{Course repository, Lab C03.1. Tested on the CPU route; see the lab README for the GPU route.}

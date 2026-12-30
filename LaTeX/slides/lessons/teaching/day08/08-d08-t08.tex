@@ -37,7 +37,7 @@
 \column{0.50\textwidth}
 \footnotesize
 \begin{itemize}
-  \item A request that waits for N calls is as slow as the slowest one: each backend's p99 becomes the user's median at large N.
+  \item For 69 independent calls with identical latency distributions, the median maximum is near one call’s p99.
   \item \textbf{Reduce N}: batch lookups, co-locate features, cache per-entity results.
   \item \textbf{Hedge}: send a second copy after the backend's p95; only for idempotent calls, and cap the extra load (about 5 \%).
   \item \textbf{Degrade}: return a partial answer with a flag rather than wait (C08.1 degraded mode).
@@ -106,7 +106,7 @@ Shared dependency & a feature store or cache saturates & per-client rate limits;
 \begin{frame}[label=v64-d08-regression]{Performance Regression Gates}
 \begingroup
 \overviewstyle
-\overviewlead{At scale, a 5 \% slowdown in one release is a 5 \% larger fleet. Treat performance like accuracy: a gated, versioned measurement.}
+\overviewlead{At fixed load and utilization, 5\% longer service needs 5\% more capacity. A 5\% throughput loss needs \(1/0.95-1\approx5.26\%\) more replicas before rounding.}
 \begin{traininggrid}{2}
 \trainingcard[\mlopsCardGridHeight]{Fixed workload}{Same request set, arrival pattern and hardware class every run; record versions and the image digest.}
 \trainingcard[\mlopsCardGridHeight]{Baseline with uncertainty}{Repeat runs; compare throughput at the SLO and p95 with intervals, not single numbers.}
