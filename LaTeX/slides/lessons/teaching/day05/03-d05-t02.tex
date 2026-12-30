@@ -215,14 +215,14 @@
   \node[user=client] (c) {\faUser};
   \node[svc, minimum width=26mm, right=10mm of c] (proxy) {HTTP / gRPC proxy\\(HAProxy ingress in 2.57)};
   \node[comp, minimum width=26mm, right=of proxy] (ing) {Ingress deployment\\holds DeploymentHandles};
-  \node[gpu, minimum width=34mm, minimum height=10mm, right=of ing, yshift=10mm] (emb) {Embedder replicas\\num\_gpus 0.5, @serve.batch\\autoscale 1-8 on ongoing requests};
-  \node[cpu, minimum width=34mm, minimum height=10mm, right=of ing, yshift=-10mm] (rank) {Ranker replicas\\num\_cpus 2, num\_replicas 2};
-  \node[box=gray, minimum width=26mm, below=9mm of ing] (ctrl) {Serve controller\\autoscaler, deploy config};
-  \node[knode, below=9mm of proxy, minimum width=26mm] (kr) {KubeRay RayService\\zero-downtime upgrades};
+  \node[gpu, minimum width=34mm, minimum height=10mm, right=30mm of ing, yshift=10mm] (emb) {Embedder replicas\\num\_gpus 0.5, @serve.batch\\autoscale 1-8 on ongoing requests};
+  \node[cpu, minimum width=34mm, minimum height=10mm, right=30mm of ing, yshift=-10mm] (rank) {Ranker replicas\\num\_cpus 2, num\_replicas 2};
+  \node[box=gray, minimum width=26mm, below=16mm of ing] (ctrl) {Serve controller\\autoscaler, deploy config};
+  \node[knode, below=16mm of proxy, minimum width=26mm] (kr) {KubeRay RayService\\zero-downtime upgrades};
   \draw[flow] (c) -- (proxy);
   \draw[flow] (proxy) -- (ing);
-  \draw[flow] (ing) -- node[edge label, above, sloped]{embed.remote()} (emb);
-  \draw[flow] (ing) -- node[edge label, below, sloped]{ranker.remote()} (rank);
+  \draw[flow] (ing.north east) -- node[edge label, above, sloped]{embed.remote()} (emb.west);
+  \draw[flow] (ing.south east) -- node[edge label, below, sloped]{ranker.remote()} (rank.west);
   \draw[flow dashed] (ctrl) -- (ing);
   \draw[flow dashed] (ctrl.east) -| node[edge label, pos=0.25]{scale replicas} (rank.south);
   \draw[flow gray] (kr) -- (ctrl);
@@ -262,7 +262,6 @@
 \begin{frame}[fragile,label=v64-code-03-d05-t02]{In Code: Triton Model Configuration}
 \renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
 \begin{code}[title={\file{labs/C05.1-serving-platforms/triton/icop\_intent\_onnx/config.pbtxt}}]{pbtxt}
-# ONNX intent classifier. Token ids in, logits out (same contract as DistilBERT).
 name: "icop_intent_onnx"
 backend: "onnxruntime"
 max_batch_size: 32
@@ -278,15 +277,13 @@ dynamic_batching {
   preferred_batch_size: [ 8, 16, 32 ]
   max_queue_delay_microseconds: 2000
 }
-instance_group [ { count: 2, kind: KIND_CPU } ]      # build_repository.py --device gpu writes KIND_GPU
-model_warmup [
 \end{code}
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Dynamic batching with preferred sizes and a bounded queue delay.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace The version policy pins exactly which model version is served.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Wait up to 2 ms to form a preferred batch.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace The policy selects model version 1.\par}
 \end{columns}
-\source{Course repository, Lab C05.1. Tested on the CPU route; see the lab README for the GPU route.}
+\source{Course repository excerpt, C05.1. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame
 
@@ -316,6 +313,6 @@ network:                         # declared per run with --network-path; must ma
 \column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Same model digest, CPUs, replicas, batching, sweep, repeats and network path; one platform at a time.\par}
 \column{0.48\textwidth}{\scriptsize\textbf{2}\enspace compare.py refuses another protocol or model and flags differing conditions; overlapping knee ranges mean no ranking.\par}
 \end{columns}
-\source{Course repository, Lab C05.1. Tested on the CPU route; see the lab README for the GPU route.}
+\source{Course repository excerpt, C05.1. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

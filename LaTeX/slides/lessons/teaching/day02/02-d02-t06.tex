@@ -92,7 +92,7 @@ Test late, repeated, and missing events. A completed run records the partition, 
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-02-d02-t06}
 \begin{frame}[fragile,label=v64-code-02-d02-t06]{In Code: The Pipeline in KFP v2}
-\renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
+\renewcommand{\mlopscodesize}{\fontsize{6.25bp}{7.6bp}\selectfont}
 \begin{code}[title={\file{labs/C02.1-reproducible-pipeline/orchestrators/kfp/pipeline.py}}]{python}
 def _harden(task, cpu: str = "1", memory: str = "2Gi"):
     task.set_retry(num_retries=2, backoff_duration="30s", backoff_factor=2.0)
@@ -100,7 +100,7 @@ def _harden(task, cpu: str = "1", memory: str = "2Gi"):
     task.set_caching_options(enable_caching=True)
     kubernetes.mount_pvc(task, pvc_name="c021-work", mount_path=WORK)
     return task
-# ...
+@dsl.pipeline(name="c021-intent-pipeline", description="validate -> transform -> train -> evaluate")
 def intent_pipeline(raw: str = "/course/data/fixtures/train.parquet", epochs: int = 3, lr: float = 3e-3,
                     seed: int = 0, fail_once: str = ""):
     v = _harden(validate_op(raw=raw, fail_once=fail_once))
@@ -111,10 +111,10 @@ def intent_pipeline(raw: str = "/course/data/fixtures/train.parquet", epochs: in
 \end{code}
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace The tiny training task requests one CPU and 1 GiB. A PVC path can keep its name as the data changes.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Pass an immutable snapshot ID or content digest as a task input. Disable caching for mutable inputs.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Training requests one CPU and 1 GiB. A PVC path can point to changing data.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Use an immutable snapshot ID or digest as input. Disable caching when inputs can change.\par}
 \end{columns}
-\vspace*{16bp}
-\source{Course repository, Lab C02.1. Tested on the CPU route; see the lab README for the GPU route.}
+
+\source{Course repository excerpt, C02.1. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

@@ -83,24 +83,24 @@
 
 \begin{frame}[label=v7-day10-core-390]{Separating Model Governance Duties}
 \begin{mlfigure}% --- inlined from figures/day10/approval-workflow.tikz ---
-\begin{tikzpicture}[node distance=7mm and 8mm, font=\sffamily\scriptsize]
+\begin{tikzpicture}[node distance=10mm and 18mm, font=\sffamily\scriptsize]
   \node[actor] (dev) {\faUser\ developer};
   \node[box=blue, wide, right=of dev] (cand) {candidate version\\card + lineage};
   \node[actor, right=of cand] (val) {\faUserShield\ validator\\(independent)};
   \node[box=sky, wide, right=of val] (ev) {evidence: eval, slices,\\fairness, scans, signature};
   \node[actor, below=of ev] (appr) {\faUserTie\ approver\\(authority)};
-  \node[comp, wide, left=of appr] (ctl) {controller\\deploys by digest};
+  \node[comp, wide, left=25mm of appr] (ctl) {controller\\deploys by digest};
   \node[svc, left=of ctl] (prod) {production};
   \node[storage, wide, below=of ctl] (audit) {audit sink: who, what,\\when, on which evidence};
   \draw[flow] (dev) -- node[edge label]{register} (cand);
   \draw[flow] (cand) -- (val);
   \draw[flow] (val) -- node[edge label]{challenge} (ev);
   \draw[flow] (ev) -- node[edge label]{sign-off} (appr);
-  \draw[flow] (appr) -- node[edge label]{alias PR merge} (ctl);
+  \draw[flow] (appr) -- node[edge label,above]{merge alias PR} (ctl);
   \draw[flow] (ctl) -- (prod);
   \draw[flow gray] (cand.south) |- (audit.west);
   \draw[flow gray] (appr.south) |- (audit.east);
-  \draw[flow red, dashed] (dev.south) |- node[edge label, pos=0.75]{break-glass: audited, next-day review} ([yshift=-4mm]audit.south) -| (ctl.south west);
+  \draw[flow red,dashed] (dev.south) |- node[edge label,pos=.75]{Emergency override: log and review next day} ([xshift=-8mm,yshift=-7mm]audit.south west) |- (ctl.south west);
 \end{tikzpicture}
 % --- end figures/day10/approval-workflow.tikz ---
 \end{mlfigure}
@@ -150,36 +150,32 @@ record("capstone", "governance_pack", {"files": report, "complete": complete})
 \column{0.48\textwidth}{\scriptsize\textbf{1}\enspace The check reports missing files and counts literal TODO markers. Even an empty file can pass.\par}
 \column{0.48\textwidth}{\scriptsize\textbf{2}\enspace A reviewer must assess accuracy, coverage and evidence before signing off.\par}
 \end{columns}
-\source{Course repository, Lab Capstone. Tested on the CPU route; see the lab README for the GPU route.}
+\source{Course repository excerpt, Capstone. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame
 
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-04-d10-t04-2}
 \begin{frame}[fragile,label=v64-code-04-d10-t04-2]{In Code: The Governance Gate}
-\renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
+\renewcommand{\mlopscodesize}{\fontsize{6.6bp}{7.6bp}\selectfont}
 \begin{code}[title={\file{labs/C10.1-canary-rollback/tools/governance\_gate.py}}]{python}
-    code, out = run([sys.executable, "pdpl_check.py", *(["--logs", *a.logs] if a.logs else [])])
-    pdpl = evidence("X3", "pdpl_check")
-    failed = [c for c in pdpl.get("checks", []) if not c["pass"]]
-    ropa_fail = [c for c in failed if c["check"] != "logs free of raw PII"]
-    # ...
-    card = Path(a.model_card)
-    todos = len(re.findall(r"\bTODO\b", card.read_text())) if card.exists() else None
-    # ...
-    code, out = run([sys.executable, "dsr_drill.py", "access", "--customer", a.customer])
-    acc = evidence("X3", "dsr_access")
-    stores = acc.get("stores", {})
-    # ...
-    ok = all(c["pass"] for c in checks.values())
-    # ...
-    decision = "PROMOTE" if ok else "BLOCK"
+code, out = run([sys.executable, "pdpl_check.py", *(["--logs", *a.logs] if a.logs else [])])
+pdpl = evidence("X3", "pdpl_check")
+failed = [c for c in pdpl.get("checks", []) if not c["pass"]]
+ropa_fail = [c for c in failed if c["check"] != "logs free of raw PII"]
+checks["ropa"] = {"pass": code in (0, 1) and not ropa_fail and bool(pdpl),
+                  "detail": [f"{c['check']}: {c['detail']}" for c in ropa_fail] or "RoPA matches deployment",
+                  "readiness": pdpl.get("readiness", [])}
+# ...
+ok = all(c["pass"] for c in checks.values())
+# ...
+decision = "PROMOTE" if ok else "BLOCK"
 \end{code}
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace RoPA versus deployed retention and location, a DSR access drill, a finished model card.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace BLOCK names the owner; a governance failure stops the release, it does not warn.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace X3 compares declared locations and Kafka retention with configuration files. It does not inspect live infrastructure.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace The final decision also depends on the other checks, including the model card and access drill.\par}
 \end{columns}
-\source{Course repository, Lab C10.1. Tested on the CPU route; see the lab README for the GPU route.}
+\source{Course repository excerpt, C10.1. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

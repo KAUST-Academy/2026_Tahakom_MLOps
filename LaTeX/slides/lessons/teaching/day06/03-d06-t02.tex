@@ -304,32 +304,25 @@
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-03-d06-t02}
 \begin{frame}[fragile,label=v64-code-03-d06-t02]{In Code: Static INT8 with Exclusions}
-\renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
+\renewcommand{\mlopscodesize}{\fontsize{6.6bp}{7.6bp}\selectfont}
 \begin{code}[title={\file{labs/C06.1-optimization-gates/opt/quantize.py}}]{python}
 def embedding_nodes(model_path: str) -> list[str]:
     """Gather nodes reading an initializer = embedding lookups; kept in FP32 (a gather, not compute)."""
     import onnx
-
     g = onnx.load(model_path).graph
     inits = {i.name for i in g.initializer}
     return [n.name for n in g.node if n.op_type == "Gather" and n.input and n.input[0] in inits]
-
-
 class Reader(CalibrationDataReader):
     def __init__(self, texts: list[str], bs: int = 32):
         self.batches = iter([encode_batch(texts[i:i + bs]) for i in range(0, len(texts), bs)])
-
     def get_next(self):
         return next(self.batches, None)
-
-
-def calibration_texts(recipe: str) -> list[str]:
 \end{code}
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Calibration data decides the scales; a mismatched set quietly shifts outputs.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Nodes can be excluded from quantization when accuracy needs them.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Choose calibration samples that reflect production traffic.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace The lab identifies embedding lookups to keep in FP32.\par}
 \end{columns}
-\source{Course repository, Lab C06.1. Tested on the CPU route; see the lab README for the GPU route.}
+\source{Course repository excerpt, C06.1. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

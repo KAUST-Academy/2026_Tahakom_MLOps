@@ -170,6 +170,6 @@ async def submit(body: JobIn, response: Response, idempotency_key: str | None = 
 \column{0.48\textwidth}{\scriptsize\textbf{1}\enspace The lab stores keys and jobs in memory. Retries can duplicate work across workers or restarts.\par}
 \column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Use a shared durable store with atomic key reservation, payload checks and transactional job enqueueing.\par}
 \end{columns}
-\source{Course repository, Lab C05.1. Tested on the CPU route; see the lab README for the GPU route.}
+\source{Course repository excerpt, C05.1. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

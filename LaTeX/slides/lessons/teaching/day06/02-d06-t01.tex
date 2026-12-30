@@ -114,7 +114,9 @@
   \node[storage, wide, right=of mo] (onnx) {ONNX: typed dtypes\\+ explicit Q/DQ};
   \node[comp, wide, right=of onnx] (parser) {\texttt{OnnxParser}\\strongly typed network};
   \node[comp, wide, right=of parser] (cfg) {\texttt{IBuilderConfig}: profiles\\min/opt/max, timing cache,\\opt level 0-5, compat flags};
-  \node[storage, wide, below=of cfg] (plan) {\texttt{.plan} engine\\+ timing cache};
+  \node[storage, wide, right=8mm of cfg] (timing) {optional timing cache\\reuse for matching builds};
+  \draw[flow dashed] (cfg) -- (timing);
+  \node[storage, wide, below=of cfg] (plan) {\texttt{.plan} engine\\runtime artifact};
   \node[note, left=8mm of plan, align=left] (keys) {valid by default for:\\TRT version $\times$ compute\\capability $\times$ OS/arch\\$\rightarrow$ registry keys};
   % runtime
   \node[comp, wide, below=of plan] (rt) {\texttt{IRuntime}\\\texttt{deserialize\_cuda\_engine}};
@@ -129,7 +131,7 @@
   \draw[flow] (ctx) -- (exec);
   \draw[flow dashed] (plan) -- (keys);
   \begin{scope}[on background layer]
-    \node[group, fit=(mo)(onnx)(parser)(cfg)(plan)(keys), label={[group label]north west:build (CI, per GPU SKU)}] {};
+    \node[group, fit=(mo)(onnx)(parser)(cfg)(timing)(plan)(keys), label={[group label]north west:build (CI, per GPU SKU)}] {};
     \node[group, fit=(rt)(ctx)(exec), label={[group label]south west:run time}] {};
   \end{scope}
 \end{tikzpicture}
@@ -226,6 +228,6 @@ PROVIDERS = {
 \column{0.48\textwidth}{\scriptsize\textbf{1}\enspace The engine is built once per GPU model and TensorRT version, then reused.\par}
 \column{0.48\textwidth}{\scriptsize\textbf{2}\enspace FP16 and INT8 builds are separate artifacts with separate gate results.\par}
 \end{columns}
-\source{Course repository, Lab C06.1. Tested on the CPU route; see the lab README for the GPU route.}
+\source{Course repository excerpt, C06.1. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

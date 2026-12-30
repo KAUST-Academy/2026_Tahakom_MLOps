@@ -230,30 +230,24 @@ p6-b300 (8x B300) & 112.32 & 14.04\\
 \begin{frame}[fragile,label=v64-code-07-d01-t06]{In Code: From Xid to Quarantine, as Code}
 \renewcommand{\mlopscodesize}{\fontsize{6.7bp}{7.6bp}\selectfont}
 \begin{code}[title={\file{labs/C01.2-gpu-platform-evidence/tools/remediate.py}}]{python}
-def remediate(kube: Kube, node: str, reboot_seconds: int = 45, validate=None) -> dict:
-    steps = []
-
-    def step(name: str, **info):
-        steps.append({"step": name, "at": datetime.now(timezone.utc).isoformat(timespec="seconds"), **info})
-        print(f"[{steps[-1]['at']}] {name} {info if info else ''}")
-
-    cond = kube.condition(node)
-    if not cond or cond["status"] != "True":
-        step("healthy", condition=cond)
-        return {"node": node, "steps": steps, "final_state": "no-action"}
-    step("detected", reason=cond.get("reason"), message=cond.get("message"))
-    kube.taint(node, "xid")
-    kube.cordon(node)
-    step("quarantined", taint=QUARANTINE_TAINT)
-    kube.drain(node)
-    step("drained")
-    kube.annotate(node, "course.mlops/last-reboot", datetime.now(timezone.utc).isoformat(timespec="seconds"))
+cond = kube.condition(node)
+if not cond or cond["status"] != "True":
+    step("healthy", condition=cond)
+    return {"node": node, "steps": steps, "final_state": "no-action"}
+step("detected", reason=cond.get("reason"), message=cond.get("message"))
+kube.taint(node, "xid")
+kube.cordon(node)
+step("quarantined", taint=QUARANTINE_TAINT)
+kube.drain(node)
+step("drained")
+kube.annotate(node, "course.mlops/last-reboot", datetime.now(timezone.utc).isoformat(timespec="seconds"))
+step("reboot-requested", mock=True, seconds=reboot_seconds)
 \end{code}
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Taint and cordon before drain: no new work lands while the node is suspect.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace The node returns to service only after a validation probe passes.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Taint and cordon the node before draining it.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Validate the node before restoring service.\par}
 \end{columns}
-\source{Course repository, Lab C01.2. Tested on the CPU route; see the lab README for the GPU route.}
+\source{Course repository excerpt, C01.2. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

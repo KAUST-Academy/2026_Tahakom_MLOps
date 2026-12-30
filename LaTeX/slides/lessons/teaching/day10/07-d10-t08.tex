@@ -136,32 +136,30 @@ Hash-locked dependencies (\cmd{uv lock}, \cmd{pip install --require-hashes}); ba
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-07-d10-t08}
 \begin{frame}[fragile,label=v64-code-07-d10-t08]{In Code: Scan, Describe, Sign, Attest}
-\renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
+\renewcommand{\mlopscodesize}{\fontsize{6.4bp}{7.6bp}\selectfont}
 \begin{code}[title={\file{labs/C04.2-gpu-infrastructure-delivery/workflows/image.yml}}]{yaml}
-      - name: Vulnerability scan (gate)
-        uses: aquasecurity/trivy-action@0.33.1
-        with:
-          image-ref: ${{ env.IMAGE }}@${{ steps.build.outputs.digest }}
-          severity: CRITICAL
-          ignore-unfixed: true   # a CVE with no fixed version is a risk-register entry, not a red build
-          exit-code: "1"
-          format: table
-
-      - name: SBOM
-        uses: anchore/sbom-action@v0
-        with:
-          image: ${{ env.IMAGE }}@${{ steps.build.outputs.digest }}
-          format: cyclonedx-json
-          output-file: sbom.cdx.json
-
-      - uses: sigstore/cosign-installer@v3
-      - name: Sign and attest by digest
+- name: Vulnerability scan (gate)
+  uses: aquasecurity/trivy-action@0.33.1
+  with:
+    image-ref: ${{ env.IMAGE }}@${{ steps.build.outputs.digest }}
+    severity: CRITICAL
+    ignore-unfixed: true   # a CVE with no fixed version is a risk-register entry, not a red build
+    exit-code: "1"
+    format: table
+# ...
+- name: Sign and attest by digest
+  env:
+    REF: ${{ env.IMAGE }}@${{ steps.build.outputs.digest }}
+  run: |
+    FMT="--new-bundle-format=false --use-signing-config=false"
+    cosign sign --yes $FMT "$REF"
+    cosign attest --yes $FMT --type cyclonedx --predicate sbom.cdx.json "$REF"
 \end{code}
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace The scan gates the build; the SBOM is attested to the same digest.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Kyverno admits only images signed by this workflow on main.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace The scan gates fixable critical findings. Sign and attest the same digest.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace The signature policy applies to matching course images in labeled namespaces. Configure the trusted workflow first.\par}
 \end{columns}
-\source{Course repository, Lab C04.2. Tested on the CPU route; see the lab README for the GPU route.}
+\source{Course repository excerpt, C04.2. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

@@ -67,7 +67,7 @@
 Where state lives & S3 bucket, versioned and encrypted, one key per team & state is the source of truth for what Terraform owns; a laptop copy diverges\\
 \lightrow Locking & \inlinecode{use\_lockfile = true} (S3-native lock, Terraform 1.10+) & concurrent writes risk corruption; the lock makes the second one wait or fail\\
 Blast radius & separate state per environment and per team, not one big state & state separates records. Scope IAM roles and provider credentials to restrict changes\\
-\lightrow Secrets in state & state readable only by the apply role & resource attributes (passwords, keys) may appear in readable form in state\\
+\lightrow Secrets in state & Plan and apply read state. Only apply writes state. & Restrict sensitive state. Grant lock users separate read, write and delete access to the lock file.\\
 Workspaces & avoid for environments; use separate directories or keys & workspaces share code and backend, so prod and dev differ only by a variable\\
 \bottomrule
 \end{tabularx}
@@ -99,21 +99,21 @@ variable "instance_types" {
   \item \textbf{Policy as code}: Conftest/OPA on \inlinecode{terraform show -json} for rules the scanner does not know (allowed regions, GPU quota per team).
 \end{itemize}
 \end{columns}
-\source{Course repository, Lab C04.2 starter and solution modules.}
+\source{Course repository excerpt, C04.2. File and line references are in Code-examples.csv.}
 \end{frame}
 
 \mlopsFrameContext{v64-d04-tf-workflow}
 \begin{frame}[label=v64-d04-tf-workflow]{Plan in Review, Apply from Main}
 \begingroup
 \begin{trainingflowrow}[standard]
-\trainingflowcard{1 Pull request}{fmt, validate, scan, then \cmd{plan} with a read-only OIDC role; the plan is posted on the PR.}
-\trainingflowcard{2 Review}{Reviewers read the plan, not the diff: what is created, changed, destroyed.}
+\trainingflowcard{1 Pull request}{Validate and scan. The planning role reads resources and state, locks state and posts a summary.}
+\trainingflowcard{2 Review}{Review the code and plan together. Check additions, replacements and deletions.}
 \trainingflowcard{3 Apply on main}{A fresh plan and \cmd{apply} behind the \inlinecode{infra} environment approval, with the apply role.}
-\trainingflowcard{4 Nightly drift}{\cmd{plan -detailed-exitcode}: exit 2 means someone changed the cloud by hand; open an issue.}
+\trainingflowcard{4 Nightly drift}{With \cmd{-detailed-exitcode}, 2 means a successful plan with changes. Investigate the cause.}
 \end{trainingflowrow}
 \vspace{\mlopsGapBlock}
 \begin{traininggrid}{2}
-\trainingcard[2.0cm]{Never apply from a PR}{A PR branch is unreviewed code with cloud credentials; fork PRs get no secrets at all.}
+\trainingcard[2.0cm]{Never apply from a PR}{Keep apply credentials away from pull requests. Limit plan credentials to trusted workflows.}
 \trainingcard[2.0cm]{GPU specifics}{Ignore autoscaled \inlinecode{desired\_size}; roll new GPU AMIs with \inlinecode{update\_config.max\_unavailable = 1} and Kueue draining.}
 \end{traininggrid}
 \endgroup
@@ -287,6 +287,6 @@ resource "aws_eks_node_group" "gpu" {
 \column{0.48\textwidth}{\scriptsize\textbf{1}\enspace The taint keeps CPU work off GPU nodes; labels feed node selectors and Kueue flavors.\par}
 \column{0.48\textwidth}{\scriptsize\textbf{2}\enspace desired\_size is ignored after creation: the autoscaler or parking owns it.\par}
 \end{columns}
-\source{Course repository, Lab C04.2. Tested on the CPU route; see the lab README for the GPU route.}
+\source{Course repository excerpt, C04.2. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

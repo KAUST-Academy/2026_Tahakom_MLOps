@@ -123,14 +123,14 @@ Gateway 99.99\,\% \(\rightarrow\) router 99.99\,\% \(\rightarrow\) model tier 99
 \begin{tabularx}{\linewidth}{@{}lYY@{}}\toprule
 \headrow \colhead{Pattern} & \colhead{Mechanism and defaults} & \colhead{Rule for ML}\\ \midrule
 Timeout & per-route and per-try & budget per hop; cap LLM streams\\
-\lightrow Retry & Istio: 2 attempts on connect-failure, refused-stream, unavailable & idempotent calls only, with a budget\\
+\lightrow Retry & Istio \inlinecode{attempts: 2} permits two retries after the initial call & Up to three calls within the deadline. Retry only idempotent operations.\\
 Hedging & Envoy \inlinecode{hedge\_policy} on per-try timeout & cheap idempotent calls only\\
 \lightrow Circuit breaker & \inlinecode{http2MaxRequests}, \inlinecode{http1MaxPendingRequests} & bounded queue; shed instead of buffer\\
 Outlier detection & 5 consecutive 5xx, 10\,s interval, 30\,s ejection, 10\,\% max & raise the percent for large pools\\
 \lightrow Load shedding & 429/503 with \inlinecode{Retry-After} & drop shadow and batch traffic first\\
 \bottomrule
 \end{tabularx}
-\source{Istio 1.30 \inlinecode{DestinationRule} and Envoy 1.39 defaults (2026).}
+\source{Istio \inlinecode{VirtualService} HTTPRetry, \inlinecode{DestinationRule} and Envoy 1.39 defaults (2026).}
 \end{frame}
 
 \mlopsFrameContext{v7-day08-core-311}
@@ -193,6 +193,6 @@ spec:
 \column{0.48\textwidth}{\scriptsize\textbf{1}\enspace A disruption budget keeps a floor of replicas during node drains.\par}
 \column{0.48\textwidth}{\scriptsize\textbf{2}\enspace maxUnavailable 0 in the rollout keeps the old version serving until the new one is ready.\par}
 \end{columns}
-\source{Course repository, Lab C04.2. Tested on the CPU route; see the lab README for the GPU route.}
+\source{Course repository excerpt, C04.2. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

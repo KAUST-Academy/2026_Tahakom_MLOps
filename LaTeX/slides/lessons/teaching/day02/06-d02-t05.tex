@@ -138,7 +138,7 @@ def _commit(d: Path, result: StepResult) -> StepResult:
 \column{0.48\textwidth}{\scriptsize\textbf{1}\enspace The lab writes the marker directly. A crash can leave partial JSON. Validate the marker and output hashes on recovery.\par}
 \column{0.48\textwidth}{\scriptsize\textbf{2}\enspace For durable local commits, sync outputs, flush and fsync a temporary marker, atomically replace it and sync the directory.\par}
 \end{columns}
-\source{Course repository, Lab C02.1. Tested on the CPU route; see the lab README for the GPU route.}
+\source{Course repository excerpt, C02.1. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame
 
@@ -161,6 +161,6 @@ ls published                                                   # 01 03 06 only
 \column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Git keeps a 1 KB pointer per version; the bytes live in the DVC cache and remote.\par}
 \column{0.48\textwidth}{\scriptsize\textbf{2}\enspace \inlinecode{dataset\_version.py} proves v1 restores exactly and the remote holds both versions.\par}
 \end{columns}
-\source{Course repository, Lab C02.2. Tested on the CPU route; see the lab README for the GPU route.}
+\source{Course repository excerpt, C02.2. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

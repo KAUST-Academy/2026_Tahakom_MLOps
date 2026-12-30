@@ -56,28 +56,28 @@ Day 7 topics LLM Deployment through LLM Performance are the substrate that serve
   \draw[flow] (llmcall) -- (tool);
   \draw[flow] (tool) -- (hitl);
   \draw[flow] (hitl) -- (done);
-  \draw[flow, dashed] (tool.north) -- ++(0,4mm) -| node[edge label, pos=0.3]{loop while step $\leq$ max} (llmcall.north);
+  \draw[flow, dashed] (tool.north) -- ++(0,6mm) -| node[edge label, pos=0.28]{repeat within budget} (llmcall.north);
   \begin{scope}[on background layer]
-    \node[group filled, fit=(plan)(llmcall)(tool)(hitl)(done), inner sep=8pt,
+    \node[group filled, fit=(plan)(llmcall)(tool)(hitl)(done), inner xsep=8pt,inner ysep=23pt,
           label={[group label]north west:agent worker: stateless pod, restartable mid-task}] (worker) {};
   \end{scope}
   \draw[flow] (client) -- (gw);
   \draw[flow] (gw) -- node[edge label, pos=0.5, align=center]{\texttt{thread\_id}} (worker.west |- gw);
   % - externalized state below the worker
-  \node[db, below=12mm of llmcall, align=center] (ckpt) {checkpointer\\Postgres / Redis\\state after every step};
-  \node[db, below=12mm of done, align=center] (mem) {memory store\\Mem0 / Graphiti / Letta\\cross-session facts};
+  \node[db, below=19mm of llmcall, align=center] (ckpt) {checkpointer\\Postgres / Redis\\state after every step};
+  \node[db, below=19mm of done, align=center] (mem) {memory store\\Mem0 / Graphiti / Letta\\cross-session facts};
   \draw[flow both, thin] (llmcall.south) -- node[edge label, pos=0.5, align=center]{save /\\resume} (ckpt.north);
   \draw[flow both, thin] (done.south) -- node[edge label, pos=0.5, align=center]{recall /\\write facts} (mem.north);
   \draw[flow red, dashed] (hitl.south) -- ++(0,-4mm) -| node[edge label, pos=0.25, align=center]{approval persisted} (ckpt.north east);
   % - tools behind an MCP gateway (right column)
   \node[svc, right=12mm of done, align=center, minimum width=25mm] (mcpgw) {MCP gateway\\OAuth 2.1, tool allowlist,\\argument checks, action audit};
   \node[external, below=6mm of mcpgw, align=center, minimum width=25mm] (crm) {CRM read (MCP server)};
-  \node[external, below=4mm of crm, align=center, minimum width=25mm] (refund) {refund $\leq$ \$200\\(approval-gated)};
+  \node[external, below=4mm of crm, align=center, minimum width=25mm] (refund) {Refund approval above SAR 100\\Gateway cap: SAR 300\\CRM cap: SAR 500};
   \node[external, below=4mm of refund, align=center, minimum width=25mm] (sbx) {code sandbox\\(container / microVM)};
-  \draw[flow] (tool.north east) -- ++(0,9mm) -| node[edge label, pos=0.25]{every tool call} (mcpgw.north);
+  \draw[flow] (tool.north east) -- ++(0,17mm) -| node[edge label, pos=0.25]{authorized tool call} (mcpgw.north);
   \draw[flow] (mcpgw) -- (crm);
-  \draw[flow] (crm) -- (refund);
-  \draw[flow] (refund) -- (sbx);
+  \draw[flow] (mcpgw.east) -- ++(4mm,0) |- (refund.east);
+  \draw[flow] (mcpgw.east) -- ++(7mm,0) |- (sbx.east);
   % - AgentOps plane spanning the width
   \node[layer, minimum width=200mm, align=center, anchor=north]
         (obs) at ($(client.west |- sbx.south)!0.5!(sbx.east |- sbx.south) + (0,-8mm)$)
@@ -247,6 +247,6 @@ Letta (MemGPT) & core / recall / archival tiers managed by the agent & self-mana
 \column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Only refunds above the configured threshold pause for approval. The default is SAR 100.\par}
 \column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Replay uses a stable call key. The receiving tool must enforce deduplication before issuing a refund.\par}
 \end{columns}
-\source{Course repository, Lab C07.2. Tested on the CPU route; see the lab README for the GPU route.}
+\source{Course repository excerpt, C07.2. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

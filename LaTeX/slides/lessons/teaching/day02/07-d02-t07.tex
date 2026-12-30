@@ -117,6 +117,6 @@ def with_retry(fn, *args, retries: int = 2, backoff_s: float = 1.0, attempts_log
 \column{0.48\textwidth}{\scriptsize\textbf{1}\enspace A RuntimeError is retried with backoff; a ValueError (bad data) fails at once.\par}
 \column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Retries are safe because every step is idempotent and content-addressed.\par}
 \end{columns}
-\source{Course repository, Lab C02.1. Tested on the CPU route; see the lab README for the GPU route.}
+\source{Course repository excerpt, C02.1. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

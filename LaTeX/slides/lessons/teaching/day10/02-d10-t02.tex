@@ -160,30 +160,26 @@ Size the observation window to the required evidence. Shadow traffic can test pr
 \begin{frame}[fragile,label=v64-code-02-d10-t02]{In Code: Canary Analysis Metrics}
 \renewcommand{\mlopscodesize}{\fontsize{6.7bp}{7.6bp}\selectfont}
 \begin{code}[title={\file{labs/C10.1-canary-rollback/rollouts/analysis-template.yaml}}]{yaml}
-  metrics:
-    - name: error-rate
-      interval: 30s
-      count: 4
-      failureLimit: 1
-      successCondition: result[0] < 0.01
-      provider:
-        prometheus:
-          address: http://kps-kube-prometheus-stack-prometheus.monitoring.svc:9090
-          query: |
-            sum(rate(intent_requests_total{namespace="team-a-staging", code=~"5..", pod=~".*-{{args.canary-hash}}-.*"}[1m]))
-            / clamp_min(sum(rate(intent_requests_total{namespace="team-a-staging", pod=~".*-{{args.canary-hash}}-.*"}[1m])), 1e-9)
-    - name: p95-latency-ms
-      interval: 30s
-      count: 4
-      failureLimit: 1
-      successCondition: result[0] < 150
-      provider:
+metrics:
+  - name: error-rate
+    interval: 30s
+    count: 4
+    failureLimit: 1
+    successCondition: result[0] < 0.01
+    provider:
+      prometheus:
+        address: http://kps-kube-prometheus-stack-prometheus.monitoring.svc:9090
+        query: |
+          (sum(rate(intent_requests_total{namespace="team-a-staging", code=~"5..",
+            pod=~".*-{{args.canary-hash}}-.*"}[1m])) or vector(0))
+          / clamp_min(sum(rate(intent_requests_total{namespace="team-a-staging",
+            pod=~".*-{{args.canary-hash}}-.*"}[1m])), 1e-9)
 \end{code}
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Error rate and p95 latency of the canary pods only, every 30 seconds.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace failureLimit 1: one noisy sample does not abort a good release.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace With no 5xx series, \inlinecode{or vector(0)} supplies zero. Check request volume separately to detect absent traffic.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Sample every 30 seconds. One failed sample is tolerated. The full template also tests p95 latency.\par}
 \end{columns}
-\source{Course repository, Lab C10.1. Tested on the CPU route; see the lab README for the GPU route.}
+\source{Course repository excerpt, C10.1. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

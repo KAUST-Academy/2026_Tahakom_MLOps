@@ -153,32 +153,28 @@ Diagnosing before mitigating; rolling forward a retrain to fix a retrain; silenc
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-08-d09-t08}
 \begin{frame}[fragile,label=v64-code-08-d09-t08]{In Code: Predicting When the Page Fires}
-\renewcommand{\mlopscodesize}{\fontsize{6.7bp}{7.6bp}\selectfont}
+\renewcommand{\mlopscodesize}{\fontsize{6.45bp}{7.6bp}\selectfont}
 \begin{code}[title={\file{labs/C09.2-incident-response/incident/predict\_alert.py}}]{python}
 def window_ratio(series: list[float], t: int, w: int) -> float:
     lo = max(0, t - w + 1)
     pts = series[lo:t + 1]
     pad = w - len(pts)                      # minutes before t=0 were clean
     return sum(pts) / (len(pts) + pad)
-
-
-def main() -> None:
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--error-rate", type=float, required=True, help="fraction of requests failing during the fault")
-    ap.add_argument("--duration-min", type=int, required=True)
-    ap.add_argument("--horizon-min", type=int, default=240)
-    a = ap.parse_args()
+# ...
     series = [a.error_rate if t < a.duration_min else 0.0 for t in range(a.horizon_min)]
     out = {"error_rate": a.error_rate, "duration_min": a.duration_min,
            "burn_rate_during_fault": round(a.error_rate / SLO_BUDGET, 1),
            "budget_consumed_pct_of_28d": round(100 * a.error_rate * a.duration_min / (SLO_BUDGET * 28 * 24 * 60), 2)}
     for name, (burn, long_w, short_w) in RULES.items():
+        thr = burn * SLO_BUDGET
+        fire = next((t for t in range(a.horizon_min) if window_ratio(series, t, long_w) > thr
+                     and window_ratio(series, t, short_w) > thr), None)
 \end{code}
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Predict the alert time before injecting the fault, then compare.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace A short burst at a low error rate spends little budget and does not page.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Predict the first minute when both windows exceed the threshold.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Compare the prediction with the observed alert time.\par}
 \end{columns}
-\source{Course repository, Lab C09.2. Tested on the CPU route; see the lab README for the GPU route.}
+\source{Course repository excerpt, C09.2. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

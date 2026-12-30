@@ -116,12 +116,13 @@
   \draw[flow] (job) -- (table);
   \draw[flow both, thin] (job) -- (chk);
   \draw[flow teal, dashed] (chk.east) to[out=0,in=250] node[edge label, pos=0.45]{restart: replay, commit once} (table.south);
-  \draw[flow red, dashed] (del.west) to[out=180,in=180] node[edge label, pos=0.5, align=center]{re-reads earliest:\\duplicates} (kafka.west);
+  \draw[flow red, dashed] (del.west) to[out=180,in=180] node[edge label, pos=0.5, align=center]{new query:\\offset policy} (kafka.west);
 \end{tikzpicture}
 \end{mlfigure}
 \begin{itemize}
   \item Kafka transactions: exactly-once \emph{within} Kafka (\inlinecode{read\_committed}); across systems: at-least-once + idempotent or transactional sinks
-  \item Flink: two-phase-commit sinks + checkpoints; Spark: checkpoint + table-format commit
+  \item Flink pairs checkpoints with compatible sinks. Spark resumes from saved offsets when the checkpoint survives.
+  \item Without it, Spark Kafka streams default to \inlinecode{latest} and may skip backlog. Choosing \inlinecode{earliest} can replay records.
 \end{itemize}
 \source{Kafka, Spark Structured Streaming and Flink documentation on delivery semantics.}
 \end{frame}
@@ -199,7 +200,7 @@ def replay(bus, rate: float, burst: float | None, seconds: float, split: str = "
 \column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Messages are keyed by message\_id, so a partition keeps per-key order.\par}
 \column{0.48\textwidth}{\scriptsize\textbf{2}\enspace The burst rate is part of the capstone acceptance test.\par}
 \end{columns}
-\source{Course repository, Lab Capstone. Tested on the CPU route; see the lab README for the GPU route.}
+\source{Course repository excerpt, Capstone. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame
 
@@ -225,6 +226,6 @@ def replay(bus, rate: float, burst: float | None, seconds: float, split: str = "
 \column{0.48\textwidth}{\scriptsize\textbf{1}\enspace The offset is committed only after the batch is on disk: a crash replays it, never skips it.\par}
 \column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Reference run: a crash after batch 3 redelivers 200 events, writes 0 duplicates, loses 0.\par}
 \end{columns}
-\source{Course repository, Lab C02.1. Tested on the CPU route; see the lab README for the GPU route.}
+\source{Course repository excerpt, C02.1. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

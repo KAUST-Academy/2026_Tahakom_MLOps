@@ -171,32 +171,23 @@ Ideal BF16 KV token pool & no fit & 387.6k & 156.9k\\
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-06-d07-t06}
 \begin{frame}[fragile,label=v64-code-06-d07-t06]{In Code: TP2 versus DP2}
-\renewcommand{\mlopscodesize}{\fontsize{6.7bp}{7.6bp}\selectfont}
+\renewcommand{\mlopscodesize}{\fontsize{6.1bp}{7.6bp}\selectfont}
 \begin{code}[title={\file{labs/C07.1-llm-serving/manifests/vllm-tp2-vs-dp2.md}}]{text}
 # TP2 versus DP2 on a two-GPU node (Step 3)
-
 TP2: one replica spread over both GPUs. In `vllm-l4.yaml` set `nvidia.com/gpu: 2` and add
 `--tensor-parallel-size=2`. One pod; it dies as a unit if either GPU fails.
-
 DP2: two replicas, one GPU each, behind the same Service (the gateway alias stays
 `Qwen/Qwen3-0.6B`). Set `replicas: 2`, keep `nvidia.com/gpu: 1`.
-
 Measure both with:
-
     python bench/bench_llm.py --scenario shared --concurrency 1  --requests 30  --out results/tp2_c1.json
     python bench/bench_llm.py --scenario shared --concurrency 32 --requests 200 --out results/tp2_c32.json
     (repeat for dp2)
-
-Expect TP2 to win per-user tokens/s at concurrency 1 and DP2 to win aggregate tokens/s
-at concurrency 32, with twice the KV capacity. For multi-node TP or PP, a LeaderWorkerSet
-(one leader, N workers, restarted together) is the Kubernetes object that matches
-"dies as a unit"; see the Day 7 slides.
 \end{code}
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Tensor parallel lowers per-request latency; data parallel raises aggregate throughput.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Both layouts are measured at concurrency 1 and 32 with the same client.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Test whether TP2 improves single-user speed or DP2 raises total throughput. Communication and memory costs vary.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Repeat both loads for DP2 with distinct output names. Compare tokens/s, latency and usable KV capacity.\par}
 \end{columns}
-\source{Course repository, Lab C07.1. Tested on the CPU route; see the lab README for the GPU route.}
+\source{Course repository excerpt, C07.1. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

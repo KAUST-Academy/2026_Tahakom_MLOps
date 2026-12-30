@@ -252,30 +252,24 @@ Guarantee = configured entitlement; borrowing = opportunistic. Preempt only work
 \begin{frame}[fragile,label=v64-code-04-d01-t04]{In Code: One Training Job, Two Ranks}
 \renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
 \begin{code}[title={\file{labs/C03.1-training-hpo-recovery/manifests/ddp-single-node.yaml}}]{yaml}
-kind: Job
-metadata:
-  name: c031-train-ddp
-  namespace: team-a
-  labels: {kueue.x-k8s.io/queue-name: gpu}
-spec:
-  suspend: true
-  backoffLimit: 0
-  template:
-    spec:
-      restartPolicy: Never
-      nodeSelector: {course.mlops/pool: gpu}
-      tolerations: [{key: nvidia.com/gpu, operator: Exists, effect: NoSchedule}]
-      securityContext: {runAsNonRoot: true, runAsUser: 10001, fsGroup: 10001, seccompProfile: {type: RuntimeDefault}}
-      containers:
-        - name: train
-          image: COURSE_GPU_IMAGE
-          command: ["torchrun", "--standalone", "--nproc_per_node", "2", "--max-restarts", "1",
+containers:
+  - name: train
+    image: COURSE_GPU_IMAGE
+    command: ["torchrun", "--standalone", "--nproc_per_node", "2", "--max-restarts", "1",
+              "labs/C03.1-training-hpo-recovery/train/train.py",
+              "--strategy", "STRATEGY", "--model", "distilbert", "--model-path", "/assets/distilbert",
+              "--bf16", "--epochs", "2", "--ckpt-dir", "/ckpt/STRATEGY", "--ckpt-every", "100",
+              "--kill-at-step", "KILL_AT", "--summary", "/ckpt/STRATEGY/summary.json"]
+  # ...
+    resources:
+      requests: {cpu: "8", memory: 32Gi, nvidia.com/gpu: 2}
+      limits: {memory: 48Gi, nvidia.com/gpu: 2}
 \end{code}
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace torchrun --standalone handles rendezvous and restarts inside one pod.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace The shared-memory volume is required for NCCL and data-loader workers.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace One Pod launches two workers. Torchrun can restart the worker group once.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Check CPU, memory and GPU quotas before submission. The job requests 8 CPUs and 32 GiB.\par}
 \end{columns}
-\source{Course repository, Lab C03.1. Tested on the CPU route; see the lab README for the GPU route.}
+\source{Course repository excerpt, C03.1. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

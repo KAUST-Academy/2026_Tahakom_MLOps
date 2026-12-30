@@ -73,10 +73,11 @@
   \draw[flow] (ir) -- (api);
   \draw[flow] (api) -- (argo);
   \draw[flow] (argo) -- (pods);
-  \draw[flow thin] (pods) -- (obj);
+  \draw[flow thin] (pods.south) -- ++(0,-14mm) -| (obj.south);
   \draw[flow thin] (api) -- (mlmd);
   \draw[flow dashed] (ir.north) to[out=60,in=180] (vertex.west);
-  \draw[flow teal, dashed] (mlmd) -- node[edge label]{cache hit: reuse, skip pod} (obj);
+  \draw[flow teal,dashed] (mlmd.west) -- (obj.east);
+  \node[font=\sffamily\scriptsize,text=mlTeal!60!black,anchor=north] at ([yshift=-2mm]$(mlmd.south)!0.5!(obj.south)$) {Cache hit: skip the Pod};
 \end{tikzpicture}
 \end{mlfigure}
 \begin{itemize}
@@ -135,8 +136,8 @@
   \draw[flow thin] (sch) -- (db);
   \draw[flow thin] (dagp) -- (db);
   \draw[flow thin] (trg) -- (db);
-  \draw[flow both] (wk.west) to[out=180,in=270] node[edge label, pos=0.35]{Task Execution API} (api.south);
-  \draw[flow teal, dashed] (wk) -- node[edge label]{asset events} (sch);
+  \draw[flow both] (wk.south) -- ++(0,-10mm) -| node[edge label,pos=.25]{Task Execution API} (api.south);
+  \draw[flow teal,dashed] (api.north) -- ++(0,5mm) -| node[edge label,pos=.25]{asset events} (sch.north);
 \end{tikzpicture}
 \end{mlfigure}
 \begin{itemize}
@@ -148,32 +149,27 @@
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-01-d02-t01}
 \begin{frame}[fragile,label=v64-code-01-d02-t01]{In Code: The Pipeline in Airflow 3}
-\renewcommand{\mlopscodesize}{\fontsize{6.7bp}{7.6bp}\selectfont}
+\renewcommand{\mlopscodesize}{\fontsize{6.6bp}{7.6bp}\selectfont}
 \begin{code}[title={\file{labs/C02.1-reproducible-pipeline/orchestrators/airflow/intent\_pipeline\_dag.py}}]{python}
-@dag(
-    dag_id="c021_intent_pipeline",
-    schedule="@daily",
-    start_date=datetime(2026, 1, 1),
-    catchup=False,
-    max_active_runs=1,
-    default_args={"retries": 2, "retry_delay": timedelta(seconds=20), "retry_exponential_backoff": True},
-    params={"raw": Param(RAW, type="string"), "epochs": Param(3, type="integer", minimum=1),
-            "fail_once": Param("", type="string", enum=["", "validate", "transform", "train", "evaluate"])},
-    tags=["mlops", "C02.1"],
-)
 def c021_intent_pipeline():
     @task
     def validate(raw: str, fail_once: str) -> dict:
         import steps
-
         _arm(fail_once)
         r = steps.validate(raw, WORK)
+        return {"path": r.outputs["validated"], "digest": r.digests["validated"], "cached": r.cached}
+    @task
+    def transform(v: dict, fail_once: str) -> dict:
+        import steps
+        _arm(fail_once)
+        r = steps.transform(v["path"], WORK)
+        return {"path": r.outputs["features"], "digest": r.digests["features"], "cached": r.cached}
 \end{code}
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace TaskFlow passes digests between tasks, not data.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Retries are declared per task; data errors are raised as non-retryable.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Tasks exchange paths and digests. The dataset stays on shared storage.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace A downstream task reads the validated artifact from the supplied path.\par}
 \end{columns}
-\source{Course repository, Lab C02.1. Tested on the CPU route; see the lab README for the GPU route.}
+\source{Course repository excerpt, C02.1. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

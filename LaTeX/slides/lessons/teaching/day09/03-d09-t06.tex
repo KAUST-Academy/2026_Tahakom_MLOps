@@ -97,18 +97,18 @@
 
 \mlopsFrameContext{v7-day09-restored-067}
 
-\begin{frame}[label=v7-day09-restored-067]{Diagnosing GPUs with DCGM Fields}
+\begin{frame}[label=v7-day09-restored-067]{Diagnosing GPU and Serving Bottlenecks}
 \slidetablesmall
 \begin{tabularx}{\linewidth}{@{}lYY@{}}\toprule
-\headrow \colhead{Question} & \colhead{Fields} & \colhead{Reading}\\ \midrule
-Doing work? & \inlinecode{SM\_ACTIVE}, \inlinecode{SM\_OCCUPANCY}, \inlinecode{PIPE\_TENSOR\_ACTIVE}, MFU & interpret each field against its definition and bottleneck; verify SLO goodput\\
-\lightrow Saturated? & \inlinecode{FB\_USED/FREE}, KV-cache usage, waiting requests, queue time & reservation is not pressure\\
-Healthy? & Xid, double-bit ECC, row-remap failure, PCIe replay, NVLink errors & correlate errors and apply documented recovery/containment guidance\\
-\lightrow Throttled? & \inlinecode{GPU\_TEMP}, \inlinecode{SM\_CLOCK}, thermal and power violation counters & correlate clocks, limits and measured latency; no universal slowdown\\
-Costing what? & power, energy, pod and namespace labels, GPU requests & GPU-hours and effective utilization per team\\
+\headrow \colhead{Question} & \colhead{Measurement source} & \colhead{Reading}\\ \midrule
+Doing work? & DCGM: SM activity, occupancy and tensor pipeline activity & Derive MFU from workload FLOPs, elapsed time and peak rate. Verify goodput.\\
+\lightrow Saturated? & DCGM: framebuffer use. Serving engine: KV cache, waiting requests and queue time & Compare memory use with queue growth and latency.\\
+Healthy? & DCGM: Xid, double-bit ECC, row-remap failure, PCIe replay, NVLink errors & correlate errors and apply documented recovery/containment guidance\\
+\lightrow Throttled? & DCGM: \inlinecode{GPU\_TEMP}, \inlinecode{SM\_CLOCK}, thermal and power violation counters & correlate clocks, limits and measured latency; no universal slowdown\\
+Costing what? & DCGM: power and energy. Kubernetes: Pod and namespace labels, GPU requests & Join allocation and usage over time to attribute cost by team.\\
 \bottomrule
 \end{tabularx}
-\source{DCGM documentation: default counters and profiling fields.}
+\source{NVIDIA DCGM profiling fields, vLLM production metrics and Kubernetes resource metrics.}
 \end{frame}
 
 \mlopsFrameContext{v7-day09-restored-068}
@@ -197,6 +197,6 @@ def classify(r: dict) -> str:
 \column{0.48\textwidth}{\scriptsize\textbf{1}\enspace SM\_ACTIVE measures work; GPU\_UTIL only says a kernel was resident.\par}
 \column{0.48\textwidth}{\scriptsize\textbf{2}\enspace The classification turns two metrics into an action per workload.\par}
 \end{columns}
-\source{Course repository, Lab C01.2. Tested on the CPU route; see the lab README for the GPU route.}
+\source{Course repository excerpt, C01.2. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

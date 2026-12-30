@@ -10,7 +10,7 @@
 
 \begin{frame}[label=v7-day08-core-313]{Automating the Failure Recovery Lifecycle}
 \begin{mlfigure}[0.9]% --- inlined from figures/day08/failure-recovery-loop.tikz ---
-\begin{tikzpicture}[node distance=7mm and 12mm, font=\sffamily\scriptsize]
+\begin{tikzpicture}[node distance=15mm and 24mm, font=\sffamily\scriptsize]
   \node[good, wide] (ok) {healthy\\SLOs within budget};
   \node[box=amber, wide, right=of ok] (det) {detected\\condition / alert /\\analysis failure};
   \node[comp, wide, right=of det] (rem) {remediating\\(automated playbook)};
@@ -21,12 +21,12 @@
   \node[note, right=6mm of rem.east, anchor=west, align=left]
     {playbooks: restart / reschedule\\cordon $\to$ drain (PDB) $\to$ reset or replace\\abort canary, revert traffic\\requeue job from checkpoint\\replay DLQ after fix};
   \draw[flow] (ok) -- node[edge label]{signal} (det);
-  \draw[flow] (det) -- node[edge label]{classify: transient / permanent} (rem);
+  \draw[flow] (det) -- node[edge label,align=center]{classify\\transient or\\permanent} (rem);
   \draw[flow] (rem) -- node[edge label]{re-check} (ver);
-  \draw[flow teal] (ver.west) -| node[edge label, pos=0.75]{close, record} (ok.south);
+  \draw[flow teal] (ver.south) -- ++(0,-14mm) -| node[edge label,pos=.25]{close and record} ([xshift=5mm]ok.south);
   \draw[flow red] (rem.south west) -- node[edge label, align=center]{rate limit hit,\\unknown class} (esc.north east);
   \draw[flow red, dashed] (ver.west) -- node[edge label]{still failing} (esc.east);
-  \draw[flow gray] (esc.west) -| node[edge label, pos=0.7]{runbook, retro} (ok.south west);
+  \draw[flow gray] (esc.west) -| node[edge label, pos=0.25]{runbook, retro} (ok.south west);
   \node[lbl, below=2mm of esc.south, align=center] {guardrails: rate limits, dry-run, idempotent actions,\\no cluster-admin for LLM agents (propose, do not execute)};
 \end{tikzpicture}
 % --- end figures/day08/failure-recovery-loop.tikz ---
@@ -132,6 +132,6 @@
 \column{0.48\textwidth}{\scriptsize\textbf{1}\enspace freeze, missing-as-zero and fallback differ only when the metric disappears.\par}
 \column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Run the policy in a simulator before trusting it in production.\par}
 \end{columns}
-\source{Course repository, Lab C08.2. Tested on the CPU route; see the lab README for the GPU route.}
+\source{Course repository excerpt, C08.2. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

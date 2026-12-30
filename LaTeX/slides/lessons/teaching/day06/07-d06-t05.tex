@@ -193,32 +193,26 @@ One \inlinecode{nvstreammux} with 200 sources, where source jitter, batch format
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-07-d06-t05}
 \begin{frame}[fragile,label=v64-code-07-d06-t05]{In Code: Two Ceilings, One Capacity}
-\renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
+\renewcommand{\mlopscodesize}{\fontsize{6.7bp}{7.6bp}\selectfont}
 \begin{code}[title={\file{labs/C06.2-multicamera-capacity/tools/capacity.py}}]{python}
-def main() -> None:
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--runs", nargs="+", required=True)
-    ap.add_argument("--target-fps", type=float, default=30)
-    ap.add_argument("--headroom", type=float, default=0.2)
-    a = ap.parse_args()
-    rows = load(a.runs)
-    out = []
-    for r in rows:
-        n, fps = r["sources"], r["fps_per_stream_mean"]
-        # decoder load scales with decoded frames/s, so normalize to the target frame rate
-        decode = n * (100 / r["dec_util_pct"]) * (fps / a.target_fps) if r.get("dec_util_pct") else float("inf")
-        if fps < a.target_fps * 0.98:
-            compute = n * fps / a.target_fps
-        else:
-            compute = n / max(r.get("sm_active") or 1, 1e-3)
-        bound = "decode" if decode < compute else "inference"
-        cap = int(min(decode, compute) * (1 - a.headroom))
+rows = load(a.runs)
+out = []
+for r in rows:
+    n, fps = r["sources"], r["fps_per_stream_mean"]
+    # decoder load scales with decoded frames/s, so normalize to the target frame rate
+    decode = n * (100 / r["dec_util_pct"]) * (fps / a.target_fps) if r.get("dec_util_pct") else float("inf")
+    if fps < a.target_fps * 0.98:
+        compute = n * fps / a.target_fps
+    else:
+        compute = n / max(r.get("sm_active") or 1, 1e-3)
+    bound = "decode" if decode < compute else "inference"
+    cap = int(min(decode, compute) * (1 - a.headroom))
 \end{code}
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Decode and compute ceilings are computed separately from measured utilization.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Declared headroom turns a ceiling into a plan you can defend.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Estimate decode and compute ceilings separately.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Reserve headroom and test the planned stream count under load.\par}
 \end{columns}
-\source{Course repository, Lab C06.2. Tested on the CPU route; see the lab README for the GPU route.}
+\source{Course repository excerpt, C06.2. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

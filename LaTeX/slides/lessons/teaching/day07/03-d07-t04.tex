@@ -86,40 +86,25 @@ Attention design - not parameter count - is the first-order determinant of concu
 
 \begin{frame}[label=v7-day07-restored-040]{Managing KV Memory with PagedAttention}
 \begin{mlfigurefit}[0.76]% --- inlined from figures/day07/kv-paged-blocks.tikz ---
-\begin{tikzpicture}[node distance=3mm and 6mm, font=\sffamily\scriptsize]
-  % logical sequences with block tables
-  \node[box=blue, align=left, minimum width=36mm] (seqA) {seq A: [system prompt][user Q]\\block table: 3 $\to$ 7 $\to$ 1};
-  \node[box=purple, align=left, minimum width=36mm, below=8mm of seqA] (seqB) {seq B: [system prompt][other Q]\\block table: 3 $\to$ 5};
-  \node[box=teal, align=left, minimum width=36mm, below=8mm of seqB] (seqC) {seq A$'$ ($n{=}2$ sampling fork of A)\\block table: 3 $\to$ 7 $\to$ 9};
-  % physical block pool: 2 rows x 6, aligned with seq A / seq B rows
-  \foreach \i in {0,...,5} {
-    \node[gpu, fill=mlGrayLight, draw=mlGray, minimum width=10.5mm, minimum height=7mm] (b\i) at ($(seqA.east)+(16mm+\i*12mm,0)$) {\i};
-  }
-  \foreach \i in {6,...,11} {
-    \pgfmathtruncatemacro{\j}{\i-6}
-    \node[gpu, fill=mlGrayLight, draw=mlGray, minimum width=10.5mm, minimum height=7mm] (b\i) at ($(seqB.east)+(16mm+\j*12mm,0)$) {\i};
-  }
-  \node[gpu, fill=mlTeal!45, minimum width=10.5mm, minimum height=7mm] at (b3) {3};
-  \node[gpu, fill=mlBlue!30, minimum width=10.5mm, minimum height=7mm] at (b7) {7};
-  \node[gpu, fill=mlBlue!30, minimum width=10.5mm, minimum height=7mm] at (b1) {1};
-  \node[gpu, fill=mlPurple!30, minimum width=10.5mm, minimum height=7mm] at (b5) {5};
-  \node[gpu, fill=mlTeal!25, minimum width=10.5mm, minimum height=7mm] at (b9) {9};
-  \node[tag teal, above=0.6mm of b3] {shared prefix};
-  \node[tag amber, above=0.6mm of b1] {partial};
-  \node[tag amber, below=0.6mm of b5] {partial};
-  \node[tag, below=0.6mm of b9] {copy-on-write};
-  \begin{scope}[on background layer]
-    \node[group, fit=(b0)(b5)(b6)(b11), inner sep=4mm, label={[group label]north west:physical KV blocks (16 tokens each) in the GPU pool}] (pool) {};
-  \end{scope}
-  % mappings
-  \draw[flow thin, blue] (seqA.east) -- (b3.west);
-  \draw[flow thin, blue] (seqA.east) -- (b7.north west);
-  \draw[flow thin, blue] (seqA.east) -- (b1.west);
-  \draw[flow thin, purple] (seqB.east) -- (b3.south west);
-  \draw[flow thin, purple] (seqB.east) -- (b5.south west);
-  \draw[flow thin, teal] (seqC.east) -- (b9.south west);
-  \draw[flow thin, teal] (seqC.east) -- (b7.south west);
-  \node[note, align=left, anchor=north west] at ([yshift=-5mm]seqC.south west) {block 3 (system prompt) is referenced by A, B and A$'$: no copy \(\cdot\) A$'$ shares blocks 3 and 7 with A and copies only\\when it writes (block 9) \(\cdot\) waste $\leq B-1$ token slots per sequence; fraction depends on lengths and block size\\paper workloads: under4\% waste, versus60-80\% for the compared contiguous reservations};
+\begin{tikzpicture}[font=\sffamily\scriptsize]
+  \node[box=blue,minimum width=40mm] (a) at (0,0) {Sequence A\\system prompt + user question};
+  \node[box=teal,minimum width=40mm] (f) at (0,-1.4) {Sequence A$'$\\sampling fork of A};
+  \node[box=purple,minimum width=40mm] (b) at (0,-2.8) {Sequence B\\system prompt + other question};
+  \node[gpu,minimum width=21mm] (prefix) at (4,-1.4) {Block 3\\shared prefix};
+  \node[comp,minimum width=22mm] (shared) at (7.5,-0.70) {Block 7\\A and A$'$};
+  \node[box=blue,minimum width=24mm] (one) at (11,0) {Block 1\\A, partial};
+  \node[box=teal,minimum width=24mm] (nine) at (11,-1.4) {Block 9\\A$'$, copy on write};
+  \node[box=purple,minimum width=24mm] (five) at (11,-2.8) {Block 5\\B, partial};
+  \node[group,fit=(prefix)(shared)(one)(nine)(five),inner sep=3mm,label={[group label]north west:Physical KV blocks in GPU memory (16 tokens per block)}] {};
+  \draw[flow,blue] (a.east) -- (prefix.north west);
+  \draw[flow,teal] (f.east) -- (prefix.west);
+  \draw[flow,purple] (b.east) -- (prefix.south west);
+  \draw[flow,blue] (prefix.north east) -- (shared.west);
+  \draw[flow,teal] (prefix.east) -- (shared.south west);
+  \draw[flow,purple] (prefix.south) |- (five.west);
+  \draw[flow,blue] (shared.north east) -- (one.west);
+  \draw[flow,teal] (shared.south east) -- (nine.west);
+  \node[note,anchor=north west,text width=13.9cm,align=left] at (-2,-3.75) {All three sequences reuse block 3. A$'$ also shares block 7 and receives its own block 9 when it writes.\\For block size $B$, the final block wastes at most $B-1$ slots per sequence. The paper reports under 4\% waste on its workloads, versus 60--80\% for the contiguous reservations it compared.};
 \end{tikzpicture}
 % --- end figures/day07/kv-paged-blocks.tikz ---
 \end{mlfigurefit}
@@ -288,6 +273,6 @@ def options(m: Model, hw: Hardware, max_len: int, min_seqs: int = 8) -> list[dic
 \column{0.48\textwidth}{\scriptsize\textbf{1}\enspace KV bytes per token = 2 x layers x KV heads x head dim x dtype bytes.\par}
 \column{0.48\textwidth}{\scriptsize\textbf{2}\enspace The smallest layout that fits eight full-length sequences wins.\par}
 \end{columns}
-\source{Course repository, Lab C07.1. Tested on the CPU route; see the lab README for the GPU route.}
+\source{Course repository excerpt, C07.1. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

@@ -32,7 +32,7 @@ Multi-LoRA is Day 5's multi-model density problem solved at the tensor level: hu
   \node[box=gray, above=4mm of base, align=center, minimum width=44mm] (batch) {mixed batch: [T1:A] [T2:B] [T1:A] [T3:C] $\to$ segments A, B, C};
   \node[storage, below=of base, align=center, minimum width=30mm] (cpu) {host-RAM LRU tier\\\texttt{--max-cpu-loras}};
   \node[db, below=of cpu] (obj) {object store\\all adapters:\\200 $\times$ 80 MB $=$ 16 GB};
-  \node[note, align=left, left=8mm of cpu] (n1) {\texttt{--max-loras} = adapters per batch\\(default 1: unset, tenants serialize)\\\texttt{--max-lora-rank} reserves memory\\fleet-wide: keep $r$ outliers off\\shared pools; pre-warm top-$N$};
+  \node[note, align=left, left=8mm of cpu] (n1) {\texttt{--max-loras} = adapters per batch\\(default 1: tenants can share an adapter)\\\texttt{--max-lora-rank} reserves memory\\fleet-wide: keep $r$ outliers off\\shared pools; pre-warm top-$N$};
   \draw[flow] (gw) -- (epp);
   \draw[flow] (epp) -- (base);
   \draw[flow gray, dashed] (batch) -- (base);
@@ -66,7 +66,7 @@ About \textbf{2{,}000 concurrent adapters on one GPU} at roughly 5\,\% throughpu
 \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{4.4cm}Y@{}}\toprule
 \headrow \colhead{Flag or endpoint} & \colhead{Meaning and operational note}\\ \midrule
 \inlinecode{--enable-lora} & turns on adapter support; adapters stay 16-bit on quantized bases\\
-\lightrow \inlinecode{--max-loras} & distinct adapters per \emph{batch}; \emphk{default 1} - unset, mixed traffic serializes\\
+\lightrow \inlinecode{--max-loras} & distinct adapters per \emph{batch}; \emphk{default 1}. Tenants using the same adapter can batch together\\
 \inlinecode{--max-lora-rank} & fleet rank ceiling; memory is reserved for the maximum\\
 \lightrow \inlinecode{--max-cpu-loras} & size of the host-RAM LRU behind the GPU active set\\
 \inlinecode{--lora-modules name=path} & registered at startup; the name is the OpenAI \inlinecode{model} id\\
@@ -148,6 +148,6 @@ About \textbf{2{,}000 concurrent adapters on one GPU} at roughly 5\,\% throughpu
 \column{0.48\textwidth}{\scriptsize\textbf{1}\enspace max-loras and max-lora-rank bound the GPU memory reserved for adapters.\par}
 \column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Requests select an adapter by model name on the same base model.\par}
 \end{columns}
-\source{Course repository, Lab C07.1. Tested on the CPU route; see the lab README for the GPU route.}
+\source{Course repository excerpt, C07.1. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

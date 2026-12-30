@@ -31,7 +31,7 @@ Generative AI Guidelines (2024) & SDAIA & government: binding checklist & output
 \headrow \colhead{Obligation} & \colhead{Control in the course platform} & \colhead{Evidence}\\ \midrule
 Purpose and lawful basis & a record of processing activities (RoPA) per activity, reviewed by the DPO & \file{ropa.yaml}\\
 \lightrow Minimisation & redaction before logs and LLM calls; predictions carry ids, not text & C05.2, C09.1\\
-Retention and destruction & topic and bucket retention equal the RoPA, checked in CI & X3 \inlinecode{pdpl\_check}\\
+Retention and destruction & X3 checks Kafka retention against the RoPA. Verify live bucket policies separately. & X3 \inlinecode{pdpl\_check}\\
 \lightrow Rights requests & Act within 30 days. For disproportionate effort or multiple requests, give advance reasons for up to 30 extra days. & X3 \inlinecode{dsr\_erasure}\\
 Breach notification & Potential harm to data or people, or conflict with rights or interests: notify SDAIA within 72 hours of awareness. & X3 \inlinecode{breach\_clock}\\
 \lightrow Transfers abroad & Record destinations, legal mechanism and applicable risk assessment triggers. & X3 \inlinecode{pdpl\_check}\\
@@ -109,7 +109,7 @@ Low & Restricted\\
 \headrow \colhead{Principle} & \colhead{Where the course makes it testable}\\ \midrule
 Fairness & slice floors in the acceptance rule (Arabic, call transcripts); Arabic quality gate (X2)\\
 \lightrow Privacy and security & redaction, RoPA checks, data subject drill, signed images, admission (C04.2, C05.2, X3)\\
-Humanity & Humans review drafts. C07.2 requires approval for refunds above a configurable limit (default SAR 100).\\
+Humanity & Humans review drafts. C07.2 pauses refunds above SAR 100 by default. The gateway also enforces a separate cap.\\
 \lightrow Social and environmental benefits & GPU showback and efficiency, right-sized models and precision (C01.2, C06.1)\\
 Reliability and safety & quality gates, canary with a golden set, burn-rate alerts (C03.2, C09.2, C10.1)\\
 \lightrow Transparency and explainability & model card, sources returned with every draft, version headers (C03.2, capstone)\\
@@ -121,29 +121,27 @@ Accountability and responsibility & PR-only releases with named approvers, PRR, 
 
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-10-d10-saudi}
-\begin{frame}[fragile,label=v64-code-10-d10-saudi]{In Code: Checking the RoPA Against Reality}
-\renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
+\begin{frame}[fragile,label=v64-code-10-d10-saudi]{In Code: Checking RoPA Configuration}
+\renewcommand{\mlopscodesize}{\fontsize{6.2bp}{7.6bp}\selectfont}
 \begin{code}[title={\file{labs/X3-pdpl-compliance/pdpl\_check.py}}]{python}
-    for act in ropa["activities"]:
-        missing = [k for k in ("purpose", "lawful_basis", "stores", "classification") if not act.get(k)]
-        if act.get("classification") not in (None, "top_secret", "secret", "restricted", "public"):
-            missing.append("valid classification")
-        check(f"{act['id']} complete", not missing, f"missing: {missing}" if missing else "purpose, basis, classification, stores")
-        personal = bool(act.get("data_subjects"))
-        for st in act["stores"]:
-            locations.add(st["location"])
-            if st["kind"] == "kafka_topic":
-                cfg = topics.get(st["ref"])
-                check(f"{act['id']} retention {st['ref']}", cfg is not None and abs(cfg - st["retention_days"]) < 0.01,
-                      f"RoPA {st['retention_days']} d, configured {round(cfg, 2) if cfg is not None else 'missing'} d")
-            if st["location"] not in inside:
-                t = next((x for x in act.get("transfers", []) if x["to"] == st["location"]), None)
+for st in act["stores"]:
+    locations.add(st["location"])
+    if st["kind"] == "kafka_topic":
+        cfg = topics.get(st["ref"])
+        check(f"{act['id']} retention {st['ref']}", cfg is not None and abs(cfg - st["retention_days"]) < 0.01,
+              f"RoPA {st['retention_days']} d, configured {round(cfg, 2) if cfg is not None else 'missing'} d")
+    if st["location"] not in inside:
+        t = next((x for x in act.get("transfers", []) if x["to"] == st["location"]), None)
+        ok = t is not None and (not t.get("personal_data", True) or
+                                 (t.get("mechanism") in MECHANISMS and t.get("risk_assessment")))
+        check(f"{act['id']} location {st['location']}", ok,
+              "declared transfer" if ok else "outside the Kingdom without mechanism and risk assessment")
 \end{code}
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Retention and location in the RoPA are compared with the deployed configuration.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace A store abroad without a mechanism and a risk assessment fails the build.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Compare Kafka retention with the topic manifest. Check declared locations against the sandbox region separately.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace X3 checks mechanism and assessment for foreign personal-data transfers. A declared nonpersonal transfer is exempt here.\par}
 \end{columns}
-\source{Course repository, X3. Tested on the CPU route; see the lab README for the GPU route.}
+\source{Course repository excerpt, X3. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

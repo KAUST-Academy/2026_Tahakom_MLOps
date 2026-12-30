@@ -195,16 +195,12 @@ def call(c: Call, x_agent_id: str = Header(...)):
     if cap is not None and float(c.args.get("amount_sar", 0)) > cap:
         audit(decision="deny", reason=f"amount above agent cap {cap}", **ctx)
         raise HTTPException(422, f"refunds above {cap} SAR need a human agent")
-    with httpx.Client(base_url=CRM, timeout=10) as h:
-        if c.tool == "get_customer":
-            r = h.get(f"/customers/{c.args['customer_id']}")
-        elif c.tool == "get_notes":
 \end{code}
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]
 \column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Tools are allowed per agent identity; everything else is denied and audited.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Argument caps live in the gateway and again in the downstream service.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Refunds over SAR 100 need approval by default. The gateway caps refunds at SAR 300 and the CRM at SAR 500.\par}
 \end{columns}
-\source{Course repository, Lab C07.2. Tested on the CPU route; see the lab README for the GPU route.}
+\source{Course repository excerpt, C07.2. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

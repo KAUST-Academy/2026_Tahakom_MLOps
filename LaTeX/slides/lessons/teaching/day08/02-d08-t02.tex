@@ -92,32 +92,30 @@ Fits enrichment, document and vision pipelines, batch scoring, and agent workflo
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-02-d08-t02}
 \begin{frame}[fragile,label=v64-code-02-d08-t02]{In Code: At-Least-Once with a DLQ}
-\renewcommand{\mlopscodesize}{\fontsize{6.3bp}{7.5bp}\selectfont}
+\renewcommand{\mlopscodesize}{\fontsize{6.2bp}{7.6bp}\selectfont}
 \begin{code}[title={\file{capstone/services/stream.py}}]{python}
-def process_batch(bus, batch: list[tuple[str, dict]], model_url: str, client: httpx.Client, attempts: dict) -> dict:
-    """Score a batch; publish predictions; route poison events to the DLQ. Returns counters."""
-    good = [(k, v) for k, v in batch if isinstance(v.get("text"), str) and 0 < len(v["text"]) <= 512]
-    for k, v in batch:
-        if (k, v) not in good:
-            bus.produce(DLQ, k, {**v, "error": "invalid event (text missing or too long)", "attempts": 1})
-    stats = {"scored": 0, "dlq": len(batch) - len(good), "retried": 0}
-    if not good:
-        return stats
-    try:
-        r = client.post(f"{model_url}/v1/predict", json={"texts": [v["text"] for _, v in good]},
-                        headers={"x-request-deadline-ms": "2000"})
-        r.raise_for_status()
-        body = r.json()
-        for (k, v), p in zip(good, body["predictions"]):
-            bus.produce(PREDICTIONS, k, {"message_id": v["message_id"], "intent": p["intent"],
-                                         "confidence": p["confidence"], "model_version": body["model_version"],
-                                         "trace_id": body.get("trace_id"), "event_time": v.get("event_time"),
+good = [(k, v) for k, v in batch if isinstance(v.get("text"), str) and 0 < len(v["text"]) <= 512]
+for k, v in batch:
+    if (k, v) not in good:
+        bus.produce(DLQ, k, {**v, "error": "invalid event (text missing or too long)", "attempts": 1})
+# ...
+try:
+    r = client.post(f"{model_url}/v1/predict", json={"texts": [v["text"] for _, v in good]},
+                    headers={"x-request-deadline-ms": "2000"})
+    r.raise_for_status()
+    # ...
+except httpx.HTTPError as exc:
+    for k, v in good:
+        n = attempts.get(v["message_id"], 0) + 1
+        attempts[v["message_id"]] = n
+        if n >= 3:
+            bus.produce(DLQ, k, {**v, "error": f"model call failed: {exc.__class__.__name__}", "attempts": n})
 \end{code}
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Offsets are committed only after predictions are produced.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace A poison message goes to the dead-letter topic instead of blocking the partition.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Invalid text goes directly to the dead-letter topic.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace After repeated model failures, route affected events to the same topic for investigation.\par}
 \end{columns}
-\source{Course repository, Lab Capstone. Tested on the CPU route; see the lab README for the GPU route.}
+\source{Course repository excerpt, Capstone. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

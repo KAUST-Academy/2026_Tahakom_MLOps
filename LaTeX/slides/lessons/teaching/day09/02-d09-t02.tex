@@ -115,14 +115,14 @@ Logging full prompts and completions by default is a PII, cost, and legal exposu
   \node[llm, small, minimum width=50mm, anchor=west] (chat2) at (0.9,-6.3)
     {child span \texttt{chat gpt-4.1}\\input\_tokens=1,940, output\_tokens=210,\\finish\_reasons=[stop], server.address};
   \foreach \y in {-1.7,-3.4,-4.75,-6.3}{\draw[flow] (0.35,\y) -- (0.9,\y);}
-  \node[box=blue, small, minimum width=50mm, anchor=west] (met) at (6.9,-1.7)
+  \node[box=blue, small, minimum width=50mm, anchor=west] (met) at (9.5,-1.7)
     {metrics emitted per call\\\texttt{gen\_ai.client.token.usage} (histogram by\\input / output token type) and\\\texttt{gen\_ai.client.operation.duration}};
-  \node[note, align=left, anchor=west] (n) at (6.9,-4.1)
+  \node[note, align=left, anchor=west] (n) at (9.5,-4.1)
     {opt-in only: gen\_ai.input.messages, gen\_ai.output.messages,\\gen\_ai.system\_instructions - content capture is a\\PII, cost and legal decision, off by default};
-  \node[box=teal, small, minimum width=50mm, anchor=west] (ev) at (6.9,-6.3)
+  \node[box=teal, small, minimum width=50mm, anchor=west] (ev) at (9.5,-6.3)
     {event \texttt{gen\_ai.evaluation.result}\\name=faithfulness, score=0.92, label=pass,\\judge model + judge prompt hash, explanation};
-  \draw[flow blue] (chat1.east) -- node[edge label]{emitted} (met.west);
-  \draw[flow teal] (chat2.east) -- node[edge label]{attached} (ev.west);
+  \draw[flow blue] (chat1.east) -- node[edge label,above]{emitted} (met.west);
+  \draw[flow teal] (chat2.east) -- node[edge label,above]{attached} (ev.west);
 \end{tikzpicture}
 % --- end figures/day09/genai-trace.tikz ---
 \end{adjustbox}\end{mlfigure}
@@ -180,11 +180,7 @@ Logging full prompts and completions by default is a PII, cost, and legal exposu
           - {key: http.request.body, action: delete}
           - {key: user.text, action: delete}
           - {key: authorization, action: delete}
-    exporters:
-      otlp/tempo:
-        endpoint: tempo.observability.svc:4317
-        tls: {insecure: true}
-      debug: {verbosity: basic}
+# ...
     service:
       pipelines:
         traces:
@@ -194,9 +190,9 @@ Logging full prompts and completions by default is a PII, cost, and legal exposu
 \end{code}
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace The collector is a second line of defence after application-side redaction.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Traces carry the model version, so one request maps to one release.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Delete sensitive attributes before exporting traces.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Redact at the application first. This filter covers only the named keys.\par}
 \end{columns}
-\source{Course repository, Lab C09.1. Tested on the CPU route; see the lab README for the GPU route.}
+\source{Course repository excerpt, C09.1. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

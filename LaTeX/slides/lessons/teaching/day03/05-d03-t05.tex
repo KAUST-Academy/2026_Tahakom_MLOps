@@ -120,20 +120,21 @@ PATCH & repackaging, dependency fix, identical weights & CVE bump; runtime image
 \begin{frame}[fragile,label=v64-code-05-d03-t05]{In Code: Registering a Challenger}
 \renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
 \begin{code}[title={\file{labs/C04.1-gated-registry-release/ci/register.py}}]{python}
-    mv = mlflow.register_model(f"models:/{meta['model_id']}", MODEL_NAME)
-    tags = {"git.sha": meta.get("git.sha", "local"), "ci.run_url": meta.get("ci.run_url", ""),
-            "eval.digest": file_digest(a.eval), "eval.macro_f1": str(ev["candidate"]["macro_f1"]),
-            "eval.test_digest": ev["test_digest"], "approved_by": a.approved_by,
-            "onnx.digest": ev["candidate"]["model_digest"], "gate": "passed"}
-    for k, v in tags.items():
-        client.set_model_version_tag(MODEL_NAME, mv.version, k, v)
-    client.set_registered_model_alias(MODEL_NAME, "challenger", mv.version)
+mv = mlflow.register_model(f"models:/{meta['model_id']}", MODEL_NAME)
+tags = {"git.sha": meta.get("git.sha", "local"), "ci.run_url": meta.get("ci.run_url", ""),
+        "eval.digest": file_digest(a.eval), "eval.macro_f1": str(ev["candidate"]["macro_f1"]),
+        "eval.test_digest": ev["test_digest"], "approved_by": a.approved_by,
+        "approval.mode": "manual-no-environment" if a.manual_approval else "github-environment",
+        "onnx.digest": ev["candidate"]["model_digest"], "gate": "passed"}
+for k, v in tags.items():
+    client.set_model_version_tag(MODEL_NAME, mv.version, k, v)
+client.set_registered_model_alias(MODEL_NAME, "challenger", mv.version)
 \end{code}
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Registration copies the evaluation evidence onto the model version as tags.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Only the alias @challenger is set; @champion is a release decision.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace The approval mode distinguishes an offline sign-off from a GitHub environment gate.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace The workflow supplies the run initiator. Capture the actual reviewer separately before promoting the challenger.\par}
 \end{columns}
-\source{Course repository, Lab C04.1. Tested on the CPU route; see the lab README for the GPU route.}
+\source{Course repository excerpt, C04.1. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

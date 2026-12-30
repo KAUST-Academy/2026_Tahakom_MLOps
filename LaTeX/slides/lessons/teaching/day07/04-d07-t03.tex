@@ -228,28 +228,19 @@ Hardware & NVIDIA, AMD, Intel, TPU, CPU & NVIDIA, AMD & NVIDIA only\\
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-04-d07-t03}
 \begin{frame}[fragile,label=v64-code-04-d07-t03]{In Code: Choosing a Layout and Precision}
-\renewcommand{\mlopscodesize}{\fontsize{6.7bp}{7.6bp}\selectfont}
+\renewcommand{\mlopscodesize}{\fontsize{6.25bp}{7.6bp}\selectfont}
 \begin{code}[title={\file{labs/C07.1-llm-serving/plan/placement.py}}]{python}
-def recommend(m: Model, hw: Hardware, opts: list[dict]) -> dict | None:
-    if not opts:
-        return None
-    if m.moe_active_b and hw.nodes > 1:
-        return {"layout": f"DP{hw.gpus_per_node * hw.nodes} attention + EP{hw.gpus_per_node * hw.nodes} experts",
-                "why": "MLA KV is tiny and replicated, so TP buys little; expert parallelism spreads the MoE weights, "
-                       "data-parallel attention keeps every rank serving. Never TP across the inter-node fabric.",
-                "precision": "fp8"}
-    # prefer the lowest-bit precision the hardware runs natively that still leaves KV room, then the smallest TP
-    order = ["fp8", "int8-w8a8", "bf16", "int4-awq"]
-    best = sorted(opts, key=lambda o: (order.index(o["precision"]), o["tp"]))[0]
-    return {"layout": f"TP{best['tp']} x DP{best['dp']}", "precision": best["precision"],
-            "why": "smallest TP that fits leaves the most replicas: TP lowers per-user latency, DP raises "
-                   "aggregate throughput and KV capacity (and a replica failure loses only 1/DP of capacity)."}
+order = ["fp8", "int8-w8a8", "bf16", "int4-awq"]
+best = sorted(opts, key=lambda o: (order.index(o["precision"]), o["tp"]))[0]
+return {"layout": f"TP{best['tp']} x DP{best['dp']}", "precision": best["precision"],
+        "why": "smallest TP that fits leaves the most replicas: TP lowers per-user latency, DP raises "
+               "aggregate throughput and KV capacity (and a replica failure loses only 1/DP of capacity)."}
 \end{code}
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Prefer the fewest GPUs per replica, then the highest precision that fits.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Hardware capability decides precision: no FP8 math on A100.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace For standard layouts, the script ranks feasible options by precision order first, then by increasing TP.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Treat the returned performance claims as hypotheses. Communication costs and KV allocation depend on the workload.\par}
 \end{columns}
-\source{Course repository, Lab C07.1. Tested on the CPU route; see the lab README for the GPU route.}
+\source{Course repository excerpt, C07.1. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame
