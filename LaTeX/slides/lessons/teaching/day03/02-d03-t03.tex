@@ -34,15 +34,15 @@
 \begin{tikzpicture}[node distance=4mm and 9mm, font=\sffamily\scriptsize]
   \node[comp, wide] (exp) {experiment\\\texttt{nlp/intent-classifier}};
   \node[comp, right=of exp, wide] (run) {run\\params, metrics, tags,\\source, env};
-  \node[box=purple, right=of run, wide] (lm) {LoggedModel\\\texttt{model\_id}, per-epoch\\checkpoints};
-  \node[svc, right=of lm, wide] (rv) {registered version\\alias \texttt{@champion}};
+  \node[box=purple, right=13mm of run, wide] (lm) {LoggedModel\\\texttt{model\_id}, per-epoch\\checkpoints};
+  \node[svc, right=13mm of lm, wide] (rv) {registered version\\alias \texttt{@champion}};
   \node[db, below=6mm of run, minimum width=24mm] (ds) {dataset\\name + digest};
   \node[box=amber, below=6mm of lm, wide] (ev) {evaluation runs\\metrics per dataset};
   \draw[flow] (exp) -- (run);
-  \draw[flow] (run) -- node[edge label]{produces} (lm);
-  \draw[flow] (lm) -- node[edge label]{register} (rv);
-  \draw[flow thin] (ds) -- node[edge label]{log\_input} (run);
-  \draw[flow thin] (ev) -- node[edge label]{model\_id} (lm);
+  \draw[flow] (run) -- node[edge label, above=0.7mm]{produces} (lm);
+  \draw[flow] (lm) -- node[edge label, above=0.7mm]{register} (rv);
+  \draw[flow thin] (ds) -- node[edge label, right=0.5mm]{log\_input} (run);
+  \draw[flow thin] (ev) -- node[edge label, right=0.5mm]{model\_id} (lm);
 \end{tikzpicture}
 \end{mlfigure}
 \begin{itemize}

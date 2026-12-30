@@ -248,6 +248,8 @@ The chain is measurable: \inlinecode{kv\_cache\_usage\_perc} saturates, \inlinec
 \mlopsFrameContext{v64-code-03-d07-t04}
 \begin{frame}[fragile,label=v64-code-03-d07-t04]{In Code: KV Cache by Arithmetic}
 \renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
+\renewcommand{\mlopsCodeGap}{1.5pt}
+\renewcommand{\mlopsCodeVerticalPadding}{2pt}
 \begin{code}[title={\file{labs/C07.1-llm-serving/plan/placement.py}}]{python}
 def kv_bytes_per_token(m: Model, dtype_bytes: float = 2.0) -> float:
     if m.mla_kv_dim:

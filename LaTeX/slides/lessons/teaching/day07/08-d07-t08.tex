@@ -164,30 +164,31 @@ Separate interactive, agent and batch traffic into pools with their own caps and
 \mlopsFrameContext{v64-code-08-d07-t08}
 \begin{frame}[fragile,label=v64-code-08-d07-t08]{In Code: Measuring TTFT and ITL}
 \renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
+\renewcommand{\mlopsCodeGap}{1.5pt}
+\renewcommand{\mlopsCodeVerticalPadding}{2pt}
 \begin{code}[title={\file{labs/C07.1-llm-serving/bench/bench\_llm.py}}]{python}
-async def one(client: httpx.AsyncClient, url: str, body: dict) -> dict:
-    t0 = time.perf_counter()
-    first, last, gaps, chunks, usage, status = None, None, [], 0, None, 0
-    try:
-        async with client.stream("POST", f"{url}/chat/completions", json=body) as r:
-            status = r.status_code
-            async for line in r.aiter_lines():
-                if not line.startswith("data: ") or line == "data: [DONE]":
-                    continue
-                d = json.loads(line[6:])
-                if d.get("usage"):
-                    usage = d["usage"]
-                delta = (d.get("choices") or [{}])[0].get("delta", {})
-                if delta.get("content") or delta.get("reasoning_content"):
-                    now = time.perf_counter()
-                    if first is None:
-                        first = now
-                    elif last is not None:
+async with client.stream("POST", f"{url}/chat/completions", json=body) as r:
+    status = r.status_code
+    async for line in r.aiter_lines():
+        if not line.startswith("data: ") or line == "data: [DONE]":
+            continue
+        d = json.loads(line[6:])
+        if d.get("usage"):
+            usage = d["usage"]
+        delta = (d.get("choices") or [{}])[0].get("delta", {})
+        if delta.get("content") or delta.get("reasoning_content"):
+            now = time.perf_counter()
+            if first is None:
+                first = now
+            elif last is not None:
+                gaps.append((now - last) * 1000)
+            last = now
+            chunks += 1
 \end{code}
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace TTFT is the time to the first streamed token; ITL is measured between tokens.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Prefix-cache hit rates come from the engine's own metrics, not the client.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace The first content chunk sets TTFT. Chunk gaps approximate token latency.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace One chunk can carry several tokens. Read prefix-cache hits from engine metrics.\par}
 \end{columns}
 \source{Course repository excerpt, C07.1. File and line references are in Code-examples.csv.}
 \end{frame}

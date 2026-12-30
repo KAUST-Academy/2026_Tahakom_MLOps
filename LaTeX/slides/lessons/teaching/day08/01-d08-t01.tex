@@ -93,6 +93,8 @@ LLM serving is the exception: the KV cache is \emph{soft} state that is expensiv
 \mlopsFrameContext{v64-code-01-d08-t01}
 \begin{frame}[fragile,label=v64-code-01-d08-t01]{In Code: Ingress with a Circuit Breaker}
 \renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
+\renewcommand{\mlopsCodeGap}{1.5pt}
+\renewcommand{\mlopsCodeVerticalPadding}{2pt}
 \begin{code}[title={\file{labs/C08.1-tiers-and-caching/tiers/ingress.py}}]{python}
 async def predict_upstream(texts: list[str]) -> list[dict]:
     if KIND == "triton":
@@ -107,9 +109,6 @@ async def predict_upstream(texts: list[str]) -> list[dict]:
     r = await client.post(f"{PREDICTOR}/v1/predict", json={"texts": texts})
     r.raise_for_status()
     return r.json()["predictions"]
-
-
-@app.get("/stats")
 \end{code}
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]

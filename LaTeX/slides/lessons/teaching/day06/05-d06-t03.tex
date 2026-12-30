@@ -9,24 +9,24 @@
 \mlopsFrameContext{v7-day06-restored-032}
 
 \begin{frame}[label=v7-day06-restored-032]{Diagnosing GPU Roofline Bottlenecks}
-\begin{mlfigure}[0.60]% --- inlined from figures/day06/slide-roofline.tikz ---
+\begin{mlfigure}[1.0]% --- inlined from figures/day06/slide-roofline.tikz ---
 % Slide variant of day06/roofline.tikz: the legend moves into the empty upper-left
 % region and drops the peak/bandwidth text (it is on the GPU reference table two
 % frames earlier), so the workload annotations stay visible. Same data.
 \begin{tikzpicture}
 \begin{axis}[
-    width=13cm, height=8cm,
+    width=16cm, height=7.3cm,
     xmode=log, ymode=log,
     xmin=0.5, xmax=5000, ymin=1, ymax=20000,
     xlabel={arithmetic intensity (FLOP per byte from HBM)},
     ylabel={attainable TFLOP/s},
-    xlabel style={font=\sffamily\scriptsize}, ylabel style={font=\sffamily\scriptsize},
-    tick label style={font=\sffamily\scriptsize},
+    xlabel style={font=\sffamily\small}, ylabel style={font=\sffamily\small},
+    tick label style={font=\sffamily\small},
     xtick={1,10,100,1000}, xticklabels={1,10,100,1000},
     ytick={1,10,100,1000,10000}, yticklabels={1,10,100,1000,10000},
     grid=major, grid style={mlGrayLight},
     axis lines*=left,
-    legend style={font=\sffamily\scriptsize, at={(0.5,-0.16)}, anchor=north, legend columns=3, draw=mlGrayLight, fill=white, /tikz/every even column/.append style={column sep=4mm}},
+    legend style={font=\sffamily\small, at={(0.5,-0.16)}, anchor=north, legend columns=3, draw=mlGrayLight, fill=white, /tikz/every even column/.append style={column sep=4mm}},
     legend cell align=left,
     every axis plot/.append style={line width=1pt, mark=none},
     cycle list={{oiBlue},{oiVermilion},{oiGreen},{oiPurple},{oiOrange}},
@@ -51,10 +51,10 @@
 % workload regions
 \draw[mlRed, dashed, line width=0.7pt] (axis cs:1,1) -- (axis cs:1,20000);
 \draw[mlRed, dashed, line width=0.7pt] (axis cs:4,1) -- (axis cs:4,20000);
-\node[font=\sffamily\scriptsize, text=mlRed, anchor=south west, align=left] at (axis cs:1.05,3000) {LLM decode, batch 1\\AI $\approx$ 1-4: memory-bound};
+\node[font=\sffamily\small, text=mlRed, anchor=south west, align=left] at (axis cs:1.05,3000) {LLM decode, batch 1\\AI $\approx$ 1-4: memory-bound};
 \draw[mlTeal!80!black, dashed, line width=0.7pt] (axis cs:300,1) -- (axis cs:300,20000);
-\node[font=\sffamily\scriptsize, text=mlTeal!80!black, anchor=south west, align=left] at (axis cs:330,1.4) {convs, prefill,\\batch GEMM:\\compute-bound};
-\node[font=\sffamily\scriptsize, text=mlNavy, anchor=north west] at (axis cs:33,45) {ridge points 153 / 295 / 206 / 562 / 1,125};
+\node[font=\sffamily\small, text=mlTeal!80!black, anchor=south west, align=left] at (axis cs:330,1.4) {convs, prefill,\\batch GEMM:\\check the ridge};
+\node[font=\sffamily\small, text=mlNavy, anchor=north west] at (axis cs:33,45) {ridge points 153 / 295 / 206 / 562 / 1,125};
 \end{axis}
 \end{tikzpicture}
 % --- end figures/day06/slide-roofline.tikz ---

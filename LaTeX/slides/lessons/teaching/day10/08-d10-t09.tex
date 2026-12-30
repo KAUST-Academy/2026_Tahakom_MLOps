@@ -88,26 +88,33 @@
 \mlopsFrameContext{v7-day10-restored-090}
 
 \begin{frame}[label=v7-day10-restored-090]{Prioritizing Dynamic Workload Credentials}
-\begin{mlfigurefit}[0.68]% --- inlined from figures/day10/secrets-flow.tikz ---
-\begin{tikzpicture}[node distance=8mm and 12mm, font=\sffamily\scriptsize]
-  \node[pod, wide, tall] (pod) {serving pod\\projected SA token\\+ agent sidecar};
-  \node[external, wide, above=of pod] (iam) {\faCloud\ cloud IAM\\workload identity federation};
-  \node[box=purple, wide, right=of pod] (vault) {Vault / OpenBao\\dynamic creds (TTL),\\PKI, transit};
-  \node[llm, wide, above=of vault] (gw) {LLM gateway\\provider keys held here;\\virtual keys + budgets};
-  \node[external, right=of gw] (prov) {model providers};
-  \node[db, below=of pod] (etcd) {etcd\\Secrets encrypted\\(KMS v2)};
-  \node[comp, wide, below=of vault] (eso) {External Secrets\\Operator (v1 API)\\refreshInterval};
-  \node[external, right=of eso] (sm) {secret manager\\AWS SM / GCP SM /\\Azure KV / Vault};
-  \node[storage, wide, below=of eso] (audit) {audit: Vault devices, CloudTrail,\\K8s audit policy on secrets verbs};
-  \draw[flow teal] (pod) -- node[edge label, align=center]{1. token exchange,\\no stored key} (iam);
-  \draw[flow] (pod) -- node[edge label]{2. lease} (vault);
-  \draw[flow gray] (sm) -- node[edge label]{3. sync} (eso);
-  \draw[flow gray] (eso) -- node[edge label]{K8s Secret} (etcd);
-  \draw[flow gray] (etcd) -- node[edge label]{mount} (pod);
-  \draw[flow] (pod.north east) -- node[edge label, pos=0.6]{virtual key} (gw.south west);
+\begin{mlfigurefit}[1.0]% --- inlined from figures/day10/secrets-flow.tikz ---
+\begin{tikzpicture}[x=1mm,y=-1mm,
+  cell/.style={inner sep=2pt,minimum height=9mm,font=\sffamily\fontsize{7.9bp}{9.01bp}\selectfont,align=center},
+  flow/.append style={-{Stealth[length=1.75mm,width=1.25mm]},line width=.67pt}]
+  \node[pod,cell,minimum width=32mm] (pod) at (0,0) {Serving Pod\\Projected identity};
+  \node[external,cell,minimum width=32mm] (iam) at (41,0) {Cloud IAM\\Exchange identity token};
+  \node[llm,cell,minimum width=32mm] (gw) at (82,0) {LLM gateway\\Virtual keys and limits};
+  \node[external,cell,minimum width=32mm] (prov) at (123,0) {Model providers\\Gateway holds keys};
+  \node[box=blue,cell,minimum width=32mm] (k) at (0,20) {Kubelet\\Mount Secret volume};
+  \node[svc,cell,minimum width=32mm] (api) at (41,20) {Kubernetes API\\Authorize Secret access};
+  \node[box=teal,cell,minimum width=32mm] (eso) at (82,20) {External Secrets\\Operator reconciliation};
+  \node[external,cell,minimum width=32mm] (sm) at (123,20) {Secret manager\\AWS, GCP or Azure};
+  \node[box=purple,cell,minimum width=32mm] (vault) at (0,40) {Vault / OpenBao\\Agent leases, TTL, PKI};
+  \node[db,cell,minimum width=12mm] (et) at (41,42) {etcd storage\\Encrypt at rest with KMS};
+  \node[note,cell,minimum width=72mm] (audit) at (103,40) {Audit Kubernetes Secret access, Vault requests\\and cloud activity through separate audit logs.};
+  \draw[flow both] (pod) -- (iam);
+  \draw[flow] (pod.north) -- (0,-11) -| node[edge label,pos=.25]{Virtual key} (gw.north);
   \draw[flow] (gw) -- (prov);
-  \draw[flow gray, dashed] (etcd.south) |- (audit.west);
-  \draw[flow gray, dashed] (vault.east) -- ++(4mm,0) |- ([yshift=2mm]audit.east);
+  \draw[flow teal] (sm) -- (eso);
+  \draw[flow teal] (eso) -- (api);
+  \draw[flow teal] (api) -- (k);
+  \draw[flow teal] (k) -- (pod);
+  \draw[flow both,{Stealth[length=1.6mm]}-{Stealth[length=1.6mm]}] (api) -- (et);
+  \draw[flow both] (pod.west) -- ++(-5mm,0) |- (vault.west);
+  \draw[flow dashed] (vault.south) -- (0,55) -| (audit.south);
+  \draw[flow dashed] ([xshift=-4mm]api.south east) -- ++(0,5) -| ([xshift=6mm]audit.north west);
+
 \end{tikzpicture}
 % --- end figures/day10/secrets-flow.tikz ---
 \end{mlfigurefit}
@@ -160,7 +167,7 @@
   \draw[flow] (pr) -- node[edge label, above=1.5mm]{merge} (dev);
   \draw[flow] (dev) -- node[edge label, above=1.5mm]{promote PR} (stg);
   \draw[flow] (stg) -- node[edge label, above=1.5mm]{promote PR} (prod);
-  \draw[flow purple] (art) -- node[edge label]{same path} (pr);
+  \draw[flow purple] (art.east) -| node[edge label,pos=.25,above=1mm]{same path} (pr.south);
   \draw[flow teal, dashed] (eso) -- (stg);
   \draw[flow teal, dashed] (eso.east) -| (prod.south);
   \draw[flow teal, dashed] (eso.west) -| (dev.south);

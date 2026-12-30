@@ -59,11 +59,11 @@
 \visualnode{q5}{([xshift=\mlopsVisualTwoStep]q4.north west)}{5 Inventory and sector duties}{Other systems still need an owner, card, and monitoring. Applicable duties accumulate. Sector rules add separate controls: SR 26-2, HIPAA/FDA, NYC LL 144, and Colorado SB 26-189 (ADMT notices).}
 \visualanchor{row2}{(q4)(q5)}
 \visualbar{dates}{([yshift=-\mlopsVisualRowGap]row2.south west)}{High-risk application dates}{Annex III: 2 December 2027. Annex I product-related systems: 2 August 2028. Continue all applicable intake checks.}
-\visualedge{q1.east}{q2.west}{}
-\visualedge{q2.east}{q3.west}{}
+\draw[course flow] (q1.east) -- (q2.west |- q1.east);
+\draw[course flow] (q2.east) -- (q3.west |- q2.east);
 \coordinate (rowturn) at ([yshift=-0.12cm]row1.south);
 \draw[course flow] (q3.south) -- (q3.south |- rowturn) -| (q4.north);
-\visualedge{q4.east}{q5.west}{}
+\draw[course flow] (q4.east) -- (q5.west |- q4.east);
 \end{coursevisual}
 % --- end figures/day10/risk-tiering.tikz ---
 

@@ -48,25 +48,25 @@ Device plugins still run the overwhelming majority of production clusters; DRA i
 \begin{frame}[label=v7-day01-restored-009]{Managing Workload Admission with Kueue}
 \begin{referencecanvas}
 \refineLead{Kueue accounts for shared GPU quota before admitted work can be placed and become ready.}
-\refineBox{ja}{0}{1.0}{3.45}{0.65}{refPale}{Job A}{}
-\refineBox{jb}{4.65}{1.0}{3.45}{0.65}{refPale}{Job B}{}
+\refineBox{ja}{0}{.75}{3.45}{0.65}{refPale}{Job A}{}
+\refineBox{jb}{4.65}{.75}{3.45}{0.65}{refPale}{Job B}{}
 \refineBox{lqa}{0}{2.03}{3.45}{0.83}{refSkyPale}{LocalQueue}{Namespace team-a}
 \refineBox{lqb}{4.65}{2.03}{3.45}{0.83}{refSkyPale}{LocalQueue}{Namespace team-b}
-\path[fill=refPurplePale,rounded corners=3pt] (-.12,3.12) rectangle (8.22,4.76);
-\node[ref text,font=\refineSmallFont,text=refPurpleInk] at (.20,3.20) {Cohort research: shared borrowing and reclaim policy};
-\refineBox{cqa}{0}{3.56}{3.45}{0.85}{refPale}{ClusterQueue team-a}{Nominal quota: 64 GPUs}
-\refineBox{cqb}{4.65}{3.56}{3.45}{0.85}{refPale}{ClusterQueue team-b}{Nominal quota: 64 GPUs}
-\refineBox{flavor}{1.75}{5.0}{4.6}{0.85}{refGreenPale}{ResourceFlavor h100}{Node labels and tolerations}
+\path[fill=refPurplePale,rounded corners=3pt] (-.12,3.35) rectangle (8.22,4.91);
+\node[ref text,font=\refineSmallFont,text=refPurpleInk] at (3.09,3.44) {Cohort: research};
+\refineBox{cqa}{0}{3.72}{3.45}{0.85}{refPale}{ClusterQueue team-a}{Nominal quota: 64 GPUs}
+\refineBox{cqb}{4.65}{3.72}{3.45}{0.85}{refPale}{ClusterQueue team-b}{Nominal quota: 64 GPUs}
+\refineBox{flavor}{1.75}{5.23}{4.6}{0.85}{refGreenPale}{ResourceFlavor h100}{Node labels and tolerations}
 \draw[refine arrow] (ja.south) -- (lqa.north);
 \draw[refine arrow] (jb.south) -- (lqb.north);
-\draw[refine arrow] (lqa.south) -- (1.725,3.16) -- (-.28,3.16) |- (cqa.west);
-\draw[refine arrow] (lqb.south) -- (6.375,3.16) -- (8.40,3.16) |- (cqb.east);
-\draw[refine control,<->] (cqa.east) -- node[above,font=\refineSmallFont,text=refMuted] {borrow} (cqb.west);
-\draw[refine control] (cqa.south) -- (cqa.south |- flavor.west) -- (flavor.west);
-\draw[refine control] (cqb.south) -- (cqb.south |- flavor.east) -- (flavor.east);
-\refineBox{stage0}{9.0}{0.9}{5.6}{1.48}{refPurplePale}{Reserve quota}{LocalQueue selects a ClusterQueue; flavor and cohort policy determine eligible quota.}
-\refineBox{stage1}{9.0}{2.63}{5.6}{1.48}{refSkyPale}{Place admitted work}{Topology feasibility and the Kubernetes Pod scheduler still determine runnable placement.}
-\refineBox{stage2}{9.0}{4.36}{5.6}{1.48}{refGreenPale}{Verify readiness}{Configured readiness timeouts can evict and requeue stalled work. Reservation alone is insufficient.}
+\draw[refine arrow] (lqa.south) -- (cqa.north);
+\draw[refine arrow] (lqb.south) -- (cqb.north);
+\draw[refine control,{Stealth[length=1.25mm]}-{Stealth[length=1.25mm]}] (cqa.east) -- node[above,font=\refineSmallFont,text=refMuted]{borrow} (cqb.west);
+\draw[refine control] ([xshift=-.85cm]cqa.south) |- (flavor.west);
+\draw[refine control] ([xshift=.85cm]cqb.south) |- (flavor.east);
+\refineBox{stage0}{9.0}{0.9}{5.6}{1.39}{refPurplePale}{Reserve quota}{Each LocalQueue points to a ClusterQueue. Quota and borrowing rules apply per flavor.}
+\refineBox{stage1}{9.0}{2.68}{5.6}{1.39}{refSkyPale}{Place admitted work}{After admission checks pass, the scheduler still needs suitable nodes for the Pods.}
+\refineBox{stage2}{9.0}{4.46}{5.6}{1.39}{refGreenPale}{Verify readiness}{Configured readiness timeouts can evict and requeue stalled work. Reservation alone is insufficient.}
 \end{referencecanvas}
 
 \end{frame}
@@ -90,7 +90,7 @@ Device plugins still run the overwhelming majority of production clusters; DRA i
   \node[pod, below=of p1] (p3) {worker-2\\\textcolor{mlTeal!70!black}{running}};
   \node[bad, right=of p3] (p4) {worker-3\\pending};
   \node[note, below=5mm of p3.south west, anchor=north west, text width=44mm] (n) {24 GPUs allocated, 0 useful work; NCCL rendezvous never completes};
-  \draw[flow red] (p4) -- (n);
+  \draw[flow red] (p4.south) -- (p4.south |- n.north);
 \end{tikzpicture}
 \end{mlfigurefit}
 }

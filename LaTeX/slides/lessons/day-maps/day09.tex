@@ -13,7 +13,7 @@
 \draw[day map data] (signal.east)--(collect.west);
 \draw[day map data] (collect.east)--(observe.west);
 \draw[day map data] (signal.south)--(quality.north);
-\draw[day map data] (observe.south west)--(sre.north east);
+\draw[day map data] ([xshift=5mm]observe.south west)--++(0,.42) -| ([xshift=-5mm]sre.north east);
 \draw[day map data] (quality.east)--(sre.west);
 \draw[day map control] (sre.east)--(incident.west);
 \draw[day map feedback] (incident.south)--(12.45,6.12)--(-.10,6.12)--(-.10,2.275)--(signal.west);

@@ -56,14 +56,15 @@
 \trainingrefpill{10.90}{0}{refSky}{Workload Coordination Layer}
 \node[ref text,text width=14.3cm,font=\refLead] at (0,.45) {Multi-job workloads need shared lifecycle rules when one failed worker group can invalidate the complete computation.};
 \jobsetcomparison
-\evidenceCell{0}{3.62}{8.75}{.60}{refSkyPale}{\textbf{Failure policy}\quad Match the failed Job and configured failure reason}{failure-policy}
-\evidenceCell{0}{4.64}{2.65}{.73}{refRosePale}{\textbf{Fail workload}\par Stop the JobSet}{fail-workload}
+\evidenceCell{0}{3.62}{8.75}{.60}{refSkyPale}{\textbf{Failure policy}\quad First matching rule determines the action. Examples below.}{failure-policy}
+\evidenceCell{0}{4.64}{2.65}{.73}{refRosePale}{\textbf{Fail workload}\par Mark JobSet failed}{fail-workload}
 \evidenceCell{3.05}{4.64}{2.65}{.73}{refPurplePale}{\textbf{Restart Job}\par Recreate one Job}{restart-job}
 \evidenceCell{6.10}{4.64}{2.65}{.73}{refGreenPale}{\textbf{Restart JobSet}\par Recreate child Jobs}{restart-set}
 \draw[ref arrow] (failure-policy.south) -- (4.375,4.42) -| (fail-workload.north);
+\fill[refSlate] (4.375,4.42) circle (1pt);
 \draw[ref arrow] (4.375,4.42) -- (restart-job.north);
 \draw[ref arrow] (4.375,4.42) -| (restart-set.north);
-\evidenceText{9.25}{3.70}{5.25}{Recovery contract}{Startup dependencies sequence related Jobs. Completion and restart rules govern the group; application checkpoints restore training progress.}
+\evidenceText{9.25}{3.70}{5.25}{Recovery contract}{JobSet coordinates startup and completion. Restart limits bound retries. Application checkpoints restore training progress.}
 \trainingEvidenceBand{5.70}{Use JobSet when related Jobs need coordinated lifecycle rules. It controls Jobs, while Kubernetes schedules their Pods.}
 \end{referencecanvas}
 \endgroup
@@ -188,12 +189,12 @@ Guarantee = configured entitlement; borrowing = opportunistic. Preempt only work
 \visualnode{r3}{(9.9,0)}{3 Resumable state}{A checkpoint must include the state needed to resume the work.}
 \visualanchor{inputrow}{(r1)(r2)(r3)}
 \visualbar{r4}{([yshift=-\mlopsVisualRowGap]inputrow.south west)}{4 Recovery verification}{Verify recovery by interrupting a run and checking the resumed result.}
-\coordinate (verificationjoin) at ([yshift=-0.19cm]inputrow.south);
+\coordinate (verificationjoin) at ([yshift=-0.14cm]inputrow.south);
 \draw[course connector] (r1.south) -- (r1.south |- verificationjoin);
 \draw[course connector] (r2.south) -- (r2.south |- verificationjoin);
 \draw[course connector] (r3.south) -- (r3.south |- verificationjoin);
 \draw[course connector] (r1.south |- verificationjoin) -- (r3.south |- verificationjoin);
-\draw[course flow] (verificationjoin) -- (r4.north);
+\draw[course flow] (verificationjoin) -- (verificationjoin |- r4.north);
 \end{coursevisual}
 \endgroup
 \end{frame}

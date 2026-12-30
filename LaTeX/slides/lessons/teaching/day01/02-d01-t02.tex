@@ -115,15 +115,17 @@
 }{%
 \begin{mlfigure}
 \begin{tikzpicture}[node distance=3.5mm, font=\sffamily\scriptsize]
-  \node[comp, wide] (gen) {\cmd{nvidia-ctk cdi generate}\\or jit-cdi at create time};
-  \node[storage, wide, below=of gen] (spec) {CDI spec\\\file{/etc/cdi/nvidia.yaml}};
+  \node[comp, wide] (gen) {\cmd{nvidia-ctk cdi generate}};
+  \node[storage, wide, below=of gen] (spec) {Static CDI example\\\file{/etc/cdi/nvidia.yaml}};
   \node[svc, wide, below=of spec] (rt) {containerd / CRI-O /\\Docker 25+ / Podman};
   \node[box=teal, wide, below=of rt] (ctr) {container: /dev/nvidia*,\\driver libs, env};
-  \node[external, right=8mm of rt, text width=20mm] (legacy) {legacy\\prestart hook};
+  \node[external, right=10mm of rt, text width=20mm] (legacy) {legacy\\prestart hook};
+  \node[comp,right=10mm of spec,text width=20mm] (jit) {JIT-CDI\\in memory};
+  \draw[flow] (jit.west) -- ++(-5mm,0) |- ([yshift=2mm]rt.east);
   \draw[flow] (gen) -- (spec);
   \draw[flow] (spec) -- (rt);
   \draw[flow] (rt) -- (ctr);
-  \draw[flow dashed] (legacy) -- (ctr);
+  \draw[flow dashed] (legacy.south) |- (ctr.east);
 \end{tikzpicture}
 \end{mlfigure}
 }
@@ -184,6 +186,8 @@
 \mlopsFrameContext{v64-code-02-d01-t02}
 \begin{frame}[fragile,label=v64-code-02-d01-t02]{In Code: A Two-Stage GPU Image}
 \renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
+\renewcommand{\mlopsCodeGap}{1.5pt}
+\renewcommand{\mlopsCodeVerticalPadding}{2pt}
 \begin{code}[title={\file{labs/C01.1-gpu-container-isolation/docker/Dockerfile}}]{docker}
 ARG CUDA_VERSION=12.8.1
 ARG UBUNTU=ubuntu24.04

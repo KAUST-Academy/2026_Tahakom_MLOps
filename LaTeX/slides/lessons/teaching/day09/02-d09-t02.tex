@@ -138,29 +138,29 @@ Logging full prompts and completions by default is a PII, cost, and legal exposu
   \node[pod, minimum width=26mm] (p2) at (0,0) {vLLM pod\\OTLP traces, /metrics};
   \node[pod, minimum width=26mm] (p3) at (0,-1.0) {gateway pod\\OTel SDK, /metrics};
   \node[box=purple, small, minimum width=34mm] (t1) at (4.2,0)
-    {tier-1 collectors\\(DaemonSet agent)\\memory\_limiter, k8sattributes,\\loadbalancing exporter};
-  \node[box=purple, small, minimum width=34mm] (t2) at (9.8,0)
-    {tier-2 collectors\\(StatefulSet gateway)\\tail\_sampling: errors, slow,\\canary, 2\% baseline; batch};
-  \node[db, font=\sffamily\scriptsize] (tempo) at (13.5,1.6) {Tempo\\traces};
-  \node[db, font=\sffamily\scriptsize] (loki) at (13.5,0) {Loki\\logs (OTLP)};
-  \node[db, font=\sffamily\scriptsize] (prom) at (13.5,-1.6) {Prometheus\\OTLP + scrape};
-  \node[box=navy, small, minimum width=22mm] (graf) at (16.8,0.8) {Grafana};
-  \node[bad, small, minimum width=26mm] (am) at (16.8,-1.6) {Alertmanager\\route by severity, team};
-  \node[comp, small, minimum width=34mm] (op) at (4.2,-3.4)
+    {tier-1 collectors\\(DaemonSet agent)\\memory\_limiter, k8sattributes,\\separate signal pipelines};
+  \node[box=purple, small, minimum width=34mm] (t2) at (9.8,1.85)
+    {tier-2 trace collectors\\(StatefulSet gateway)\\tail\_sampling: errors, slow,\\canary, 2\% baseline; batch};
+  \node[db, font=\sffamily\scriptsize] (tempo) at (14.2,1.85) {Tempo\\traces};
+  \node[db, font=\sffamily\scriptsize] (loki) at (14.2,0) {Loki\\logs (OTLP)};
+  \node[db, font=\sffamily\scriptsize] (prom) at (14.2,-1.85) {Prometheus\\OTLP + scrape};
+  \node[box=navy, small, minimum width=22mm] (graf) at (18.25,0) {Grafana\\queries};
+  \node[bad, small, minimum width=26mm] (am) at (18.25,-2.45) {Alertmanager\\route by severity, team};
+  \node[comp, small, minimum width=34mm] (op) at (4.2,-4.1)
     {Prometheus Operator\\ServiceMonitor, PodMonitor,\\PrometheusRule CRDs};
-  \draw[flow] (p1.east) -- node[edge label, pos=0.6]{OTLP} (t1.west);
+  \draw[flow] (p1.east) -- ++(5mm,0) |- ([yshift=4mm]t1.west);
   \draw[flow] (p2.east) -- (t1.west);
-  \draw[flow] (p3.east) -- (t1.west);
-  \draw[flow purple] (t1) -- node[edge label]{by trace ID} (t2);
+  \draw[flow] (p3.east) -- ++(5mm,0) |- ([yshift=-4mm]t1.west);
+  \draw[flow purple] (t1.north) |- node[edge label,pos=.75,above=.6mm]{spans by trace ID} (t2.west);
   \draw[flow purple] (t2.east) -- (tempo.west);
-  \draw[flow purple] (t2.east) -- (loki.west);
-  \draw[flow purple] (t2.east) -- (prom.west);
-  \draw[flow blue] (prom.south) -- ++(0,-0.4) -| node[edge label, pos=0.3]{scrape /metrics every 15 s} ([xshift=6mm]p3.south);
-  \draw[flow dashed] (op.east) -| node[edge label, pos=0.35]{generates scrape config + alert rules} ([xshift=5mm]prom.south);
-  \draw[flow red] (prom.east) -- node[edge label]{alerts} (am.west);
-  \draw[flow] (tempo.east) -- (graf.west);
-  \draw[flow] (loki.east) -- (graf.west);
-  \draw[flow] (prom.north east) -- (graf.south west);
+  \draw[flow] (t1.east) -- node[edge label,above=.5mm]{logs via OTLP} (loki.west);
+  \draw[flow] (t1.south) |- node[edge label,pos=.75,above=.5mm]{metrics via OTLP} (prom.west);
+  \draw[flow blue] ([xshift=-4mm]prom.south) -- ++(0,-3mm) -| node[edge label,pos=.25,below=.4mm]{scrape /metrics every 15 s} (p3.south);
+  \draw[flow dashed] (op.east) -| node[edge label,pos=.25,below=.5mm]{scrape configuration and alert rules} ([xshift=4mm]prom.south);
+  \draw[flow red] (prom.east) -- ++(4mm,0) |- node[edge label,pos=.75,below=.5mm]{alerts} (am.west);
+  \draw[flow] (graf.north) |- (tempo.east);
+  \draw[flow] (graf.west) -- (loki.east);
+  \draw[flow] (graf.south) -- ++(0,-5mm) -| ([xshift=5mm]prom.north);
 \end{tikzpicture}
 % --- end figures/day09/collector-topology.tikz ---
 \end{mlfigure}

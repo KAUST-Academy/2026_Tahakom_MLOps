@@ -16,11 +16,11 @@
   \node[svc, right=of v, wide] (al) {aliases (mutable)\\\texttt{@champion} \texttt{@challenger}};
   \node[good, right=of al, wide] (dep) {deployment\\resolve alias; pin version};
   \draw[flow] (rm) -- (v); \draw[flow] (v) -- (al); \draw[flow] (al) -- (dep);
-  \node[comp, below=7mm of v, wide] (cand) {candidate};
-  \node[box=amber, right=of cand, wide] (val) {validated};
-  \node[box=teal, right=of val, wide] (app) {approved};
-  \draw[flow] (cand) -- node[edge label]{CI gates} (val);
-  \draw[flow] (val) -- node[edge label]{human sign-off} (app);
+  \node[comp, below=10mm of v, wide] (cand) {candidate};
+  \node[box=amber, right=12mm of cand, wide] (val) {validated};
+  \node[box=teal, right=19mm of val, wide] (app) {approved};
+  \draw[flow] (cand) -- node[edge label, above=0.6mm]{CI gates} (val);
+  \draw[flow] (val) -- node[edge label, above=0.6mm]{human sign-off} (app);
   \draw[flow] (app.north) to[out=90,in=270] node[edge label, pos=0.4]{alias swap} (al.south);
 \end{tikzpicture}
 \end{mlfigure}

@@ -32,9 +32,13 @@
   \visualnode{triton}{(7.35,-1.37)}{Triton server}{Multi-framework serving; optional OpenAI frontend over a supported vLLM or TensorRT-LLM backend.}
   \visualanchor{backends}{(vllm)(triton)}
   \visualbar{resources}{(0,-3.02)}{Execution resources}{Supported weights, KV cache, kernels and CPU/GPU memory.}
-  \visualedge{gateway.south}{backends.north}{Routes admitted requests}
-  \visualedge{backends.south}{resources.north}{Schedules and executes model work}
-\end{coursevisual}
+  \foreach \b in {vllm,triton}{
+    \draw[course flow] (gateway.south -| \b.north) -- (\b.north);
+    \draw[course flow] (\b.south) -- (\b.south |- resources.north);
+  }
+  \node[course label] at ($(gateway.south)!.5!(backends.north)$) {Route admitted requests};
+  \node[course label] at ($(backends.south)!.5!(resources.north)$) {Execute model work};
+  \end{coursevisual}
 \vspace{\mlopsGapSmall}
 \trainingband{API adapter boundary}{The OpenAI frontend adapts the API; its selected backend owns token scheduling and paged attention.}
 \vspace{\mlopsGapSmall}

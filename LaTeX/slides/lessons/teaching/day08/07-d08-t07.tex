@@ -9,25 +9,30 @@
 \mlopsFrameContext{v7-day08-core-313}
 
 \begin{frame}[label=v7-day08-core-313]{Automating the Failure Recovery Lifecycle}
-\begin{mlfigure}[0.9]% --- inlined from figures/day08/failure-recovery-loop.tikz ---
-\begin{tikzpicture}[node distance=15mm and 24mm, font=\sffamily\scriptsize]
-  \node[good, wide] (ok) {healthy\\SLOs within budget};
-  \node[box=amber, wide, right=of ok] (det) {detected\\condition / alert /\\analysis failure};
-  \node[comp, wide, right=of det] (rem) {remediating\\(automated playbook)};
-  \node[good, wide, below=of rem] (ver) {verified\\SLO restored, node\\healthy, canary stable};
-  \node[bad, wide, below=of det] (esc) {escalated\\human approves\\novel or destructive action};
-  \node[note, above=4mm of det.north, anchor=south, align=left, xshift=14mm]
-    {detectors: DCGM / NPD / EKS NMA conditions (Xid, ECC, AcceleratedHardwareReady)\\SLO burn alerts \(\cdot\) Argo Rollouts AnalysisRun \(\cdot\) DLQ depth \(\cdot\) job failure policy};
-  \node[note, right=6mm of rem.east, anchor=west, align=left]
-    {playbooks: restart / reschedule\\cordon $\to$ drain (PDB) $\to$ reset or replace\\abort canary, revert traffic\\requeue job from checkpoint\\replay DLQ after fix};
-  \draw[flow] (ok) -- node[edge label]{signal} (det);
-  \draw[flow] (det) -- node[edge label,align=center]{classify\\transient or\\permanent} (rem);
-  \draw[flow] (rem) -- node[edge label]{re-check} (ver);
-  \draw[flow teal] (ver.south) -- ++(0,-14mm) -| node[edge label,pos=.25]{close and record} ([xshift=5mm]ok.south);
-  \draw[flow red] (rem.south west) -- node[edge label, align=center]{rate limit hit,\\unknown class} (esc.north east);
-  \draw[flow red, dashed] (ver.west) -- node[edge label]{still failing} (esc.east);
-  \draw[flow gray] (esc.west) -| node[edge label, pos=0.25]{runbook, retro} (ok.south west);
-  \node[lbl, below=2mm of esc.south, align=center] {guardrails: rate limits, dry-run, idempotent actions,\\no cluster-admin for LLM agents (propose, do not execute)};
+\begin{mlfigure}[1.0]% --- inlined from figures/day08/failure-recovery-loop.tikz ---
+\begin{tikzpicture}[x=1mm,y=-1mm,
+  cell/.style={inner sep=2pt,minimum height=9mm,font=\sffamily\fontsize{7.9bp}{9.01bp}\selectfont,align=center},
+  flow/.append style={-{Stealth[length=1.75mm,width=1.25mm]},line width=.67pt}]
+  \node[good,cell,minimum width=32mm] (ok) at (0,0) {Healthy\\Within SLO budget};
+  \node[box=amber,cell,minimum width=32mm] (det) at (44,0) {Detect and classify\\Alert or failed analysis};
+  \node[box=blue,cell,minimum width=32mm] (rem) at (88,0) {Remediate\\Run approved playbook};
+  \node[good,cell,minimum width=32mm] (verify) at (132,0) {Verify recovery\\SLO, node and canary};
+  \node[note,cell,minimum width=32mm] (sign) at (0,22) {Signals\\DCGM, NPD, EKS NMA\\Burn alerts, DLQ depth};
+  \node[bad,cell,minimum width=32mm] (esc) at (44,22) {Escalate\\Unknown or risky action};
+  \node[box=purple,cell,minimum width=32mm] (human) at (88,22) {Human review\\Authorize a safe fix};
+  \node[box=red,cell,minimum width=32mm] (fail) at (132,22) {Still failing\\Stop automatic retries};
+  \node[note,cell,minimum width=162mm] (tools) at (66,42) {Recovery options include draining under the Pod disruption budget, replacing a node, reverting traffic or replaying messages after a fix.\\Rate-limit retries, use idempotent actions and record the outcome. Agents can propose changes without cluster-admin access.};
+  \draw[flow] (ok) -- (det);
+  \draw[flow] (det) -- (rem);
+  \draw[flow] (rem) -- (verify);
+  \draw[flow red] (det) -- (esc);
+  \draw[flow] (esc) -- (human);
+  \draw[flow teal] (human) -- (rem);
+  \draw[flow red,dashed] (verify) -- (fail);
+  \draw[flow red] (fail) -- (human);
+  \draw[flow dashed] (sign.north) -- ++(0,-4) -| ([xshift=5mm]det.south west);
+  \draw[flow teal] (verify.north) -- (132,-11) -| node[edge label,pos=.25]{Checks pass. Close and record the incident.} (ok.north);
+
 \end{tikzpicture}
 % --- end figures/day08/failure-recovery-loop.tikz ---
 \end{mlfigure}
@@ -115,17 +120,18 @@
 \mlopsFrameContext{v64-code-07-d08-t07}
 \begin{frame}[fragile,label=v64-code-07-d08-t07]{In Code: Missing-Metric Policies}
 \renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
+\renewcommand{\mlopsCodeGap}{1.5pt}
+\renewcommand{\mlopsCodeVerticalPadding}{2pt}
 \begin{code}[title={\file{labs/C08.2-autoscaling-recovery/sim/autoscale\_sim.py}}]{python}
-        metric_ok = not (outage[0] <= t < outage[1])
-        desired = replicas
-        if metric_ok:   # the metric is the arrival rate (requests/s), as the KEDA query reports it
-            desired = min(rmax, max(rmin, math.ceil(lam / (mu * target_util))))
-        elif policy == "fallback":
-            desired = max(replicas, safe)
-        elif policy == "missing_as_zero":
-            desired = rmin
-        # freeze: desired = replicas
-        if desired > replicas:
+metric_ok = not (outage[0] <= t < outage[1])
+desired = replicas
+if metric_ok:   # the metric is the arrival rate (requests/s), as the KEDA query reports it
+    desired = min(rmax, max(rmin, math.ceil(lam / (mu * target_util))))
+elif policy == "fallback":
+    desired = max(replicas, safe)
+elif policy == "missing_as_zero":
+    desired = rmin
+# freeze: desired = replicas
 \end{code}
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]

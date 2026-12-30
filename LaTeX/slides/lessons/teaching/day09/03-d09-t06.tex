@@ -18,18 +18,18 @@
   \node[db, font=\sffamily\scriptsize] (prom) at (10.8,0) {Prometheus\\15 s scrape};
   \node[box=navy, small, minimum width=32mm] (graf) at (14.6,0) {Grafana dashboard 12239\\+ per-team showback};
   \node[note, align=center] (n) at (10.8,1.6) {also scrapes vLLM / Triton: queue depth,\\KV-cache \%, batch size, MFU - correlate};
-  \node[bad, small, minimum width=32mm] (rules) at (10.8,-1.9) {PrometheusRule\\urgent impact: page; recoverable\\fault: automation; throttling:\\ticket; idle GPUs: cost};
-  \node[bad, small, minimum width=26mm] (am) at (14.6,-1.9) {Alertmanager\\gpu-platform on-call};
-  \node[comp, small, minimum width=34mm] (npd) at (3.1,-2.3) {Node Problem Detector /\\cloud node agent\\NodeCondition from DCGM health};
-  \node[svc, small, minimum width=32mm] (rem) at (7.4,-2.3) {remediation controller\\scoped approved playbook\\contain, diagnose, verify};
+  \node[bad, small, minimum width=32mm] (rules) at (10.8,-2.45) {PrometheusRule definitions\\urgent impact: page; recoverable\\fault: automation; throttling:\\ticket; idle GPUs: cost};
+  \node[bad, small, minimum width=26mm] (am) at (14.6,-2.45) {Alertmanager\\gpu-platform on-call};
+  \node[comp, small, minimum width=34mm] (npd) at (2.95,-2.3) {Node Problem Detector /\\cloud node agent\\NodeCondition from DCGM health};
+  \node[svc, small, minimum width=32mm] (rem) at (7.03,-2.3) {remediation controller\\scoped approved playbook\\contain, diagnose, verify};
   \draw[flow] (g) -- (dcgm);
   \draw[flow] (dcgm) -- (exp);
-  \draw[flow] (exp) -- (prom);
-  \draw[flow] (prom) -- (graf);
-  \draw[flow dashed] (n) -- (prom);
-  \draw[flow red] (prom) -- (rules);
-  \draw[flow red] (rules) -- (am);
-  \draw[flow] (dcgm) -- node[edge label]{health status} (npd);
+  \draw[flow] (prom.west) -- (exp.east);
+  \draw[flow] (graf) -- (prom);
+  \draw[flow dashed] (prom) -- (n);
+  \draw[flow red] (rules.north) -- (prom.south);
+  \draw[flow red] ([xshift=5mm]prom.south) -- ++(0,-3mm) -| node[edge label,pos=.25,above=.5mm]{alerts} (am.north);
+  \draw[flow] (dcgm.south) -- node[edge label]{health status} (dcgm.south |- npd.north);
   \draw[flow] (npd) -- (rem);
   \draw[flow dashed] (rem.south) -- ++(0,-0.6) -| node[edge label, pos=0.3]{urgent impact / failed recovery} (am.south);
 \end{tikzpicture}
@@ -172,6 +172,8 @@ Dashboards showing only \inlinecode{GPU\_UTIL}; alerting on temperature alone; r
 \mlopsFrameContext{v64-code-03-d09-t06}
 \begin{frame}[fragile,label=v64-code-03-d09-t06]{In Code: Utilization That Means Work}
 \renewcommand{\mlopscodesize}{\fontsize{6.7bp}{7.6bp}\selectfont}
+\renewcommand{\mlopsCodeGap}{1.5pt}
+\renewcommand{\mlopsCodeVerticalPadding}{2pt}
 \begin{code}[title={\file{labs/C01.2-gpu-platform-evidence/tools/util\_report.py}}]{python}
 def from_prom(window: str) -> dict[str, dict]:
     from promql import query

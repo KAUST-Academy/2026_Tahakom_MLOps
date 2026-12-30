@@ -121,15 +121,13 @@ Shared dependency & a feature store or cache saturates & per-client rate limits;
 \mlopsFrameContext{v64-code-08-d08-t08}
 \begin{frame}[fragile,label=v64-code-08-d08-t08]{In Code: A Version-Aware Cache Key}
 \renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
+\renewcommand{\mlopsCodeGap}{1.5pt}
+\renewcommand{\mlopsCodeVerticalPadding}{2pt}
 \begin{code}[title={\file{labs/C08.1-tiers-and-caching/tiers/cache.py}}]{python}
-key = H(model name, model version, tokenizer version, normalized text)
-
-Because the version is part of the key, a new model version can never be
-served a stale answer from the old one: invalidation is structural, not a
-cron job. Normalization is the same function the model uses, so "Hi, I LOST my
-card" and "hi, i lost my card" share an entry, and Arabic diacritics do too.
-"""
+import hashlib
 # ...
+from mlopslab.text import normalize
+
 TOKENIZER_VERSION = "hash-v1"
 
 

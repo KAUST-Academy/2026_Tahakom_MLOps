@@ -59,25 +59,35 @@ A canary gate must be measurable inside the pause window. If the metric needs 45
 
 \begin{frame}[label=v7-day10-core-368]{Operating Progressive Delivery Feedback Loops}
 \begin{mlfigure}% --- inlined from figures/day10/canary-loop.tikz ---
-\begin{tikzpicture}[node distance=6mm and 9mm, font=\sffamily\scriptsize]
-  \node[db] (git) {Git\\Rollout +\\HTTPRoute};
-  \node[comp, wide, right=of git] (ctl) {Argo Rollouts\\controller};
-  \node[svc, wide, right=of ctl] (gw) {Gateway API\\HTTPRoute\\weights 95 / 5};
-  \node[pod, wide, right=of gw, yshift=6mm] (stable) {stable pods v13};
-  \node[pod, wide, below=4mm of stable] (canary) {canary pods v14};
-  \node[storage, wide, right=of stable, yshift=-5mm] (prom) {Prometheus +\\eval store};
-  \node[box=purple, wide, below=11mm of gw] (ar) {AnalysisRun\\success-rate, p95,\\uncertain-band share};
-  \node[box=gray, wide, below=of ar] (notify) {notifications +\\audit trail};
-  \node[note, right=of ar, align=left] {quality proxies are their own\\metrics next to latency and errors};
-  \draw[flow] (git) -- node[edge label]{sync} (ctl);
-  \draw[flow] (ctl) -- node[edge label]{setWeight} (gw);
+\begin{tikzpicture}[x=1mm,y=-1mm,
+  cell/.style={inner sep=2pt,minimum height=9mm,font=\sffamily\fontsize{8bp}{9.12bp}\selectfont,align=center},
+  flow/.append style={-{Stealth[length=1.75mm,width=1.25mm]},line width=.67pt}]
+  \node[db,cell,minimum width=12mm] (git) at (0,0) {Git revision\\Rollout and HTTPRoute};
+  \node[box=blue,cell,minimum width=31mm] (cd) at (40,0) {Argo CD syncs\\Kubernetes resources};
+  \node[box=teal,cell,minimum width=31mm] (ctl) at (80,0) {Argo Rollouts\\Reconciles the rollout};
+  \node[svc,cell,minimum width=31mm] (gw) at (120,0) {Gateway API\\HTTPRoute 95 / 5};
+  \node[box=gray,cell,minimum width=31mm] (log) at (0,20) {Notifications\\Audit history};
+  \node[llm,cell,minimum width=31mm] (ar) at (40,20) {AnalysisRun\\Periodic checks};
+  \node[box=amber,cell,minimum width=31mm] (ver) at (80,20) {Pass or fail\\Promote or abort};
+  \node[pod,cell,minimum width=20mm] (stable) at (109,20) {Stable v13\\95\%};
+  \node[pod,cell,minimum width=20mm] (canary) at (132,20) {Canary v14\\5\%};
+  \node[db,cell,minimum width=12mm] (p) at (40,42) {Prometheus\\and evaluation store};
+  \node[box=gray,cell,minimum width=31mm] (met) at (120,42) {Service metrics\\and quality signals};
+  \draw[flow] (git) -- (cd);
+  \draw[flow] (cd) -- (ctl);
+  \draw[flow] (ctl) -- (gw);
   \draw[flow] (gw) -- (stable);
   \draw[flow] (gw) -- (canary);
-  \draw[flow teal] (stable) -- node[edge label]{metrics} (prom);
-  \draw[flow teal] (canary) -- (prom);
-  \draw[flow teal] (prom.south) |- node[edge label, pos=0.75]{query per interval} ([yshift=-3mm]ar.east |- ar.east) -- (ar.east);
-  \draw[flow] (ar.west) -| node[edge label, pos=0.75, align=center]{pass: promote\\fail: abort} (ctl.south);
-  \draw[flow gray] (ar) -- (notify);
+  \draw[flow teal] (canary) -- (met);
+  \draw[flow teal] (stable) -- (met);
+  \draw[flow teal] (met) -- (p);
+  \draw[flow dashed] (ctl.south west) -- (ar.north east);
+  \draw[flow] (ar) -- (ver);
+  \draw[flow] (ver) -- (ctl);
+  \draw[flow gray] (ar) -- (log);
+  \draw[flow] ([xshift=-7mm]ar.south) -- node[edge label,left]{Query} ([xshift=-7mm]p.north);
+  \draw[flow teal] ([xshift=7mm]p.north) -- node[edge label,right]{Results} ([xshift=7mm]ar.south);
+\node[note] at (60,55) {Evaluate success rate, p95 latency and uncertain predictions separately before increasing exposure.};
 \end{tikzpicture}
 % --- end figures/day10/canary-loop.tikz ---
 \end{mlfigure}
@@ -92,14 +102,14 @@ A canary gate must be measurable inside the pause window. If the metric needs 45
 \visualbar{constraints}{(0,0)}{1 Constraints}{Fraud scorer at 400 rps, p95 SLO 120\,ms, error SLO 0.5\,\%, policy cap 5\,\% unvalidated}
 \begin{scope}
 \def\mlopsVisualWidth{\mlopsVisualThreeWidth}
-\visualnode{stage1}{([yshift=-\mlopsVisualRowGap]constraints.south west)}{2: 5 percent}{Step 1: \(0.05 \times 400 \times 600 \approx 12{,}000\) canary requests in 10 minutes - enough for a 99\,\% success rate to about \(\pm 0.2\) points;99\% fails the 99.5\% success gate}
-\visualnode{stage2}{([xshift=1*\mlopsVisualThreeStep,yshift=-\mlopsVisualRowGap]constraints.south west)}{3: 25 percent}{After a passed 5\,\% gate:25\,\% for 30 minutes gives 180,000 requests - enough to compare the uncertain-band share (6\,\% baseline, 8\,\% threshold) at high power}
-\visualnode{stage3}{([xshift=2*\mlopsVisualThreeStep,yshift=-\mlopsVisualRowGap]constraints.south west)}{4: 50 percent}{After a passed 25\,\% gate:50\,\% with a manual pause for the fraud-operations lead, who reads the shadow-agreement report}
+\visualnode{stage1}{([yshift=-\mlopsVisualRowGap]constraints.south west)}{2: 5 percent}{Step 1: \(0.05 \times 400 \times 600 \approx 12{,}000\) canary requests in 10 minutes - enough for a 99\,\% success rate to about \(\pm 0.2\) points. 99\% fails the 99.5\% success gate}
+\visualnode{stage2}{([xshift=1*\mlopsVisualThreeStep,yshift=-\mlopsVisualRowGap]constraints.south west)}{3: 25 percent}{After a passed 5\,\% gate: 25\,\% for 30 minutes gives 180,000 requests - enough to compare the uncertain-band share (6\,\% baseline, 8\,\% threshold) at high power}
+\visualnode{stage3}{([xshift=2*\mlopsVisualThreeStep,yshift=-\mlopsVisualRowGap]constraints.south west)}{4: 50 percent}{After a passed 25\,\% gate: 50\,\% with a manual pause for the fraud-operations lead, who reads the shadow-agreement report}
 \end{scope}
 \visualanchor{stagerow}{(stage1)(stage2)(stage3)}
 \visualbar{baseline}{([yshift=-\mlopsVisualRowGap]stagerow.south west)}{5 Baseline}{Use a comparable contemporaneous control with representative assignment. Pass all gates before expansion; hold inconclusive results and abort harm. Control sample sizes may differ}
-\visualedge{stage1.east}{stage2.west}{}
-\visualedge{stage2.east}{stage3.west}{}
+\draw[course flow] (stage1.east) -- (stage2.west |- stage1.east);
+\draw[course flow] (stage2.east) -- (stage3.west |- stage2.east);
 \end{coursevisual}
 \endgroup
 
@@ -185,6 +195,8 @@ strategy:
 \mlopsFrameContext{v64-code-01-d10-t01}
 \begin{frame}[fragile,label=v64-code-01-d10-t01]{In Code: A Canary Rollout with Analysis}
 \renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
+\renewcommand{\mlopsCodeGap}{1.5pt}
+\renewcommand{\mlopsCodeVerticalPadding}{2pt}
 \begin{code}[title={\file{labs/C10.1-canary-rollback/rollouts/rollout.yaml}}]{yaml}
   strategy:
     canary:

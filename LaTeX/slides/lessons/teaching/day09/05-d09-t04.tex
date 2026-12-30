@@ -71,8 +71,13 @@
   \draw[flow] (gold) -- (canary);
   \draw[flow amber] (fb) -- (review);
   \draw[flow amber] (prod.south) |- (fb.west);
-  \draw[flow dashed] (canary.east) -- ++(0.5,0) -- ++(0,3.8) node[edge label, pos=0.5, rotate=90]{promote or roll back} -- (metrics.east);
-  \draw[flow dashed] (ci.west) -- (-2.0,-3.8) -- (-2.0,0) node[edge label, pos=0.5, rotate=90]{gate before deploy} -- (prod.west);
+  \node[box=amber,small,minimum width=32mm] (decision) at (13.8,-5.45) {rollout decision\\promote or roll back};
+  \node[svc,small,minimum width=32mm] (deploy) at (3.9,-5.45) {deployment\\apply selected version};
+  \draw[flow] (metrics.south) -- node[edge label,right=0.7mm]{live scores} (canary.north);
+  \draw[flow] (canary.south) -- (decision.north);
+  \draw[flow dashed] (decision.west) -- node[edge label,above=0.6mm]{rollout action} (deploy.east);
+  \draw[flow dashed] (ci.south) -- node[edge label,right=1mm]{CI gate} (deploy.north);
+  \draw[flow dashed] (deploy.west) -- (-2.1,-5.45) -- (-2.1,0) -- (prod.west);
 \end{tikzpicture}
 % --- end figures/day09/eval-loop.tikz ---
 \end{adjustbox}\end{mlfigure}

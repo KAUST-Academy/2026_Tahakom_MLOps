@@ -66,38 +66,38 @@
 \mlopsFrameContext{v7-day06-restored-043}
 
 \begin{frame}[label=v7-day06-restored-043]{Keeping Video Frames in GPU Memory}
-\begin{mlfigure}[0.92]% --- inlined from figures/day06/deepstream-pipeline.tikz ---
-\begin{tikzpicture}[node distance=4mm and 6mm, font=\sffamily\scriptsize]
-  % sources
-  \node[external, small, minimum width=26mm] (cam1) {cam 1: RTSP};
-  \node[external, small, minimum width=26mm, below=2mm of cam1] (cam2) {cam 2 $\ldots$ N};
-  \node[box=teal, minimum width=26mm, right=of cam1, yshift=-4mm] (dec) {\texttt{nvurisrcbin}\\NVDEC $\rightarrow$ NVMM};
-  \node[comp, minimum width=26mm, right=of dec] (mux) {\texttt{nvstreammux}\\batch=N, timeout 33 ms};
-  \node[gpu, minimum width=26mm, right=of mux] (pgie) {\texttt{nvinfer} PGIE\\TensorRT engine};
-  \node[comp, minimum width=26mm, right=of pgie] (trk) {\texttt{nvtracker}\\NvDCF / MV3DT};
-  \node[comp, minimum width=26mm, right=of trk] (sgie) {SGIE (async)\\+ \texttt{nvdsanalytics}};
-  % branches
-  \node[svc, minimum width=26mm, below=8mm of sgie, xshift=16mm] (msg) {\texttt{nvmsgconv} $\rightarrow$\\\texttt{nvmsgbroker}};
-  \node[queue, minimum width=22mm, right=of msg] (kafka) {Kafka / MQTT};
-  \node[box=gray, minimum width=26mm, below=8mm of trk] (osd) {\texttt{nvdsosd} $\rightarrow$ tiler\\$\rightarrow$ NVENC / display};
-  % control plane and VLM
-  \node[box=purple, minimum width=26mm, below=8mm of dec] (rest) {control: Service Maker,\\REST add/remove/interval};
-  \node[llm, minimum width=26mm, below=8mm of pgie] (vlm) {\texttt{nvvllmvlm} (VLM)\\side branch, $\geq$40 GB};
-  \draw[flow] (cam1) -- (dec);
-  \draw[flow] (cam2) -- (dec);
-  \draw[flow] (dec) -- (mux);
-  \draw[flow] (mux) -- (pgie);
-  \draw[flow] (pgie) -- (trk);
-  \draw[flow] (trk) -- (sgie);
-  \draw[flow] (sgie.south) |- (msg.west);
-  \draw[flow] (msg) -- (kafka);
-  \draw[flow gray] (sgie.south) |- (osd.east);
-  \draw[flow dashed, mlPurple] (rest.north) -- (dec.south);
-  \draw[flow dashed, mlPurple] (rest.east) -- (vlm.west);
-  \draw[flow dashed, mlPurple] (pgie.south) -- (vlm.north);
+\begin{mlfigure}[1.0]% --- inlined from figures/day06/deepstream-pipeline.tikz ---
+\begin{tikzpicture}[x=1mm,y=-1mm,
+  cell/.style={inner sep=2pt,minimum height=9mm,font=\sffamily\fontsize{8bp}{9.12bp}\selectfont,align=center},
+  flow/.append style={-{Stealth[length=1.75mm,width=1.25mm]},line width=.67pt}]
+  \node[external,cell,minimum width=30mm] (cam) at (0,0) {RTSP cameras\\Streams 1 to N};
+  \node[box=teal,cell,minimum width=30mm] (dec) at (39,0) {nvurisrcbin\\NVDEC to NVMM};
+  \node[box=blue,cell,minimum width=30mm] (mux) at (78,0) {nvstreammux\\Batch N, 33 ms limit};
+  \node[gpu,cell,minimum width=30mm] (pg) at (117,0) {nvinfer PGIE\\TensorRT engine};
+  \node[box=purple,cell,minimum width=30mm] (ctl) at (0,19) {Service Maker\\REST source control};
+  \node[llm,cell,minimum width=30mm] (vl) at (117,38) {Optional VLM\\nvvllmvlm};
+  \node[box=blue,cell,minimum width=30mm] (trk) at (78,19) {nvtracker\\NvDCF / MV3DT};
+  \node[box=blue,cell,minimum width=30mm] (sg) at (39,19) {Async SGIE\\nvdsanalytics};
+  \node[box=gray,cell,minimum width=30mm] (osd) at (0,38) {Tiler and nvdsosd\\Encode or display};
+  \node[svc,cell,minimum width=30mm] (msg) at (39,38) {nvmsgconv\\nvmsgbroker};
+  \node[queue,cell,minimum width=30mm] (bus) at (78,38) {Kafka / MQTT\\Event consumers};
   \begin{scope}[on background layer]
-    \node[group filled, fit=(dec)(mux)(pgie)(trk)(sgie)(osd), label={[group label]north west:NVMM buffers: verify copies across each link}] {};
+    \node[group filled,fit=(dec)(mux)(pg)(sg)(trk),inner sep=3mm,label={[group label]north west:DeepStream GPU pipeline}] {};
   \end{scope}
+  \coordinate (fork) at (39,28);
+  \draw[flow] (cam) -- (dec);
+  \draw[flow] (dec) -- (mux);
+  \draw[flow] (mux) -- (pg);
+  \draw[flow] ([xshift=6mm]pg.south west) -- ++(0,4.5) -| ([xshift=-5mm]trk.north east);
+  \draw[flow] (trk) -- (sg);
+  \draw[flow dashed] (ctl.north) -- (0,10) -| (dec.south);
+  \draw[flow dashed] (pg.south) -- (vl.north);
+  \draw[flow] (fork) -| (osd.north);
+  \draw[flow] (fork) -- (msg.north);
+  \draw[flow] (msg) -- (bus);
+\draw[link] (sg.south) -- (fork);
+\fill[mlNavy] (fork) circle (1.4pt);
+\node[lbl] at (59,50) {Check each link for buffer copies. The tee separates the display and event paths.};
 \end{tikzpicture}
 % --- end figures/day06/deepstream-pipeline.tikz ---
 \end{mlfigure}
@@ -176,6 +176,8 @@
 \mlopsFrameContext{v64-code-06-d06-t04}
 \begin{frame}[fragile,label=v64-code-06-d06-t04]{In Code: A DeepStream Pipeline Definition}
 \renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
+\renewcommand{\mlopsCodeGap}{1.5pt}
+\renewcommand{\mlopsCodeVerticalPadding}{2pt}
 \begin{code}[title={\file{labs/C06.2-multicamera-capacity/deepstream/ds\_app.txt.tmpl}}]{ini}
 [streammux]
 gpu-id=0

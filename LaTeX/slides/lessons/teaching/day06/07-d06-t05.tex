@@ -10,22 +10,21 @@
 
 \begin{frame}[label=v7-day06-restored-055]{Calculating GPU Camera Capacity Limits}
 \begingroup
-\begin{coursevisual}[dense]{3}
-\visualnode{a1}{(0,0)}{Decode}{Engines × fps per engine / camera fps. Example: \(\lfloor 2\times600/30\rfloor=40\).}
-\visualnode{a2}{(\mlopsVisualThreeStep,0)}{Inference}{Measured inference fps / required fps per stream. Example: \(450/15=30\) streams.}
-\visualnode{a4}{(9.9,0)}{Surface memory}{Free pool bytes / bytes per stream. Example: 2,976 MB / (10 surfaces at 3.1 MB) = 96.}
-\visualanchor{constraints}{(a1)(a2)(a4)}
-\visualbar{a3}{([yshift=-\mlopsVisualRowGap]constraints.south west)}{Bottleneck}{Streams per GPU: \(\min(40,30,50,80,96)=30\) for decode, inference, CPU/tracker, PCIe and memory.}
-\visualbar{a5}{([yshift=-\mlopsVisualBarGap]a3.south west)}{Shared limits}{Divide CPU/tracker and PCIe budgets per GPU by demand per stream. Round down to 50 and 80 streams.}
-\visualbar{a6}{([yshift=-\mlopsVisualBarGap]a5.south west)}{Camera budget}{With 25\% headroom, allow \(\lfloor 0.75\times30\rfloor=22\) cameras per GPU. Recheck shared limits at scale.}
-\draw[course flow] (a1.south) -- ++(0,-0.12cm) -| (a3.north);
-\draw[course flow] (a2.south) -- ++(0,-0.12cm) -| (a3.north);
-\draw[course flow] (a4.south) -- ++(0,-0.12cm) -| (a3.north);
-\visualedge{a3.south}{a5.north}{}
-\visualedge{a5.south}{a6.north}{}
+\begin{coursevisual}[dense]{4}
+\tikzset{course node/.append style={minimum height=2.62cm,text height=.26cm,text depth=2.04cm}}
+\visualnode{a1}{(0,0)}{Decode}{2 engines at 600 fps each, 30 fps per camera.\\\(\lfloor 2\times600/30\rfloor=40\) streams.}
+\visualnode{a2}{(3.66,0)}{Inference}{450 fps measured, 15 fps required per camera.\\\(450/15=30\) streams.}
+\visualnode{a4}{(7.32,0)}{Surface memory}{2,976 MB free, 10 surfaces at 3.1 MB each per stream.\\\(2976/31=96\) streams.}
+\visualnode{a5}{(10.98,0)}{Shared limits}{Budget per GPU divided by use per stream, rounded down. CPU/tracker: 50 streams. PCIe: 80.}
+\tikzset{course node/.append style={minimum height=0.64cm,text height=,text depth=}}
+\visualanchor{constraints}{(a1)(a2)(a4)(a5)}
+\visualbar{a3}{([yshift=-5mm]constraints.south west)}{Bottleneck}{The smallest limit sets capacity. \(\min(40,30,96,50,80)=30\) streams per GPU.}
+\visualbar{a6}{([yshift=-4mm]a3.south west)}{Camera budget}{With 25\% headroom, allow \(\lfloor 0.75\times30\rfloor=22\) cameras per GPU. Recheck shared limits at scale.}
+\foreach \id in {a1,a2,a4,a5}{\draw[course flow] (\id.south) -- (\id.south |- a3.north);}
+\visualedge{a3.south}{a6.north}{}
 \end{coursevisual}
 \endgroup
-\source{NVIDIA Video Codec SDK 13.0 application note; DeepStream 9.1 performance page (Aug 2026).}
+\source{Illustrative inputs. See NVIDIA Video Codec SDK 13.0, NVDEC Application Note. Benchmark the full pipeline.}
 \end{frame}
 
 \mlopsFrameContext{v7-day06-restored-058}
@@ -65,38 +64,38 @@ MaskTracker & SAM2-based mask tracking & segmentation cases; expensive\\
 \mlopsFrameContext{v7-day06-restored-060}
 
 \begin{frame}[label=v7-day06-restored-060]{Designing Large Camera Fleets}
-\begin{mlfigure}[0.92]% --- inlined from figures/day06/slide-multistream-architecture.tikz ---
+\begin{mlfigure}[1.0]% --- inlined from figures/day06/slide-multistream-architecture.tikz ---
 % Slide variant of day06/multistream-architecture.tikz: the health/metrics edge
 % enters the observability box from the left instead of crossing its label, and
 % the worker-range label is spelled out. Same content, same shared styles.
-\begin{tikzpicture}[node distance=5mm and 8mm, font=\sffamily\scriptsize]
-  % ingest side
-  \node[external, wide] (cams) {1,000+ cameras\\2-8 Mbps each};
-  \node[db, right=of cams] (reg) {camera\\registry};
-  \node[svc, wide, right=of reg] (assign) {assignment service:\\decode + model cost,\\sticky camera$\rightarrow$GPU};
-  \node[comp, wide, below=of assign] (router) {stream router / VST\\RTSP relay, recording};
-  % workers
-  \node[gpu, wide, right=of assign, yshift=6mm] (w1) {GPU worker 1\\4 pipelines $\times$ 32 sources};
-  \node[gpu, wide, below=2mm of w1] (w2) {GPU workers 2 to K\\(one pod per GPU / MIG slice)};
-  \node[box=teal, wide, below=2mm of w2] (edge) {edge Jetson boxes\\8-32 cams per remote site};
-  % events
-  \node[queue, wide, right=of w2] (kafka) {Kafka topics\\partitioned by site};
-  \node[svc, wide, right=of kafka, yshift=6mm] (mtmc) {MTMC / MV3DT service\\global IDs, trajectories};
-  \node[llm, wide, below=2mm of mtmc] (vss) {VSS / VLM tier\\search, summaries, alerts};
-  \node[box=amber, wide, below=2mm of vss] (obs) {Prometheus + OTel\\REST health, dashboards};
-  \draw[flow] (cams) -- (reg);
-  \draw[flow] (reg) -- (assign);
-  \draw[flow] (cams.south) |- (router.west);
-  \draw[flow] (assign.east) -- (w1.west);
-  \draw[flow] (assign.east) -- (w2.west);
-  \draw[flow] (router.east) -| ([xshift=-4mm]w2.west) -- (w2.west);
-  \draw[flow] (cams.south) |- (edge.west);
-  \draw[flow] (w1.east) -- ++(4mm,0) |- (kafka.west);
-  \draw[flow] (w2) -- (kafka);
-  \draw[flow] (edge.east) -- ++(4mm,0) |- (kafka.west);
-  \draw[flow] (kafka.east) -- ++(4mm,0) |- (mtmc.west);
-  \draw[flow] (kafka.east) -- ++(4mm,0) |- (vss.west);
-  \draw[flow dashed, mlGray] (edge.south) |- node[edge label, pos=0.28]{health, metrics} (obs.west);
+\begin{tikzpicture}[x=1mm,y=-1mm,
+  cell/.style={inner sep=2pt,minimum height=9mm,font=\sffamily\fontsize{7.9bp}{9.01bp}\selectfont,align=center},
+  flow/.append style={-{Stealth[length=1.75mm,width=1.25mm]},line width=.67pt}]
+  \node[external,cell,minimum width=31mm] (cams) at (0,0) {1,000+ cameras\\2--8 Mb/s each};
+  \node[db,cell,minimum width=12mm] (reg) at (40,0) {Camera registry\\Site and stream IDs};
+  \node[svc,cell,minimum width=31mm] (as) at (80,0) {Assignment service\\Sticky GPU placement};
+  \node[box=purple,cell,minimum width=31mm] (cost) at (120,0) {Placement inputs\\Decode and model cost};
+  \node[box=blue,cell,minimum width=31mm] (relay) at (0,20) {Stream router / VST\\RTSP relay, recording};
+  \node[gpu,cell,minimum width=31mm] (gpu) at (40,20) {GPU workers\\4 pipelines of 32 feeds};
+  \node[queue,cell,minimum width=31mm] (bus) at (80,20) {Kafka topics\\Partition by site};
+  \node[svc,cell,minimum width=31mm] (mt) at (120,20) {MTMC / MV3DT\\Global trajectories};
+  \node[box=teal,cell,minimum width=31mm] (edge) at (40,40) {Edge Jetson workers\\8--32 feeds per site};
+  \node[box=amber,cell,minimum width=31mm] (obs) at (0,40) {Prometheus + OTel\\Health and metrics};
+  \node[llm,cell,minimum width=31mm] (vss) at (120,40) {VSS / VLM\\Search and alerts};
+  \draw[flow dashed] (cams) -- (reg);
+  \draw[flow dashed] (reg) -- (as);
+  \draw[flow dashed] (cost) -- (as);
+  \draw[flow dashed] (as.south) -- (80,10.8) -| (gpu.north);
+  \draw[flow] (cams) -- (relay);
+  \draw[flow] (relay) -- (gpu);
+  \draw[flow] (gpu) -- (bus);
+  \draw[flow] (bus) -- (mt);
+  \draw[flow] (bus.south) |- (vss.west);
+  \draw[flow] (relay.south east) -- (edge.north west);
+  \draw[flow] (edge.north east) -- (bus.south west);
+  \draw[flow dashed] (edge) -- (obs);
+  \draw[flow dashed] (relay) -- (obs);
+\node[lbl] at (60,52) {Solid arrows carry video or events. Dashed arrows show registration, placement and telemetry.};
 \end{tikzpicture}
 % --- end figures/day06/slide-multistream-architecture.tikz ---
 \end{mlfigure}
@@ -146,11 +145,11 @@ MaskTracker & SAM2-based mask tracking & segmentation cases; expensive\\
 \visualnode{a5}{([xshift=4.95cm,yshift=-\mlopsVisualRowGap]r1.south west)}{Tracker}{2-10\,ms}
 \visualnode{a6}{([xshift=0.0cm,yshift=-\mlopsVisualRowGap]r1.south west)}{Message conversion and brokering}{a few ms}
 \visualanchor{r2}{(a4)(a5)(a6)}
-\visualedge{a1.east}{a2.west}{}
-\visualedge{a2.east}{a3.west}{}
-\visualedge{a3.south}{a4.north}{}
-\visualedge{a4.west}{a5.east}{}
-\visualedge{a5.west}{a6.east}{}
+\draw[course flow] (a1.east) -- (a2.west |- a1.east);
+\draw[course flow] (a2.east) -- (a3.west |- a2.east);
+\draw[course flow] (a3.south) -- (a3.south |- a4.north);
+\draw[course flow] (a4.west) -- (a5.east |- a4.west);
+\draw[course flow] (a5.west) -- (a6.east |- a5.west);
 \end{coursevisual}
 \begin{keypoint}
 These are illustrative stage times, not hard bounds. Add queueing, scheduling and downstream backpressure. A 100\,ms target needs measured tail latency, tighter jitter buffers, small batches and suitable edge placement.

@@ -18,8 +18,8 @@
 \visualnode{r3}{(9.9,0)}{3 Online checks}{Check freshness and training-serving consistency before online use.}
 \visualanchor{stages}{(r1)(r2)(r3)}
 \visualbar{r4}{([yshift=-\mlopsVisualRowGap]stages.south west)}{4 Failure actions}{Map each failed rule to a logged, warned, quarantined, or blocked action.}
-\visualedge{r1.east}{r2.west}{}
-\visualedge{r2.east}{r3.west}{}
+\draw[course flow] (r1.east) -- (r2.west |- r1.east);
+\draw[course flow] (r2.east) -- (r3.west |- r2.east);
 \draw[course dependency] (r1.south) -- (r1.south |- r4.north);
 \draw[course dependency] (r2.south) -- (r2.south |- r4.north);
 \draw[course dependency] (r3.south) -- (r3.south |- r4.north);
@@ -125,12 +125,12 @@ An upstream team changed a currency column from ISO code to symbol. Every check 
 \begin{coursevisual}[standard]{2}
 \visualbar{r1}{(0,0)}{1 Version rules}{Version validation rules with the pipeline.}
 \visualnode{r2}{([yshift=-\mlopsVisualRowGap]r1.south west)}{2 Quarantine failures}{Quarantine a failing partition with its input identity and failure reason.}
-\visualnode{r4}{([xshift=\mlopsVisualTwoStep,yshift=-\mlopsVisualRowGap]r1.south west)}{4 Reconcile and publish}{Reconcile record counts and publish only after the required checks pass.}
-\visualanchor{process}{(r2)(r4)}
-\visualbar{r3}{([yshift=-\mlopsVisualRowGap]process.south west)}{3 Block consumers}{Keep consumers from seeing unvalidated outputs.}
-\visualedge{r1.south}{r2.north}{}
-\visualedge{r2.east}{r4.west}{}
-\draw[course connector] (r3.north west) -- ++(0,0.12) -| (r3.north east);
+\visualnode{r3}{([xshift=\mlopsVisualTwoStep,yshift=-\mlopsVisualRowGap]r1.south west)}{3 Block consumers}{Keep consumers from seeing unvalidated outputs.}
+\visualanchor{process}{(r2)(r3)}
+\visualbar{r4}{([yshift=-\mlopsVisualRowGap]process.south west)}{4 Reconcile and publish}{Reconcile record counts and publish only after the required checks pass.}
+\draw[course flow] (r1.south -| r2.north) -- (r2.north);
+\draw[course flow] (r2.east) -- (r3.west |- r2.east);
+\draw[course flow] (r3.south) -- (r3.south |- r4.north);
 \end{coursevisual}
 \endgroup
 \end{frame}
@@ -139,21 +139,28 @@ An upstream team changed a currency column from ISO code to symbol. Every check 
 \mlopsFrameContext{v64-code-05-d02-t04}
 \begin{frame}[fragile,label=v64-code-05-d02-t04]{In Code: A Versioned Expectation Suite}
 \renewcommand{\mlopscodesize}{\fontsize{6.5bp}{7.6bp}\selectfont}
+\renewcommand{\mlopsCodeGap}{1.5pt}
+\renewcommand{\mlopsCodeVerticalPadding}{2pt}
 \begin{code}[title={\file{labs/C02.2-data-quarantine/gate/suite.py}}]{python}
 def build_suite(partition_date: pd.Timestamp) -> gx.ExpectationSuite:
     e = gx.expectations
     s = gx.ExpectationSuite(name=f"support_messages_{SUITE_VERSION}",
                             meta={"version": SUITE_VERSION, "owner": "data-platform", "freshness_days": FRESHNESS_DAYS})
-    s.add_expectation(e.ExpectTableColumnsToMatchSet(column_set=COLUMNS, exact_match=True))
-    s.add_expectation(e.ExpectTableRowCountToBeBetween(min_value=MIN_ROWS))
-    for c in ["message_id", "text", "intent", "lang", "event_ts"]:
-        s.add_expectation(e.ExpectColumnValuesToNotBeNull(column=c))
-    s.add_expectation(e.ExpectColumnProportionOfUniqueValuesToBeBetween(column="message_id", min_value=1.0))
-    s.add_expectation(e.ExpectColumnValuesToBeInSet(column="intent", value_set=INTENTS))
-    s.add_expectation(e.ExpectColumnValuesToBeInSet(column="lang", value_set=["en", "ar"]))
-    s.add_expectation(e.ExpectColumnValuesToBeInSet(column="channel", value_set=["app", "web", "call_transcript"]))
-    s.add_expectation(e.ExpectColumnValueLengthsToBeBetween(column="text", min_value=2, max_value=512))
-    s.add_expectation(e.ExpectColumnMaxToBeBetween(
+    # ...
+s.add_expectation(e.ExpectTableColumnsToMatchSet(column_set=COLUMNS, exact_match=True))
+s.add_expectation(e.ExpectTableRowCountToBeBetween(min_value=MIN_ROWS))
+    # ...
+for c in ["message_id", "text", "intent", "lang", "event_ts"]:
+    s.add_expectation(e.ExpectColumnValuesToNotBeNull(column=c))
+s.add_expectation(e.ExpectColumnProportionOfUniqueValuesToBeBetween(column="message_id", min_value=1.0))
+    # ...
+s.add_expectation(e.ExpectColumnValuesToBeInSet(column="intent", value_set=INTENTS))
+s.add_expectation(e.ExpectColumnValuesToBeInSet(column="lang", value_set=["en", "ar"]))
+    # ...
+s.add_expectation(e.ExpectColumnMaxToBeBetween(
+    column="event_ts", min_value=partition_date - pd.Timedelta(days=FRESHNESS_DAYS),
+    max_value=partition_date + pd.Timedelta(days=1), meta={"rule": "freshness"}))
+return s
 \end{code}
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]

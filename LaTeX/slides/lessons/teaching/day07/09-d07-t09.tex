@@ -43,53 +43,45 @@ Day 7 topics LLM Deployment through LLM Performance are the substrate that serve
 
 \begin{frame}[label=v7-day07-core-267]{Separating Agent Workers from State}
 \begin{mlfigure}% --- inlined from figures/day07/agent-runtime.tikz ---
-\begin{tikzpicture}[node distance=5mm and 7mm, font=\sffamily\scriptsize]
-  % - request path: gateway -> agent worker (graph) -> tools behind an MCP gateway
-  \node[actor, align=center] (client) {\faUser\ client\\task request};
-  \node[svc, right=of client, align=center, minimum width=25mm] (gw) {AI gateway / job API\\\texttt{202 + task\_id}, webhook,\\tenant budget, model alias};
-  \node[box=blue, right=14mm of gw, align=center, minimum width=13mm] (plan) {plan};
-  \node[llm, right=of plan, align=center, minimum width=16mm] (llmcall) {LLM call\\(via gateway)};
-  \node[box=blue, right=of llmcall, align=center, minimum width=15mm] (tool) {tool call};
-  \node[box=amber, right=of tool, align=center, minimum width=18mm] (hitl) {\texttt{interrupt()}\\human approval};
-  \node[box=teal, right=of hitl, align=center, minimum width=13mm] (done) {respond};
-  \draw[flow] (plan) -- (llmcall);
-  \draw[flow] (llmcall) -- (tool);
-  \draw[flow] (tool) -- (hitl);
-  \draw[flow] (hitl) -- (done);
-  \draw[flow, dashed] (tool.north) -- ++(0,6mm) -| node[edge label, pos=0.28]{repeat within budget} (llmcall.north);
+\begin{tikzpicture}[x=1mm,y=1mm,
+  unit/.style={font=\sffamily\fontsize{9.25bp}{10.3bp}\selectfont,align=center,inner sep=3pt},
+  edge label/.append style={font=\sffamily\fontsize{8.4bp}{9bp}\selectfont}]
+  \node[actor,unit] (client) at (-7,0) {\faUser\ Client\\Task request};
+  \node[svc,unit] (gw) at (32,0) {AI gateway / job API\\\texttt{202 + task\_id}\\Webhook, tenant budget\\\texttt{thread\_id}, model alias};
+  \node[llm,unit] (llmcall) at (77,0) {Plan and call LLM\\via gateway};
+  \node[storage,unit] (gate) at (119,0) {Refund over SAR 100?\\Pause for approval\\with \texttt{interrupt()}};
+  \node[comp,unit] (tool) at (160,0) {Execute\\allowed tool};
+  \node[good,unit] (done) at (77,-18) {Respond};
+  \node[svc,unit] (mcpgw) at (201,0) {MCP gateway\\OAuth 2.1, tool allowlist\\Argument checks, audit};
+  \node[external,unit] (crm) at (201,-18) {CRM read (MCP server)};
+  \node[external,unit] (refund) at (201,-34) {Refund limits\\Gateway cap SAR 300\\CRM cap SAR 500};
+  \node[external,unit] (sbx) at (201,-50) {Code sandbox\\Container or microVM};
+  \node[db,unit] (mem) at (77,-43) {Memory store\\Mem0 / Graphiti / Letta\\Cross-session facts};
+  \node[db,unit] (ckpt) at (119,-43) {Checkpointer\\Postgres / Redis\\State after each step};
   \begin{scope}[on background layer]
-    \node[group filled, fit=(plan)(llmcall)(tool)(hitl)(done), inner xsep=8pt,inner ysep=23pt,
-          label={[group label]north west:agent worker: stateless pod, restartable mid-task}] (worker) {};
+    \node[group filled,fit={(llmcall)(gate)(tool)(done)(61,15)(174,-20)},inner sep=3mm,
+     label={[group label]north west:Agent worker in a stateless Pod. Resume a task from its checkpoint.}] (worker) {};
   \end{scope}
   \draw[flow] (client) -- (gw);
-  \draw[flow] (gw) -- node[edge label, pos=0.5, align=center]{\texttt{thread\_id}} (worker.west |- gw);
-  % - externalized state below the worker
-  \node[db, below=19mm of llmcall, align=center] (ckpt) {checkpointer\\Postgres / Redis\\state after every step};
-  \node[db, below=19mm of done, align=center] (mem) {memory store\\Mem0 / Graphiti / Letta\\cross-session facts};
-  \draw[flow both, thin] (llmcall.south) -- node[edge label, pos=0.5, align=center]{save /\\resume} (ckpt.north);
-  \draw[flow both, thin] (done.south) -- node[edge label, pos=0.5, align=center]{recall /\\write facts} (mem.north);
-  \draw[flow red, dashed] (hitl.south) -- ++(0,-4mm) -| node[edge label, pos=0.25, align=center]{approval persisted} (ckpt.north east);
-  % - tools behind an MCP gateway (right column)
-  \node[svc, right=12mm of done, align=center, minimum width=25mm] (mcpgw) {MCP gateway\\OAuth 2.1, tool allowlist,\\argument checks, action audit};
-  \node[external, below=6mm of mcpgw, align=center, minimum width=25mm] (crm) {CRM read (MCP server)};
-  \node[external, below=4mm of crm, align=center, minimum width=25mm] (refund) {Refund approval above SAR 100\\Gateway cap: SAR 300\\CRM cap: SAR 500};
-  \node[external, below=4mm of refund, align=center, minimum width=25mm] (sbx) {code sandbox\\(container / microVM)};
-  \draw[flow] (tool.north east) -- ++(0,17mm) -| node[edge label, pos=0.25]{authorized tool call} (mcpgw.north);
+  \draw[flow] (gw) -- (llmcall);
+  \draw[flow] (llmcall) -- (gate);
+  \draw[flow teal] (gate) -- (tool);
+  \draw[flow both] (tool) -- (mcpgw);
+  \draw[flow dashed] (tool.north) -- (160,14) -| node[edge label,pos=.25]{Tool result. Repeat within budget.} (llmcall.north);
+  \draw[flow red,dashed] (gate.north) -- (119,9) -| node[edge label,pos=.25]{Denied} ([xshift=6mm]llmcall.north);
+  \draw[flow] (llmcall) -- node[edge label]{No pending calls} (done);
+  \draw[flow both,thin] (done) -- node[edge label,left]{Recall / write} (mem);
+  \draw[flow both,thin] (gate) -- node[edge label]{Save / resume} (ckpt);
+  \draw[flow red,dashed] ([xshift=-4mm]gate.south east) -- ++(0,-4mm) -| (144,-14) |- node[edge label,pos=.34,right,align=left]{Persist\\decision} ([yshift=1mm]ckpt.east);
   \draw[flow] (mcpgw) -- (crm);
   \draw[flow] (mcpgw.east) -- ++(4mm,0) |- (refund.east);
   \draw[flow] (mcpgw.east) -- ++(7mm,0) |- (sbx.east);
-  % - AgentOps plane spanning the width
-  \node[layer, minimum width=200mm, align=center, anchor=north]
-        (obs) at ($(client.west |- sbx.south)!0.5!(sbx.east |- sbx.south) + (0,-8mm)$)
-        {AgentOps plane: policy-scoped full or sampled traces (\texttt{invoke\_agent} $\to$ LLM $\to$ \texttt{execute\_tool} spans) \(\cdot\) budgets per task (steps, tokens, wall clock, \$) with a kill switch \(\cdot\) task-level metrics\\(success, steps/task, \$/task, tool-error, loop/abort, human-takeover rate) \(\cdot\) eval loop: failed traces $\to$ dataset $\to$ CI gate $\to$ canary of prompt, graph and model version};
-  \draw[flow gray, thin] (ckpt.south) -- (obs.north -| ckpt.south);
-  \draw[flow gray, thin] (mem.south) -- (obs.north -| mem.south);
-  \draw[flow gray, thin] (sbx.south) -- (obs.north -| sbx.south);
-  \draw[flow gray, thin] (gw.south) -- (obs.north -| gw.south);
+  \node[layer,unit,minimum width=226mm] (obs) at (103,-68)
+    {\textbf{AgentOps}\quad Trace the model and tool calls. Enforce step, token, time and cost limits. Track success, tool errors and human takeovers.\\
+    Only approved or exempt calls reach the MCP gateway. A denied refund returns to the LLM without executing the tool.};
+  \foreach \n in {gw,mem,ckpt,sbx}{\draw[flow gray,thin] (\n.south) -- (obs.north -| \n.south);}
 \end{tikzpicture}
-% --- end figures/day07/agent-runtime.tikz ---
 \end{mlfigure}
-
 \end{frame}
 
 \mlopsFrameContext{v30-intro-langgraph}
@@ -163,42 +155,31 @@ Letta (MemGPT) & core / recall / archival tiers managed by the agent & self-mana
 \mlopsFrameContext{v7-day07-core-276}
 
 \begin{frame}[label=v7-day07-core-276]{Tracing Agent Tasks and Operations}
-\begin{mlfigurefit}[0.86]% --- inlined from figures/day07/agent-trace-tree.tikz ---
-\begin{tikzpicture}[node distance=2.5mm and 6mm, font=\sffamily\scriptsize]
-  % - left: one task = one trace tree
-  \node[box=navy, align=left, minimum width=62mm, anchor=west] (root) at (0,0) {\texttt{invoke\_agent} support-agent \hfill 4.8\,s \(\cdot\) 11.2k tok \(\cdot\) \$0.031};
-  \node[llm, align=left, minimum width=56mm, anchor=west, below right=2.5mm and 6mm of root.south west] (s1) {\texttt{chat} chat-default (plan) \hfill 0.6\,s \(\cdot\) 1.9k in / 120 out};
-  \node[box=blue, align=left, minimum width=56mm, anchor=west, below=of s1.south west, xshift=0mm] (s2) {\texttt{execute\_tool} crm.lookup \hfill 0.3\,s \(\cdot\) ok};
-  \node[llm, align=left, minimum width=56mm, anchor=west, below=of s2.south west] (s3) {\texttt{chat} chat-default (decide) \hfill 0.9\,s \(\cdot\) 3.4k in / 210 out};
-  \node[box=amber, align=left, minimum width=56mm, anchor=west, below=of s3.south west] (s4) {\texttt{execute\_tool} refund \hfill interrupt: approval 1.7\,s};
-  \node[box=red, align=left, minimum width=56mm, anchor=west, below=of s4.south west] (s5) {\texttt{execute\_tool} crm.update \hfill error 503 $\to$ retry ok};
-  \node[llm, align=left, minimum width=56mm, anchor=west, below=of s5.south west] (s6) {\texttt{chat} chat-default (final) \hfill 0.7\,s \(\cdot\) 4.1k in / 160 out};
-  \foreach \s in {s1,s2,s3,s4,s5,s6}{\draw[link] (root.south west) ++(3mm,0) |- (\s.west);}
-  \node[lbl, below=3mm of s6.south west, anchor=north west, align=left] {attributes per span (OTel GenAI, Development status): \texttt{gen\_ai.operation.name}, \texttt{gen\_ai.request.model},\\\texttt{gen\_ai.usage.input\_tokens} / \texttt{output\_tokens}, \texttt{gen\_ai.tool.name}, session and user id, prompt name + version, policy version};
-  % - right: task-level metrics panel
-  \node[box=gray, align=left, minimum width=50mm, anchor=north west, right=10mm of root.north east, yshift=0mm] (m) {\textbf{task-level metrics (per version, per tenant)}\\[1pt]
-    task success rate \hfill 91.4\,\%\\
-    steps per task (p50 / p95) \hfill 6 / 14\\
-    tokens and \$ per task (p50 / p95) \hfill \$0.03 / \$0.11\\
-    tool-error rate \hfill 2.1\,\%\\
-    loop / budget-kill rate \hfill 0.4\,\%\\
-    human-takeover rate \hfill 5.2\,\%\\
-    task duration p95 \hfill 12.8\,s\\
-    guardrail block rate \hfill 0.9\,\%};
-  \node[box=teal, align=left, minimum width=50mm, anchor=north west, below=4mm of m.south west] (ev) {\textbf{evaluation loop}\\[1pt]
-    offline: task dataset + programmatic checks\\+ calibrated judge over trajectories\\
-    online: A/B on task success and block rate\\
-    weekly: failed traces $\to$ regression cases};
-  \draw[flow gray, thin] (root.east) -- (m.west |- root.east);
-  \draw[flow gray, thin, dashed] (s5.east) -- ++(4mm,0) |- (ev.west);
+\begin{mlfigurefit}[0.87]% --- inlined from figures/day07/agent-trace-tree.tikz ---
+\begin{tikzpicture}[x=1mm,y=-1mm,
+  cell/.style={inner sep=2pt,minimum height=7mm,font=\sffamily\fontsize{7.6bp}{8.66bp}\selectfont,align=center},
+  flow/.append style={-{Stealth[length=1.75mm,width=1.25mm]},line width=.67pt}]
+  \node[box=navy,cell,minimum width=72mm] (root) at (23,0) {Agent task \texttt{support-agent} \quad 4.8 s, 9,890 tokens, \$0.031};
+  \node[llm,cell,minimum width=63mm] (s1) at (27,10) {Plan \quad 0.6 s \quad 1,900 input + 120 output tokens};
+  \node[box=blue,cell,minimum width=63mm] (s2) at (27,19) {CRM lookup \quad 0.3 s \quad Customer found};
+  \node[llm,cell,minimum width=63mm] (s3) at (27,28) {Decide \quad 0.9 s \quad 3,400 input + 210 output tokens};
+  \node[box=amber,cell,minimum width=63mm] (s4) at (27,37) {Refund approval \quad Pause for 1.7 s};
+  \node[box=red,cell,minimum width=63mm] (s5) at (27,46) {CRM update \quad HTTP 503, retry succeeded};
+  \node[llm,cell,minimum width=63mm] (s6) at (27,55) {Reply \quad 0.7 s \quad 4,100 input + 160 output tokens};
+  \node[box=gray,cell,minimum width=61mm] (m) at (101,10) {Task metrics by version and tenant\\Success 91.4\%, tool errors 2.1\%\\Human takeover 5.2\%, budget stops 0.4\%\\Steps p50 / p95 \quad 6 / 14\\Cost p50 / p95 \quad \$0.03 / \$0.11\\Task duration p95 \quad 12.8 s};
+  \node[box=teal,cell,minimum width=61mm] (ev) at (101,37) {Evaluation loop\\Test tasks with checks and calibrated judges.\\Compare live success and block rates.\\Add failures to regression tests each week.};
+  \node[note,cell,minimum width=61mm] (att) at (101,55) {Record tool, model, token counts, policy\\and prompt versions on relevant spans.};
+  \draw[flow] (root.east) -- (m.north west);
+  \draw[flow dashed] (m) -- node[edge label]{review failures} (ev);
+\coordinate (trunk) at (-10,3); \draw[link] (trunk) -- (-10,55);
+\foreach \n in {s1,s2,s3,s4,s5,s6}{\draw[flow thin] (trunk |- \n.west) -- (\n.west);}
 \end{tikzpicture}
 % --- end figures/day07/agent-trace-tree.tikz ---
 \end{mlfigurefit}
 \begin{itemize}
-  \item Metrics off this tree: task success, steps, tokens and dollars per task, tool-error and budget-kill rate, p95 duration - sliced by prompt, graph and model version, and tenant
-  \item Use bounded full tracing for selected workloads or validated tail sampling for rare failures, with explicit privacy, retention and capacity limits
+  \item Sum tokens across the three model calls. Limit trace sampling, access and retention.
 \end{itemize}
-\source{OpenTelemetry GenAI semantic conventions; nothing \inlinecode{gen\_ai.*} is Stable as of August 2026.}
+\source{OpenTelemetry GenAI semantic conventions; development status in the course snapshot.}
 
 
 \end{frame}

@@ -10,22 +10,29 @@
 
 \begin{frame}[label=v7-day01-restored-038]{Mapping HGX Node Interconnects}
 \begin{mlfigure}
-\begin{tikzpicture}[font=\sffamily\scriptsize]
-  \node[box=sky,text width=130mm,minimum height=8mm] (nic) at (6.5,0) {8x ConnectX-7 400G rail NICs (one per GPU) - 3.2 Tb/s per node; CX-8 800G on B300 - 6.4 Tb/s};
-  \foreach \i in {0,...,7}{\node[gpu,minimum width=14mm,minimum height=6mm] (g\i) at (.725+1.65*\i,-1.25) {GPU\i};}
-  \node[box=navy,text width=130mm,minimum height=8mm] (nvs) at (6.5,-2.5) {NVSwitch - 900 GB/s per GPU (H100); 1.8 TB/s (B200/B300), 14.4 TB/s per tray};
-  \node[cpu,text width=34mm,minimum height=9mm] (cpu) at (2.1,-4.05) {2x CPU (or Grace)};
-  \node[storage,text width=34mm,minimum height=9mm] (nvme) at (6.5,-4.05) {local NVMe \(\approx\)30 TB\\(P6: 8x 3.84 TB)};
-  \node[box=purple,text width=34mm,minimum height=9mm] (dpu) at (10.9,-4.05) {1-2x BlueField DPU\\storage / north-south};
-  \foreach \i in {0,...,7}{\draw[flow thin] (g\i.north) -- (g\i.north |- nic.south);}
-  \foreach \i in {0,...,7}{\draw[flow thin,gray] (g\i.south) -- (g\i.south |- nvs.north);}
-  \draw[flow both,shorten >=1pt,shorten <=1pt] (cpu.north) -- node[edge label,right]{PCIe Gen5} (cpu.north |- nvs.south);
+\begin{tikzpicture}[x=1mm,y=-1mm,
+  cell/.style={inner sep=2pt,minimum height=9mm,font=\sffamily\fontsize{8.4bp}{9.58bp}\selectfont,align=center},
+  flow/.append style={-{Stealth[length=1.75mm,width=1.25mm]},line width=.67pt}]
+  \node[storage,cell,minimum width=26mm] (disk) at (0,0) {Local NVMe\\storage};
+  \node[cpu,cell,minimum width=29mm] (host) at (35,0) {Host CPUs\\PCIe Gen5 root ports};
+  \node[box=sky,cell,minimum width=43mm] (net) at (77,0) {8 ConnectX-7 rail NICs\\400 Gb/s each, 3.2 Tb/s total};
+  \node[box=purple,cell,minimum width=31mm] (dpu) at (122,0) {Optional BlueField DPU\\Storage and external I/O};
+  \node[box=blue,cell,minimum height=6mm,minimum width=154mm] (sw) at (63,14) {PCIe switch groups (logical view, wiring varies by server)};
+  \node[box=navy,cell,minimum height=6mm,minimum width=154mm] (fabric) at (63,39) {NVLink via NVSwitch \quad up to 900 GB/s bidirectional per H100 SXM GPU};
+  
+  \foreach \n in {disk,host,net,dpu}{\draw[flow both,{Stealth[length=1.6mm]}-{Stealth[length=1.6mm]}] (\n.south) -- (\n.south |- sw.north);}
+  \foreach \i in {0,...,7}{
+    \node[gpu,minimum width=15mm] (gpu\i) at ({-4.375+19.25*\i},26.5) {GPU \i};
+    \draw[flow both,{Stealth[length=1.6mm]}-{Stealth[length=1.6mm]}] (gpu\i.north) -- (gpu\i.north |- sw.south);
+    \draw[flow both,{Stealth[length=1.6mm]}-{Stealth[length=1.6mm]}] (gpu\i.south) -- (gpu\i.south |- fabric.north);
+  }
 \end{tikzpicture}
 \end{mlfigure}
 \begin{itemize}
-  \item Rail design: each GPU pairs with ``its'' NIC under one PCIe switch - locality NCCL exploits
+  \item H100 example. Check PCIe locality before pairing each GPU with a rail NIC for NCCL traffic.
+  \item B200/B300 NVLink reaches 1.8 TB/s per GPU. Eight 800 Gb/s ConnectX-8 NICs provide 6.4 Tb/s on B300.
 \end{itemize}
-\source{NVIDIA HGX specifications; AWS P6 instance page.}
+\source{NVIDIA DGX H100/H200 User Guide and HGX B300 reference architecture.}
 \end{frame}
 
 \mlopsFrameContext{v29-network-storage-integration}
@@ -80,23 +87,23 @@ RoCE without lossless config (PFC/ECN) or default MTU; training and storage on o
 \overviewlead{Rail wiring extends GPU/NIC locality across nodes; spine switches provide paths between leaf groups.}
 \begin{mlfigure}
 \begin{tikzpicture}[font=\sffamily\scriptsize]
-  \node[box=navy,text width=126mm,minimum height=6mm] (spine) at (6.2,1.05) {spine layer};
+  \tikzset{rail/.style={draw=refSlate,line width=.65pt,{Stealth[length=1.55mm,width=1.15mm]}-{Stealth[length=1.55mm,width=1.15mm]}}}
+  \node[box=navy,text width=132mm,minimum height=6mm] (spine) at (6.5,1.13) {spine layer};
   \foreach \k/\x in {1/0,2/4.7,8/9.4}{
-    \node[comp,text width=34mm,minimum height=7mm] (leaf\k) at (\x+1.8,0) {leaf \k\\(rail \k)};
-    \draw[flow thin] (leaf\k.north) -- (leaf\k.north |- spine.south);
-    \draw[link] (leaf\k.south) -- (\x+1.8,-.68) -- (\x-.08,-.68) -- (\x-.08,-2.70);
-    \foreach \n/\y in {1/-1.00,2/-1.75,32/-2.70}{
-      \node[knode,text width=30mm,minimum height=6mm,inner sep=3pt] (n\n-r\k) at (\x+1.95,\y) {node \n\\GPU/NIC \k};
-      \draw[flow thin] (\x-.08,\y) -- (n\n-r\k.west);
+    \node[comp,text width=35mm,minimum height=7mm] (leaf\k) at (\x+1.8,0) {leaf \k\ (rail \k)};
+    \draw[rail] (leaf\k.north) -- (leaf\k.north |- spine.south);
+    \foreach \n/\y/\off in {1/-.98/.78,2/-1.77/.46,32/-2.78/.14}{
+      \node[knode,text width=25mm,minimum height=6mm,inner sep=2pt] (n\n-r\k) at (\x+2.48,\y) {node \n\\GPU/NIC \k};
+      \draw[rail] ([xshift=\off cm]leaf\k.south west) |- (n\n-r\k.west);
     }
-    \node[lbl] at (\x+1.95,-2.25) {\ldots};
+    \node[lbl] at (\x+2.48,-2.24) {\ldots};
   }
-  \node[lbl] at (8.55,0) {\ldots};
+  \node[lbl] at (8.85,0) {\ldots};
 \end{tikzpicture}
 \end{mlfigure}
 \begin{itemize}
-  \item NIC \(k\) of every node in a Scalable Unit connects to leaf \(k\): same-rail peers share the rail leaf in this topology
-  \item Illustrative DGX SuperPOD B200 design: SU = 32 nodes; 127 nodes / 1{,}016 GPUs run on 32 leaf + 16 spine IB switches
+  \item Each node connects NIC \(k\) to leaf \(k\). Peers in the same unit share that rail leaf.
+  \item B200 example: 127 nodes (4 $\times$ 32 less 1 for UFM), 1{,}016 GPUs, 32 leaves, 16 spines.
 \end{itemize}
 \source{NVIDIA DGX SuperPOD B200 reference architecture.}
 \end{frame}
@@ -133,11 +140,11 @@ RoCE without lossless config (PFC/ECN) or default MTU; training and storage on o
   \node[tag teal, right=38mm of t1] (t2) {GPUDIRECT RDMA};
   \node[comp, below=2mm of t2] (nic2) {NIC};
   \node[gpu, below=14mm of nic2, minimum width=18mm] (g2) {GPU HBM};
-  \draw[flow teal] (nic2) -- node[edge label]{direct DMA} (g2);
+  \draw[flow teal] (nic2) -- node[edge label, right=1mm]{direct DMA} (g2);
   \node[tag amber, right=36mm of t2] (t3) {GPUDIRECT STORAGE};
   \node[storage, below=2mm of t3] (st) {NVMe / NFS / Lustre /\\WEKA / VAST};
-  \node[gpu, below=of st, minimum width=18mm] (g3) {GPU HBM};
-  \draw[flow amber] (st) -- node[edge label]{cuFile} (g3);
+  \node[gpu, below=9mm of st, minimum width=18mm] (g3) {GPU HBM};
+  \draw[flow amber] (st) -- node[edge label, right=1mm]{cuFile} (g3);
 \end{tikzpicture}
 \end{mlfigure}
 \begin{itemize}

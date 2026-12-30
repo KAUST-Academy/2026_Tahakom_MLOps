@@ -14,7 +14,7 @@
 \draw[day map data] (profile.east)--(optimize.west);
 \draw[day map data] (baseline.south)--(video.north);
 \draw[day map data] (video.east)--(validate.west);
-\draw[day map data] (optimize.south west)--(validate.north east);
+\draw[day map data] ([xshift=5mm]optimize.south west)--++(0,.42) -| ([xshift=-5mm]validate.north east);
 \draw[day map data] (validate.east)--(capacity.west);
 \draw[day map feedback] (capacity.north)--(optimize.south);
 

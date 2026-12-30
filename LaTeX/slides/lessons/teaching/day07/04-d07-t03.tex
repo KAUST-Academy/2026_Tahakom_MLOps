@@ -61,14 +61,14 @@
 \begin{tikzpicture}[font=\sffamily\small]
   \node[svc, text width=29mm, minimum height=15mm] (gateway) at (0,0)
     {Gateway\\TLS + identity\\access + budgets};
-  \node[box=blue, text width=31mm, minimum height=15mm] (router) at (4.3,0)
+  \node[box=blue, text width=31mm, minimum height=15mm] (router) at (4.95,0)
     {Rust router\\validate, queue,\\continuous batching};
-  \node[box=purple, text width=33mm, minimum height=15mm] (model) at (8.8,0)
+  \node[box=purple, text width=33mm, minimum height=15mm] (model) at (9.45,0)
     {GPU model server\\prefill, decode, KV\\NCCL across shards};
-  \node[box=amber, text width=36mm, minimum height=10mm] (launcher) at (6.55,1.9)
+  \node[box=amber, text width=36mm, minimum height=10mm] (launcher) at (7.2,1.9)
     {Launcher\\starts and configures};
-  \draw[flow both] (gateway) -- node[edge label, above]{HTTP / SSE} (router);
-  \draw[flow both] (router) -- node[edge label, above]{gRPC} (model);
+  \draw[flow both] (gateway) -- node[edge label, above=1mm]{HTTP / SSE} (router);
+  \draw[flow both] (router) -- node[edge label, above=1mm]{gRPC} (model);
   \draw[flow dashed] (launcher.south west) -- (router.north);
   \draw[flow dashed] (launcher.south east) -- (model.north);
 \end{tikzpicture}

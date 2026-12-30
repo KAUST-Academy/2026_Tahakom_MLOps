@@ -10,12 +10,12 @@
 \dayMapBox{ct}{5.15}{4.60}{4.3}{1.50}{refPale}{Continuous training}{Approved data or drift triggers create a new candidate that re-enters CI.}
 \dayMapBox{deploy}{10.3}{1.35}{4.3}{1.95}{refSkyPale}{Automated delivery}{Argo CD / Flux reconcile approved state. Argo Rollouts controls progressive traffic release.}
 \dayMapBox{rollback}{10.3}{4.05}{4.3}{1.75}{refRosePale}{Compatible rollback}{Restore the pinned image, model, configuration and feature contract; warm and verify recovery.}
-\draw[day map data] (iac.east)--(gate.north west);
-\draw[day map data] (ci.east)--(gate.south west);
-\draw[day map data] (gate.north east)--(deploy.west);
+\draw[day map data] (iac.east)--(gate.west |- iac.east);
+\draw[day map data] (ci.east)--++(.42,0) |- ([yshift=4mm]gate.south west);
+\draw[day map data] (gate.east |- deploy.west)--(deploy.west);
 \draw[day map feedback] (deploy.south)--(rollback.north);
-\draw[day map feedback] (rollback.west)--(gate.south east);
-\draw[day map control] (ct.west)--(ci.east);
+\draw[day map feedback] (rollback.west)--++(-.43,0) |- ([yshift=4mm]gate.south east);
+\draw[day map control] (ct.west)--(ci.east |- ct.west);
 
 \dayMapHandoff{Reviewed infrastructure, software, model and data changes}{A tested, approved release with a rehearsed recovery path}
 \end{referencecanvas}

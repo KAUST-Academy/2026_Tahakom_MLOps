@@ -43,20 +43,20 @@
 \begin{mlfigure}
 \begin{tikzpicture}[node distance=4mm and 9mm, font=\sffamily\scriptsize]
   \node[comp, wide, tall] (def) {declarative definitions\\entities, features,\\sources, transforms};
-  \node[svc, right=of def, wide, yshift=9mm] (batch) {batch job\\lake aggregates};
-  \node[svc, right=of def, wide, yshift=-9mm] (stream) {streaming job\\Kafka windows};
+  \node[svc, right=of def, wide, yshift=12mm] (batch) {batch job\\lake aggregates};
+  \node[svc, right=of def, wide, yshift=-12mm] (stream) {streaming job\\Kafka windows};
   \node[storage, right=of batch, wide] (off) {offline store\\lake / warehouse};
   \node[db, right=of stream, wide] (on) {online store\\Redis / DynamoDB / Bigtable};
   \node[comp, right=of off, wide] (train) {training:\\point-in-time join};
   \node[svc, right=of on, wide] (serve) {serving API:\\ms key lookups};
   \node[note, below=3mm of on, text width=44mm] (mon) {consistency monitor: sample online reads vs offline recompute; alert on divergence};
-  \draw[flow] (def) -- (batch);
-  \draw[flow] (def) -- (stream);
+  \draw[flow] ([yshift=3mm]def.east) -- ++(4mm,0) |- (batch.west);
+  \draw[flow] ([yshift=-3mm]def.east) -- ++(4mm,0) |- (stream.west);
   \draw[flow] (batch) -- (off);
   \draw[flow] (stream) -- (on);
   \draw[flow] (off) -- (train);
   \draw[flow] (on) -- (serve);
-  \draw[flow dashed, thin] (off) -- node[edge label]{materialize} (on);
+  \draw[flow dashed, thin] (off.south -| on.north) -- node[edge label, right=1mm]{materialize} (on.north);
 \end{tikzpicture}
 \end{mlfigure}
 \begin{itemize}
@@ -169,17 +169,9 @@
 \mlopsFrameContext{v64-code-04-d02-t03}
 \begin{frame}[fragile,label=v64-code-04-d02-t03]{In Code: A Feast Feature View}
 \renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
+\renewcommand{\mlopsCodeGap}{1.5pt}
+\renewcommand{\mlopsCodeVerticalPadding}{2pt}
 \begin{code}[title={\file{capstone/features/feature\_repo/definitions.py}}]{python}
-customer = Entity(name="customer", join_keys=["customer_id"], value_type=ValueType.STRING,
-                  description="ICOP customer (synthetic)")
-
-customer_daily_source = FileSource(
-    name="customer_daily",
-    path=str(HERE / "data" / "customer_daily.parquet"),
-    timestamp_field="event_timestamp",
-    created_timestamp_column="created",
-)
-
 customer_activity = FeatureView(
     name="customer_activity",
     entities=[customer],
@@ -188,10 +180,16 @@ customer_activity = FeatureView(
         Field(name="msgs_7d", dtype=Int64),
         Field(name="complaint_share_30d", dtype=Float32),
         Field(name="ar_share_30d", dtype=Float32),
+        Field(name="last_channel", dtype=String),
+    ],
+    online=True,
+    source=customer_daily_source,
+    tags={"owner": "team-b", "pii": "none", "version": "v1"},
+)
 \end{code}
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace TTL bounds how stale an online value may be; it must exceed the snapshot cadence.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace A two-day TTL limits the historical lookback. Check online freshness separately.\par}
 \column{0.48\textwidth}{\scriptsize\textbf{2}\enspace The parity test reads the same view through the offline and online paths.\par}
 \end{columns}
 \source{Course repository excerpt, Capstone. File and line references are in Code-examples.csv.}

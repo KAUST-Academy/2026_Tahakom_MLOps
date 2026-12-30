@@ -75,12 +75,12 @@ Fixed: $6\times24$ & 144 & 216 & 20.8\,\% & 0.01010\\
 \visualnode{r3}{(9.9,0)}{3 Define cost scope}{Include idle reservations and shared platform overhead in the stated scope.}
 \visualanchor{inputrow}{(r1)(r2)(r3)}
 \visualbar{r4}{([yshift=-\mlopsVisualRowGap]inputrow.south west)}{4 Compare equal objectives}{Compare alternatives at the same quality and service objective.}
-\coordinate (verificationjoin) at ([yshift=-0.19cm]inputrow.south);
+\coordinate (verificationjoin) at ([yshift=-0.14cm]inputrow.south);
 \draw[course connector] (r1.south) -- (r1.south |- verificationjoin);
 \draw[course connector] (r2.south) -- (r2.south |- verificationjoin);
 \draw[course connector] (r3.south) -- (r3.south |- verificationjoin);
 \draw[course connector] (r1.south |- verificationjoin) -- (r3.south |- verificationjoin);
-\draw[course flow] (verificationjoin) -- (r4.north);
+\draw[course flow] (verificationjoin) -- (verificationjoin |- r4.north);
 \end{coursevisual}
 \endgroup
 \end{frame}
@@ -101,8 +101,8 @@ Fixed: $6\times24$ & 144 & 216 & 20.8\,\% & 0.01010\\
 \obsNode{12.27}{2.24}{3.55}{0.98}{refSkyPale}{Price Information}{Provider or configured prices\\On-premises resource costs}
 \obsNode{10.36}{3.72}{6.80}{0.86}{refGreenPale}{OpenCost Allocation Engine}{Apply allocation logic and validated idle/shared-cost policy}
 \obsNode{10.36}{4.98}{6.80}{0.86}{refPale}{Namespace and Team Cost Views}{Showback, chargeback and capacity-accountability reports}
-\obsEdge{8.47}{2.24}{south}{10.36}{3.72}{north}
-\obsEdge{12.27}{2.24}{south}{10.36}{3.72}{north}
+\draw[ref arrow] (obs-847-224.south) -- (obs-847-224.south |- obs-1036-372.north);
+\draw[ref arrow] (obs-1227-224.south) -- (obs-1227-224.south |- obs-1036-372.north);
 \obsEdge{10.36}{3.72}{south}{10.36}{4.98}{north}
 \obsSource{Source: OpenCost allocation specification}
 

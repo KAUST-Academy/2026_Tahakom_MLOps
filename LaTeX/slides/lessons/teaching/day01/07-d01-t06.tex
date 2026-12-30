@@ -66,8 +66,8 @@
 \refineBox{planned}{0}{1.1}{6.7}{1.15}{refPurplePale}{Planned maintenance}{Cordon first. Confirm spare capacity, workload recovery and disruption rules before draining.}
 \refineBox{degraded}{0}{2.85}{6.7}{1.15}{refSkyPale}{Unexpected degradation}{Capture first-failure evidence. Quarantine unsafe capacity and select a scoped drain, reset or escalation.}
 \refineBox{verified}{7.8}{1.85}{6.8}{1.7}{refGreenPale}{Verified return}{Repair or upgrade. Repeat supported diagnostics and a representative workload. Authorize production admission only after checks pass.}
-\draw[refine arrow] (planned.east) -- (7.25,1.795) |- (verified.west);
-\draw[refine arrow] (degraded.east) -- (7.25,3.545) |- (verified.west);
+\draw[refine arrow] (planned.east) -- ++(.55,0) |- ([yshift=4mm]verified.west);
+\draw[refine arrow] (degraded.east) -- ++(.55,0) |- ([yshift=-4mm]verified.west);
 \refineText{0}{4.55}{7.0}{Example decision}{A long run with no recent durable checkpoint needs an approved pause or accepted loss before a planned drain.}
 \refineText{7.55}{4.55}{7.05}{Keep the control state}{Record owner, node/GPU identity, failure evidence and validation. Flapping nodes stay quarantined.}
 \refineBand{5.80}{Admission, containment and recovery need separate evidence. A reboot alone does not prove the node is fit for production.}
@@ -79,16 +79,16 @@
 \begin{frame}[label=v7-day01-restored-060]{Operating the Node Lifecycle}
 \begin{referencecanvas}
 \refineLead{Control node admission through validation, evidence-based containment and verified recovery.}
-\refineBox{provision}{0}{.95}{4.3}{1.7}{refSkyPale}{Provisioning}{Allocate the reviewed node configuration. Keep new capacity outside production admission.}
-\refineBox{burn}{5.15}{.95}{4.3}{1.7}{refPurplePale}{Burn-in}{Run supported dcgmi diagnostics, nccl-tests and HBM stress. Validate the workload before admission.}
-\refineBox{service}{10.3}{.95}{4.3}{1.7}{refGreenPale}{In service}{Admit approved workloads after the diagnostic and communication checks pass.}
-\refineBox{repair}{0}{3.1}{4.3}{1.7}{refPale}{Repair or RMA}{Reboot, repair or replace as indicated. Revalidate before capacity returns to service.}
-\refineBox{drain}{5.15}{3.1}{4.3}{1.7}{refSkyPale}{Drained}{Cordon before a safe, approved drain. Record the maintenance owner and evidence. Keep flapping nodes quarantined.}
-\refineBox{degraded}{10.3}{3.1}{4.3}{1.7}{refRosePale}{Degraded}{Correlate Xid, health and bandwidth evidence. Choose scoped containment and escalation.}
+\refineBox{provision}{0}{.65}{4.3}{1.7}{refSkyPale}{Provisioning}{Allocate the reviewed node configuration. Keep new capacity outside production admission.}
+\refineBox{burn}{5.15}{.65}{4.3}{1.7}{refPurplePale}{Burn-in}{Run supported dcgmi diagnostics, nccl-tests and HBM stress. Validate the node before admission.}
+\refineBox{service}{10.3}{.65}{4.3}{1.7}{refGreenPale}{In service}{After all checks pass, uncordon the node and admit approved workloads.}
+\refineBox{repair}{0}{3.23}{4.3}{1.7}{refPale}{Repair or RMA}{Reboot, repair or replace as indicated. Revalidate before capacity returns to service.}
+\refineBox{drain}{5.15}{3.23}{4.3}{1.7}{refSkyPale}{Drained}{Cordon before a safe, approved drain. Record the maintenance owner and evidence. Keep flapping nodes quarantined.}
+\refineBox{degraded}{10.3}{3.23}{4.3}{1.7}{refRosePale}{Degraded}{Correlate Xid, health and bandwidth evidence. Choose scoped containment and escalation.}
 \draw[refine arrow] (provision.east)--(burn.west);\draw[refine arrow] (burn.east)--(service.west);
 \draw[refine arrow] (service.south)--(degraded.north);\draw[refine arrow] (degraded.west)--(drain.east);\draw[refine arrow] (drain.west)--(repair.east);
-\draw[refine control] (repair.north)--(2.15,2.9)--(7.3,2.9)--(burn.south);
-\refineText{0}{5.25}{14.6}{Evidence and admission}{Use DCGM health watches, NVRM Xid logs, thermal/NIC events and BMC/Redfish. A supported burn-in example includes dcgmi diag -r 3. Preserve evidence and block re-admission until checks pass.}
+\draw[refine control] (repair.north)--(2.15,2.91)--(7.3,2.91)--(burn.south);
+\refineText{0}{5.38}{14.6}{Evidence and admission}{Use DCGM health watches, NVRM Xid logs, thermal/NIC events and BMC/Redfish. A supported burn-in example includes dcgmi diag -r 3. Preserve evidence and block re-admission until checks pass.}
 \end{referencecanvas}
 \end{frame}
 

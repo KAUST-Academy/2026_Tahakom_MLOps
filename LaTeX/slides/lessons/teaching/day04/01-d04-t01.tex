@@ -122,8 +122,8 @@
 \refineBox{untrusted}{0}{3.3}{4.1}{1.8}{refRosePale}{Untrusted contributions}{Use a separate unprivileged execution path without production credentials or access to privileged GPU runners.}
 \refineBox{identity}{4.7}{3.3}{4.5}{1.8}{refSkyPale}{Short-lived workload identity}{OIDC federation authorizes scoped artifact access. Issue temporary credentials only for the approved job and repository context.}
 \refineBox{artifacts}{10.2}{3.3}{4.4}{1.8}{refPale}{Versioned data and results}{Read approved datasets and models; use identified caches and retain test results with source, image and model identities.}
-\draw[refine control] (event.south) -- (untrusted.north);
-\draw[refine control] (identity.north) -- (worker.south);
+\draw[refine control] (event.south) -- (untrusted.north -| event.south);
+\draw[refine control] (identity.north) -- ++(0,-.25) -| ([xshift=5mm]worker.south west);
 \draw[refine arrow] (worker.south) -- (artifacts.north);
 \refineBand{5.4}{Bound job duration, restrict egress and pin actions to commit SHAs. Retain test evidence with the exact model and runtime identities.}
 \refineSource{\href{https://docs.github.com/en/actions/reference/security/secure-use}{GitHub secure-use guidance, ephemeral runners and OIDC documentation}}

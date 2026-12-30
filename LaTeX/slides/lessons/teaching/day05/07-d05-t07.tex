@@ -72,7 +72,7 @@ Readiness must mean \emph{model loaded and warmed}, not \emph{process is up}. Tr
   \draw[flow] (little) -- (inst);
   \draw[flow] (inst) -- (ha);
   \draw[flow] (ha) -- (cost);
-  \draw[flow] (cost) -- (per1k);
+  \draw[flow] (cost.south) -- (cost.south |- per1k.north);
 \end{tikzpicture}
 % --- end figures/day05/capacity-worksheet.tikz ---
 \end{mlfigure}

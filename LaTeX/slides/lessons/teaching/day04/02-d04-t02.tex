@@ -35,23 +35,23 @@
   \node[box=sky, small] (comment) at (114mm,0mm) {redacted plan summary\\+ policy verdicts};
   \node[box=teal, small] (merge) at (152mm,0mm) {review final commit\\and saved plan};
   \node[svc, font=\sffamily\scriptsize, minimum width=26mm] (apply) at (152mm,-24mm) {apply reviewed plan\\env gate, OIDC role};
-  \node[db, font=\sffamily\scriptsize] (state) at (114mm,-24mm) {remote state\\S3 + .tflock + KMS};
+  \node[db, font=\sffamily\scriptsize] (state) at (114mm,-24mm) {remote state\\S3 lock, read, write};
   \node[shape=cloud, cloud puffs=13, cloud ignores aspect, draw=mlGray, fill=mlBg, minimum width=26mm, minimum height=13mm, align=center, font=\sffamily\scriptsize] (cloud) at (76mm,-24mm) {GPU pools,\\buckets, registries};
   \node[box=amber, small] (drift) at (38mm,-24mm) {nightly plan\\-detailed-exitcode};
   \node[bad, small] (alert) at (0mm,-24mm) {drift: exit code 2\\ticket / page};
   \draw[flow] (pr) -- (plan); \draw[flow] (plan) -- (pol); \draw[flow] (pol) -- (comment); \draw[flow] (comment) -- (merge);
   \draw[flow] (merge) -- (apply);
-  \draw[flow both] (apply) -- node[edge label, align=center]{lock,\\read / write} (state);
-  \draw[flow] (state) -- node[edge label]{converge} (cloud);
-  \draw[flow amber] (cloud) -- node[edge label]{compare} (drift);
+  \draw[flow both] (apply) -- (state);
+  \draw[flow] (apply.south) -- ++(0,-7mm) -| node[edge label,pos=.25]{provider API calls} (cloud.south);
+  \draw[flow amber] (cloud) -- node[edge label,above=1mm]{compare} (drift);
   \draw[flow red] (drift) -- (alert);
   \draw[flow gray, dashed] (alert) -- node[edge label, align=center]{remediation =\\a reviewed PR} (pr);
 \end{tikzpicture}
 % --- end figures/day04/iac-loop.tikz ---
 \end{mlfigure}
 \begin{itemize}
-  \item Declarative desired state plus a state file: \cmd{plan} diffs, \cmd{apply} converges
-  \item Use a locked encrypted state backend; protect saved plans and redact sensitive plan output
+  \item Apply calls provider APIs to change resources. State maps resource addresses to remote objects.
+  \item Enable state locking and encrypt state with KMS. Protect saved plans and redact sensitive output.
   \item Bind approval to the final commit and exact saved plan; re-plan/re-approve after changes. Drift exit code 2 means changes
 \end{itemize}
 \source{Terraform and OpenTofu docs; HCP Terraform health assessments (Standard/Premium tiers), 2026.}
@@ -201,10 +201,10 @@ variable "instance_types" {
 \toolNode{n1}{4.55}{1.05}{4.3}{1.15}{refPurplePale}{Kustomize controller}{Build and reconcile declared manifests}
 \toolNode{n2}{4.55}{2.55}{4.3}{1.15}{refGreenPale}{Helm controller}{Reconcile HelmRelease resources}
 \toolNode{n3}{9.8}{1.65}{4.8}{1.45}{refPale}{Cluster resources}{Controllers converge workloads toward the declared state}
-\draw[tool arrow] (n0.east) -- (n1.west);
-\draw[tool arrow] (n0.east) -- (n2.west);
-\draw[tool arrow] (n1.east) -- (n3.west);
-\draw[tool arrow] (n2.east) -- (n3.west);
+\draw[tool arrow] ([yshift=3mm]n0.east) -- ++(.45,0) |- (n1.west);
+\draw[tool arrow] ([yshift=-3mm]n0.east) -- ++(.45,0) |- (n2.west);
+\draw[tool arrow] (n1.east) -- ++(.43,0) |- ([yshift=3mm]n3.west);
+\draw[tool arrow] (n2.east) -- ++(.43,0) |- ([yshift=-3mm]n3.west);
 \toolNote{0}{3.9}{7.0}{Controller composition}{Separate source acquisition from manifest application and chart release management. Define dependencies explicitly.}
 \toolNote{7.6}{3.9}{7.0}{Repository boundaries}{Scope credentials and reconciliation privileges to the teams and namespaces they govern.}
 \toolTakeaway{Choose Flux when Kubernetes-native controller composition fits Helm and Kustomize delivery.}
@@ -262,6 +262,8 @@ variable "instance_types" {
 \mlopsFrameContext{v64-code-02-d04-t02}
 \begin{frame}[fragile,label=v64-code-02-d04-t02]{In Code: A GPU Node Pool Module}
 \renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
+\renewcommand{\mlopsCodeGap}{1.5pt}
+\renewcommand{\mlopsCodeVerticalPadding}{2pt}
 \begin{code}[title={\file{labs/C04.2-gpu-infrastructure-delivery/solution/terraform/modules/gpu-node-pool/main.tf}}]{hcl}
 resource "aws_eks_node_group" "gpu" {
   cluster_name           = var.cluster_name

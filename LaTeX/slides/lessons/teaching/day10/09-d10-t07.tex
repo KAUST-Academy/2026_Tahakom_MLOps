@@ -24,11 +24,11 @@
 \visualnode{prr5}{([xshift=1*\mlopsVisualThreeStep,yshift=-\mlopsVisualRowGap]prrrow.south west)}{onboarding}{}
 \visualnode{prr6}{([yshift=-\mlopsVisualRowGap]prrrow.south west)}{continuous improvement}{}
 \end{scope}
-\visualedge{prr1.east}{prr2.west}{}
-\visualedge{prr2.east}{prr3.west}{}
-\visualedge{prr3.south}{prr4.north}{}
-\visualedge{prr4.west}{prr5.east}{}
-\visualedge{prr5.west}{prr6.east}{}
+\draw[course flow] (prr1.east) -- (prr2.west |- prr1.east);
+\draw[course flow] (prr2.east) -- (prr3.west |- prr2.east);
+\draw[course flow] (prr3.south) -- (prr3.south |- prr4.north);
+\draw[course flow] (prr4.west) -- (prr5.east |- prr4.west);
+\draw[course flow] (prr5.west) -- (prr6.east |- prr5.west);
 \visualanchor{prrall}{(prr1)(prr2)(prr3)(prr4)(prr5)(prr6)}
 \visualnode{review0}{([yshift=-\mlopsVisualRowGap]prrall.south west)}{Acceptance}{The SRE production readiness review verifies that a service ``meets accepted standards of production setup and operational readiness'' before SRE takes it on}
 \visualnode{review1}{([xshift=\mlopsVisualTwoStep]review0.north west)}{Scope}{It examines architecture and dependencies, instrumentation and monitoring, emergency response, capacity planning, change management and performance}
@@ -52,11 +52,11 @@
   \node[box=sky, wide, right=of tier] (chk) {checklist by tier\\SLOs, monitoring, rollback,\\security, data, docs, cost};
   \node[storage, wide, right=of chk] (ev) {evidence on the\\model version\\(registry)};
   \node[box=purple, wide, right=of ev] (board) {review board\\SRE, ML, security\\+ privacy/legal (T1)};
-  \node[box=teal, wide, below=of board] (launch) {conditional launch\\canary limits};
-  \node[box=amber, wide, below=of ev] (r30) {30-day review;\\re-review on major change};
+  \node[box=teal, wide, below=11mm of board] (launch) {conditional launch\\canary limits};
+  \node[box=amber, wide, below=11mm of ev] (r30) {30-day review;\\re-review on major change};
   \draw[flow] (in) -- (tier); \draw[flow] (tier) -- (chk); \draw[flow] (chk) -- (ev);
-  \draw[flow] (ev) -- (board); \draw[flow] (board) -- (launch); \draw[flow] (launch) -- (r30);
-  \draw[flow dashed] (r30.west) -| node[edge label, pos=0.3, align=center]{new data source,\\model family, region} ([xshift=-10mm]chk.south west |- r30.west) -| (chk.south west);
+  \draw[flow] (ev) -- (board); \draw[flow] (board) -- node[right,edge label,anchor=west]{approved} (launch); \draw[flow] (launch) -- (r30);
+  \draw[flow dashed] (r30.west) -| node[edge label,pos=.25,above=1mm,align=center]{reassess risk after a change in\\data source, model family or region} (tier.south);
   \draw[flow red, dashed] (board.north) -- ++(0,5mm) -| node[edge label, pos=0.25]{findings: fix and resubmit} (chk.north);
 \end{tikzpicture}
 % --- end figures/day10/prr-flow.tikz ---
@@ -105,32 +105,32 @@
 \mlopsFrameContext{v7-capstone-restored-008}
 
 \begin{frame}[label=v7-capstone-restored-008]{Designing the Capstone Reference Architecture}
-\begin{mlfigurefit}[0.80]% --- inlined from figures/teaching-restored/capstone-reference.tikz ---
-\begin{tikzpicture}[x=1mm, y=1mm, font=\sffamily\scriptsize,
-  n/.style={font=\sffamily\scriptsize, text width=31mm, minimum height=10mm, inner sep=2pt},
-  w/.style={font=\sffamily\scriptsize, text width=46mm, minimum height=10mm, inner sep=2pt}]
+\begin{mlfigurefit}[1.0]% --- inlined from figures/teaching-restored/capstone-reference.tikz ---
+\begin{tikzpicture}[x=1mm, y=1mm, font=\sffamily\fontsize{9.1bp}{9.8bp}\selectfont,
+  n/.style={font=\sffamily\fontsize{9.1bp}{9.8bp}\selectfont, text width=31mm, minimum height=10mm, inner sep=2pt},
+  w/.style={font=\sffamily\fontsize{9.1bp}{9.8bp}\selectfont, text width=46mm, minimum height=10mm, inner sep=2pt}]
   % - row 0: streaming ingress and the online intent path
   \node[external, n] (rep) at (0,0)   {replay script\\banking77 events};
   \node[queue, n, minimum height=13mm] (kin) at (36,0)     {Kafka topic\\support.requests};
   \node[comp, n] (feat) at (72,0)     {consumer +\\feature job\\Feast online};
   \node[svc, n] (cls) at (108,0)      {intent classifier\\KServe + Triton\\ONNX / TensorRT};
-  \node[queue, n, minimum height=13mm] (kout) at (144,0)   {Kafka topic\\support.predictions};
+  \node[queue, n, minimum height=13mm] (kout) at (150,0)   {Kafka topic\\support.predictions};
   % - row 1: agent-assist LLM path
-  \node[user=support agents] (usr) at (0,-19) {\faUsers};
-  \node[svc, n] (gw) at (36,-19)      {gateway\\authn, rate limits};
-  \node[comp, n] (rt) at (72,-19)     {router\\intent / agent path};
-  \node[llm, n] (llm) at (108,-19)    {application orchestrator\\prompt, retrieval, tools\\+ policy decisions};
-  \node[storage, n] (rag) at (144,-19) {retrieval service\\ACL-filtered index\\pgvector / Qdrant};
-  \node[box=red, n] (guard) at (108,-34) {vLLM engine\\Qwen3-0.6B + LoRA\\token generation};
-  \node[comp, n] (trace) at (144,-34) {guardrail evaluation\\and tracing\\Langfuse / MLflow};
+  \node[actor,n] (usr) at (0,-21) {\faUsers\ Support agents};
+  \node[svc, n] (gw) at (36,-21)      {gateway\\authn, rate limits};
+  \node[comp, n] (rt) at (72,-21)     {router\\intent / agent path};
+  \node[llm, n] (llm) at (108,-21)    {Orchestrator\\Prompt and tools\\Guardrails and retrieval};
+  \node[storage, n] (rag) at (150,-21) {retrieval service\\ACL-filtered index\\pgvector / Qdrant};
+  \node[box=red, n] (guard) at (108,-40) {vLLM engine\\Qwen3-0.6B + LoRA\\token generation};
+  \node[comp, n] (trace) at (150,-40) {Trace export\\and evaluation\\Langfuse / MLflow};
   % - row 2: offline path and CI/CD
-  \node[comp, w] (pipe) at (24,-52)   {pipeline (KFP / Airflow):\\ingest, GX gate, features,\\train, evaluate};
-  \node[storage, n] (reg) at (72,-52) {MLflow registry\\candidate digest\\data + run identity};
-  \node[comp, n] (ci) at (108,-52)    {release verification\\tests, scan, sign\\resolved release tuple};
-  \node[comp, n] (cd) at (144,-52)    {GitOps + rollout\\Argo CD reconciliation\\Argo Rollouts canary};
+  \node[comp, w] (pipe) at (24,-61)   {pipeline (KFP / Airflow):\\ingest, GX gate, features,\\train, evaluate};
+  \node[storage, n] (reg) at (72,-61) {MLflow registry\\candidate digest\\Data and run IDs};
+  \node[comp, n] (ci) at (108,-61)    {Release checks\\tests, scan, sign\\release artifacts};
+  \node[comp, n] (cd) at (150,-61)    {GitOps + rollout\\Argo CD sync\\Argo Rollouts canary};
   % - row 3: cross-cutting rails
-  \node[box=gray, w] (obs) at (24,-69) {observability: Prometheus,\\DCGM, Grafana, Evidently,\\LLM evals};
-  \node[box=gray, w] (gov) at (84,-69) {governance: model card,\\PRR, risk register,\\ESO secrets, Kyverno};
+  \node[box=gray, w] (obs) at (24,-79) {Observability: Prometheus,\\DCGM, Grafana, Evidently,\\LLM evals};
+  \node[box=gray, w] (gov) at (84,-79) {governance: model card,\\PRR, risk register,\\ESO secrets, Kyverno};
   % - flows
   \draw[flow] (rep) -- (kin);
   \draw[flow] (kin) -- (feat);
@@ -138,22 +138,22 @@
   \draw[flow] (cls) -- (kout);
   \draw[flow] (usr) -- (gw);
   \draw[flow] (gw) -- (rt);
-  \draw[flow] (rt.north east) -- node[edge label, pos=0.45]{sync} (cls.south west);
+\draw[flow] ([xshift=6mm]rt.north) -- ++(0,5mm) -| node[edge label,pos=.25,above=.4mm]{sync} ([xshift=-6mm]cls.south);
   \draw[flow] (rt) -- (llm);
-  \draw[flow both] (llm) -- (rag);
-  \draw[flow both] (llm) -- node[edge label, pos=.5, anchor=west] {generate} (guard);
-  \draw[flow gray, dashed] (llm.south east) -- (trace.north west);
+  \draw[flow both,{Stealth[length=1.8mm]}-{Stealth[length=1.8mm]}] (llm) -- (rag);
+  \draw[flow both,{Stealth[length=1.8mm]}-{Stealth[length=1.8mm]}] (llm) --  (guard);
+  \draw[flow gray, dashed] ([xshift=-5mm]llm.south east) -- ++(0,-4mm) -| (trace.north);
   \draw[flow] (pipe) -- (reg);
   \draw[flow] (reg) -- (ci);
   \draw[flow] (ci) -- (cd);
-  \draw[flow teal, dashed] (cd.north) -- ++(0,3.5) -| node[edge label, pos=0.3]{app / serving releases} (rt.south);
-  \draw[flow gray, dashed] (kout.east) -- ++(4,0) |- ($(obs.south)+(0,-4)$) node[edge label, pos=0.75]{drift job reads predictions} -- (obs.south);
-  \draw[flow gray, dashed] (obs.north) -- node[edge label, anchor=west, xshift=1mm]{CT trigger} (pipe.south);
-  \draw[flow gray, dashed] (gov.east) -| node[edge label, pos=0.3]{evidence gates} (cd.south);
+  \draw[flow teal, dashed] (cd.north) -- ++(0,3.5) -| node[edge label,font=\sffamily\fontsize{9.15bp}{10bp}\selectfont, pos=0.3]{Deploy services} (rt.south);
+  \draw[flow gray, dashed] (kout.east) -- ++(4,0) |- ($(obs.south)+(0,-4)$) node[edge label,font=\sffamily\fontsize{9.15bp}{10bp}\selectfont, pos=0.75]{drift job reads predictions} -- (obs.south);
+  \draw[flow gray, dashed] (obs.north) -- node[edge label,font=\sffamily\fontsize{9.15bp}{10bp}\selectfont, anchor=west, xshift=1mm]{CT trigger} (pipe.south);
+  \draw[flow gray, dashed] (gov.east) -| node[edge label,font=\sffamily\fontsize{9.15bp}{10bp}\selectfont, pos=0.3]{evidence gates} (cd.south);
 \end{tikzpicture}
 % --- end figures/teaching-restored/capstone-reference.tikz ---
 \end{mlfigurefit}
-\source{Course architecture synthesis; Argo CD reconciliation and Argo Rollouts progressive delivery documentation.}
+\source{Course architecture synthesis; Argo CD sync and Argo Rollouts progressive delivery documentation.}
 
 \end{frame}
 

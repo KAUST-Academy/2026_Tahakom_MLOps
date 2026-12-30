@@ -44,35 +44,37 @@ Gateway 99.99\,\% \(\rightarrow\) router 99.99\,\% \(\rightarrow\) model tier 99
 \mlopsFrameContext{v7-day08-core-308}
 
 \begin{frame}[label=v7-day08-core-308]{Designing Regional and Zonal Redundancy}
-\begin{mlfigure}[0.62]% --- inlined from figures/day08/ha-topology.tikz ---
+\begin{mlfigure}[0.58]% --- inlined from figures/day08/ha-topology.tikz ---
 \begin{tikzpicture}[node distance=4mm and 6mm, font=\sffamily\scriptsize]
   \node[svc, wide] (gslb) {global steering\\anycast / DNS / GSLB};
   % - region A
-  \node[pod, below=10mm of gslb, xshift=-46mm] (a1) {AZ a\\gw + router\\model pods};
+  \node[pod, below=10mm of gslb, xshift=-53mm] (a1) {AZ a\\gw + router\\model pods};
   \node[pod, right=of a1] (a2) {AZ b\\gw + router\\model pods};
   \node[pod, right=of a2] (a3) {AZ c\\gw + router\\model pods};
-  \node[db, below=of a2, xshift=-12mm] (afs) {feature store\\replicas};
-  \node[db, below=of a2, xshift=12mm] (avec) {vector index\\replicas};
+  \node[db, below=2mm of a2, xshift=-12mm] (afs) {feature store\\replicas};
+  \node[db, below=2mm of a2, xshift=12mm] (avec) {vector index\\replicas};
   % - region B
-  \node[pod, below=10mm of gslb, xshift=20mm] (b1) {AZ a\\gw + router\\model pods};
+  \node[pod, below=10mm of gslb, xshift=13mm] (b1) {AZ a\\gw + router\\model pods};
   \node[pod, right=of b1] (b2) {AZ b\\gw + router\\model pods};
   \node[pod, right=of b2] (b3) {AZ c\\gw + router\\model pods};
-  \node[db, below=of b2, xshift=-12mm] (bfs) {feature store\\replicas};
-  \node[db, below=of b2, xshift=12mm] (bvec) {vector index\\replicas};
-  % - shared durable stores
-  \node[storage, wide, below=12mm of afs, xshift=44mm] (obj) {model artifacts: versioned object store,\\verified replication; RPO target per failure};
+  \node[db, below=2mm of b2, xshift=-12mm] (bfs) {feature store\\replicas};
+  \node[db, below=2mm of b2, xshift=12mm] (bvec) {vector index\\replicas};
+  \node[queue, below=3mm of afs, xshift=12mm] (ka) {Kafka topics};
+  \node[queue, below=3mm of bfs, xshift=12mm] (kb) {Kafka topics};
   \begin{scope}[on background layer]
-    \node[group filled, fit=(a1)(a3)(afs)(avec), inner sep=6pt,
-      label={[group label]north west:region A (active): spread maxSkew 1, PDB, N+1}] (ra) {};
-    \node[group filled, fit=(b1)(b3)(bfs)(bvec), inner sep=6pt,
-      label={[group label]north west:region B (active or passive)}] (rb) {};
+    \node[group filled,fit=(a1)(a3)(afs)(avec)(ka),inner sep=5pt] (ra) {};
+    \node[group filled,fit=(b1)(b3)(bfs)(bvec)(kb),inner sep=5pt] (rb) {};
   \end{scope}
-  \draw[flow] (gslb.south) -- node[edge label, pos=0.4]{traffic split / failover} (ra.north);
-  \draw[flow] (gslb.south) -- (rb.north);
-  \draw[flow gray, dashed] (obj.north -| ra.south) -- node[edge label]{replicate before rollout} (ra.south);
-  \draw[flow gray, dashed] (obj.north -| rb.south) -- (rb.south);
-  \draw[flow amber, dashed] (afs.south) -- ++(0,-3mm) -| node[edge label, pos=0.25, align=center]{Kafka mirroring; retention = replay history,\\RPO = acceptable loss; RTO includes backfill and index recovery} (bfs.south);
-  \node[lbl, below=1mm of obj.south, align=center] {regional autonomy: no cross-region call on the hot path};
+  \node[group label,above=1mm of ra.north west,anchor=south west] {A (active) $\cdot$ maxSkew 1, PDB, N+1};
+  \node[group label,above=1mm of rb.north east,anchor=south east] {B (active or passive)};
+  \draw[flow] (gslb.west) -| ([xshift=-16mm]ra.north east);
+  \draw[flow] (gslb.east) -| ([xshift=16mm]rb.north west);
+  \node[lbl,below=0.6mm of gslb] {traffic split / failover};
+  \draw[flow amber,dashed] (ka.east) -- node[edge label,above=0.4mm]{topic mirroring} (kb.west);
+  \node[storage,below=5mm of ka,xshift=33mm] (obj) {versioned model artifacts in object storage\\verify replication before rollout};
+  \draw[flow gray,dashed] (obj.west) -| (ra.south);
+  \draw[flow gray,dashed] (obj.east) -| (rb.south);
+  \node[note,below=2mm of obj,align=center] {Kafka retention sets the replay window. RPO limits acceptable data loss per failure.\\RTO includes the time to backfill data and rebuild indexes.};
 \end{tikzpicture}
 % --- end figures/day08/ha-topology.tikz ---
 \end{mlfigure}

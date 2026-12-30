@@ -15,9 +15,9 @@
 \toolNode{n1}{0}{2.75}{4.2}{1.15}{refPurplePale}{Rank 1}{Full replica with data shard B}
 \toolNode{n2}{5.15}{1.85}{4.2}{1.45}{refGreenPale}{All-reduce gradients}{Backpropagation synchronizes gradients across ranks}
 \toolNode{n3}{10.3}{1.85}{4.3}{1.45}{refPale}{Matching updates}{Each optimizer applies the synchronized gradient}
-\draw[tool arrow] (n0.east) -- (n2.west);
-\draw[tool arrow] (n1.east) -- (n2.west);
-\draw[tool arrow] (n2.east) -- (n3.west);
+\draw[tool arrow] (n0.east) -- ++(.43,0) |- ([yshift=3mm]n2.west);
+\draw[tool arrow] (n1.east) -- (n2.west |- n1.east);
+\draw[tool arrow] (n2.east) -- (n3.west |- n2.east);
 \toolNote{0}{3.9}{7.0}{Execution layer}{DDP lives inside the training program above collectives such as NCCL. A launcher creates processes on allocated workers.}
 \toolNote{7.6}{3.9}{7.0}{Input and batch contract}{Use DistributedSampler or an equivalent input partitioner. With 8 ranks, batch 4 per rank and 2 accumulation steps, effective batch = 64.}
 \toolTakeaway{Use DDP as the data-parallel baseline before introducing model-state sharding.}
@@ -185,10 +185,10 @@ MXFP8 & 8 & block-of-32, E4M3 & Blackwell & TE 2.18 recipe\\
 \toolNode{n1}{4.55}{1.05}{4.3}{1.15}{refPurplePale}{Rank 0 writes shards}{Participate in the coordinated save}
 \toolNode{n2}{4.55}{2.55}{4.3}{1.15}{refGreenPale}{Rank 1 writes shards}{Persist a different portion of the state}
 \toolNode{n3}{9.8}{1.65}{4.8}{1.45}{refPale}{Restore state}{Load and reshard into a supported target topology}
-\draw[tool arrow] (n0.east) -- (n1.west);
-\draw[tool arrow] (n0.east) -- (n2.west);
-\draw[tool arrow] (n1.east) -- (n3.west);
-\draw[tool arrow] (n2.east) -- (n3.west);
+\draw[tool arrow] ([yshift=3mm]n0.east) -- ++(.45,0) |- (n1.west);
+\draw[tool arrow] ([yshift=-3mm]n0.east) -- ++(.45,0) |- (n2.west);
+\draw[tool arrow] (n1.east) -- ++(.43,0) |- ([yshift=3mm]n3.west);
+\draw[tool arrow] (n2.east) -- ++(.43,0) |- ([yshift=-3mm]n3.west);
 \toolNote{0}{3.9}{7.0}{Recovery contract}{The application also owns step counters, scheduler and random state needed for a correct restart.}
 \toolNote{7.6}{3.9}{7.0}{Compatibility gate}{Test save completion, restore correctness and version support. Async saves require additional staging resources.}
 \toolTakeaway{Choose DCP for compatible sharded PyTorch jobs and prove restoration before depending on it.}

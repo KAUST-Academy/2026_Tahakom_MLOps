@@ -50,26 +50,25 @@
 \begin{referencecanvas}
 \refineLead{A stable model alias needs an approved route, bounded retries and an explicit outcome when no compatible backend remains.}
 \node[anchor=north west,inner sep=0pt] at (0,1.1) {\resizebox{8.1cm}{!}{% --- inlined from figures/day07/gateway-fallbacks.tikz ---
-\begin{tikzpicture}[node distance=6mm and 12mm, font=\sffamily\scriptsize]
-  \node[actor, align=center] (app) {\faUser\ app calls\\alias \texttt{chat-default}};
-  \node[svc, right=of app, align=center, minimum width=30mm] (router) {gateway / router\\pre-call checks: budget,\\context window, tenant authz};
-  \node[llm, right=46mm of router, align=center, minimum width=28mm] (primary) {primary group\\vLLM (self-hosted)\\+ SaaS deployment};
-  \node[external, below=of primary, align=center, minimum width=28mm] (fallback) {fallback deployment\\other provider};
-  \node[external, below=of fallback, align=center, minimum width=28mm] (longctx) {long-context model\\input $>$ window};
-  \node[note, above=4mm of primary, align=left] (retry) {retry: same deployment on transient\\5xx / timeout (\texttt{num\_retries: 2})};
-  \node[note, below=4mm of router, align=left] (cb) {circuit breaker: \texttt{allowed\_fails: 3},\\\texttt{cooldown\_time: 30} benches\\a failing deployment};
-  \node[box=gray, right=of fallback, align=center] (metric) {fallback rate\\= SLI};
-  \draw[flow] (app) -- (router);
-  \draw[flow] (router) -- node[edge label]{route by alias} (primary);
-  \draw[flow red] ([yshift=-2.5mm]router.east) -| ([xshift=10mm]router.east |- fallback.west) -- node[edge label, pos=0.42, align=center]{fallback: repeated failure,\\eligible 429; same controls} (fallback.west);
-  \draw[flow amber] ([xshift=-2mm]router.south east) |- node[edge label, pos=0.78, align=center]{context-window\\fallback} (longctx.west);
-  \draw[flow dashed, gray] (primary.north) -- (retry.south);
-  \draw[flow dashed, gray] (router.south) -- (cb.north);
-  \draw[flow gray, thin] (fallback) -- (metric);
+\begin{tikzpicture}[x=1mm,y=-1mm,
+  cell/.style={inner sep=2pt,minimum height=9mm,font=\sffamily\fontsize{9.4bp}{10.72bp}\selectfont,align=center},
+  flow/.append style={-{Stealth[length=1.75mm,width=1.25mm]},line width=.67pt}]
+  \node[actor,cell,minimum width=32mm] (app) at (0,0) {\faUser\ Request alias};
+  \node[svc,cell,minimum width=36mm] (gw) at (43,0) {Gateway checks\\tenant and budget};
+  \node[llm,cell,minimum width=39mm] (main) at (90,0) {Primary deployment\\Retry within deadline};
+  \node[note,cell,minimum width=32mm] (cb) at (0,21) {Circuit breaker\\Cooldown 30 s};
+  \node[external,cell,minimum width=36mm] (long) at (43,21) {Input too long\\Long-context route};
+  \node[external,cell,minimum width=39mm] (alt) at (90,21) {Eligible failure\\Approved fallback};
+  \draw[flow] (app) -- (gw);
+  \draw[flow] (gw) -- (main);
+  \draw[flow amber] (gw) -- (long);
+  \draw[flow red] (main) -- (alt);
+  \draw[flow dashed] ([xshift=4mm]gw.south west) -- ++(0,-3mm) -| (cb.north);
+
 \end{tikzpicture}
 % --- end figures/day07/gateway-fallbacks.tikz ---
 }};
-\refineText{8.65}{1.05}{5.95}{Retry within bounds}{Retry transient 5xx/timeouts on the same deployment within attempt and deadline budgets.}
+\refineText{8.65}{1.05}{5.95}{Retry within bounds}{Allow up to two retries for transient 5xx or timeout errors within the deadline.}
 \refineText{8.65}{2.65}{5.95}{Approve every alternative}{Preserve safety, authorization, residency, response semantics, context and spending limits.}
 \refineText{8.65}{4.25}{5.95}{Handle context overflow}{Explicitly reject, truncate under policy or choose a compatible long-context route.}
 \refineText{0}{4.05}{8.1}{Reject or degrade explicitly}{If no approved backend meets the remaining deadline, return documented failure or an approved degraded mode.}
@@ -135,40 +134,30 @@ Apply Day 3's model discipline to prompts: evaluate before the label flip, canar
 \begin{frame}[label=v7-day07-core-250,optional]{Budgeting Retrieval Latency Within TTFT}
 \twocol[0.56]{%
 \begin{mlfigure}% --- inlined from figures/day07/rag-pipeline.tikz ---
-\begin{tikzpicture}[node distance=5mm and 9mm, font=\sffamily\scriptsize]
-  \node[actor] (q) {query};
-  \node[comp, right=of q, align=center] (emb) {embedding model\\10-30 ms};
-  \node[db, right=of emb, align=center] (ann) {ANN + hybrid\\search 10-50 ms};
-  \node[comp, right=of ann, align=center] (rr) {cross-encoder\\reranker top-50\\30-150 ms};
-  \node[box=amber, right=of rr, align=center] (asm) {context assembly\\top-$k$ under\\token budget};
-  \node[llm, right=of asm, align=center] (llm) {LLM prefill\\(prefill begins\\after retrieval)};
+\begin{tikzpicture}[x=1mm,y=-1mm,
+  cell/.style={inner sep=2pt,minimum height=9mm,font=\sffamily\fontsize{7.5bp}{8.55bp}\selectfont,align=center},
+  flow/.append style={-{Stealth[length=1.75mm,width=1.25mm]},line width=.67pt}]
+  \node[actor,cell,minimum width=30mm] (q) at (0,0) {\faUser\ Tenant query\\Check access};
+  \node[box=blue,cell,minimum width=30mm] (emb) at (40,0) {Embed query\\10--30 ms};
+  \node[db,cell,minimum width=12mm] (ann) at (40,18) {ANN / hybrid search\\10--50 ms};
+  \node[box=blue,cell,minimum width=30mm] (rr) at (0,18) {Rerank top 50\\30--150 ms};
+  \node[box=amber,cell,minimum width=30mm] (asm) at (0,36) {Fit top-$k$ passages\\to the token budget};
+  \node[llm,cell,minimum width=30mm] (llm) at (40,36) {LLM prefill\\Then first token};
+  \node[tag teal,above=3mm of emb] (version) {Compatible encoders};
+  \draw[link dashed] (version) -- (emb);
   \draw[flow] (q) -- (emb);
   \draw[flow] (emb) -- (ann);
-  \draw[flow] (ann) -- node[edge label]{top-50} (rr);
-  \draw[flow] (rr) -- node[edge label]{top-$k$} (asm);
+  \draw[flow] (ann) -- (rr);
+  \draw[flow] (rr) -- (asm);
   \draw[flow] (asm) -- (llm);
-  % versioned artifacts
-  \node[tag teal, above=4mm of emb] (v1) {compatible query / document encoder};
-  \node[tag teal, above=4mm of ann] (v2) {index vN (blue/green swap)};
-  \node[tag teal, above=4mm of asm] (v3) {prompt version (label)};
-  \draw[link dashed] (v1) -- (emb);
-  \draw[link dashed] (v2) -- (ann);
-  \draw[link dashed] (v3) -- (asm);
-  % latency waterfall
-  \coordinate (tl) at ([yshift=-9mm]q.south);
-  \coordinate (tlw) at (tl -| q.west);
-  \coordinate (tlm) at (tl -| asm.east);
-  \coordinate (tle) at (tl -| llm.east);
-  \draw[timeline] (tlw) -- (tlm) node[edge label, midway]{retrieval budget: 50-230 ms before the first model token};
-  \draw[timeline, draw=mlPurple] (tlm) -- (tle) node[edge label, midway]{prefill};
-  \node[note, below=3mm of tlw, anchor=north west, align=left] {ops: per-tenant collections + ACLs (LLM08) \(\cdot\) recall@$k$ and context precision as SLIs \(\cdot\) cache hot-query embeddings};
+\node[note,align=center] at (20,49) {Track recall@$k$ and context precision.\\Cache embeddings for frequent queries.};
 \end{tikzpicture}
 % --- end figures/day07/rag-pipeline.tikz ---
 \end{mlfigure}
 }{%
 \begin{itemize}
-  \item Embedding 10-30\,ms, ANN 10-50\,ms, reranking 30-150\,ms
-  \item All of it happens \emph{before} the first model token
+  \item Embedding, search and reranking add 50--230\,ms in this example.
+  \item Include queueing, prompt assembly and prefill in the full TTFT budget.
   \item Bind index revision to encoder, chunking, corpus snapshot and access policy. Verify query/document embedding compatibility.
   \item Prefer validated blue/green index swaps; use controlled alternatives only with consistent query/version semantics
   \item Per-tenant collections with ACLs (OWASP LLM08)
@@ -277,28 +266,26 @@ Apply Day 3's model discipline to prompts: evaluate before the label flip, canar
 \mlopsFrameContext{v64-code-02-d07-t02}
 \begin{frame}[fragile,label=v64-code-02-d07-t02]{In Code: Grounded Drafts with Guardrails}
 \renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
+\renewcommand{\mlopsCodeGap}{1.5pt}
+\renewcommand{\mlopsCodeVerticalPadding}{2pt}
 \begin{code}[title={\file{capstone/services/assist.py}}]{python}
-    safe_message, _ = redact(message)
-    hits = index.search(safe_message, k=3)
-    context = "\n\n".join(f"[{h['doc']}]\n{h['text'][:1500]}" for h in hits)
-    system = PROMPT_FILE.read_text().replace("{CONTEXT}", context)
-    t0 = time.perf_counter()
-    async with httpx.AsyncClient(timeout=60) as c:
-        r = await c.post(f"{LLM_URL}/chat/completions", headers={"traceparent": tp} if tp else {},
-                         json={"model": adapter, "temperature": 0.2, "max_tokens": 200,
-                               "messages": [{"role": "system", "content": system},
-                                            {"role": "user", "content": safe_message}]})
-    if r.status_code != 200:
-        return JSONResponse({"error": "llm unavailable", "trace_id": trace_id}, 503)
-    text = r.json()["choices"][0]["message"]["content"] or ""
-    text = re.sub(r"<think>.*?</think>", "", text, flags=re.S).strip()
-    checks = guardrails(message, text)
-    if not checks["passed"]:
+def arabic_share(s: str) -> float:
+    a = len(AR.findall(s))
+    return a / max(a + len(LATIN.findall(s)), 1)
+
+
+def guardrails(message: str, draft: str) -> dict:
+    # Language match by share of letters, not by "contains any Arabic": an English draft that
+    # quotes the Arabic question must fail (found by labs/X2-arabic-llm/arabic_llm_eval.py).
+    lang_ok = (arabic_share(message) >= 0.5) == (arabic_share(draft) >= 0.5) or not draft.strip()
+    pii_echo = sorted(set(redact(draft)[1]))
+    return {"language_matches": lang_ok, "no_credential_request": not UNSAFE.search(draft),
+            "no_pii_echo": not pii_echo, "passed": lang_ok and not UNSAFE.search(draft) and not pii_echo}
 \end{code}
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Redaction can miss identifiers. Check both user input and retrieved documents before sending either to the model.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace The draft must cite retrieved policies. Output checks and human review cannot undo an earlier disclosure.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Check input and retrieved documents before generation. Redaction can miss identifiers. Require citations for policy claims.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace If the draft fails, the service substitutes a review message in Arabic or English. This cannot reverse earlier disclosure.\par}
 \end{columns}
 \source{Course repository excerpt, Capstone. File and line references are in Code-examples.csv.}
 \end{frame}

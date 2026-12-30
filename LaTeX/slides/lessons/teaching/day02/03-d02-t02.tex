@@ -35,10 +35,10 @@
 \toolNode{n1}{4.55}{1.05}{4.3}{1.15}{refPurplePale}{Executor partition A}{Transform one subset of the input}
 \toolNode{n2}{4.55}{2.55}{4.3}{1.15}{refGreenPale}{Executor partition B}{Transform another subset of the input}
 \toolNode{n3}{9.8}{1.65}{4.8}{1.45}{refPale}{Validated feature output}{Combine results and publish the next dataset version}
-\draw[tool arrow] (n0.east) -- (n1.west);
-\draw[tool arrow] (n0.east) -- (n2.west);
-\draw[tool arrow] (n1.east) -- (n3.west);
-\draw[tool arrow] (n2.east) -- (n3.west);
+\draw[tool arrow] ([yshift=3mm]n0.east) -- ++(.45,0) |- (n1.west);
+\draw[tool arrow] ([yshift=-3mm]n0.east) -- ++(.45,0) |- (n2.west);
+\draw[tool arrow] (n1.east) -- ++(.43,0) |- ([yshift=3mm]n3.west);
+\draw[tool arrow] (n2.east) -- ++(.43,0) |- ([yshift=-3mm]n3.west);
 \toolNote{0}{3.9}{7.0}{Scale boundary}{Partitions spread data and computation. Shuffles exchange data across workers and can dominate runtime.}
 \toolNote{7.6}{3.9}{7.0}{Execution modes}{Use the same ecosystem for batch processing and Structured Streaming. Validate state and latency requirements separately.}
 \toolTakeaway{Choose Spark for large feature transformations that fit its distributed SQL and DataFrame ecosystem.}
@@ -110,12 +110,12 @@
   \node[queue, wide] (kafka) {Kafka topic\\replayable offsets};
   \node[comp, right=of kafka, wide] (job) {streaming job\\deterministic transform};
   \node[storage, right=of job, wide] (table) {Delta / Iceberg table\\transactional commit};
-  \node[db, below=of job] (chk) {checkpoint:\\offsets + commit log};
+  \node[db, below=11mm of job] (chk) {checkpoint:\\offsets + commit log};
   \node[bad, left=of chk, wide] (del) {checkpoint deleted};
   \draw[flow] (kafka) -- (job);
   \draw[flow] (job) -- (table);
-  \draw[flow both, thin] (job) -- (chk);
-  \draw[flow teal, dashed] (chk.east) to[out=0,in=250] node[edge label, pos=0.45]{restart: replay, commit once} (table.south);
+  \draw[flow] ([xshift=-5mm]job.south) -- node[edge label,left=1mm]{save} ([xshift=-5mm]chk.north);
+  \draw[flow teal,dashed] ([xshift=5mm]chk.north) -- node[edge label,right=1mm]{restore and replay} ([xshift=5mm]job.south);
   \draw[flow red, dashed] (del.west) to[out=180,in=180] node[edge label, pos=0.5, align=center]{new query:\\offset policy} (kafka.west);
 \end{tikzpicture}
 \end{mlfigure}
@@ -177,6 +177,8 @@ Evolution & Hidden partitioning; schema and partition evolution & Schema enforce
 \mlopsFrameContext{v64-code-03-d02-t02}
 \begin{frame}[fragile,label=v64-code-03-d02-t02]{In Code: Replaying a Stream with Bursts}
 \renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
+\renewcommand{\mlopsCodeGap}{1.5pt}
+\renewcommand{\mlopsCodeVerticalPadding}{2pt}
 \begin{code}[title={\file{capstone/services/stream.py}}]{python}
 def replay(bus, rate: float, burst: float | None, seconds: float, split: str = "replay_baseline") -> int:
     from mlopslab.data import load_split

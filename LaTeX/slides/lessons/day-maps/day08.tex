@@ -15,9 +15,9 @@
 \draw[day map data] (ingress.east)--(queue.west);
 \draw[day map data] (queue.east)--(pool.west);
 \draw[day map data] (ingress.north)--(1.675,1.05)--(11.3,1.05)--(pool.north);
-\draw[day map control] (autoscale.north east)--(8.0,3.6)--(pool.south west);
+\draw[day map control] (autoscale.north) -- ++(0,-.30) -| ([xshift=7mm]pool.south west);
 \draw[day map control] (capacity.west)--(autoscale.east);
-\draw[day map feedback] (recovery.north)--(pool.south);
+\draw[day map feedback] (recovery.north)--(recovery.north |- pool.south);
 
 \dayMapHandoff{Demand forecasts, traffic shape and service/recovery objectives}{A scalable deployment with tested capacity, failure recovery and cost limits}
 \end{referencecanvas}

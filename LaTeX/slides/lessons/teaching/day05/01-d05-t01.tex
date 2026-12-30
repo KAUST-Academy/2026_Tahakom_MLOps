@@ -96,7 +96,7 @@ Streaming & event on a topic; sub-second to seconds & continuous & throughput-op
   % (a) RPC from the stream processor
   \node[queue, minimum width=20mm] (a1) {topic: transactions};
   \node[comp, minimum width=24mm, right=of a1] (a2) {Flink / Kafka Streams\\job (ML\_PREDICT)};
-  \node[svc, minimum width=22mm, right=of a2] (a3) {model server\\Triton / KServe};
+  \node[svc, minimum width=22mm, right=19mm of a2] (a3) {model server\\Triton / KServe};
   \node[queue, minimum width=20mm, right=of a3] (a4) {topic: scores};
   \draw[flow] (a1) -- (a2);
   \draw[flow both] (a2) -- node[edge label, above=3pt]{RPC + timeout} (a3);
@@ -110,10 +110,10 @@ Streaming & event on a topic; sub-second to seconds & continuous & throughput-op
   % (c) eventing / Kafka-native
   \node[queue, minimum width=20mm, below=16mm of b1] (c1) {topic: events};
   \node[comp, minimum width=24mm, right=of c1] (c2) {KafkaSource\\(Knative Eventing)};
-  \node[svc, minimum width=24mm, right=of c2] (c3) {InferenceService\\sink /v2/models/m/infer};
+  \node[svc, minimum width=24mm, right=18mm of c2] (c3) {InferenceService\\sink /v2/models/m/infer};
   \node[db, right=of c3] (c4) {sink: topic,\\object store};
   \draw[flow] (c1) -- (c2);
-  \draw[flow] (c2) -- node[edge label]{CloudEvents} (c3);
+  \draw[flow] (c2) -- node[edge label, above=0.6mm]{CloudEvents} (c3);
   \draw[flow] (c3) -- (c4);
   \begin{scope}[on background layer]
     \node[group filled, fit=(a1)(a4), inner sep=5pt, label={[group label]north west:(a) RPC to a model server: simple; couples latency and availability}] {};

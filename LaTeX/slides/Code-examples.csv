@@ -10,8 +10,8 @@ Slide,Repository path,Source lines (omissions allowed)
 108,Code/labs/C02.1-reproducible-pipeline/orchestrators/kfp/pipeline.py,"96-101, 104-108, 111-113"
 118,Code/capstone/services/stream.py,"130-131, 133-145"
 119,Code/labs/C02.1-reproducible-pipeline/streaming/ingest.py,"226-229, 241-242, 252-254"
-128,Code/capstone/features/feature_repo/definitions.py,"16-17, 19-24, 26-33"
-136,Code/labs/C02.2-data-quarantine/gate/suite.py,"25-28, 30-31, 33-35, 37-40, 42"
+128,Code/capstone/features/feature_repo/definitions.py,26-39
+136,Code/labs/C02.2-data-quarantine/gate/suite.py,"25-28, 30-31, 33-35, 37-38, 42-45"
 144,Code/labs/C02.1-reproducible-pipeline/pipeline/steps.py,"40-46, 62, 64-65"
 145,Code/labs/C02.2-data-quarantine/README.md,"57-60, 82-84"
 152,Code/labs/C02.1-reproducible-pipeline/pipeline/run_local.py,28-38
@@ -22,7 +22,7 @@ Slide,Repository path,Source lines (omissions allowed)
 204,Code/labs/C04.1-gated-registry-release/ci/register.py,37-45
 212,Code/capstone/tools/select_for_labeling.py,27-44
 213,Code/labs/C03.2-candidate-evaluation/active/al_round.py,"82-86, 93-99"
-220,Code/labs/C04.1-gated-registry-release/ci/promote.py,16-33
+220,Code/labs/C04.1-gated-registry-release/ci/promote.py,23-36
 235,Code/labs/C04.1-gated-registry-release/workflows/model-ci.yml,"100-105, 110-112, 120-121"
 240,Code/labs/C04.2-gpu-infrastructure-delivery/solution/terraform/modules/gpu-node-pool/variables.tf,10-17
 248,Code/labs/C04.2-gpu-infrastructure-delivery/solution/terraform/modules/gpu-node-pool/main.tf,"38-46, 48-52, 54-55"
@@ -32,39 +32,39 @@ Slide,Repository path,Source lines (omissions allowed)
 280,Code/labs/C04.2-gpu-infrastructure-delivery/policies/require-image-digest.yaml,15-31
 287,Code/labs/C04.2-gpu-infrastructure-delivery/deploy/serving/values-staging.yaml,1-13
 301,Code/labs/C05.1-serving-platforms/contracts/async_jobs.py,72-89
-308,Code/src/mlopslab/serve.py,"110-116, 226-228, 239-241"
+308,Code/src/mlopslab/serve.py,"110-117, 128, 226-228, 239-241"
 322,Code/labs/C05.1-serving-platforms/triton/icop_intent_onnx/config.pbtxt,2-16
 323,Code/labs/C05.1-serving-platforms/bench/protocol.yaml,"13-17, 19-21, 29, 32-34"
 330,Code/labs/C05.1-serving-platforms/triton/icop_intent/config.pbtxt,1-18
 339,Code/labs/C05.2-secure-serving/gateway/app.py,85-102
-348,Code/src/mlopslab/serve.py,119-136
+348,Code/src/mlopslab/serve.py,121-133
 355,Code/labs/C05.1-serving-platforms/kserve/inferenceservice-triton.yaml,"27-31, 36-37, 39-42, 45-47"
 369,Code/labs/C06.1-optimization-gates/opt/ep_ladder.py,"43-45, 47-60"
-381,Code/labs/C06.1-optimization-gates/opt/ep_ladder.py,"26-31, 50-54"
+381,Code/labs/C06.1-optimization-gates/opt/ep_ladder.py,"26-31, 45, 47-54"
 395,Code/labs/C06.1-optimization-gates/opt/quantize.py,"41-43, 45-47, 50-52, 54-55"
-403,Code/labs/C06.1-optimization-gates/opt/gate.py,29-37
+403,Code/labs/C06.1-optimization-gates/opt/gate.py,26-39
 414,Code/labs/C06.1-optimization-gates/gpu/trt_lane.sh,"12, 14-21, 23-29"
 423,Code/labs/C06.2-multicamera-capacity/deepstream/ds_app.txt.tmpl,"16-24, 26-33"
 433,Code/labs/C06.2-multicamera-capacity/tools/capacity.py,35-46
 447,Code/labs/C07.1-llm-serving/manifests/vllm-l4.yaml,"23-36, 41"
-459,Code/capstone/services/assist.py,69-84
+459,Code/capstone/services/assist.py,"43-45, 48-54"
 471,Code/labs/C07.1-llm-serving/plan/placement.py,"67-70, 73-84"
 483,Code/labs/C07.1-llm-serving/plan/placement.py,110-114
 492,Code/labs/C07.1-llm-serving/plan/placement.py,54-61
 502,Code/labs/C07.1-llm-serving/manifests/vllm-tp2-vs-dp2.md,"1, 3-4, 6-7, 9, 11-13"
-510,Code/labs/C07.1-llm-serving/manifests/vllm-l4.yaml,30-41
-520,Code/labs/C07.1-llm-serving/bench/bench_llm.py,72-89
+510,Code/labs/C07.1-llm-serving/manifests/vllm-l4.yaml,24-36
+520,Code/labs/C07.1-llm-serving/bench/bench_llm.py,76-92
 531,Code/labs/C07.2-agent-operations/agent/agent.py,"135-140, 142-152"
 539,Code/labs/X2-arabic-llm/arabic_llm_eval.py,"41-43, 46-49"
-551,Code/labs/C08.1-tiers-and-caching/tiers/ingress.py,"71-83, 86"
+551,Code/labs/C08.1-tiers-and-caching/tiers/ingress.py,71-83
 558,Code/capstone/services/stream.py,"81-84, 88-91, 99-104"
 567,Code/platform/list-images.sh,"18-20, 30-37"
 568,Code/labs/C08.1-tiers-and-caching/edge/edge_node.py,"123-126, 132-135, 139-144"
 575,Code/labs/C08.2-autoscaling-recovery/keda/scaledobject-intent.yaml,4-21
 583,Code/labs/C01.2-gpu-platform-evidence/tools/showback.py,"22-27, 30-31, 33"
 593,Code/labs/C04.2-gpu-infrastructure-delivery/charts/intent-serving/templates/pdb.yaml,1-9
-600,Code/labs/C08.2-autoscaling-recovery/sim/autoscale_sim.py,51-60
-609,Code/labs/C08.1-tiers-and-caching/tiers/cache.py,"3, 5-9, 20, 23-25"
+600,Code/labs/C08.2-autoscaling-recovery/sim/autoscale_sim.py,51-59
+609,Code/labs/C08.1-tiers-and-caching/tiers/cache.py,"12, 18, 20, 23-25"
 615,Code/platform/airgap/load.py,47-64
 633,Code/labs/C09.1-telemetry-drift-eval/monitoring/recording-rules.yaml,1-18
 642,Code/labs/C09.1-telemetry-drift-eval/monitoring/otel-collector.yaml,"15-21, 27-32"

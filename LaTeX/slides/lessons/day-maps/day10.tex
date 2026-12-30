@@ -12,10 +12,10 @@
 \dayMapBox{audit}{10.3}{4.05}{4.3}{1.95}{refPale}{Audit evidence}{Inventory, lineage, approvals, rollout metrics and recovery records support audit and the next release decision.}
 \draw[day map data] (artifact.east)--(ready.west);
 \draw[day map data] (ready.east)--(rollout.west);
-\draw[day map control] (security.north east)--(ready.south west);
+\draw[day map control] (security.north) -- ++(0,-.42) -| ([xshift=-12mm]ready.south);
 \draw[day map control] (privacy.north)--(ready.south);
 \draw[day map data] (rollout.south)--(audit.north);
-\draw[day map feedback] (audit.north west)--(ready.south east);
+\draw[day map feedback] (audit.north) -- ++(0,-.42) -| ([xshift=12mm]ready.south);
 
 \dayMapHandoff{Approved candidate artifacts and release/observability evidence}{An accountable production release and an enterprise capstone readiness record}
 \end{referencecanvas}

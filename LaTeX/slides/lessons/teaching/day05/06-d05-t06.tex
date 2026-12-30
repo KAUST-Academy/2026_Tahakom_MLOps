@@ -179,30 +179,27 @@
 \mlopsFrameContext{v64-code-06-d05-t06}
 \begin{frame}[fragile,label=v64-code-06-d05-t06]{In Code: A Deadline-Aware Batcher}
 \renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
+\renewcommand{\mlopsCodeGap}{1.5pt}
+\renewcommand{\mlopsCodeVerticalPadding}{2pt}
 \begin{code}[title={\file{src/mlopslab/serve.py}}]{python}
-    async def run(self):
-        while True:
-            items = [await self.q.get()]
-            size = len(items[0][0])
-            t_end = time.perf_counter() + cfg["max_wait_ms"] / 1000
-            while size < cfg["max_batch"]:
-                timeout = t_end - time.perf_counter()
-                if timeout <= 0:
-                    break
-                try:
-                    nxt = await asyncio.wait_for(self.q.get(), timeout)
-                except asyncio.TimeoutError:
-                    break
-                items.append(nxt)
-                size += len(nxt[0])
-            now = time.perf_counter()
-            live = []
-            for texts, deadline, fut in items:
+items = [await self.q.get()]
+size = len(items[0][0])
+t_end = time.perf_counter() + cfg["max_wait_ms"] / 1000
+while size < cfg["max_batch"]:
+    timeout = t_end - time.perf_counter()
+    if timeout <= 0:
+        break
+    try:
+        nxt = await asyncio.wait_for(self.q.get(), timeout)
+    except asyncio.TimeoutError:
+        break
+    items.append(nxt)
+    size += len(nxt[0])
 \end{code}
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace The batch closes on size or on the wait budget, whichever comes first.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Expired requests are dropped before inference, not after.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace The batcher collects requests until it reaches its size target or the wait expires.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace After collection, the lab skips cancelled requests and rejects expired ones before inference.\par}
 \end{columns}
 \source{Course repository excerpt, Src. File and line references are in Code-examples.csv.}
 \end{frame}

@@ -18,12 +18,12 @@
   \node[db, below=7mm of lab, minimum width=24mm] (ds) {versioned\\dataset};
   \node[comp, left=of ds, wide] (train) {retrain};
   \node[box=amber, left=of train, wide] (gate) {eval gates};
-  \node[svc, left=of gate, wide] (reg) {registry\\alias swap};
+  \node[svc, left=of gate, wide] (reg) {promote alias\\resolve version};
   \draw[flow] (prod) -- (fb); \draw[flow] (fb) -- (sel);
   \draw[flow] (sel) -- (lab); \draw[flow] (lab) -- (ds);
   \draw[flow] (ds) -- (train); \draw[flow] (train) -- (gate);
   \draw[flow] (gate) -- (reg);
-  \draw[flow teal] (reg.west) to[out=180,in=250] (prod.south);
+\draw[flow teal] (reg.north) -- node[edge label,right=1mm]{deploy or reload} (reg.north |- prod.south);
   \node[note, below=2mm of train.south, text width=40mm, anchor=north west] (n) {keep an untouched random holdout for unbiased eval};
 \end{tikzpicture}
 \end{mlfigure}
@@ -150,6 +150,8 @@ Retest configured protections and review domain-specific failures.}
 \mlopsFrameContext{v64-code-06-d03-t06}
 \begin{frame}[fragile,label=v64-code-06-d03-t06]{In Code: Choosing What Humans Label Next}
 \renewcommand{\mlopscodesize}{\fontsize{6.7bp}{7.6bp}\selectfont}
+\renewcommand{\mlopsCodeGap}{1.5pt}
+\renewcommand{\mlopsCodeVerticalPadding}{2pt}
 \begin{code}[title={\file{capstone/tools/select\_for\_labeling.py}}]{python}
 def select(probs: np.ndarray, budget: int, per_intent: int, random_share: float,
            seed: int = 0) -> tuple[np.ndarray, int]:
@@ -172,7 +174,7 @@ def select(probs: np.ndarray, budget: int, per_intent: int, random_share: float,
 \end{code}
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Rank by margin, cap per predicted intent, keep a random slice for unbiased accuracy.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Rank by margin, limit picks per intent and sample the remaining pool at random.\par}
 \column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Reference run: 57 \% of uncertain picks are errors, 3 \% of random picks.\par}
 \end{columns}
 \source{Course repository excerpt, Capstone. File and line references are in Code-examples.csv.}

@@ -88,7 +88,7 @@
 \draw[course flow] (warehouse.east) -- (freight.west);
 \draw[course flow] (freight.south) -- ++(0,-0.25) -| node[course label,pos=0.35,above]{Kargo promotion target} (dev.north);
 \draw[course flow] (dev.east) -- node[course label,above]{verify} (staging.west);
-\draw[course flow] (staging.east) -- node[course label,above]{approve} (production.west);
+\draw[course flow] (staging.east) -- node[course label,above=1mm,inner sep=.3pt]{approve} (production.west);
 \end{coursevisual}
 \vspace{\mlopsGapSmall}
 \trainingledger[compact]{%
@@ -136,6 +136,8 @@
 \mlopsFrameContext{v64-code-05-d04-t05}
 \begin{frame}[fragile,label=v64-code-05-d04-t05]{In Code: GitOps Owns the Serving Release}
 \renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
+\renewcommand{\mlopsCodeGap}{1.5pt}
+\renewcommand{\mlopsCodeVerticalPadding}{2pt}
 \begin{code}[title={\file{labs/C04.2-gpu-infrastructure-delivery/argocd/application.yaml}}]{yaml}
 apiVersion: argoproj.io/v1alpha1
 kind: Application

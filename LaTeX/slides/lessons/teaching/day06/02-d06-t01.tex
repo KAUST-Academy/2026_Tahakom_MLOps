@@ -116,7 +116,7 @@
   \node[comp, wide, right=of parser] (cfg) {\texttt{IBuilderConfig}: profiles\\min/opt/max, timing cache,\\opt level 0-5, compat flags};
   \node[storage, wide, right=8mm of cfg] (timing) {optional timing cache\\reuse for matching builds};
   \draw[flow dashed] (cfg) -- (timing);
-  \node[storage, wide, below=of cfg] (plan) {\texttt{.plan} engine\\runtime artifact};
+  \node[storage, wide, below=8mm of cfg] (plan) {\texttt{.plan} engine\\runtime artifact};
   \node[note, left=8mm of plan, align=left] (keys) {valid by default for:\\TRT version $\times$ compute\\capability $\times$ OS/arch\\$\rightarrow$ registry keys};
   % runtime
   \node[comp, wide, below=of plan] (rt) {\texttt{IRuntime}\\\texttt{deserialize\_cuda\_engine}};
@@ -125,7 +125,7 @@
   \draw[flow] (mo) -- (onnx);
   \draw[flow] (onnx) -- (parser);
   \draw[flow] (parser) -- (cfg);
-  \draw[flow] (cfg) -- node[edge label]{\texttt{build\_serialized\_network}} (plan);
+  \draw[flow] (cfg) -- node[edge label, right=1mm]{\texttt{build\_serialized\_network}} (plan);
   \draw[flow] (plan) -- (rt);
   \draw[flow] (rt) -- (ctx);
   \draw[flow] (ctx) -- (exec);
@@ -208,25 +208,32 @@ JetPack / DriveOS & - & hardware compatibility unsupported\\
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-02-d06-t01}
 \begin{frame}[fragile,label=v64-code-02-d06-t01]{In Code: Providers and Engine Cache}
-\renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
-\begin{code}[title={\file{labs/C06.1-optimization-gates/opt/ep\_ladder.py}}]{bash}
+\renewcommand{\mlopscodesize}{\fontsize{6.6bp}{7.5bp}\selectfont}
+\renewcommand{\mlopsCodeGap}{1.5pt}
+\renewcommand{\mlopsCodeVerticalPadding}{2pt}
+\begin{code}[title={\file{labs/C06.1-optimization-gates/opt/ep\_ladder.py}}]{python}
 PROVIDERS = {
     "CPU": ("CPUExecutionProvider", {}),
     "CUDA": ("CUDAExecutionProvider", {}),
     "TensorRT": ("TensorrtExecutionProvider", {"trt_fp16_enable": True, "trt_engine_cache_enable": True,
                                                "trt_timing_cache_enable": True}),
 }
-    # ...
-    providers = [(name, opts)] + ([("CUDAExecutionProvider", {})] if ep == "TensorRT" else []) + ["CPUExecutionProvider"]
-    t0 = time.perf_counter()
-    sess = ort.InferenceSession(model, providers=providers)
-    sess.run(["logits"], feeds(1))
-    cold = time.perf_counter() - t0
+# ...
+import onnxruntime as ort
+# ...
+name, opts = PROVIDERS[ep]
+if ep == "TensorRT":
+    opts = {**opts, "trt_engine_cache_path": trt_cache, "trt_timing_cache_path": trt_cache}
+providers = [(name, opts)] + ([("CUDAExecutionProvider", {})] if ep == "TensorRT" else []) + ["CPUExecutionProvider"]
+t0 = time.perf_counter()
+sess = ort.InferenceSession(model, providers=providers)
+sess.run(["logits"], feeds(1))
+cold = time.perf_counter() - t0
 \end{code}
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace The engine is built once per GPU model and TensorRT version, then reused.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace FP16 and INT8 builds are separate artifacts with separate gate results.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Reuse a compatible engine. Check the model, GPU, TensorRT version, precision, shape profiles and build settings.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Rebuild when compatibility changes. Evaluate FP16 and INT8 artifacts separately.\par}
 \end{columns}
 \source{Course repository excerpt, C06.1. File and line references are in Code-examples.csv.}
 \end{frame}

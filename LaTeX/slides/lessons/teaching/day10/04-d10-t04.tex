@@ -21,7 +21,7 @@
   \draw[link] (reg) -- (inv); \draw[link] (lin) -- (inv); \draw[link] (doc) -- (inv); \draw[link] (appr) -- (inv);
   \draw[flow gray] (doc.south) |- (audit.west);
   \draw[flow gray] (appr.south) |- (audit.east);
-  \draw[flow gray, dashed] (reg.west) -- ++(-4mm,0) |- (audit.west);
+  \draw[flow gray, dashed] (reg.west) -- ++(-19mm,0) |- ([yshift=-3mm]audit.west);
   \draw[flow both] (aud) -- node[edge label]{query} (inv);
 \end{tikzpicture}
 % --- end figures/day10/governance-record.tikz ---
@@ -98,7 +98,7 @@
   \draw[flow] (ev) -- node[edge label]{sign-off} (appr);
   \draw[flow] (appr) -- node[edge label,above]{merge alias PR} (ctl);
   \draw[flow] (ctl) -- (prod);
-  \draw[flow gray] (cand.south) |- (audit.west);
+  \draw[flow gray] (cand.south) -- ++(0,-4mm) -| ([xshift=6mm]prod.east) |- (audit.west);
   \draw[flow gray] (appr.south) |- (audit.east);
   \draw[flow red,dashed] (dev.south) |- node[edge label,pos=.75]{Emergency override: log and review next day} ([xshift=-8mm,yshift=-7mm]audit.south west) |- (ctl.south west);
 \end{tikzpicture}
