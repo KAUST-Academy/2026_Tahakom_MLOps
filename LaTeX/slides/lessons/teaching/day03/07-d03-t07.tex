@@ -9,7 +9,7 @@
 \mlopsFrameContext{v7-day03-core-115}
 
 \begin{frame}[label=v7-day03-core-115]{Automating Governed Model Promotion}
-\courseIntro{A promotion workflow must connect the exact candidate under review to the evidence and approval authorizing its release.}
+\courseIntro{For each candidate, link the exact model version to its evaluation results and release approval.}
 \begin{mlfigure}
 \begin{tikzpicture}[node distance=4mm and 7mm, font=\sffamily\scriptsize]
   \node[comp, wide] (dev) {dev\\experiments};
@@ -47,7 +47,7 @@
   \item Model card completeness; data-governance checks; lineage pointers present
 \end{checklist}
 \begin{keypoint}
-Gates are code; results are version tags; humans approve \emph{evidence}.
+Implement release checks in code, tag the model version with the results, and have reviewers assess those results before approval.
 \end{keypoint}
 \end{frame}
 
@@ -58,13 +58,14 @@ Gates are code; results are version tags; humans approve \emph{evidence}.
 \refineLead{Record the decision for each model version and distinguish a failed check from missing evidence.}
 \refineBox{candidate}{0}{1.3}{3.5}{1.4}{refPurplePale}{Candidate version}{Resolve model, image, configuration and data-contract identities.}
 \refineBox{evaluate}{4.25}{1.3}{4.0}{1.4}{refSkyPale}{Evaluate required gates}{Apply the versioned policy to comparable evidence.}
-\refineBox{approved}{9.0}{1.0}{5.6}{1.12}{refGreenPale}{Approve exact version}{Record the decision before changing deployment intent.}
+\refineBox{approved}{9.0}{1.0}{5.6}{1.12}{refGreenPale}{Approve exact version}{Record the decision before changing which version the platform should deploy.}
 \refineBox{held}{9.0}{2.58}{5.6}{1.12}{refPale}{Hold or reject}{Hold if evidence is missing or incomparable. Reject a demonstrated policy failure.}
 \draw[refine arrow] (candidate.east) -- (evaluate.west);
 \draw[refine arrow] (evaluate.east) -- (8.65,2.12) |- (approved.west);
 \draw[refine arrow] (8.65,2.12) |- (held.west);
-\refineText{0}{4.45}{7.0}{Separate approval from rollout}{An approved model can remain undeployed. Progressive delivery controls exposure and observes live behavior.}
-\refineText{7.55}{4.45}{7.05}{Preserve decision history}{A later rejection or rollback appends a new decision. It does not erase the accepted candidate and evidence.}
+\def\refineBodyFont{\sffamily\fontsize{6.85bp}{7.85bp}\selectfont}
+\refineText{0}{4.12}{7.0}{Separate approval from rollout}{An approved model can remain undeployed. Progressive delivery controls exposure and observes live behavior.}
+\refineText{7.55}{4.12}{7.05}{Preserve decision history}{If reviewers later reject the candidate or roll it back, add a new decision to the history. It does not erase the accepted candidate and evidence.}
 \refineBand{5.65}{Use mutable aliases to look up model versions. The deployment and rollback records retain resolved immutable identities.}
 \end{referencecanvas}
 \end{frame}
@@ -84,7 +85,7 @@ Gates are code; results are version tags; humans approve \emph{evidence}.
 \node[ref text,font=\refineBodyFont,text=refMuted,text width=5.810cm] at (8.620,1.870) {Load and execute a golden request on the intended runtime and accelerator class.};
 \node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.860cm] at (0.170,3.103) {Features and outputs};
 \node[ref text,font=\refineBodyFont,text=refMuted,text width=4.910cm] at (3.370,3.103) {Do input semantics, feature timing, shapes and output meanings match?};
-\node[ref text,font=\refineBodyFont,text=refMuted,text width=5.810cm] at (8.620,3.103) {Version the schema and exercise both current and next consumers.};
+\node[ref text,font=\refineBodyFont,text=refMuted,text width=5.810cm] at (8.620,3.103) {Version the schema and test it with both current and upcoming consumers.};
 \path[fill=refPale] (0,4.187) rectangle (14.6,5.420);
 \node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.860cm] at (0.170,4.337) {Rollback pair};
 \node[ref text,font=\refineBodyFont,text=refMuted,text width=4.910cm] at (3.370,4.337) {Can the previous release still operate after the change?};
@@ -122,7 +123,7 @@ Gates are code; results are version tags; humans approve \emph{evidence}.
 \vspace{\mlopsGapSmall}
 \trainingband{State governance}{Version checkpoints and memory separately; define schema migration, retention/deletion and privacy/access rules.}
 \vspace{\mlopsGapSmall}
-\trainingband{Reproducibility boundary}{Code plus referenced state supports reconstruction; replayed LLM, tool or API calls can differ.}
+\trainingband{Reproducibility boundary}{Use the code and recorded state to reconstruct the run. Repeating LLM, tool or API calls may produce different results.}
 \endgroup
 \source{\href{https://docs.langchain.com/oss/python/langgraph/persistence}{LangGraph state}; \href{https://docs.langchain.com/oss/python/langgraph/use-time-travel}{replay}; \href{https://docs.crewai.com/en/concepts/flows}{CrewAI}; \href{https://docs.dify.ai/en/cloud/use-dify/nodes/agent}{Dify}.}
 \end{frame}
@@ -131,7 +132,7 @@ Gates are code; results are version tags; humans approve \emph{evidence}.
 \mlopsFrameContext{v64-code-07-d03-t07}
 \begin{frame}[fragile,label=v64-code-07-d03-t07]{In Code: Promotion Moves Aliases}
 \courseIntro{Moving a registry alias changes which version the name resolves to without changing the stored artifacts.}
-\renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
+\mlopsCodeProfile{size7on8}
 \renewcommand{\mlopsCodeGap}{1.5pt}
 \renewcommand{\mlopsCodeVerticalPadding}{2pt}
 \begin{code}[title={\file{labs/C04.1-gated-registry-release/ci/promote.py}}]{python}
@@ -153,7 +154,7 @@ client.set_model_version_tag(MODEL_NAME, chal.version, "promoted_by", a.approved
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]
 \column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Promotion saves the old champion as @previous. The rollback branch swaps the aliases.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace The workflow supplies the actor. Store the actual approval evidence separately.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace The workflow identifies who started the run. Store the actual approval evidence separately.\par}
 \end{columns}
 \source{Course repository excerpt, C04.1. File and line references are in Code-examples.csv.}
 \end{frame}

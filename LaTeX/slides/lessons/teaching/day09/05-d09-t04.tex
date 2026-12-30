@@ -55,26 +55,27 @@
 \courseIntro{Follow a production response from logging to human review to see how the team checks whether automated scores remain reliable.}
 \begin{mlfigure}\begin{adjustbox}{max totalheight=0.68\textheight}%
 % --- inlined from figures/day09/eval-loop.tikz ---
+\renewcommand{\scriptsize}{\fontsize{8.38bp}{9.2bp}\selectfont}
 \begin{tikzpicture}[font=\sffamily\scriptsize]
-  \node[svc, small, minimum width=30mm] (prod) at (0,0) {production traffic\\traces with gen\_ai.* spans};
-  \node[comp, small, minimum width=32mm] (samp) at (3.9,0) {stratified sampler\\2-5\%; 100\% errors, low\\confidence, new tenants};
-  \node[llm, small, minimum width=36mm] (judge) at (7.9,0) {LLM-as-judge\\rubric / pairwise / faithfulness;\\judge model + prompt hash logged};
-  \node[box=blue, small, minimum width=32mm] (metrics) at (13.8,0) {score histograms\\per model version, tenant\\$\rightarrow$ Grafana, canary gate};
+  \node[svc, small, minimum width=30mm] (prod) at (0,0) {production traffic\\gen\_ai.* trace spans};
+  \node[comp, small, minimum width=32mm] (samp) at (3.9,0) {stratified sampler\\2-5\%; 100\% of errors,\\low confidence, new tenants};
+  \node[llm, small, minimum width=36mm] (judge) at (8.15,0) {LLM-as-judge\\rubric / pairwise / faithfulness\\log judge model + prompt hash};
+  \node[box=blue, small, minimum width=32mm] (metrics) at (13.55,0) {score histograms\\per model version, tenant\\$\rightarrow$ Grafana, canary gate};
   \node[box=amber, small, minimum width=32mm] (fb) at (3.9,-1.9) {user feedback\\thumbs, edits, regenerate,\\abandonment (sparse, biased)};
-  \node[box=teal, small, minimum width=32mm] (review) at (7.9,-1.9) {human review queue\\low-confidence, high-impact;\\calibrates the judge monthly};
+  \node[box=teal, small, minimum width=32mm] (review) at (8.15,-1.9) {human review queue\\low-confidence, high-impact;\\calibrates the judge monthly};
   \node[comp, small, minimum width=32mm] (ci) at (3.9,-3.8) {CI regression suite\\promptfoo / DeepEval /\\@mlflow.test on every PR};
-  \node[storage, small, minimum width=32mm] (gold) at (7.9,-3.8) {golden dataset\\mined failures, de-duplicated,\\PII-scrubbed, versioned in git};
-  \node[box=amber, small, minimum width=32mm] (canary) at (13.8,-3.8) {canary analysis\\same golden set + live judge\\scores; minimum $N$; sequential test};
+  \node[storage, small, minimum width=32mm] (gold) at (8.15,-3.8) {golden dataset\\mined failures, de-duplicated,\\PII-scrubbed, versioned in git};
+  \node[box=amber, small, minimum width=32mm] (canary) at (13.55,-3.8) {canary analysis\\same golden set + live judge\\scores; minimum $N$; sequential test};
   \draw[flow] (prod) -- (samp);
   \draw[flow] (samp) -- (judge);
-  \draw[flow] (judge) -- node[edge label]{scores + events} (metrics);
+  \draw[flow] (judge) -- node[edge label,above=0.6mm,align=center]{scores +\\events} (metrics);
   \draw[flow teal] (judge) -- node[edge label]{low confidence} (review);
   \draw[flow] (review) -- node[edge label]{labeled examples} (gold);
   \draw[flow] (gold) -- (ci);
   \draw[flow] (gold) -- (canary);
   \draw[flow amber] (fb) -- (review);
   \draw[flow amber] (prod.south) |- (fb.west);
-  \node[box=amber,small,minimum width=32mm] (decision) at (13.8,-5.45) {rollout decision\\promote or roll back};
+  \node[box=amber,small,minimum width=32mm] (decision) at (13.55,-5.45) {rollout decision\\promote or roll back};
   \node[svc,small,minimum width=32mm] (deploy) at (3.9,-5.45) {deployment\\apply selected version};
   \draw[flow] (metrics.south) -- node[edge label,right=0.7mm]{live scores} (canary.north);
   \draw[flow] (canary.south) -- (decision.north);
@@ -99,7 +100,7 @@
 \refineText{0}{3.6}{7.0}{Investigate the score drop}{Compare judge version, traffic mix and sample selection first. A shifted measurement process can lower scores without a model regression.}
 \refineText{7.6}{3.6}{7.0}{Keep two review queues}{A representative queue estimates agreement. A separate low-confidence/high-impact queue finds failures. Do not report targeted review rates as population accuracy.}
 \refineBand{5.32}{Day 3 teaches position, verbosity and family bias controls. Re-test those controls after measurement changes and retain the previous judge for comparable release decisions.}
-\refineSource{Source: Zheng et al., MT-Bench and Chatbot Arena; course production evaluation and sampling contracts.}
+\canvasSource{Source: Zheng et al., MT-Bench and Chatbot Arena; course production evaluation and sampling contracts.}
 \end{referencecanvas}
 \end{frame}
 
@@ -109,7 +110,7 @@
 \begin{referencecanvas}
 \refineLead{Match predictions to outcomes and give each group the same time to collect labels.}
 \refineBox{flow0}{0.0}{1.2}{4.45}{2.55}{refPurplePale}{\inlineStepTitle{1}{Record the prediction}}{Retain request/entity identity, time, release, score and permitted evaluation metadata.}
-\refineBox{flow1}{5.075}{1.2}{4.45}{2.55}{refSkyPale}{\inlineStepTitle{2}{Wait and reconcile}}{Join authorized labels by identity. Track label delay, missingness, coverage and provenance.}
+\refineBox{flow1}{5.075}{1.2}{4.45}{2.55}{refSkyPale}{\inlineStepTitle{2}{Wait and reconcile}}{Match each permitted outcome label to its prediction using the recorded identifier. Track label delay, missingness, coverage and provenance.}
 \refineBox{flow2}{10.15}{1.2}{4.45}{2.55}{refGreenPale}{\inlineStepTitle{3}{Evaluate mature cohorts}}{Give each cohort the same amount of time for outcomes to arrive. Report uncertainty and results for critical slices.}
 \draw[refine arrow] (flow0.east) -- (flow1.west);
 \draw[refine arrow] (flow1.east) -- (flow2.west);
@@ -123,7 +124,7 @@
 \mlopsFrameContext{v64-code-05-d09-t04}
 \begin{frame}[fragile,label=v64-code-05-d09-t04]{In Code: A Golden-Set Probe}
 \vspace*{-2bp}\courseIntro{A fixed set of labeled requests can reveal a quality regression even when the endpoint remains fast and available.}
-\renewcommand{\mlopscodesize}{\fontsize{6.55bp}{7.2bp}\selectfont\lineskiplimit=-2pt}\renewcommand{\mlopsCodeGap}{1.5pt}\renewcommand{\mlopsCodeVerticalPadding}{1.75pt}
+\mlopsCodeProfile{size6p55on7p2tight}
 \begin{code}[title={\file{src/mlopslab/golden\_probe.py}}]{python}
 def main() -> int:
     ap = argparse.ArgumentParser()
@@ -148,7 +149,7 @@ def main() -> int:
 \begin{columns}[T,onlytextwidth]
 \column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{1}\enspace Compare each prediction in \inlinecode{gs.pred} with the expected intent in the same labeled row.\par}
 \column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{2}\enspace Each match contributes 1 and each error contributes 0. Their mean is the accuracy compared with the 0.85 default.\par}
-\end{columns}\renewcommand{\mlopsSourceOffset}{0.52cm}
+\end{columns}
 \source{Course repository excerpt, Src. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

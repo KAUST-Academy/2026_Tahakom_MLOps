@@ -94,8 +94,8 @@ Confidential computing & cloud operator or co-tenant reading data or weights & P
 \begin{referencecanvas}
 \refineLead{A differential-privacy claim must identify the protected unit, neighboring datasets, mechanism and composed privacy budget.}
 \node[ref text,font=\refineHeadFont,text width=14.6cm] at (0,1.02) {$\Pr[M(D)\in S]\leq e^{\varepsilon}\Pr[M(D^{\prime})\in S]+\delta$ for every allowed neighboring pair $D,D^{\prime}$ and measurable output set $S$.};
-\refineBox{unit}{0}{1.85}{7.05}{1.42}{refPurplePale}{Privacy unit and adjacency}{State record-level or user-level protection and add/remove versus replace adjacency. Ten records from one person need user-level contribution control for a user-level claim.}
-\refineBox{mechanism}{7.55}{1.85}{7.05}{1.42}{refSkyPale}{Training mechanism}{Clip contributions at the declared unit and add calibrated noise. Per-example DP-SGD normally protects records unless a user-level construction changes the contract.}
+\refineBox{unit}{0}{1.72}{7.05}{1.61}{refPurplePale}{Privacy unit and adjacency}{State record-level or user-level protection and add/remove versus replace adjacency. Ten records from one person need user-level contribution control for a user-level claim.}
+\refineBox{mechanism}{7.55}{1.72}{7.05}{1.61}{refSkyPale}{Training mechanism}{Clip contributions at the declared unit and add calibrated noise. Per-example DP-SGD normally protects individual records. User-level protection requires a design that accounts for each user's contributions.}
 \refineText{0}{3.70}{7.05}{Budget and composition}{Epsilon sets the multiplicative factor exp($\epsilon$) in the bound on output probabilities for neighboring datasets. Delta is the additive allowance in the probability bound. Account for sampled steps, tuning and repeated model releases.}
 \refineText{7.55}{3.70}{7.05}{Utility and evidence}{Report the accountant, clipping/noise, unit, adjacency, epsilon/delta and task utility. Attack measurements illustrate risk but do not establish the formal DP guarantee.}
 \refineBand{5.55}{Smaller epsilon strengthens privacy only under comparable definitions and assumptions. A record-level guarantee does not automatically become a user-level guarantee.}
@@ -118,7 +118,7 @@ Complete the DPIA and map the data before training. Minimize and redact data at 
 \mlopsFrameContext{v7-day10-core-394}
 
 \begin{frame}[label=v7-day10-core-394]{Isolating Tenants During Retrieval in RAG Systems}
-\courseIntro{Apply tenant permissions before retrieved text or cached results can enter another tenant’s response.}
+\courseIntro{Check the requesting tenant's permissions before including retrieved text or cached results in a response.}
 \begin{itemize}
   \item Per-tenant indexes or row-level ACLs propagated from source systems; application-side filtering alone is the anti-pattern
   \item Cache keys include the tenant; memory features are scoped per user
@@ -135,7 +135,7 @@ PromptArmor showed that a message planted in a public channel could steer Slack 
 \mlopsFrameContext{v64-code-06-d10-t06}
 \begin{frame}[fragile,label=v64-code-06-d10-t06]{In Code: Redacting Personal Data}
 \courseIntro{Redact personal identifiers before they reach downstream systems that do not need the original values.}
-\renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
+\mlopsCodeProfile{size7on8}
 \begin{code}[title={\file{src/mlopslab/redact.py}}]{python}
 PATTERNS = [
     ("card", re.compile(r"\b(?:\d[ -]?){13,19}\b")),

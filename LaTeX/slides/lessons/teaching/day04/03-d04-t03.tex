@@ -11,10 +11,10 @@
 \begin{frame}[label=v7-day04-core-135]{Designing the ML Test Pyramid}
 \begingroup
 \overviewstyle
-\overviewlead{The ML test pyramid places fast, inexpensive checks before costly integration and hardware validation while retaining evidence at every layer.}
+\overviewlead{Run fast, low-cost tests before integration and hardware tests. Keep the results from each layer of the ML test pyramid.}
 \begin{coursevisual}[small]{2}
 \def\mlopsVisualWidth{6.45cm}
-\visualnode{a4}{(3.675,0)}{4 Production evidence}{Use shadow and canary evidence for the complete production path.}
+\visualnode{a4}{(3.675,0)}{4 Production evidence}{Use shadow and canary results to check how the complete service behaves under production traffic.}
 \def\mlopsVisualWidth{8.9cm}
 \visualnode{a3}{([xshift=-1.225cm,yshift=-\mlopsVisualBarGap]a4.south west)}{3 Runtime checks}{Test the serving contract and load on the intended CPU or GPU runtime.}
 \def\mlopsVisualWidth{11.35cm}
@@ -33,7 +33,7 @@
 \trainingledger[dense]{
 \rowcolor{mlBg}
 \trainingrowlabel{Original rubric} & 28 tests cover data/features, model development, infrastructure and monitoring. Each test scores 0 for missing evidence, 0.5 for documented manual execution or 1 for repeated automation.\\[\mlopsLedgerGap]
-\trainingrowlabel{Example test} & Can the serving model be rolled back? Evidence is a tested prior release tuple, a recovery exercise and the verified service outcome.\\[\mlopsLedgerGap]
+\trainingrowlabel{Example test} & Can the serving model be rolled back? Record which previous release you tested, how you rehearsed the rollback and whether the service recovered.\\[\mlopsLedgerGap]
 \rowcolor{mlBg}
 \trainingrowlabel{Worked assessment} & Example: a documented manual rollback rehearsal scores 0.5; repeated automated rehearsal scores 1. A script without execution evidence earns 0.\\[\mlopsLedgerGap]
 \trainingrowlabel{Owned improvement} & Sum each area and take the minimum area total. Start with the lowest-scoring area. In this example, platform and model owners automate the rollback rehearsal and verify and record recovery.\\[\mlopsLedgerGap]
@@ -86,7 +86,7 @@
 \toolNote{0}{3.95}{7.0}{Behavior specification}{Turn product requirements into executable examples and transformations before release.}
 \toolNote{7.6}{3.95}{7.0}{Evaluation boundary}{Use the NLP methodology alongside representative benchmarks and regression gates. Expected outcomes remain task-specific.}
 \toolTakeaway{Choose behavioral tests when the team can state the outcome each transformation should preserve or change.}
-\toolSource{\href{https://github.com/marcotcr/checklist}{Source: official CheckList Behavioral Model Testing documentation}}
+\canvasSource{Source: \href{https://github.com/marcotcr/checklist}{official CheckList Behavioral Model Testing documentation}}
 \end{referencecanvas}
 
 \end{frame}
@@ -101,7 +101,7 @@
 \refineBox{dir}{10.3}{1.1}{4.3}{2.25}{refGreenPale}{DIR case}{Change ``The service was good.'' to ``The service was bad.''\par\smallskip Expected: the positive-sentiment score decreases under this task contract.}
 \refineText{0}{3.9}{7.0}{Beyond one NLP example}{Capability suites can cover vocabulary, negation, robustness and fairness. Metamorphic testing extends declared invariance and directional properties to other model types.}
 \refineText{7.6}{3.9}{7.0}{Published evidence}{The CheckList study exposed failures in Microsoft, Google and Amazon sentiment APIs, BERT and RoBERTa. Participants wrote about twice the tests and found about three times the bugs.}
-\refineSource{Source: Ribeiro, Wu, Guestrin and Singh, Beyond Accuracy (ACL 2020). Example expectations are an illustrative sentiment specification.}
+\canvasSource{Source: Ribeiro, Wu, Guestrin and Singh, Beyond Accuracy (ACL 2020). Example expectations are an illustrative sentiment specification.}
 \end{referencecanvas}
 \end{frame}
 
@@ -119,7 +119,7 @@
 \toolNote{0}{3.8}{7.0}{Useful contracts}{Assert schema, feature behavior, API responses and quality tolerances with explicit expected outcomes.}
 \toolNote{7.6}{3.8}{7.0}{Test discipline}{Fix random seeds where relevant, isolate external systems and separate fast unit tests from expensive integration tests.}
 \toolTakeaway{Choose pytest to execute defined Python contracts, with requirements-specific tolerances rather than arbitrary scores.}
-\toolSource{\href{https://docs.pytest.org/en/stable/}{Source: official pytest Automated Test Execution documentation}}
+\canvasSource{Source: \href{https://docs.pytest.org/en/stable/}{official pytest Automated Test Execution documentation}}
 \end{referencecanvas}
 
 \end{frame}
@@ -128,6 +128,7 @@
 
 \begin{frame}[label=v30-intro-hypothesis]{Property-Based Testing with Hypothesis}
 \begin{referencecanvas}
+\hyphenpenalty=10000\relax
 \toolLead{Hypothesis searches an input domain for counterexamples to a property that should always hold.}
 \toolNode{n0}{0}{1.15}{3.95}{1.35}{refSkyPale}{Declare a strategy}{Describe valid inputs and important boundaries}
 \toolNode{n1}{4.8}{1.15}{3.95}{1.35}{refPurplePale}{Generate cases}{Explore combinations beyond handwritten fixtures}
@@ -140,7 +141,7 @@
 \toolNote{9.35}{1.18}{5.15}{Example property}{A serialization round trip preserves a valid record. Bounded transforms keep outputs inside their declared range.}
 \toolNote{9.35}{3.22}{5.15}{Execution discipline}{Run within the automated test suite. Control nondeterminism and external dependencies so failures can be reproduced.}
 \toolTakeaway{Choose property-based testing when a precise invariant holds across a meaningful input domain.}
-\toolSource{\href{https://hypothesis.readthedocs.io/en/latest/}{Source: official Hypothesis Property Based Testing documentation}}
+\canvasSource{Source: \href{https://hypothesis.readthedocs.io/en/latest/}{official Hypothesis Property Based Testing documentation}}
 \end{referencecanvas}
 
 \end{frame}
@@ -156,7 +157,7 @@
   \item Tools are interchangeable: TFDV, Great Expectations, pandera, Deequ
 \end{itemize}
 \begin{warning}[The regression that was a data change]
-If two PRs use different evaluation sets, a change in test data can look like a model regression. Every gate result must carry the eval-set digest it was computed on.
+If two PRs use different evaluation sets, a change in test data can look like a model regression. Record the evaluation dataset's digest with each check result.
 \end{warning}
 \end{frame}
 
@@ -164,7 +165,7 @@ If two PRs use different evaluation sets, a change in test data can look like a 
 \mlopsFrameContext{v64-code-03-d04-t03}
 \begin{frame}[fragile,label=v64-code-03-d04-t03]{In Code: A Written Acceptance Rule}
 \courseIntro{Agree on the conditions for accepting a candidate before examining its results.}
-\renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
+\mlopsCodeProfile{size7on8}
 \begin{code}[title={\file{labs/C03.2-candidate-evaluation/gate/acceptance\_rule.yaml}}]{yaml}
 # The written acceptance rule for promoting an intent-model candidate.
 # Owner: model risk + product. Change the acceptance rule by reviewed PR.

@@ -50,9 +50,9 @@
 \draw[tool arrow] (n1.east) -- ++(.43,0) |- ([yshift=3mm]n3.west);
 \draw[tool arrow] (n2.east) -- ++(.43,0) |- ([yshift=-3mm]n3.west);
 \toolNote{0}{3.9}{7.0}{Execution contract}{The SDK describes component inputs, outputs and dependencies. A compatible backend schedules the task containers.}
-\toolNote{7.6}{3.9}{7.0}{Run evidence}{Track artifact locations, parameters and run metadata. Reuse cached results only when inputs and cache policy justify it.}
+\toolNote{7.6}{3.9}{7.0}{Run evidence}{Track artifact locations, parameters and run metadata. Reuse cached results only when the inputs match and the cache policy permits reuse.}
 \toolTakeaway{Choose it for ML workflows that benefit from typed artifacts and reusable container components.}
-\toolSource{\href{https://www.kubeflow.org/docs/components/pipelines/overview/}{Source: official Kubeflow Machine Learning Pipelines documentation}}
+\canvasSource{Source: \href{https://www.kubeflow.org/docs/components/pipelines/overview/}{official Kubeflow Machine Learning Pipelines documentation}}
 \end{referencecanvas}
 
 \end{frame}
@@ -62,6 +62,7 @@
 \begin{frame}[label=v7-day02-core-046]{Compiling Portable Kubeflow Pipelines}
 \courseIntro{Follow a Python pipeline through compilation to see what the portable specification describes and what the execution platform supplies.}
 \renewcommand{\mlopsFigureMaxHeight}{141bp}\begin{mlfigure}
+\mlopsReadableLabels
 \begin{tikzpicture}[node distance=4mm and 9mm, font=\sffamily\scriptsize]
   \node[comp, wide] (sdk) {Python DSL\\\texttt{@dsl.component}, \texttt{@dsl.pipeline}};
   \node[storage, right=13mm of sdk, wide] (ir) {IR YAML\\platform-neutral spec};
@@ -98,7 +99,7 @@
 \overviewlead{To rerun a component reliably, specify its inputs, outputs, runtime and execution identity.}
 \begin{traininggrid}{2}
 \trainingcard[\mlopsCardGridHeight]{Component interfaces}{A component declares the data and artifacts it consumes and produces.}
-\trainingcard[\mlopsCardGridHeight]{Pinned runtime}{Pin its runtime image and dependency identity.}
+\trainingcard[\mlopsCardGridHeight]{Pinned runtime}{Pin the component's runtime image and the exact versions of its dependencies.}
 \trainingcard[\mlopsCardGridHeight]{Typed artifacts}{Declare the artifact types each component accepts and produces.}
 \trainingcard[\mlopsCardGridHeight]{Run identities}{Record code, environment, and data identities with the run.}
 \end{traininggrid}
@@ -109,7 +110,8 @@
 
 \begin{frame}[label=v30-intro-airflow]{Apache Airflow Workflow Orchestration}
 \begin{referencecanvas}
-\toolLead{Apache Airflow coordinates bounded workflow runs across the systems that perform the actual computation.}
+\hyphenpenalty=10000\relax
+\toolLead{Apache Airflow coordinates tasks across systems for workflows with a defined start and end.}
 \toolNode{n0}{0}{1.18}{8.6}{0.98}{refSkyPale}{DAG definition}{Python declares dependencies and a run schedule}
 \toolNode{n1}{0}{2.41}{8.6}{0.98}{refPurplePale}{Scheduler and executor}{Create task instances and dispatch eligible work}
 \toolNode{n2}{0}{3.6399999999999997}{8.6}{0.98}{refGreenPale}{Workers and services}{Run operators that call Spark, training jobs or external APIs}
@@ -118,7 +120,7 @@
 \toolNote{9.25}{1.2}{5.25}{Operational control}{Retries, run history and backfills replace disconnected cron jobs with a recoverable workflow.}
 \toolNote{9.25}{3.12}{5.25}{Processing boundary}{A task can start a streaming application, but Airflow itself does not compute each streaming record.}
 \toolTakeaway{Choose Airflow for recurring batch or triggered workflows with broad service integrations.}
-\toolSource{\href{https://airflow.apache.org/docs/apache-airflow/stable/index.html}{Source: official Apache Airflow Workflow Orchestration documentation}}
+\canvasSource{Source: \href{https://airflow.apache.org/docs/apache-airflow/stable/index.html}{official Apache Airflow Workflow Orchestration documentation}}
 \end{referencecanvas}
 
 \end{frame}
@@ -145,7 +147,7 @@
 \end{tikzpicture}
 \end{mlfigure}
 \begin{itemize}
-  \item In Airflow 2.x, workers wrote directly to the metadata database. Custom hooks that still do this will fail after migration.
+  \item In Airflow 2.x, workers wrote directly to the metadata database. After migration, custom hooks that still write directly to the metadata database will fail.
 \end{itemize}
 \source{Airflow architecture and release notes. Lab image 3.1.0 predates asset partitions (3.2) and fan-out mapping (3.3).}
 \end{frame}
@@ -154,7 +156,7 @@
 \mlopsFrameContext{v64-code-01-d02-t01}
 \begin{frame}[fragile,label=v64-code-01-d02-t01]{In Code: The Pipeline in Airflow 3}
 \courseIntro{Trace the task dependencies to see how Airflow passes the result of one pipeline step to the next.}
-\renewcommand{\mlopscodesize}{\fontsize{6.6bp}{7.6bp}\selectfont}
+\mlopsCodeProfile{size6p6on7p6}
 \begin{code}[title={\file{labs/C02.1-reproducible-pipeline/orchestrators/airflow/intent\_pipeline\_dag.py}}]{python}
 def c021_intent_pipeline():
     @task

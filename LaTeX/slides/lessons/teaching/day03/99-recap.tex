@@ -4,14 +4,14 @@
 \begin{itemize}
   \item Every run carries lineage: data digests, code SHA, environment, model id.
   \item The best HPO trial can overestimate performance. Repeat it with new random seeds to confirm the result.
-  \item Decide with a written rule, paired intervals and slices, not one aggregate number.
+  \item Apply a written release rule to paired confidence intervals and results for key slices. An overall score alone can hide regressions.
   \item Prioritize uncertain examples for labeling and compare the gain with random sampling.
 \end{itemize}
 \vspace{\mlopsGapBlock}
 \begin{traininggrid}{3}
-\trainingcard[1.45cm]{Labs today}{C03.1, C03.2; finish with \inlinecode{make evidence-check}.}
-\trainingcard[1.45cm]{Capstone}{M2: candidates with lineage, a gate decision, an active-learning round.}
-\trainingcard[1.45cm]{Next}{Day 4: CI/CD for machine learning.}
+\trainingcard[\mlopsRecapHeight]{Labs today}{C03.1, C03.2; finish with \mbox{\inlinecode{make evidence-check}}.}
+\trainingcard[\mlopsRecapHeight]{Capstone}{M2: candidates with lineage, a gate decision, an active-learning round.}
+\trainingcard[\mlopsRecapHeight]{Next}{Day 4: CI/CD for machine learning.}
 \end{traininggrid}
 \end{frame}
 % <<< phase2 content

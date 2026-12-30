@@ -11,7 +11,7 @@
 \begin{frame}[label=v19-tool-bridge-38]{Supplying Credentials Without Persistent Keys}
 \begingroup
 \overviewstyle
-\overviewlead{Model services and pipelines need scoped access to dependencies without embedding long-lived credentials in images or source control.}
+\overviewlead{Give model services and pipelines only the access they need to other systems. Keep long-lived credentials out of images and source control.}
 \begin{traininggrid}{3}
 \trainingcard[\mlopsBridgeCardHeight]{Prefer workload identity}{Exchange a workload’s identity for authorized access where the target platform supports federation.}
 \trainingcard[\mlopsBridgeCardHeight]{Issue leased credentials}{Vault or OpenBao can issue supported dynamic secrets with limited scope and lifetime.}
@@ -32,7 +32,7 @@
 \begin{frame}[label=v30-intro-external-secrets]{External Secrets Operator Synchronization}
 \lefthyphenmin=3\relax\righthyphenmin=3\relax\uchyph=0\relax
 \begin{referencecanvas}
-\toolLead{External Secrets Operator reconciles externally managed credentials into Kubernetes Secrets required by applications.}
+\toolLead{External Secrets Operator keeps Kubernetes Secrets in sync with credentials held in an external secret store.}
 \toolNode{n0}{0.0}{1.35}{4.467}{1.65}{refSkyPale}{External provider}{Retain the authoritative credential in a supported secret manager}
 \toolNode{n1}{5.067}{1.35}{4.467}{1.65}{refPurplePale}{ESO reconciliation}{Use SecretStore and ExternalSecret configuration to retrieve values}
 \toolNode{n2}{10.133}{1.35}{4.467}{1.65}{refGreenPale}{Kubernetes consumer}{Read the synchronized Secret through the configured delivery path}
@@ -41,7 +41,7 @@
 \toolNote{0}{3.8}{7.0}{Synchronization contract}{Refresh policy controls when values update. Applications must detect a changed value or restart through a managed process.}
 \toolNote{7.6}{3.8}{7.0}{Protection boundary}{The synchronized copy still needs Kubernetes access controls and storage protection. Prefer direct workload identity where suitable.}
 \toolTakeaway{Choose ESO when the consumer requires a Kubernetes Secret and refresh-based synchronization fits rotation needs.}
-\toolSource{\href{https://external-secrets.io/latest/}{Source: official External Secrets Operator Synchronization documentation}}
+\canvasSource{Source: \href{https://external-secrets.io/latest/}{official External Secrets Operator Synchronization documentation}}
 \end{referencecanvas}
 
 \end{frame}
@@ -50,7 +50,8 @@
 
 \begin{frame}[label=v30-intro-vault,optional]{Vault Secrets Lifecycle Management}
 \begin{referencecanvas}
-\toolLead{Vault issues policy-scoped access to secrets and can manage supported dynamic credentials through leases.}
+\hyphenpenalty=10000\relax
+\toolLead{Vault policies determine which secrets a workload can access. Vault can also use leases to manage supported dynamic credentials.}
 \toolNode{n0}{0}{1.15}{3.95}{1.35}{refSkyPale}{Authenticate}{A workload proves its identity using a configured auth method}
 \toolNode{n1}{4.8}{1.15}{3.95}{1.35}{refPurplePale}{Authorize}{Policies constrain paths and permitted operations}
 \toolNode{n2}{4.8}{3.35}{3.95}{1.35}{refGreenPale}{Issue credentials}{A supported secrets engine returns a value or leased credential}
@@ -60,9 +61,9 @@
 \draw[tool arrow] (n2.west) -- (n3.east);
 \draw[tool arrow] (n3.north) -- (n0.south);
 \toolNote{9.35}{1.18}{5.15}{Central authority}{Vault separates credential issuance and encryption services from container images and deployment configuration.}
-\toolNote{9.35}{3.22}{5.15}{Operating contract}{Assign responsibility for Vault availability, auditing, backups, and recovery. Dynamic secrets, stored values and encryption keys have different rotation behavior.}
-\toolTakeaway{Choose Vault when supported engines, licensing and the ability to operate the authority match the security requirements.}
-\toolSource{\href{https://developer.hashicorp.com/vault/docs/what-is-vault}{Source: official Vault Secrets Lifecycle Management documentation}}
+\toolNote{9.35}{3.22}{5.15}{Operating contract}{Assign responsibility for Vault availability, auditing, backups, and recovery. Rotation procedures differ for dynamic secrets, stored values and encryption keys.}
+\toolTakeaway{Check that Vault's secrets engines and licensing meet your requirements and that your team can operate and recover the service.}
+\canvasSource{Source: \href{https://developer.hashicorp.com/vault/docs/what-is-vault}{official Vault Secrets Lifecycle Management documentation}}
 \end{referencecanvas}
 
 \end{frame}
@@ -71,7 +72,7 @@
 
 \begin{frame}[label=v30-intro-openbao,optional]{OpenBao Secrets Lifecycle Management}
 \begin{referencecanvas}
-\toolLead{OpenBao provides an open-source secrets authority with identity-based access and supported cryptographic services.}
+\toolLead{OpenBao is an open-source service that manages secrets, controls access by identity and provides supported cryptographic operations.}
 \toolNode{n0}{0}{1.18}{8.6}{0.98}{refSkyPale}{Workload authentication}{Validate the client through a configured auth method}
 \toolNode{n1}{0}{2.41}{8.6}{0.98}{refPurplePale}{Policy and secrets engines}{Authorize access to paths, issue secrets, and perform supported cryptographic operations}
 \toolNode{n2}{0}{3.6399999999999997}{8.6}{0.98}{refGreenPale}{Authorized runtime consumer}{Use scoped access and respect credential lifetime}
@@ -81,7 +82,7 @@
 \toolNote{9.25}{3.12}{5.25}{Migration and recovery}{Validate API and engine compatibility rather than assuming a drop-in migration. Test backup, restore and rotation.}
 \node[ref text,font=\toolSmallFont,text=brandaccent] at (0,4.80) {Dashed arrows show control or integration relationships};
 \toolTakeaway{Choose OpenBao when its open-source model and verified integrations fit a maintainable credential-lifecycle service.}
-\toolSource{\href{https://openbao.org/docs/what-is-openbao/}{Source: official OpenBao Secrets Lifecycle Management documentation}}
+\canvasSource{Source: \href{https://openbao.org/docs/what-is-openbao/}{official OpenBao Secrets Lifecycle Management documentation}}
 \end{referencecanvas}
 
 \end{frame}
@@ -140,7 +141,7 @@
 \end{conceptcard}
 \column{0.317\textwidth}
 \begin{conceptcard}
-\conceptheading{Refresh and audit consumers}When credentials change, update them, verify that the application reloads them, and audit the update.
+\conceptheading{Refresh and audit consumers}After rotating credentials, verify that the application has loaded the new values and record the update for audit.
 \end{conceptcard}
 \end{columns}
 \begin{conceptcheck}
@@ -155,7 +156,8 @@
 
 \begin{frame}[label=v7-day10-restored-094]{Promoting Configuration Through Release Controls}
 \courseIntro{A configuration change can alter live behavior even when the model stays the same, so it needs review and a rollback path.}
-\begin{mlfigurefit}[0.96]% --- inlined from figures/day10/config-promotion.tikz ---
+\begin{mlfigurefit}[1.0]% --- inlined from figures/day10/config-promotion.tikz ---
+\mlopsReadableLabels
 \begin{tikzpicture}[node distance=6mm and 9mm, font=\sffamily\scriptsize,
   env/.style={svc, minimum width=18mm}]
   \node[db] (base) {base config\\Helm chart or\\Kustomize base};
@@ -188,7 +190,7 @@
 \mlopsFrameContext{v64-code-08-d10-t09}
 \begin{frame}[fragile,label=v64-code-08-d10-t09]{In Code: Secrets Through External Secrets}
 \courseIntro{Follow the external reference to the Kubernetes Secret to see what the operator refreshes and what the workload must reload.}
-\renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
+\mlopsCodeProfile{size7on8}
 \begin{code}[title={\file{platform/addons/external-secrets.yaml}}]{yaml}
 apiVersion: external-secrets.io/v1
 kind: ExternalSecret

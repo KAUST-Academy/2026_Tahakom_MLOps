@@ -14,7 +14,7 @@
 \overviewlead{An idempotent step produces the same published result when retried after a partial failure.}
 \begin{trainingflowrow}[standard]
 \trainingflowcard{1 Identify operation}{Choose a stable key from the logical interval, input version and transformation version.}
-\trainingflowcard{2 Stage results}{Write each attempt into isolated staging under the logical operation key.}
+\trainingflowcard{2 Stage results}{Give each attempt a separate staging area under the same logical operation key.}
 \trainingflowcard{3 Select one result}{Attempts A and B may finish together. Validate their outputs before either can publish.}
 \trainingflowcard{4 Publish atomically}{Use a transaction or conditional manifest update to accept one result. Other attempts read the result that was accepted.}
 \end{trainingflowrow}
@@ -48,7 +48,7 @@
 \trainingband{Complete cache identity}{A cache key must cover every input that changes the result.}
 \vspace{\mlopsGapBlock}
 \begin{traininggrid}{3}
-\trainingcard[\mlopsCardFocusHeight]{Immutable key inputs}{Include immutable data identity, code, parameters, and relevant environment settings.}
+\trainingcard[\mlopsCardFocusHeight]{Immutable key inputs}{Include an immutable data identifier, the code, parameters and relevant environment settings in the cache key.}
 \trainingcard[\mlopsCardFocusHeight]{Mutable path risk}{Mutable filenames or paths are insufficient on their own.}
 \trainingcard[\mlopsCardFocusHeight]{Invalidation rule}{Invalidate the entry if the rules for constructing its cache key change.}
 \end{traininggrid}
@@ -71,7 +71,7 @@
 \toolNote{0}{3.9}{7.0}{Recorded evidence}{Run events describe execution state. Extensible facets add schema, quality or other metadata.}
 \toolNote{7.6}{3.9}{7.0}{Operational use}{Trace a bad feature table upstream to the responsible run, then identify downstream consumers at risk.}
 \toolTakeaway{Use interoperable lineage when teams need to trace incidents and review governance across multiple engines.}
-\toolSource{\href{https://openlineage.io/docs/}{Source: official OpenLineage Pipeline Metadata documentation}}
+\canvasSource{Source: \href{https://openlineage.io/docs/}{official OpenLineage Pipeline Metadata documentation}}
 \end{referencecanvas}
 
 \end{frame}
@@ -89,7 +89,7 @@
 \end{itemize}
 }{%
 \begin{keypoint}
-\emphk{Blast radius}: what is downstream of the bad partition? \emphk{Root cause}: which upstream run produced my bad input? Lineage answers both in minutes - during the incident, not after.
+\emphk{Blast radius}: what is downstream of the bad partition? \emphk{Root cause}: which upstream run produced my bad input? During an incident, use lineage to identify the upstream cause and affected downstream consumers.
 \end{keypoint}
 \begin{itemize}
   \item Marquez release cadence is slow: evaluate managed backends for production
@@ -101,7 +101,7 @@
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-07-d02-t07}
 \begin{frame}[fragile,label=v64-code-07-d02-t07]{In Code: Retry Only What Is Transient}
-\renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
+\mlopsCodeProfile{size7on8}
 \begin{code}[listing options app={breakatwhitespace=true},title={\file{labs/C02.1-reproducible-pipeline/pipeline/run\_local.py}}]{python}
 def with_retry(fn, *args, retries: int = 2, backoff_s: float = 1.0, attempts_log: list, **kw):
     for attempt in range(1, retries + 2):

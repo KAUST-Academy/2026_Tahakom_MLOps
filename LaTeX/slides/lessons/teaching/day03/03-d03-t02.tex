@@ -19,10 +19,10 @@
 \draw[tool arrow] (n1.south) -- (n2.north);
 \draw[tool arrow] (n2.west) -- (n3.east);
 \draw[tool arrow] (n3.north) -- (n0.south);
-\toolNote{9.35}{1.18}{5.15}{Decision logic}{The sampler selects configurations. The pruner uses intermediate evidence to decide whether a trial should continue.}
-\toolNote{9.35}{3.22}{5.15}{Execution boundary}{Workers run objectives and share study storage. Cluster provisioning and GPU allocation need an execution platform.}
+\toolNote{9.35}{1.18}{5.15}{Decision logic}{The sampler selects configurations. The pruner uses intermediate trial results to decide whether to stop the trial early.}
+\toolNote{9.35}{3.22}{5.15}{Execution boundary}{Workers run objectives and share study storage. The execution platform provisions the cluster and allocates GPUs to trials.}
 \toolTakeaway{Choose Optuna for flexible Python search spaces with a consistent evaluation protocol.}
-\toolSource{\href{https://optuna.org/}{Source: official Optuna Hyperparameter Search documentation}}
+\canvasSource{Source: \href{https://optuna.org/}{official Optuna Hyperparameter Search documentation}}
 \end{referencecanvas}
 
 \end{frame}
@@ -71,7 +71,7 @@ PBT / PB2 & population & inherent & schedules, not fixed values\\
 \begin{frame}[label=v7-day03-core-086]{Pruning and Promoting ASHA Trials}
 \begingroup
 \overviewstyle
-\overviewlead{ASHA allocates compute by comparing trials at shared milestones while allowing promising trials to continue without waiting for every peer.}
+\overviewlead{ASHA compares trials at common resource milestones. Promising trials can continue without waiting for the others to reach the same milestone.}
 \begin{tikzpicture}
 \trainingflownode{v1}{0,0}{Compare milestones}{Compare trial quality at stated resource milestones.}
 \trainingflownode{v2}{\mlopsFlowColumn,0}{Promote promising trials}{Promote a selected fraction of promising trials to larger budgets.}
@@ -120,10 +120,10 @@ PBT / PB2 & population & inherent & schedules, not fixed values\\
 \draw[tool arrow] (n3.east) -- ++(.43,0) |- ([yshift=3mm]n1.west);
 \draw[tool arrow] (n4.east) -- ++(.43,0) |- ([yshift=-3mm]n1.west);
 \draw[tool arrow] (n1.east) -- (n2.west |- n1.east);
-\toolNote{0}{3.9}{7.0}{Controlled concurrency}{Per-trial CPU and GPU requests bound competing runs. Checkpoints support compatible pause and resume strategies.}
+\toolNote{0}{3.9}{7.0}{Controlled concurrency}{The CPU and GPU requests for each trial limit how many trials can run at once. Checkpoints support compatible pause and resume strategies.}
 \toolNote{7.6}{3.9}{7.0}{Result evidence}{A ResultGrid links configurations, metrics and checkpoints for comparison under the same objective.}
 \toolTakeaway{Choose Ray Tune when the benefits of distributing trials and managing their resource use justify operating a Ray cluster.}
-\toolSource{\href{https://docs.ray.io/en/latest/tune/key-concepts.html}{Source: official Ray Tune Trial Orchestration documentation}}
+\canvasSource{Source: \href{https://docs.ray.io/en/latest/tune/key-concepts.html}{official Ray Tune Trial Orchestration documentation}}
 \end{referencecanvas}
 
 \end{frame}
@@ -159,7 +159,7 @@ How do you make an HPO study auditable? - Persist storage, seeds, code SHA, data
 \mlopsFrameContext{v64-code-03-d03-t02}
 \begin{frame}[fragile,label=v64-code-03-d03-t02]{In Code: Two Workers, One Audited Study}
 \vspace*{-2bp}\courseIntro{Two workers can contribute to one search while keeping a separate record of every trial in MLflow.}
-\renewcommand{\mlopscodesize}{\fontsize{6.3bp}{7.2bp}\selectfont\lineskiplimit=-2pt}\renewcommand{\mlopsCodeGap}{1.5pt}\renewcommand{\mlopsCodeVerticalPadding}{1.75pt}
+\mlopsCodeProfile{size6p3on7p2tight}
 \begin{code}[title={\file{labs/C03.1-training-hpo-recovery/train/hpo.py}}]{python}
     study = optuna.create_study(
         study_name=a.study, storage=storage(a.storage), direction="maximize", load_if_exists=True,
@@ -186,6 +186,6 @@ How do you make an HPO study auditable? - Persist storage, seeds, code SHA, data
 \column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{1}\enspace Workers coordinate through shared storage: a journal file or PostgreSQL.\par}
 \column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{2}\enspace The pruner stops weak trials early; every trial is a nested MLflow run.\par}
 \end{columns}
-\renewcommand{\mlopsSourceOffset}{0.52cm}\source{Course repository excerpt, C03.1. File and line references are in Code-examples.csv.}
+\source{Course repository excerpt, C03.1. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

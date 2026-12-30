@@ -26,7 +26,8 @@ Multi-LoRA is Day 5's multi-model density problem solved at the tensor level: hu
 
 \begin{frame}[label=v7-day07-restored-068]{Batching Requests Across LoRA Adapters}
 \courseIntro{A shared model server must preserve each request’s adapter choice even when several tenants share a batch.}
-\begin{mlfigurefit}[0.88]% --- inlined from figures/day07/multi-lora.tikz ---
+\begin{mlfigurefit}[0.99]% --- inlined from figures/day07/multi-lora.tikz ---
+\mlopsReadableLabels
 \begin{tikzpicture}[node distance=5mm and 8mm, font=\sffamily\scriptsize]
   \node[svc, align=center, minimum width=26mm] (gw) {gateway\\tenant $\to$ adapter name\\(OpenAI \texttt{model} field)\\authz + metering};
   \node[comp, right=of gw, align=center, minimum width=28mm] (epp) {LoRA-aware router (EPP)\\prefers replicas where\\the adapter is resident};
@@ -50,7 +51,7 @@ Multi-LoRA is Day 5's multi-model density problem solved at the tensor level: hu
 
 \begin{frame}[label=v7-day07-restored-069,optional]{Accelerating Heterogeneous LoRA Batches}
 \begin{itemize}
-  \item Running a separate adapter GEMM for each request prevents batching those matrix multiplications.
+  \item To batch adapter matrix multiplications, group requests by adapter instead of running a separate GEMM for each request.
   \item \tool{Punica}'s \emphk{SGMV} kernel groups batch rows by adapter, one gathered GEMM per segment: about 12$\times$ prior multi-tenant systems, $\approx$ 2\,ms per token of overhead
   \item \tool{S-LoRA} added \emphk{unified paging}: one pool for KV blocks and adapter weights
 \end{itemize}
@@ -134,7 +135,7 @@ About \textbf{2{,}000 concurrent adapters on one GPU} at roughly 5\,\% throughpu
 \mlopsFrameContext{v64-code-07-d07-t07}
 \begin{frame}[fragile,label=v64-code-07-d07-t07]{In Code: Serving Several LoRA Adapters}
 \courseIntro{Follow the mapping from adapter names to files so clients can select the intended adapter on a shared model.}
-\renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
+\mlopsCodeProfile{size7on8}
 \renewcommand{\mlopsCodeGap}{1.5pt}
 \renewcommand{\mlopsCodeVerticalPadding}{2pt}
 \begin{code}[title={\file{labs/C07.1-llm-serving/manifests/vllm-l4.yaml}}]{yaml}

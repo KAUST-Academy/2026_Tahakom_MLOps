@@ -10,14 +10,14 @@
 
 \begin{frame}[label=v53-jurisdiction-role-applicability]{Jurisdiction and Role Applicability}
 \begingroup\overviewstyle
-\overviewlead{Before selecting controls, record which requirements apply to the system, the people it affects, the data it processes, and the organization's role.}
+\overviewlead{First identify the system's purpose, the people and data involved, and the organization's role. Record which requirements apply before choosing controls.}
 \trainingledger[dense]{
 \rowcolor{mlBg}
 \trainingrowlabel{Scope record} & Record intended use, deployment/market locations, people and data involved, sector, organizational role and the applicable date/version.\\[\mlopsLedgerGap]
 \trainingrowlabel{Saudi context} & Assess Saudi PDPL and cross-border transfer requirements with the privacy owner. Apply NCA controls where the entity/system falls within their scope; do not assume all data must always remain in-country.\\[\mlopsLedgerGap]
 \rowcolor{mlBg}
 \trainingrowlabel{EU and sector scope} & Check AI Act provider/deployer and territorial/use-case scope separately from GDPR processing roles. US bank model-risk guidance applies within its stated supervisory scope.\\[\mlopsLedgerGap]
-\trainingrowlabel{Control translation} & Distinguish binding law, supervisory guidance, voluntary standards and internal policy. Owners approve applicability and map obligations to engineering controls, evidence and review dates.\\[\mlopsLedgerGap]
+\trainingrowlabel{Control translation} & Distinguish binding law, supervisory guidance, voluntary standards and internal policy. Owners confirm which obligations apply and record the engineering controls, evidence and review dates for each one.\\[\mlopsLedgerGap]
 }
 \endgroup
 \source{SDAIA PDPL/transfer regulation; applicable NCA ECC/CCC; EU AI Act; GDPR; Federal Reserve SR26-2.}
@@ -50,7 +50,7 @@
 \vspace*{-2bp}\courseIntro{Check each applicable category separately because a system can have several obligations at the same time.}
 % --- inlined from figures/day10/risk-tiering.tikz ---
 % Cumulative intake checks; branches do not erase independent obligations.
-\begingroup\renewcommand{\mlopsVisualCompactPadding}{1.2pt}\renewcommand{\mlopsVisualCompactRowGap}{.12cm}\tikzset{every picture/.append style={scale=.955,transform shape}}\begin{coursevisual}[compact]{3}
+\begingroup\renewcommand{\mlopsVisualCompactRowGap}{.12cm}\tikzset{every picture/.append style={scale=.955,transform shape}}\begin{coursevisual}[compact]{3}
 \visualnode{q1}{(0,0)}{1 Prohibited practices}{Check Art. 5 and its exceptions. If prohibited, \emphk{stop}. Art. 99 caps fines at \texteuro35M. For undertakings, compare this with 7\% of prior-year worldwide turnover. Use the higher cap, or the lower for SMEs including start-ups.}
 \visualnode{q2}{([xshift=\mlopsVisualThreeStep]q1.north west)}{2 High-risk classification}{Annex I: product/safety component plus required third-party assessment. Annex III: specified use; exception requires no significant harm and an eligible Art.\ 6(3) task, documented. Profiling remains high-risk. Qualifying high-risk uses need the provider/deployer program (internal tier 1).}
 \visualnode{q3}{([xshift=\mlopsVisualThreeStep]q2.north west)}{3 Transparency triggers}{Art.\ 50: check the actor and activity. Providers: direct interaction or synthetic outputs. Deployers: emotion/biometrics, deepfakes or public-interest text. Apply each duty's exceptions, at any risk tier.}
@@ -126,14 +126,14 @@ A:200 positives /1000 & 160 /40 /80 /720 & 0.8 /0.1 & 0.667\\
 \bottomrule
 \end{tabularx}
 \begin{keypoint}Equalized odds can coexist with unequal PPV. Under nondegenerate unequal base rates and imperfect prediction, fairness criteria can conflict. Choose the harm-related goal with stakeholders.\end{keypoint}
-\renewcommand{\mlopsSourceOffset}{0.49cm}\source{Chouldechova (2017); Kleinberg et al. (2016). Counts are illustrative.}
+\source{Chouldechova (2017); Kleinberg et al. (2016). Counts are illustrative.}
 \end{frame}
 
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-05-d10-t05}
 \begin{frame}[fragile,label=v64-code-05-d10-t05]{In Code: A Risk Register Entry}
 \vspace*{-2bp}\courseIntro{A risk register links a specific concern to an owner and the action needed to manage it.}
-\renewcommand{\mlopscodesize}{\fontsize{6.55bp}{7.2bp}\selectfont\lineskiplimit=-2pt}\renewcommand{\mlopsCodeGap}{1.5pt}\renewcommand{\mlopsCodeVerticalPadding}{1.75pt}
+\mlopsCodeProfile{size6p55on7p2tight}
 \begin{code}[title={\file{capstone/governance/risk\_register.yaml}}]{yaml}
 # Risk register: one row per risk; scored likelihood x impact (1-5). Reviewed at every release.
 - id: R1
@@ -160,6 +160,6 @@ A:200 positives /1000 & 160 /40 /80 /720 & 0.8 /0.1 & 0.667\\
 \column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{1}\enspace Each risk has an owner, a control, evidence and a review date.\par}
 \column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{2}\enspace Link each control to a check that actually runs.\par}
 \end{columns}
-\renewcommand{\mlopsSourceOffset}{0.52cm}\source{Course repository excerpt, Capstone. File and line references are in Code-examples.csv.}
+\source{Course repository excerpt, Capstone. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

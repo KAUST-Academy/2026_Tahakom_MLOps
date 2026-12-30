@@ -2,16 +2,16 @@
 \mlopsFrameContext{v64-d08-recap}
 \begin{frame}[label=v64-d08-recap]{Day 8 Recap}
 \begin{itemize}
-  \item Tiers with contracts can be replaced and can fail independently.
+  \item Defined interfaces help teams replace tiers independently. Test whether failures propagate across tiers.
   \item Scale within defined limits using serving metrics. Specify what to do if those metrics become unavailable.
-  \item At fleet scale, tails, routing and fragmentation decide cost and latency.
+  \item Measure how routing and fragmented GPU capacity affect tail latency and cost.
   \item Edge and air-gapped sites: serve locally, store and forward, install only verified bundles and models.
 \end{itemize}
 \vspace{\mlopsGapBlock}
 \begin{traininggrid}{3}
-\trainingcard[1.45cm]{Labs today}{C08.1, C08.2 (X1 optional); finish with \inlinecode{make evidence-check}.}
-\trainingcard[1.45cm]{Capstone}{M4: scaling traces, cache, failure and edge behaviour.}
-\trainingcard[1.45cm]{Next}{Day 9: Observability and reliability.}
+\trainingcard[\mlopsRecapHeight]{Labs today}{C08.1, C08.2 (X1 optional); finish with \mbox{\inlinecode{make evidence-check}}.}
+\trainingcard[\mlopsRecapHeight]{Capstone}{M4: scaling traces, cache, failure and edge behaviour.}
+\trainingcard[\mlopsRecapHeight]{Next}{Day 9: Observability and reliability.}
 \end{traininggrid}
 \end{frame}
 % <<< phase2 content

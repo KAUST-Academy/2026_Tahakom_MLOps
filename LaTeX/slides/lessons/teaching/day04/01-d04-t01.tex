@@ -100,7 +100,7 @@
 
 \begin{frame}[label=v7-day04-core-127]{Pipeline and Model Release Identities}
 \begin{referencecanvas}
-\refineLead{CI/CD releases an executable training pipeline, while a triggered run produces a separately governed model candidate.}
+\refineLead{CI/CD deploys the training pipeline. Each triggered run produces a model candidate that needs its own release decision.}
 \refineBox{pipeline}{0}{1.06}{4.3}{2.05}{refSkyPale}{Pipeline release P17}{A source revision passes CI tests and packaging. Pipeline CD deploys the pinned executable workflow and its dependency contract.}
 \refineBox{run}{5.15}{1.06}{4.3}{2.05}{refPurplePale}{Triggered run R204}{New data, a schedule or approved monitoring evidence starts CT. Validate data, prepare features, train, evaluate and validate the model.}
 \refineBox{model}{10.3}{1.06}{4.3}{2.05}{refGreenPale}{Model candidate v42}{Register the model with data, run and evaluation identities. Model CD exposes it only after the release policy passes.}
@@ -108,7 +108,7 @@
 \refineBox{failure}{0}{3.5}{7.0}{1.4}{refRosePale}{Candidate gate fails}{Keep the current prediction service on its approved version. Completing a training run does not authorize serving the model in production.}
 \refineBox{feedback}{7.6}{3.5}{7.0}{1.4}{refPale}{Monitoring closes the loop}{Use prediction and service metrics to decide whether to trigger training again or review a change in CI. Reuse the tested pipeline without rebuilding it for every run.}
 \refineBand{5.32}{Record distinct identities for source, pipeline artifact, run, dataset, model and deployment. P17, R204 and v42 are illustrative identifiers.}
-\refineSource{Source: Google Cloud MLOps levels; Day 2 pipeline contracts; Day 3 registry and Day 4 delivery controls.}
+\canvasSource{Source: Google Cloud MLOps levels; Day 2 pipeline contracts; Day 3 registry and Day 4 delivery controls.}
 \end{referencecanvas}
 \end{frame}
 
@@ -122,14 +122,14 @@
 \refineBox{worker}{10.2}{1.15}{4.4}{1.4}{refGreenPale}{Trusted GPU test job}{Execute the pinned environment on an isolated GPU allocation.}
 \draw[refine arrow] (event.east) -- (controller.west);
 \draw[refine arrow] (controller.east) -- (worker.west);
-\refineBox{untrusted}{0}{3.3}{4.1}{1.8}{refRosePale}{Untrusted contributions}{Use a separate unprivileged execution path without production credentials or access to privileged GPU runners.}
-\refineBox{identity}{4.7}{3.3}{4.5}{1.8}{refSkyPale}{Short-lived workload identity}{OIDC federation authorizes scoped artifact access. Issue temporary credentials only for the approved job and repository context.}
-\refineBox{artifacts}{10.2}{3.3}{4.4}{1.8}{refPale}{Versioned data and results}{Read approved datasets and models; use identified caches and retain test results with source, image and model identities.}
+\refineBox{untrusted}{0}{3.16}{4.1}{1.97}{refRosePale}{Untrusted contributions}{Run untrusted contributions in an isolated, unprivileged job with no production credentials or access to privileged GPU runners.}
+\refineBox{identity}{4.7}{3.16}{4.5}{1.97}{refSkyPale}{Short-lived workload identity}{OIDC federation authorizes scoped artifact access. Issue temporary credentials only for the approved job and repository context.}
+\refineBox{artifacts}{10.2}{3.16}{4.4}{1.97}{refPale}{Versioned data and results}{Read approved datasets and models; use identified caches and retain test results with source, image and model identities.}
 \draw[refine control] (event.south) -- (untrusted.north -| event.south);
 \draw[refine control] (identity.north) -- ++(0,-.25) -| ([xshift=5mm]worker.south west);
 \draw[refine arrow] (worker.south) -- (artifacts.north);
 \refineBand{5.4}{Bound job duration, restrict egress and pin actions to commit SHAs. Retain test evidence with the exact model and runtime identities.}
-\refineSource{Source: \href{https://docs.github.com/en/actions/reference/security/secure-use}{GitHub secure-use guidance, ephemeral runners and OIDC documentation}}
+\canvasSource{Source: \href{https://docs.github.com/en/actions/reference/security/secure-use}{GitHub secure-use guidance, ephemeral runners and OIDC documentation}}
 \end{referencecanvas}
 \end{frame}
 
@@ -201,7 +201,7 @@ NVIDIA discontinued CUDA 10.x and 11.2.1 images in 2023 and broke every pipeline
 \mlopsFrameContext{v64-code-01-d04-t01}
 \begin{frame}[fragile,label=v64-code-01-d04-t01]{In Code: CI with an Approval Gate}
 \courseIntro{A successful build can produce a candidate while an approval gate still prevents it from entering the registry.}
-\renewcommand{\mlopscodesize}{\fontsize{6.5bp}{7.6bp}\selectfont}
+\mlopsCodeProfile{size6p5on7p6}
 \begin{code}[title={\file{labs/C04.1-gated-registry-release/workflows/model-ci.yml}}]{yaml}
 register:
   name: register @challenger (approval required)
@@ -222,7 +222,7 @@ register:
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]
 \column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Configure required reviewers and scope secrets to the environment. A failed training gate blocks registration.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace \inlinecode{GITHUB\_ACTOR} identifies the initiator. Use the linked run’s environment review for the approver, decision and time.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace \inlinecode{GITHUB\_ACTOR} identifies the initiator. Check the linked run's environment review to see who approved or rejected the job and when.\par}
 \end{columns}
 \source{Course lab C04.1. See lab-updates/ and Code-examples.csv.}
 \end{frame}

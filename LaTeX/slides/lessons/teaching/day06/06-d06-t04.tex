@@ -20,7 +20,7 @@
 \toolNote{0}{3.8}{7.0}{Flow control}{Queues decouple stages. Buffer limits and frame-dropping policies affect backpressure and how old frames are when processed.}
 \toolNote{7.6}{3.8}{7.0}{Framework role}{Elements manage timestamps, synchronization and media transport. Inference becomes a pipeline plugin rather than the entire application.}
 \toolTakeaway{Choose GStreamer for composable media workflows with supported sources, codecs and timing requirements.}
-\toolSource{\href{https://gstreamer.freedesktop.org/documentation/application-development/introduction/gstreamer.html}{Source: official GStreamer Media Pipeline Composition documentation}}
+\canvasSource{Source: \href{https://gstreamer.freedesktop.org/documentation/application-development/introduction/gstreamer.html}{official GStreamer Media Pipeline Composition documentation}}
 \end{referencecanvas}
 
 \end{frame}
@@ -51,7 +51,7 @@
 \begin{frame}[label=v30-intro-deepstream]{DeepStream Video Analytics Pipelines}
 \lefthyphenmin=3\relax\righthyphenmin=3\relax\uchyph=0\relax
 \begin{referencecanvas}
-\toolLead{DeepStream extends GStreamer with accelerated building blocks for camera-to-event analytics on NVIDIA platforms.}
+\toolLead{DeepStream adds accelerated GStreamer components that decode video, batch frames, run inference and track objects on NVIDIA platforms.}
 \toolNode{n0}{0.0}{1.35}{4.467}{1.65}{refSkyPale}{Ingest and decode}{Normalize frames from supported video sources}
 \toolNode{n1}{5.067}{1.35}{4.467}{1.65}{refPurplePale}{Batch and infer}{Streammux combines inputs for supported inference plugins}
 \toolNode{n2}{10.133}{1.35}{4.467}{1.65}{refGreenPale}{Track and publish}{Attach object metadata and emit downstream events}
@@ -60,7 +60,7 @@
 \toolNote{0}{3.8}{7.0}{Application scope}{The pipeline includes decoding, memory handling and tracking around model execution.}
 \toolNote{7.6}{3.8}{7.0}{Multi-camera budget}{Batch waiting, source jitter and stale frames affect camera-to-event latency even when inference is fast.}
 \toolTakeaway{Choose DeepStream for supported NVIDIA video workloads and benchmark the complete camera-to-event path.}
-\toolSource{\href{https://docs.nvidia.com/metropolis/deepstream/dev-guide/text/DS_Overview.html}{Source: official DeepStream Video Analytics Pipelines documentation}}
+\canvasSource{Source: \href{https://docs.nvidia.com/metropolis/deepstream/dev-guide/text/DS_Overview.html}{official DeepStream Video Analytics Pipelines documentation}}
 \end{referencecanvas}
 
 \end{frame}
@@ -153,7 +153,7 @@
 \begin{frame}[fragile,label=v7-day06-restored-046]{Building a Multicamera DeepStream Pipeline}
 \begingroup
 \overviewstyle
-\overviewlead{A multicamera pipeline preserves source and object identity as decoded frames become tracked detections and structured downstream events.}
+\overviewlead{As the pipeline decodes frames, tracks objects and publishes events, keep each object linked to its camera and tracking ID.}
 \small
 \begin{columns}[T,onlytextwidth]
 \column{0.317\textwidth}
@@ -181,7 +181,7 @@
 \mlopsFrameContext{v64-code-06-d06-t04}
 \begin{frame}[fragile,label=v64-code-06-d06-t04]{In Code: A DeepStream Pipeline Definition}
 \vspace*{-2bp}\courseIntro{The pipeline configuration determines which components handle incoming streams and how they share batches.}
-\renewcommand{\mlopscodesize}{\fontsize{6.55bp}{7.2bp}\selectfont\lineskiplimit=-2pt}\renewcommand{\mlopsCodeGap}{1.5pt}\renewcommand{\mlopsCodeVerticalPadding}{1.75pt}
+\mlopsCodeProfile{size6p55on7p2tight}
 \begin{code}[title={\file{labs/C06.2-multicamera-capacity/deepstream/ds\_app.txt.tmpl}}]{ini}
 [streammux]
 gpu-id=0
@@ -207,6 +207,6 @@ config-file=${PRECISION_CONFIG}
 \column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{1}\enspace Batch size equals the number of sources; the push timeout is one frame period.\par}
 \column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{2}\enspace The interval setting skips detection on some frames. The tracker updates bounding boxes between detections.\par}
 \end{columns}
-\renewcommand{\mlopsSourceOffset}{0.52cm}\source{Course repository excerpt, C06.2. File and line references are in Code-examples.csv.}
+\source{Course repository excerpt, C06.2. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

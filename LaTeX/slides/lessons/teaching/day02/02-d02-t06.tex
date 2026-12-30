@@ -15,7 +15,7 @@
 \begin{trainingflowrow}[standard]
 \trainingflowcard{1 Observe asset update}{An upstream asset update can trigger downstream work.}
 \trainingflowcard{2 Declare dependency}{Represent the data dependency explicitly rather than guessing its arrival time.}
-\trainingflowcard{3 Link data identity}{Keep scheduling events linked to the relevant data identity.}
+\trainingflowcard{3 Link data identity}{Record which data version triggered each scheduling event.}
 \trainingflowcard{4 Test event failures}{Test late, repeated, and missing events.}
 \end{trainingflowrow}
 \endgroup
@@ -62,7 +62,7 @@ Test late, repeated, and missing events. A completed run records the partition, 
 \begin{frame}[label=v7-day02-core-051]{Choosing the Authoritative Orchestrator}
 \begingroup
 \overviewstyle
-\overviewlead{One authoritative orchestrator must own execution state and retry decisions even when several tools participate in the pipeline.}
+\overviewlead{Even when several tools run pipeline steps, use one orchestrator to track run state and decide when to retry.}
 \trainingledger[standard]{
 \rowcolor{mlBg}
 \trainingrowlabel{Scheduling authority} & Choose one authority for scheduling and run state.\\[\mlopsLedgerGap]
@@ -78,7 +78,7 @@ Test late, repeated, and missing events. A completed run records the partition, 
 
 \begin{frame}[label=v56-pipeline-backfill-contract]{Backfill Publication Workflow}
 \begin{referencecanvas}
-\refineLead{A backfill reprocesses an explicit historical interval while protecting the accepted dataset and current production workload.}
+\refineLead{A backfill reruns a selected period of past data. Keep its results separate until validation passes and limit its impact on production work.}
 \refineBox{flow0}{0.0}{1.2}{4.45}{2.55}{refPurplePale}{\inlineStepTitle{1}{Bound the replay}}{Choose logical intervals, pin input and transformation versions, and cap parallel work.}
 \refineBox{flow1}{5.075}{1.2}{4.45}{2.55}{refSkyPale}{\inlineStepTitle{2}{Write isolated outputs}}{Stage outputs by interval and make repeated writes for the same interval idempotent. Validate completeness and feature-time semantics.}
 \refineBox{flow2}{10.15}{1.2}{4.45}{2.55}{refGreenPale}{\inlineStepTitle{3}{Publish accepted result}}{Promote an immutable manifest after checks pass. Retain evidence linking superseded and replacement outputs.}
@@ -86,7 +86,7 @@ Test late, repeated, and missing events. A completed run records the partition, 
 \draw[refine arrow] (flow1.east) -- (flow2.west);
 \refineText{0}{4.18}{7.0}{Catchup and backfill}{Catchup creates missing scheduled intervals. A backfill is a deliberate historical reprocessing request.}
 \refineText{7.55}{4.18}{7.05}{Failure behavior}{Resume only incomplete work. If the scheduler delivers a task more than once, the task must not repeat the business operation's effects.}
-\refineBand{5.65}{A scheduled trigger is not an exactly-once execution guarantee. The sink and publication contract must tolerate retries.}
+\refineBand{5.65}{A scheduled trigger is not an exactly-once execution guarantee. Design the sink and publication step so that retrying a task does not duplicate its effects.}
 \end{referencecanvas}
 \end{frame}
 
@@ -94,7 +94,7 @@ Test late, repeated, and missing events. A completed run records the partition, 
 \mlopsFrameContext{v64-code-02-d02-t06}
 \begin{frame}[fragile,label=v64-code-02-d02-t06]{In Code: The Pipeline in KFP v2}
 \courseIntro{Compare this KFP implementation with the Airflow example to see how each system expresses dependencies between the same steps.}
-\renewcommand{\mlopscodesize}{\fontsize{6.25bp}{7.6bp}\selectfont}
+\mlopsCodeProfile{size6p25on7p6}
 \begin{code}[title={\file{labs/C02.1-reproducible-pipeline/orchestrators/kfp/pipeline.py}}]{python}
 def _harden(task, cpu: str = "1", memory: str = "2Gi"):
     task.set_retry(num_retries=2, backoff_duration="30s", backoff_factor=2.0)

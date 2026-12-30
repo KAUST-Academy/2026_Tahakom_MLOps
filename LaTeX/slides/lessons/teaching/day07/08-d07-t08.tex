@@ -26,7 +26,7 @@
 \begin{frame}[label=v7-day07-core-263]{Optimizing LLM Goodput Against SLOs}
 \twocol[0.5]{%
 \begin{itemize}
-  \item Goodput counts only requests that meet the whole SLO tuple
+  \item A request counts toward goodput only if it meets every SLO threshold.
   \item Example tuple: TTFT $\leq$ 500\,ms \emph{and} TPOT $\leq$ 50\,ms
   \item vLLM's own example: \textbf{4.23 req/s throughput but 1.69 req/s goodput} under TTFT 500\,ms, TPOT 14\,ms, E2E 2{,}500\,ms
   \item MLPerf v6.0 Interactive constrains pairs: 500/30\,ms for Llama-3.1-8B, 1{,}500/15\,ms for DeepSeek-R1
@@ -48,7 +48,7 @@ Requests that miss their SLOs do not count toward goodput, even when throughput 
 \begin{trainingflowrow}[standard]
 \trainingflowcard{1 Check the contract}{Check the contract, prompt length, and retrieval path first.}
 \trainingflowcard{2 Check request limits}{Inspect request limits, caching, and service queueing.}
-\trainingflowcard{3 Gate runtime changes}{Change model or runtime settings only with a matching evaluation gate.}
+\trainingflowcard{3 Gate runtime changes}{For each model or runtime change, define which evaluation the change must pass.}
 \trainingflowcard{4 Review evidence}{Accept a change from complete application evidence.}
 \end{trainingflowrow}
 \endgroup
@@ -57,7 +57,7 @@ Requests that miss their SLOs do not count toward goodput, even when throughput 
 \mlopsFrameContext{v7-day07-restored-077}
 
 \begin{frame}[label=v7-day07-restored-077]{Tuning High Impact LLM Parameters}
-\courseIntro{Model prompt lengths and generated response lengths before tuning batching or cache limits.}
+\courseIntro{Measure the distribution of prompt and response lengths before tuning batching or cache limits.}
 \begin{enumerate}
   \item The \emphk{input-length distribution} - 128-token synthetic prompts do not model 4k RAG prompts
   \item The \emphk{output-length distribution} - decides how decode-heavy the run is
@@ -88,7 +88,7 @@ Closed-loop tests alone can hide queueing. Check how each tool defines ITL befor
 \end{conceptcard}
 \column{0.317\textwidth}
 \begin{conceptcard}
-\conceptheading{Locate the capacity knee}Locate the load knee and record the complete engine and hardware configuration.
+\conceptheading{Locate the capacity knee}Find the request rate at which goodput begins to level off and record the full engine and hardware configuration.
 \end{conceptcard}
 \end{columns}
 \begin{conceptcheck}
@@ -103,8 +103,8 @@ Closed-loop tests alone can hide queueing. Check how each tool defines ITL befor
 
 \begin{frame}[label=v7-day07-restored-079]{Diagnosing LLM Serving Performance Symptoms}
 \courseIntro{Use the symptoms that appear near saturation to decide which stage of request processing to investigate first.}
-\renewcommand{\mlopsFigureMaxHeight}{121bp}\begin{mlfigure}% --- inlined from figures/day07/tuning-decision-tree.tikz ---
-\begin{tikzpicture}[node distance=4mm and 5mm, font=\sffamily\scriptsize]
+\renewcommand{\mlopsFigureMaxHeight}{129bp}\begin{mlfigure}% --- inlined from figures/day07/tuning-decision-tree.tikz ---
+\begin{tikzpicture}[node distance=3mm and 4mm, font=\sffamily\scriptsize]
   \node[box=navy, align=center, minimum width=40mm] (root) {dashboard symptom at the goodput knee?};
   \node[box=blue, align=center, minimum width=34mm, below left=6mm and 26mm of root] (ttft) {TTFT high, TPOT fine\\(Crusoe pattern)};
   \node[box=blue, align=center, minimum width=34mm, below=6mm of root] (tpot) {TPOT high or ITL spiky};
@@ -124,7 +124,7 @@ Closed-loop tests alone can hide queueing. Check how each tool defines ITL befor
 % --- end figures/day07/tuning-decision-tree.tikz ---
 \end{mlfigure}
 \begin{keypoint}Speculative decoding: a draft proposes tokens, the target verifies/accepts them, and rejected work adds overhead. Gains depend on acceptance, draft cost and the measured SLO.\end{keypoint}
-\renewcommand{\mlopsSourceOffset}{0.49cm}\source{Speculative decoding research and engine documentation.}
+\source{Speculative decoding research and engine documentation.}
 \end{frame}
 
 \mlopsFrameContext{v7-day07-restored-080}
@@ -148,7 +148,7 @@ Give interactive, agent, and batch traffic separate pools, limits, and prioritie
 
 \begin{frame}[label=v7-day07-restored-082]{Optimizing Cost per Million Tokens}
 \begingroup\overviewstyle
-\overviewlead{Compare the cost of equivalent service outcomes over the same elapsed time. Count idle time once.}
+\overviewlead{Over equal time intervals, compare the cost per million output tokens that meet the same SLO. Count idle time once.}
 \trainingledger[dense]{
 \rowcolor{mlBg}
 \trainingrowlabel{Measured cost} & $\$/10^6\ \mathrm{output\ tokens}=10^6\times\mathrm{interval\ cost}/\mathrm{SLO\ compliant\ output\ tokens}$.\\[\mlopsLedgerGap]
@@ -167,7 +167,7 @@ Give interactive, agent, and batch traffic separate pools, limits, and prioritie
 \mlopsFrameContext{v64-code-08-d07-t08}
 \begin{frame}[fragile,label=v64-code-08-d07-t08]{In Code: Measuring TTFT and ITL}
 \courseIntro{Timestamp streamed content to estimate time to first token and measure the gaps between chunks.}
-\renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
+\mlopsCodeProfile{size7on8}
 \renewcommand{\mlopsCodeGap}{1.5pt}
 \renewcommand{\mlopsCodeVerticalPadding}{2pt}
 \begin{code}[title={\file{labs/C07.1-llm-serving/bench/bench\_llm.py}}]{python}

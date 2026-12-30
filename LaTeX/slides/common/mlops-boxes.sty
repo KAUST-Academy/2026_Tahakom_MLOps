@@ -1,14 +1,5 @@
-%% mlops-boxes.sty - semantic callout boxes for classroom teaching.
-%% Environments (all take an optional [title suffix]):
-%%   keypoint, definition[Term], bestpractice, antipattern, warning, tip, casestudy[Company],
-%%   expertnote, whyitmatters, tradeoff, securitynote, costnote, llmnote, historynote, notebox, example,
-%%   lab[Title], exercise[Title], quiz, discussion, checklist (use \item), learningobjectives (\item),
-%%   keytakeaways (\item), furtherreading (\item), panel[Title]
-%% Macros: \bigstat{value}{label}[source], \quotebox{text}{attribution}, \pill{text}, \pillteal{}, \pillamber{}, \pillred{}
-%% Inline: \term{}, \tool{}, \product{}, \company{}, \emphk{}, \metric{}, \ok, \bad, \partialok, \na
-%% Tables: \colhead{Text} (white bold), \headrow (navy row), \lightrow (light row)  - requires colortbl (loaded here)
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{common/mlops-boxes}[2026/08/15 v1.0 MLOps course callout boxes]
+\ProvidesPackage{common/mlops-boxes}[2026/12/30 v4.0 MLOps classroom slides]
 \RequirePackage{mlops-colors}
 \RequirePackage{mlops-settings}
 \RequirePackage{tcolorbox}
@@ -36,13 +27,13 @@
     colbacktitle=#1!16!white, toptitle=3pt, bottomtitle=1pt,
     title={#2},
     fontupper=\mlops@boxfont\raggedright,
-    parbox=false,
+    parbox=false,mlops unified box,
   },
   mlpanel/.style={% neutral bordered panel
     enhanced, mlopsbreak, colback=mlBg, colframe=mlGrayLight, boxrule=0pt, arc=2pt,
     left=\mlopsCalloutSidePadding, right=\mlopsCalloutSidePadding, top=\mlopsCalloutVerticalPadding, bottom=\mlopsCalloutVerticalPadding, before skip=\mlops@boxskip, after skip=\mlops@boxskip,
     fonttitle=\sffamily\bfseries\small, coltitle=mlHeaderInk, colbacktitle=mlHeaderBg, toptitle=3pt, bottomtitle=3pt,
-    fontupper=\mlops@boxfont\raggedright, parbox=false,
+    fontupper=\mlops@boxfont\raggedright, parbox=false,mlops unified box,
   },
 }
 
@@ -62,37 +53,15 @@
 \mlops@newbox{bestpractice}{mlTeal}{}{Best practice}
 \mlops@newbox{antipattern}{mlRed}{}{Anti-pattern}
 \mlops@newbox{warning}{mlAmber}{\faExclamationTriangle}{Warning}
-\mlops@newbox{tip}{mlTeal}{\faLightbulb}{Tip}
 \mlops@newbox{casestudy}{mlPurple}{\faBuilding}{Case study}
-\mlops@newbox{expertnote}{mlNavy}{\faUserTie}{From the field}
-\mlops@newbox{discussion}{mlPurple}{\faComments}{Discussion}
 \mlops@newbox{example}{mlSky}{\faCode}{Example}
-\mlops@newbox{notebox}{mlGray}{\faInfoCircle}{Note}
-\mlops@newbox{whyitmatters}{mlAmber}{\faBolt}{Why it matters}
 \mlops@newbox{tradeoff}{mlNavy}{\faBalanceScale}{Trade-off}
 \mlops@newbox{securitynote}{mlRed}{}{Security}
 \mlops@newbox{costnote}{mlAmber}{}{Cost}
 \mlops@newbox{llmnote}{mlPurple}{\faRobot}{LLM/GenAI angle}
-\mlops@newbox{historynote}{mlGray}{\faHistory}{Background}
 \mlops@newbox{definition}{mlNavy}{\faBookmark}{Definition}
-\mlops@newbox{quiz}{mlPurple}{\faQuestionCircle}{Check your understanding}
 \mlops@newbox{interview}{mlGray}{\faUserGraduate}{Interview-style question}
 
-% lab / exercise - numbered in the book (Lab <chapter>.<n>), plain on slides
-  \DeclareDocumentEnvironment{lab}{O{}}{%
-    \begin{tcolorbox}[mlcallout={mlTeal!80!black}{\faFlask\ Hands-on lab\IfNoValueOrEmptyTF{#1}{}{: #1}},top=2pt,bottom=2pt]}{\end{tcolorbox}}
-  \DeclareDocumentEnvironment{exercise}{O{}}{%
-    \begin{tcolorbox}[mlcallout={mlBlue}{\faPencilAlt\ Exercise\IfNoValueOrEmptyTF{#1}{}{: #1}}]}{\end{tcolorbox}}
-% List panels use Beamer itemize.
-\DeclareDocumentEnvironment{learningobjectives}{O{}}{%
-  \begin{tcolorbox}[mlcallout={mlBlue}{\faBullseye\ Learning objectives\IfNoValueOrEmptyTF{#1}{}{: #1}}]
-  \begin{itemize}}{\end{itemize}\end{tcolorbox}}
-\DeclareDocumentEnvironment{keytakeaways}{O{}}{%
-  \begin{tcolorbox}[mlcallout={mlNavy}{\faFlag\ Key takeaways\IfNoValueOrEmptyTF{#1}{}{: #1}}]
-  \begin{itemize}}{\end{itemize}\end{tcolorbox}}
-\DeclareDocumentEnvironment{furtherreading}{O{}}{%
-  \begin{tcolorbox}[mlcallout={mlGray}{\faBook\ Further reading\IfNoValueOrEmptyTF{#1}{}{: #1}}]
-  \begin{itemize}}{\end{itemize}\end{tcolorbox}}
 \DeclareDocumentEnvironment{checklist}{O{}}{%
   \begin{tcolorbox}[mlcallout={mlTeal!80!black}{\faTasks\ Checklist\IfNoValueOrEmptyTF{#1}{}{: #1}}]
   \begin{itemize}}{\end{itemize}\end{tcolorbox}}
@@ -100,26 +69,14 @@
   \IfNoValueOrEmptyTF{#1}{\begin{tcolorbox}[mlpanel]}{\begin{tcolorbox}[mlpanel,title={#1}]}}{\end{tcolorbox}}
 
 % - inline semantics
-\providecommand{\term}[1]{\textit{#1}}                 % new term
 \providecommand{\tool}[1]{\textsf{#1}}                 % product / tool name
 \providecommand{\product}[1]{\textsf{#1}}
-\providecommand{\company}[1]{\textsf{#1}}
 \providecommand{\emphk}[1]{\textbf{\textcolor{mlNavy}{#1}}}   % key emphasis
 \providecommand{\metric}[1]{\textsf{#1}}
 \newcommand{\pill}[2][mlBlue]{\tcbox[on line, enhanced, boxrule=0pt, arc=3pt, colback=#1!15, coltext=#1!80!black,
   left=3pt,right=3pt,top=1pt,bottom=1pt, boxsep=0pt, fontupper=\sffamily\scriptsize\bfseries]{#2}}
-\newcommand{\pillteal}[1]{\pill[mlTeal]{#1}}
 \newcommand{\pillamber}[1]{\pill[mlAmber!85!black]{#1}}
 \newcommand{\pillred}[1]{\pill[mlRed]{#1}}
-\newcommand{\pillgray}[1]{\pill[mlGray]{#1}}
-\newcommand{\pillpurple}[1]{\pill[mlPurple]{#1}}
-\newcommand{\pillnavy}[1]{\pill[mlNavy]{#1}}
-\newcommand{\ok}{\textcolor{mlTeal!80!black}{\faCheck}}
-\newcommand{\bad}{\textcolor{mlRed}{\faTimes}}
-\newcommand{\partialok}{\textcolor{mlAmber!85!black}{\faMinus}}
-\newcommand{\na}{\textcolor{mlGray}{-}}
-\newcommand{\Yes}{\ok}
-\newcommand{\No}{\bad}
 % Big statistic: \bigstat{47\%}{of ML models never reach production}[Source]
 \NewDocumentCommand{\bigstat}{m m O{}}{%
   \begin{center}\begin{minipage}{0.9\linewidth}\centering
@@ -128,11 +85,6 @@
     \IfNoValueOrEmptyTF{#3}{}{\\[1pt]{\sffamily\scriptsize\color{mlGray}#3}}%
   \end{minipage}\end{center}}
 % \quotebox{quote}{attribution}
-\newcommand{\quotebox}[2]{%
-  \begin{tcolorbox}[enhanced, colback=mlBg, colframe=mlBg, boxrule=0pt, arc=2pt, left=10pt, right=10pt, top=\mlopsCalloutVerticalPadding, bottom=\mlopsCalloutVerticalPadding,]
-    {\itshape\mlops@boxfont ``#1''}\par\medskip
-    {\hfill\sffamily\scriptsize\color{mlGray}- #2}
-  \end{tcolorbox}}
 % Table helpers
 \newcommand{\colhead}[1]{\textcolor{mlHeaderInk}{\sffamily\bfseries #1}}
 \newcommand{\headrow}{\rowcolor{mlHeaderBg}}

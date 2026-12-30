@@ -2,16 +2,16 @@
 \mlopsFrameContext{v64-d02-recap}
 \begin{frame}[label=v64-d02-recap]{Day 2 Recap}
 \begin{itemize}
-  \item Pipelines are content-addressed steps: same inputs, same digests, safe retries.
+  \item Use content digests to identify a step's inputs and make the step idempotent so retries are safe.
   \item Retry what is transient; never retry bad data. Quarantine it with evidence.
   \item Training and serving must read the same feature definitions: test offline/online parity.
   \item Use at-least-once delivery with an idempotent sink. Keep every published dataset version restorable.
 \end{itemize}
 \vspace{\mlopsGapBlock}
 \begin{traininggrid}{3}
-\trainingcard[1.45cm]{Labs today}{C02.1, C02.2; finish with \inlinecode{make evidence-check}.}
-\trainingcard[1.45cm]{Capstone}{M2 (part): run manifest, stream landed through a crash, quarantined batch, dataset v1/v2.}
-\trainingcard[1.45cm]{Next}{Day 3: Training, tracking and model management.}
+\trainingcard[\mlopsRecapHeight]{Labs today}{C02.1, C02.2; finish with \mbox{\inlinecode{make evidence-check}}.}
+\trainingcard[\mlopsRecapHeight]{Capstone}{M2: Show that the sink received the stream after recovery. Include the run manifest, quarantined batch and both dataset versions.}
+\trainingcard[\mlopsRecapHeight]{Next}{Day 3: Training, tracking and model management.}
 \end{traininggrid}
 \end{frame}
 % <<< phase2 content

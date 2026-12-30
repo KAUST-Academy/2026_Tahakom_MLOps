@@ -16,7 +16,7 @@
 \trainingcard[\mlopsCardGridHeight]{Artifacts and hardware}{Specify model identity, runtime version, input distribution, and hardware.}
 \trainingcard[\mlopsCardGridHeight]{Load and warmup}{State concurrency, arrival pattern, batch size, and warm-up policy.}
 \trainingcard[\mlopsCardGridHeight]{Response accounting}{Separate successful responses from errors and timed-out requests.}
-\trainingcard[\mlopsCardGridHeight]{Reproduction evidence}{Retain enough evidence for another person to repeat the method.}
+\trainingcard[\mlopsCardGridHeight]{Reproduction evidence}{Save the benchmark settings and results so another engineer can repeat the test.}
 \end{traininggrid}
 \endgroup
 \end{frame}
@@ -60,7 +60,7 @@
 \begin{frame}[label=v7-day06-core-227]{Profiling CPU and Python Execution}
 \begingroup
 \overviewstyle
-\overviewlead{CPU profiling distinguishes Python execution, native operators, and resource contention along a representative production request path.}
+\overviewlead{Use a CPU profile to see how much time a typical request spends running Python code, running native operators and waiting for shared resources.}
 \begin{traininggrid}{2}
 \trainingcard[\mlopsCardGridHeight]{Representative request path}{Profile the relevant request path with representative inputs.}
 \trainingcard[\mlopsCardGridHeight]{Python versus native work}{Distinguish Python overhead from time inside native runtime operators.}
@@ -74,7 +74,7 @@
 
 \begin{frame}[label=v30-intro-nsight-systems,optional]{Nsight Systems Execution Timelines}
 \begin{referencecanvas}
-\toolLead{Nsight Systems correlates CPU work, transfers and GPU execution to locate end-to-end idle time.}
+\toolLead{Nsight Systems shows CPU activity, data transfers and GPU execution on one timeline so you can see when each device waits.}
 \node[ref text,font=\toolHeadFont,text=brandprimary] at (0,1.4000000000000001) {CPU};
 \path[fill=refPale] (2.3,1.3) rectangle (14.6,1.9500000000000002);
 \path[fill=refSkyPale,rounded corners=2pt] (2.6,1.3800000000000001) rectangle (4.76,1.87);
@@ -99,7 +99,7 @@
 \toolNote{0}{4.25}{7.0}{Read the timeline}{Ask whether GPU gaps align with CPU preparation, copies, synchronization or communication.}
 \toolNote{7.6}{4.25}{7.0}{Narrow the diagnosis}{Profile the slow region's kernel or subsystem, then rerun the normal benchmark.}
 \toolTakeaway{Start with a system timeline when the bottleneck is unclear or overlap determines throughput.}
-\toolSource{\href{https://developer.nvidia.com/nsight-systems}{Source: official Nsight Systems Execution Timelines documentation}}
+\canvasSource{Source: \href{https://developer.nvidia.com/nsight-systems}{official Nsight Systems Execution Timelines documentation}}
 \end{referencecanvas}
 
 \end{frame}
@@ -126,8 +126,8 @@
 \node[ref text,font=\toolBodyFont,text width=5.75cm] at (8.6,3.0100000000000002) {Check whether resource limits or stalls prevent the scheduler from issuing instructions};
 \toolNote{0}{3.95}{7.0}{Diagnostic sequence}{Use Nsight Systems to locate a costly kernel, then profile that kernel with a focused metric set.}
 \toolNote{7.6}{3.95}{7.0}{Measurement caution}{Replay and metric collection can alter timing. Higher occupancy alone does not establish better performance.}
-\toolTakeaway{Use kernel-level evidence to guide a change and validate its benefit in ordinary application execution.}
-\toolSource{\href{https://docs.nvidia.com/nsight-compute/ProfilingGuide/}{Source: official Nsight Compute Kernel Analysis documentation}}
+\toolTakeaway{Choose a change based on the kernel measurements, then rerun the application to see whether it actually runs faster.}
+\canvasSource{Source: \href{https://docs.nvidia.com/nsight-compute/ProfilingGuide/}{official Nsight Compute Kernel Analysis documentation}}
 \end{referencecanvas}
 
 \end{frame}
@@ -155,7 +155,7 @@ Nsight Systems 2026.4.1 & process timeline, GPU metrics, PyTorch shapes & \inlin
 \mlopsFrameContext{v64-code-01-d06-t06}
 \begin{frame}[fragile,label=v64-code-01-d06-t06]{In Code: Cold Start, Latency, Throughput}
 \vspace*{-2bp}\courseIntro{Measure startup separately from repeated inference so the first request does not distort steady-state latency.}
-\renewcommand{\mlopscodesize}{\fontsize{6.55bp}{6.94bp}\selectfont\lineskiplimit=-2pt}\renewcommand{\mlopsCodeGap}{1.5pt}\renewcommand{\mlopsCodeVerticalPadding}{1.75pt}
+\mlopsCodeProfile{size6p55on6p94tight}
 \begin{code}[listing options app={breakatwhitespace=true},title={\file{labs/C06.1-optimization-gates/opt/ep\_ladder.py}}]{python}
 def lane(model: str, ep: str, batches: list[int], warmup: int, iters: int, trt_cache: str) -> dict:
     """Runs inside a child process."""
@@ -183,6 +183,6 @@ def lane(model: str, ep: str, batches: list[int], warmup: int, iters: int, trt_c
 \column{0.48\textwidth}{\fontsize{6.45bp}{7.1bp}\selectfont\textbf{1}\enspace Cold start includes session creation, the first inference and any engine build during that interval.\par}
 \column{0.48\textwidth}{\fontsize{6.45bp}{7.1bp}\selectfont\textbf{2}\enspace Warm-up iterations are excluded; p50 and p95 come from timed iterations only.\par}
 \end{columns}
-\renewcommand{\mlopsSourceOffset}{0.52cm}\source{Course repository excerpt, C06.1. File and line references are in Code-examples.csv.}
+\source{Course repository excerpt, C06.1. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

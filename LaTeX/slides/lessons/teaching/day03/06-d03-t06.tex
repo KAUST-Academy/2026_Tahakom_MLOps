@@ -47,7 +47,7 @@
 \trainingledger[standard]{
 \rowcolor{mlBg}
 \trainingrowlabel{Query budget} & Rank examples by uncertainty and select a diverse subset. Label it, retrain, and measure improvement per label against the same deployment objective.\\[\mlopsLedgerGap]
-\trainingrowlabel{Independent holdout} & Retain a random holdout so the evaluation does not follow the sampling bias.\\[\mlopsLedgerGap]
+\trainingrowlabel{Independent holdout} & Keep a separate random holdout so the active learning strategy does not bias evaluation.\\[\mlopsLedgerGap]
 }
 \endgroup
 \end{frame}
@@ -56,6 +56,7 @@
 
 \begin{frame}[label=v7-day03-core-113]{Active Learning Query Budget Example}
 \begin{referencecanvas}
+\hyphenpenalty=10000\relax
 \refineLead{Compare labeling strategies on an independent holdout to see which delivers more improvement for the same budget.}
 \path[fill=refSkyPale] (0,1.05) rectangle (14.6,1.67);
 \node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.960cm] at (0.170,1.20) {Candidate group};
@@ -85,12 +86,12 @@
 \begingroup
 \overviewstyle
 \trainingfontprofile{dense-card}
-\overviewlead{Annotation controls turn selected examples into reliable, traceable training labels.}
+\overviewlead{Use a versioned labeling rubric, review disagreements and record how each example received its final label.}
 \begin{traininggrid}{2}
-\trainingcard[\mlopsCardComparisonHeight]{1 Labeling contract}{Version the rubric, classes, ambiguous-case examples, and acceptance criteria before assigning a labeling batch.}
-\trainingcard[\mlopsCardComparisonHeight]{2 Annotation quality}{Use task-appropriate annotator agreement, hidden gold checks, and sampled reviews to detect inconsistent judgments and annotator drift.}
-\trainingcard[\mlopsCardComparisonHeight]{3 Dispute resolution}{An accountable reviewer resolves disputes. Retain original judgments, the final label, and the decision reason.}
-\trainingcard[\mlopsCardComparisonHeight]{4 Item provenance}{Record item ID, labeler identity, rubric version, selection strategy, and the model/version that produced any pre-label.}
+\trainingcard[1.78cm]{1 Labeling contract}{Version the rubric, classes, ambiguous-case examples, and acceptance criteria before assigning a labeling batch.}
+\trainingcard[1.78cm]{2 Annotation quality}{Use task-appropriate annotator agreement, hidden gold checks, and sampled reviews to detect inconsistent judgments and annotator drift.}
+\trainingcard[1.78cm]{3 Dispute resolution}{An accountable reviewer resolves disputes. Retain original judgments, the final label, and the decision reason.}
+\trainingcard[1.78cm]{4 Item provenance}{Record item ID, labeler identity, rubric version, selection strategy, and the model/version that produced any pre-label.}
 \end{traininggrid}
 \vspace{\mlopsGapSmall}
 \trainingband{Publish reviewed data}{Admit approved labels into a versioned dataset. Tag human, synthetic, and model-assisted sources so teams can control and audit the mix of training data.}
@@ -150,7 +151,7 @@ Retest configured protections and review domain-specific failures.}
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-06-d03-t06}
 \begin{frame}[fragile,label=v64-code-06-d03-t06]{In Code: Choosing What Humans Label Next}
-\renewcommand{\mlopscodesize}{\fontsize{6.7bp}{7.6bp}\selectfont}
+\mlopsCodeProfile{size6p7on7p6}
 \renewcommand{\mlopsCodeGap}{1.5pt}
 \renewcommand{\mlopsCodeVerticalPadding}{2pt}
 \begin{code}[title={\file{capstone/tools/select\_for\_labeling.py}}]{python}
@@ -175,9 +176,9 @@ def select(probs: np.ndarray, budget: int, per_intent: int, random_share: float,
 \end{code}
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Cap uncertain picks per intent. Fill the remaining budget by sampling unselected items at random.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Reference run: 57 \% of uncertain picks are errors, 3 \% of random picks.\par}
-\end{columns}\renewcommand{\mlopsSourceOffset}{0.52cm}
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace For each predicted intent, limit the number of examples selected because the model is uncertain. Fill the remaining budget by sampling unselected items at random.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace In the reference run, the model made errors on 57\% of examples selected for uncertainty and 3\% of randomly selected examples.\par}
+\end{columns}
 \source{Course repository excerpt, Capstone. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame
@@ -186,7 +187,7 @@ def select(probs: np.ndarray, budget: int, per_intent: int, random_share: float,
 \mlopsFrameContext{v64-code-06-d03-t06-2}
 \begin{frame}[fragile,label=v64-code-06-d03-t06-2]{In Code: Active Learning Against Random}
 \vspace*{-2bp}\courseIntro{Compare active and random sampling at equal labeling budgets to isolate the effect of the selection strategy.}
-\renewcommand{\mlopscodesize}{\fontsize{6.55bp}{7.2bp}\selectfont\lineskiplimit=-2pt}\renewcommand{\mlopsCodeGap}{1.5pt}\renewcommand{\mlopsCodeVerticalPadding}{1.75pt}
+\mlopsCodeProfile{size6p55on7p2tight}
 \begin{code}[title={\file{labs/C03.2-candidate-evaluation/active/al\_round.py}}]{python}
     al_idx, n_unc = select(probs, a.budget, a.per_intent, a.random_share)
     rnd_idx = np.random.default_rng(42).choice(len(pool), size=a.budget, replace=False)
@@ -209,6 +210,6 @@ def select(probs: np.ndarray, budget: int, per_intent: int, random_share: float,
 \column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{1}\enspace Same pool, same budget, same seed and epochs: only the choice of items differs.\par}
 \column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{2}\enspace In the reference run, the active and random selections captured 64 and 22 model errors, respectively. After retraining, the F1 gain was within the variation across seeds.\par}
 \end{columns}
-\renewcommand{\mlopsSourceOffset}{0.52cm}\source{Course repository excerpt, C03.2. File and line references are in Code-examples.csv.}
+\source{Course repository excerpt, C03.2. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

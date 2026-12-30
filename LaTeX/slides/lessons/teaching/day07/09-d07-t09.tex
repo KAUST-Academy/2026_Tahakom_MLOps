@@ -16,7 +16,7 @@
   \item Correctness is \emphk{task success} judged over the trajectory, not string similarity on an answer
 \end{itemize}
 \begin{keypoint}
-The serving techniques covered earlier on Day 7 support each model call. AgentOps is the control plane for the loop's behavior.
+The serving techniques covered earlier on Day 7 support each model call. AgentOps tracks the steps in each task and enforces controls on what the agent can do.
 \end{keypoint}
 \end{frame}
 
@@ -35,7 +35,7 @@ The serving techniques covered earlier on Day 7 support each model call. AgentOp
 \toolNote{9.25}{3.12}{5.25}{Trust boundary}{The protocol does not grant permission by itself. Enforce authorization, input validation and action audit on the server side.}
 \node[ref text,font=\toolSmallFont,text=brandaccent] at (0,4.80) {Dashed arrows show control or integration relationships};
 \toolTakeaway{Choose MCP for reusable capability integration, with explicit host consent and least-privilege server access.}
-\toolSource{\href{https://modelcontextprotocol.io/docs/getting-started/intro}{Source: official MCP External Tool Integration documentation}}
+\canvasSource{Source: \href{https://modelcontextprotocol.io/docs/getting-started/intro}{official MCP External Tool Integration documentation}}
 \end{referencecanvas}
 
 \end{frame}
@@ -46,13 +46,13 @@ The serving techniques covered earlier on Day 7 support each model call. AgentOp
 \courseIntro{Store task progress outside the worker Pod so another worker can resume after a restart or an approval pause.}
 \begin{mlfigure}% --- inlined from figures/day07/agent-runtime.tikz ---
 \begin{tikzpicture}[x=1mm,y=1mm,
-  unit/.style={font=\sffamily\fontsize{9.25bp}{10.3bp}\selectfont,align=center,inner sep=3pt},
-  edge label/.append style={font=\sffamily\fontsize{8.4bp}{9bp}\selectfont}]
+  unit/.style={font=\sffamily\fontsize{9.8bp}{10.3bp}\selectfont,align=center,inner sep=3pt},
+  edge label/.append style={font=\sffamily\fontsize{9.35bp}{9bp}\selectfont}]
   \node[actor,unit] (client) at (-7,0) {\faUser\ Client\\Task request};
   \node[svc,unit] (gw) at (32,0) {AI gateway / job API\\\texttt{202 + task\_id}\\Webhook, tenant budget\\\texttt{thread\_id}, model alias};
   \node[llm,unit] (llmcall) at (77,0) {Plan and call LLM\\via gateway};
-  \node[storage,unit] (gate) at (119,0) {Refund over SAR 100?\\Pause for approval\\with \texttt{interrupt()}};
-  \node[comp,unit] (tool) at (160,0) {Execute\\allowed tool};
+  \node[storage,unit] (gate) at (119,0) {Refund $>$ SAR 100?\\Get approval via\\\texttt{interrupt()}};
+  \node[comp,unit] (tool) at (160,0) {Call\\tool};
   \node[good,unit] (done) at (77,-18) {Respond};
   \node[svc,unit] (mcpgw) at (201,0) {MCP gateway\\OAuth 2.1, tool allowlist\\Argument checks, audit};
   \node[external,unit] (crm) at (201,-18) {CRM read (MCP server)};
@@ -67,7 +67,7 @@ The serving techniques covered earlier on Day 7 support each model call. AgentOp
   \draw[flow] (client) -- (gw);
   \draw[flow] (gw) -- (llmcall);
   \draw[flow] (llmcall) -- (gate);
-  \draw[flow teal] (gate) -- (tool);
+  \draw[flow teal] (gate) -- node[midway,above=0.5mm,font=\sffamily\fontsize{8.8bp}{9bp}\selectfont,text=mlNavy,align=center,inner sep=0pt]{Approved\\or exempt} (tool);
   \draw[flow both] (tool) -- (mcpgw);
   \draw[flow dashed] (tool.north) -- (160,14) -| node[edge label,pos=.25]{Tool result. Repeat within budget.} (llmcall.north);
   \draw[flow red,dashed] (gate.north) -- (119,9) -| node[edge label,pos=.25]{Denied} ([xshift=6mm]llmcall.north);
@@ -80,7 +80,7 @@ The serving techniques covered earlier on Day 7 support each model call. AgentOp
   \draw[flow] (mcpgw.east) -- ++(7mm,0) |- (sbx.east);
   \node[layer,unit,minimum width=226mm] (obs) at (103,-68)
     {\textbf{AgentOps}\quad Trace the model and tool calls. Enforce step, token, time and cost limits. Track success, tool errors and human takeovers.\\
-    Only approved or exempt calls reach the MCP gateway. A denied refund returns to the LLM without executing the tool.};
+    The gateway blocks a SAR 400 refund even with approval because its limit is SAR 300. Denied requests return to the LLM without execution.};
   \foreach \n in {gw,mem,ckpt,sbx}{\draw[flow gray,thin] (\n.south) -- (obs.north -| \n.south);}
 \end{tikzpicture}
 \end{mlfigure}
@@ -90,7 +90,7 @@ The serving techniques covered earlier on Day 7 support each model call. AgentOp
 
 \begin{frame}[label=v30-intro-langgraph]{LangGraph Stateful Agent Execution}
 \begin{referencecanvas}
-\toolLead{LangGraph represents an agent as state transitions that can pause, persist and resume.}
+\toolLead{LangGraph models an agent's workflow as a graph of steps. The workflow can pause, save its state and resume from a checkpoint.}
 \toolNode{n0}{0}{1.15}{3.95}{1.35}{refSkyPale}{Read current state}{Resume the workflow from the configured checkpoint store}
 \toolNode{n1}{4.8}{1.15}{3.95}{1.35}{refPurplePale}{Run a node}{Call a model, tool or deterministic function}
 \toolNode{n2}{4.8}{3.35}{3.95}{1.35}{refGreenPale}{Route the next step}{Choose a branch from explicit transition logic}
@@ -102,7 +102,7 @@ The serving techniques covered earlier on Day 7 support each model call. AgentOp
 \toolNote{9.35}{1.18}{5.15}{Durable orchestration}{A configured checkpointer supports resuming long-running work without treating every restart as a new conversation.}
 \toolNote{9.35}{3.22}{5.15}{Side-effect discipline}{A retry may repeat a step that already ran. Make external actions idempotent or explicitly guarded, and version graph and state schemas.}
 \toolTakeaway{Choose LangGraph for branching, persisted workflows that need controlled recovery or human intervention.}
-\toolSource{\href{https://docs.langchain.com/oss/python/langgraph/overview}{Source: official LangGraph Stateful Agent Execution documentation}}
+\canvasSource{Source: \href{https://docs.langchain.com/oss/python/langgraph/overview}{official LangGraph Stateful Agent Execution documentation}}
 \end{referencecanvas}
 
 \end{frame}
@@ -111,7 +111,7 @@ The serving techniques covered earlier on Day 7 support each model call. AgentOp
 
 \begin{frame}[label=v19-tool-bridge-33,optional]{Agent Approval Recovery Scenario}
 \begin{referencecanvas}
-\refineLead{A restarted worker must resume the authorized task state without duplicating the external action.}
+\refineLead{After a restart, resume the approved task from its checkpoint and avoid repeating any external action that already succeeded.}
 \refineBox{pause}{0}{1.08}{4.3}{2.05}{refSkyPale}{Persist before approval}{LangGraph thread T42 reaches a refund interrupt. Save the checkpoint, graph/state schema, proposed action and release identity.}
 \refineBox{stop}{5.15}{1.08}{4.3}{2.05}{refRosePale}{Worker stops}{The Pod disappears while approval is pending. The durable checkpointer retains execution state outside the process.}
 \refineBox{resume}{10.3}{1.08}{4.3}{2.05}{refPurplePale}{Resume the same task}{Authenticate the reviewer and bind approval to T42 and the proposed action. Load the compatible checkpoint and continue.}
@@ -119,7 +119,7 @@ The serving techniques covered earlier on Day 7 support each model call. AgentOp
 \refineBox{effect}{0}{3.6}{7.0}{1.4}{refGreenPale}{Guard the side effect}{The refund API enforces a stable operation key. A retried node returns the stored outcome or follows its concurrency contract.}
 \refineBox{evidence}{7.6}{3.6}{7.0}{1.4}{refPale}{Record the completed action}{Persist the tool result and audit identity, then checkpoint progress. Plan recovery if the worker stops after the API call succeeds but before saving the checkpoint.}
 \refineBand{5.32}{Durable graph state enables recovery. Authorization, schema compatibility and idempotent tool effects make the resumed action safe. T42 is an illustrative thread.}
-\refineSource{Source: LangGraph durable execution, interrupts and persistence; Day 5 idempotency contract.}
+\canvasSource{Source: LangGraph durable execution, interrupts and persistence; Day 5 idempotency contract.}
 \end{referencecanvas}
 \end{frame}
 
@@ -193,7 +193,7 @@ Letta (MemGPT) & core / recall / archival tiers managed by the agent & self-mana
 \begin{frame}[label=v7-day07-core-277]{Evaluating Agent Execution Trajectories}
 \begingroup
 \overviewstyle
-\overviewlead{Agent evaluation must assess both the final outcome and the execution path so tool permissions and failure recovery remain reviewable.}
+\overviewlead{Review the outcome and the steps the agent took. Check whether it had permission for each tool call and how it recovered from failures.}
 \begin{traininggrid}{2}
 \trainingcard[\mlopsCardGridHeight]{Outcome and actions}{Evaluate the final outcome and the sequence of actions that produced it.}
 \trainingcard[\mlopsCardGridHeight]{Tool control}{Check tool choice, argument validity, permissions, and budget use.}
@@ -207,7 +207,7 @@ Letta (MemGPT) & core / recall / archival tiers managed by the agent & self-mana
 \mlopsFrameContext{v64-code-09-d07-t09}
 \begin{frame}[fragile,label=v64-code-09-d07-t09]{In Code: Idempotent Tools, Human Approval}
 \vspace*{-2bp}\courseIntro{A tool call may be retried after approval, so check both authorization and whether the action has already occurred.}
-\renewcommand{\mlopscodesize}{\fontsize{6.3bp}{7.2bp}\selectfont\lineskiplimit=-2pt}\renewcommand{\mlopsCodeGap}{1.5pt}\renewcommand{\mlopsCodeVerticalPadding}{1.75pt}
+\mlopsCodeProfile{size6p3on7p2tight}
 \begin{code}[title={\file{labs/C07.2-agent-operations/agent/agent.py}}]{python}
     def approve(state: State, config) -> dict:
         last = state["messages"][-1]
@@ -233,6 +233,6 @@ Letta (MemGPT) & core / recall / archival tiers managed by the agent & self-mana
 \column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{1}\enspace Only refunds above the configured threshold pause for approval. The default is SAR 100.\par}
 \column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{2}\enspace Replay uses a stable call key. The receiving tool must enforce deduplication before issuing a refund.\par}
 \end{columns}
-\renewcommand{\mlopsSourceOffset}{0.52cm}\source{Course repository excerpt, C07.2. File and line references are in Code-examples.csv.}
+\source{Course repository excerpt, C07.2. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

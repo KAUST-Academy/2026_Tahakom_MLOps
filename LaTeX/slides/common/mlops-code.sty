@@ -1,15 +1,5 @@
-%% mlops-code.sty - code listing languages and styles for the MLOps course (slides + book)
-%% Built on `listings` (dependency-free) + `tcolorbox` framing.
-%% Usage:
-%%   \begin{code}{python}                      ... \end{code}
-%%   \begin{code}[title=train.py]{python}      ... \end{code}
-%%   \begin{code}[title=values.yaml,numbers]{yaml} ... \end{code}
-%%   \inlinecode{kubectl get pods}     -> inline monospaced snippet (robust)
-%%   \begin{shell} $ kubectl apply -f isvc.yaml \end{shell}
-%% Languages: python, yaml, docker, hcl, json, bash, sql, pbtxt, promql, toml, text, ini, make, xml
-%% Slides: remember \begin{frame}[fragile] for any frame containing listings.
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{common/mlops-code}[2026/08/15 v1.0 MLOps course code listings]
+\ProvidesPackage{common/mlops-code}[2026/12/30 v4.0 MLOps classroom slides]
 \RequirePackage{mlops-colors}
 \RequirePackage{mlops-settings}
 \RequirePackage{listings}
@@ -87,47 +77,27 @@
 }
 \lstdefinelanguage{text}{}
 \lstdefinelanguage{plain}{}
-% Aliases so writers can use natural names
-\lstalias{dockerfile}{docker}
-\lstalias{terraform}{hcl}
-\lstalias{shell}{bash}
-% NOTE: do not alias sh -> bash: listings defines bash as a dialect of sh,
-% so that alias creates an infinite resolution loop (parameter stack overflow).
-\lstalias{zsh}{bash}
-\lstalias{console}{bash}
-\lstalias{py}{python}
-\lstalias{yml}{yaml}
-\lstalias{yamlx}{yaml}
-\lstalias{txt}{text}
-\lstalias{protobuf}{pbtxt}
-\lstalias{proto}{pbtxt}
-\lstalias{makefile}{make}
-\lstalias{ipython}{python}
-\lstalias{jsonl}{json}
-\lstalias{ndjson}{json}
-\lstalias{golang}{Go}
-\lstalias{cpp}{C++}
-\lstalias{md}{text}
-\lstalias{markdown}{text}
-\lstalias{http}{text}
-\lstalias{log}{text}
-\lstalias{diff}{text}
-\lstalias{csv}{text}
-\lstalias{env}{bash}
-\lstalias{gitignore}{text}
-\lstalias{groovy}{Java}
-\lstalias{jenkinsfile}{Java}
-\lstalias{rego}{python}
-\lstalias{starlark}{python}
-\lstalias{cue}{json}
-\lstalias{jsonnet}{json}
-\lstalias{graphql}{json}
-\lstalias{javascript}{Java}
-\lstalias{js}{Java}
-\lstalias{typescript}{Java}
-\lstalias{ts}{Java}
-
-% -
+% Shared listing profiles. Sizes and baselines are in bp.
+\newcommand{\mlopsCodeProfile}[1]{\csuse{mlopsListing@#1}}
+\csdef{mlopsListing@size6p15on6p35}{\renewcommand{\mlopscodesize}{\fontsize{6.15bp}{6.35bp}\selectfont}}
+\csdef{mlopsListing@size6p1on7p6}{\renewcommand{\mlopscodesize}{\fontsize{6.1bp}{7.6bp}\selectfont}}
+\csdef{mlopsListing@size6p25on7p6}{\renewcommand{\mlopscodesize}{\fontsize{6.25bp}{7.6bp}\selectfont}}
+\csdef{mlopsListing@size6p2on7p6}{\renewcommand{\mlopscodesize}{\fontsize{6.2bp}{7.6bp}\selectfont}}
+\csdef{mlopsListing@size6p3on7p2tight}{\renewcommand{\mlopscodesize}{\fontsize{6.3bp}{7.2bp}\selectfont\lineskiplimit=-2pt}\renewcommand{\mlopsCodeGap}{1.5pt}\renewcommand{\mlopsCodeVerticalPadding}{1.75pt}}
+\csdef{mlopsListing@size6p3on7p5}{\renewcommand{\mlopscodesize}{\fontsize{6.3bp}{7.5bp}\selectfont}}
+\csdef{mlopsListing@size6p3on7tight}{\renewcommand{\mlopscodesize}{\fontsize{6.3bp}{7bp}\selectfont\lineskiplimit=-2pt}\renewcommand{\mlopsCodeGap}{1.5pt}\renewcommand{\mlopsCodeVerticalPadding}{1.75pt}}
+\csdef{mlopsListing@size6p45on7p6}{\renewcommand{\mlopscodesize}{\fontsize{6.45bp}{7.6bp}\selectfont}}
+\csdef{mlopsListing@size6p4on7p6}{\renewcommand{\mlopscodesize}{\fontsize{6.4bp}{7.6bp}\selectfont}}
+\csdef{mlopsListing@size6p55on6p86tight}{\renewcommand{\mlopscodesize}{\fontsize{6.55bp}{6.86bp}\selectfont\lineskiplimit=-2pt}\renewcommand{\mlopsCodeGap}{1.5pt}\renewcommand{\mlopsCodeVerticalPadding}{1.75pt}}
+\csdef{mlopsListing@size6p55on6p94tight}{\renewcommand{\mlopscodesize}{\fontsize{6.55bp}{6.94bp}\selectfont\lineskiplimit=-2pt}\renewcommand{\mlopsCodeGap}{1.5pt}\renewcommand{\mlopsCodeVerticalPadding}{1.75pt}}
+\csdef{mlopsListing@size6p55on7p2tight}{\renewcommand{\mlopscodesize}{\fontsize{6.55bp}{7.2bp}\selectfont\lineskiplimit=-2pt}\renewcommand{\mlopsCodeGap}{1.5pt}\renewcommand{\mlopsCodeVerticalPadding}{1.75pt}}
+\csdef{mlopsListing@size6p5on7p2tight}{\renewcommand{\mlopscodesize}{\fontsize{6.5bp}{7.2bp}\selectfont\lineskiplimit=-2pt}\renewcommand{\mlopsCodeGap}{1.5pt}\renewcommand{\mlopsCodeVerticalPadding}{1.75pt}}
+\csdef{mlopsListing@size6p5on7p5}{\renewcommand{\mlopscodesize}{\fontsize{6.5bp}{7.5bp}\selectfont}}
+\csdef{mlopsListing@size6p5on7p6}{\renewcommand{\mlopscodesize}{\fontsize{6.5bp}{7.6bp}\selectfont}}
+\csdef{mlopsListing@size6p6on7p6}{\renewcommand{\mlopscodesize}{\fontsize{6.6bp}{7.6bp}\selectfont}}
+\csdef{mlopsListing@size6p7on7p6}{\renewcommand{\mlopscodesize}{\fontsize{6.7bp}{7.6bp}\selectfont}}
+\csdef{mlopsListing@size7on8}{\renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}}
+\csdef{mlopsListing@size7on8tight}{\renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont\lineskiplimit=-2pt}\renewcommand{\mlopsCodeGap}{1.5pt}\renewcommand{\mlopsCodeVerticalPadding}{1.75pt}}
 % Base style
 % -
 \providecommand{\mlopscodesize}{\small}   % overridden by slides theme (\scriptsize)
@@ -190,32 +160,10 @@
   numbers/.style={listing options app={numbers=left,xleftmargin=1.6em}},
 }
 % \begin{code}[<tcb options>]{<language>} ... \end{code}
-% NOTE: defined with \NewTCBListing and a "!O{}" (no-leading-space) optional argument. The classic
-% \newtcblisting{...}[1][] form parses the optional argument with \@ifnextchar, which swallows the
-% newline after \begin{...} and pre-tokenizes the first character of the listing; a first line
-% starting with "{" then breaks verbatim scanning ("File ended while scanning use of \verbatim@start").
 \newtcblisting{code}[2][]{mlcode, listing options={style=mlbase,language={#2}}, #1}
-% (code keeps the classic form: its mandatory {language} argument protects the newline, and ltcmd
-%  does not allow "!O{}" to be followed by a mandatory argument.)
-% \begin{shell} ... \end{shell}  - terminal sessions
-\NewTCBListing{shell}{ !O{} }{mlcode, colback=mlCodeBg, colframe=mlCodeBg,
-  listing options={style=mlbase,language=bash,basicstyle=\ttfamily\mlopscodesize\color{mlInk},
-    keywordstyle=\color{mlInk},stringstyle=\color{mlTeal!75!black},commentstyle=\color{mlGray}\itshape,
-    identifierstyle=\color{mlInk}},
-  fonttitle=\sffamily\bfseries\scriptsize\color{mlNavy}, colbacktitle=mlGrayLight, coltitle=mlNavy, #1}
-% \begin{outputbox} ... \end{outputbox} - program output / logs (no highlighting)
-% (Named outputbox, not output: \output is the TeX page-builder primitive, so an
-%  environment named 'output' would shadow it and break longtable/multicol/index.)
-\NewTCBListing{outputbox}{ !O{} }{mlcode, colback=white, colframe=mlCodeFrame,
-  listing options={style=mlbase,language=text,basicstyle=\ttfamily\mlopscodesize\color{mlGray!80!black}}, #1}
-% Inline
 \newif\ifmlopsCompactCode
 \newcommand{\inlinecode}[1]{{\ifmlopsCompactCode\mlopsfont{inline-compact}\fi\texttt{#1}}}
 \newcommand{\cmd}[1]{\texttt{#1}}
 \newcommand{\file}[1]{\texttt{#1}}
-\newcommand{\kbd}[1]{\texttt{#1}}
 \newcommand{\envvar}[1]{\texttt{#1}}
-\newcommand{\httpverb}[1]{\texttt{#1}}
-% Import external file: \codefile[title=...]{python}{path}
-\newtcbinputlisting{\codefile}[3][]{mlcode, listing file={#3}, listing options={style=mlbase,language={#2}}, #1}
 \endinput

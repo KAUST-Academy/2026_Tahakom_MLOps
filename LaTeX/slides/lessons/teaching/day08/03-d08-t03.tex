@@ -16,7 +16,7 @@
 \trainingcard[\mlopsCardGridHeight]{Local continuity}{Keep local work available when a connection is interrupted.}
 \trainingcard[\mlopsCardGridHeight]{Central telemetry}{Send versioned results and approved telemetry to central services.}
 \trainingcard[\mlopsCardGridHeight]{Artifact distribution}{Distribute reviewed model artifacts and configuration to the edge.}
-\trainingcard[\mlopsCardGridHeight]{Fleet reconciliation}{Reconcile desired versions and record the version running on each device.}
+\trainingcard[\mlopsCardGridHeight]{Fleet reconciliation}{Compare the version on each device with its approved version, resolve differences and record what is running.}
 \end{traininggrid}
 \endgroup
 \end{frame}
@@ -50,7 +50,7 @@
 \toolNote{9.25}{3.12}{5.25}{Offline contract}{Verify local inputs, model availability and buffering behavior when disconnected. Cloud delivery still needs connectivity.}
 \node[ref text,font=\toolSmallFont,text=brandaccent] at (0,4.80) {Dashed arrows show control or integration relationships};
 \toolTakeaway{Choose Greengrass V2 for compatible AWS-integrated fleets that need managed delivery and local execution.}
-\toolSource{\href{https://docs.aws.amazon.com/greengrass/v2/developerguide/what-is-iot-greengrass.html}{Source: official Greengrass Edge Application Runtime documentation}}
+\canvasSource{Source: \href{https://docs.aws.amazon.com/greengrass/v2/developerguide/what-is-iot-greengrass.html}{official Greengrass Edge Application Runtime documentation}}
 \end{referencecanvas}
 
 \end{frame}
@@ -60,7 +60,7 @@
 \begin{frame}[fragile,label=v7-day08-core-295]{Reconciling Desired State Across Fleets}
 \begingroup
 \overviewstyle
-\overviewlead{Check each device's artifacts against the version approved for its deployment ring. Use health rules to decide when to request regional support.}
+\overviewlead{Check each device's artifacts against the version approved for its deployment ring. Use health checks to decide when to route work to the regional service.}
 \small
 \begin{columns}[T,onlytextwidth]
 \column{0.317\textwidth}
@@ -73,7 +73,7 @@
 \end{conceptcard}
 \column{0.317\textwidth}
 \begin{conceptcard}
-\conceptheading{Evaluate health and escalation}Health and escalation rules decide when local inference needs regional support.
+\conceptheading{Evaluate health and escalation}Check the installed version against the approved one. Separately, check whether the device is healthy enough to serve locally.
 \end{conceptcard}
 \end{columns}
 \begin{conceptcheck}
@@ -142,7 +142,7 @@ Design protections on the assumption that an attacker may extract the model. Sec
 \mlopsFrameContext{v64-code-03-d08-t03}
 \begin{frame}[fragile,label=v64-code-03-d08-t03,optional]{In Code: Mirroring for Disconnected Sites}
 \vspace*{-2bp}\compactIntro{A disconnected site needs local copies of every dependency that installation or startup would otherwise fetch remotely.}
-\renewcommand{\mlopscodesize}{\fontsize{6.55bp}{6.86bp}\selectfont\lineskiplimit=-2pt}\renewcommand{\mlopsCodeGap}{1.5pt}\renewcommand{\mlopsCodeVerticalPadding}{1.75pt}
+\mlopsCodeProfile{size6p55on6p86tight}
 \begin{code}[title={\file{platform/list-images.sh}}]{bash}
 {
   grep -rhoE "^[[:space:]]*image:[[:space:]]*[\"']?[a-z0-9][a-z0-9._:/-]*(@sha256:[a-f0-9]+)?" \
@@ -168,7 +168,7 @@ Design protections on the assumption that an attacker may extract the model. Sec
 \column{0.48\textwidth}{\fontsize{6.5bp}{6.86bp}\selectfont\textbf{2}\enspace This is a starting inventory. Check site overrides, generated workloads and locally built images before mirroring.\par}
 \end{columns}
 
-\renewcommand{\mlopsSourceOffset}{0.52cm}\source{Course repository excerpt, Platform. File and line references are in Code-examples.csv.}
+\source{Course repository excerpt, Platform. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame
 
@@ -176,7 +176,7 @@ Design protections on the assumption that an attacker may extract the model. Sec
 \mlopsFrameContext{v64-code-03-d08-t03-2}
 \begin{frame}[fragile,label=v64-code-03-d08-t03-2]{In Code: Verified Updates at the Edge}
 \vspace*{-2bp}\courseIntro{An edge device needs to verify a proposed update before replacing the version that currently works.}
-\renewcommand{\mlopscodesize}{\fontsize{6.55bp}{7.2bp}\selectfont\lineskiplimit=-2pt}\renewcommand{\mlopsCodeGap}{1.5pt}\renewcommand{\mlopsCodeVerticalPadding}{1.75pt}
+\mlopsCodeProfile{size6p55on7p2tight}
 \begin{code}[title={\file{labs/C08.1-tiers-and-caching/edge/edge\_node.py}}]{python}
     def check_update(self) -> dict:
         """Pull the channel manifest; install only a newer version whose bytes match its digest."""
@@ -200,6 +200,6 @@ Design protections on the assumption that an attacker may extract the model. Sec
 \column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{1}\enspace Uplink down: the update is deferred and the node keeps serving; results wait in the outbox.\par}
 \column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{2}\enspace A digest mismatch or a failed smoke test leaves the current model in place.\par}
 \end{columns}
-\renewcommand{\mlopsSourceOffset}{0.52cm}\source{Course repository excerpt, C08.1. File and line references are in Code-examples.csv.}
+\source{Course repository excerpt, C08.1. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

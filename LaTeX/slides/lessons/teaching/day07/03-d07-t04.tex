@@ -31,7 +31,7 @@
   \draw[decorate, decoration={brace, amplitude=3pt}, mlNavy] ([yshift=2.5mm]tok.north west) -- ([yshift=2.5mm]pre.north east)
     node[midway, above=4pt, lbl dark, align=center]{TTFT = queue + prefill (+ network)};
   \draw[decorate, decoration={brace, amplitude=3pt}, mlPurple] ([yshift=2.5mm]d1.north west) -- ([yshift=2.5mm]dn.north east)
-    node[midway, above=4pt, lbl dark, align=center]{TPOT / ITL per step; E2E $=$ TTFT $+$ TPOT $\times (n-1)$};
+    node[midway, above=4pt, lbl dark, align=center]{Time to last token $=$ TTFT $+$ mean TPOT $\times (n-1)$};
   % KV cache growth wedge
   \coordinate (kvl) at ([yshift=-4mm]pre.south west);
   \coordinate (kvr) at ([yshift=-4mm]det.south west);
@@ -44,6 +44,7 @@
 \begin{itemize}
   \item \emphk{Prefill}: whole prompt processed in parallel, often compute-bound for large GEMMs, contributes to \emphk{TTFT}
   \item \emphk{Decode}: one token per step per sequence, often memory-bandwidth-limited at low batch for dense full-attention models, contributes to \emphk{TPOT}
+  \item For \(n>1\), divide the time from the first to the last token by \(n-1\) to get mean TPOT. Use the same clock and check how the benchmark counts chunks containing several tokens.
 \end{itemize}
 
 \end{frame}
@@ -69,7 +70,7 @@ Attention architecture sets KV bytes per token. Memory left after weights and ru
 
 \begin{frame}[label=v7-day07-restored-038,optional]{Sizing H100 Conversation Capacity}
 \begingroup\overviewstyle
-\overviewlead{KV capacity is the engine memory budget after weights and measured non-KV runtime allocations.}
+\overviewlead{To estimate KV-cache capacity, subtract the memory used by model weights and other measured non-KV allocations from the engine's memory budget.}
 \trainingledger[dense]{
 \rowcolor{mlBg}
 \trainingrowlabel{Stated units} & Illustrative decimal-GB worksheet: 80 GB device, 90\% engine budget = 72 GB. Use actual reported bytes when sizing a device advertised in GiB.\\[\mlopsLedgerGap]
@@ -130,7 +131,7 @@ Attention architecture sets KV bytes per token. Memory left after weights and ru
   }
   \foreach \r/\s/\e in {1/3/8, 2/5/8, 3/2/8} {
     \draw[mlGray, dashed, line width=0.4pt, fill=mlGrayLight] (\s,\r) rectangle (\e,\r+0.85);
-    \node[anchor=west, font=\sffamily\fontsize{5.8bp}{6bp}\selectfont, text=mlGray] at (\s+0.1,\r+0.42) {idle slot};
+    \node[anchor=west, font=\sffamily\fontsize{6.3bp}{6bp}\selectfont, text=mlGray] at (\s+0.1,\r+0.42) {idle slot};
   }
   \node[anchor=west, font=\sffamily\scriptsize, text=mlRed] at (0,4.3) {R5–R8 wait until step 8 while freed batch slots sit idle, increasing TTFT.};
   % - continuous batching panel
@@ -176,7 +177,7 @@ The chain is measurable: \inlinecode{kv\_cache\_usage\_perc} saturates, \inlinec
 
 \begin{frame}[label=v30-intro-sglang,optional]{SGLang Inference Serving}
 \begin{referencecanvas}\hyphenpenalty=10000\relax
-\toolLead{SGLang serves supported language and multimodal models with scheduling and attention-state reuse.}
+\toolLead{SGLang batches requests for supported language and multimodal models and reuses cached attention state when their prefixes match.}
 \toolNode{n0}{0.0}{1.35}{4.467}{1.65}{refSkyPale}{Request admission}{Check the model and generation options}
 \toolNode{n1}{5.067}{1.35}{4.467}{1.65}{refPurplePale}{Scheduler and prefix reuse}{Batch work and reuse prefix KV state when inputs match}
 \toolNode{n2}{10.133}{1.35}{4.467}{1.65}{refGreenPale}{Inference runtime}{Generate tokens and stream results}
@@ -185,7 +186,7 @@ The chain is measurable: \inlinecode{kv\_cache\_usage\_perc} saturates, \inlinec
 \toolNote{0}{3.8}{7.0}{Workload fit}{Test repeated prefixes and structured output to see where caching and decoding help.}
 \toolNote{7.6}{3.8}{7.0}{Comparison protocol}{Use the same model, request mix and quality targets. Check hardware and feature support.}
 \toolTakeaway{Benchmark SGLang on the target workload before assuming a speedup.}
-\toolSource{\href{https://github.com/sgl-project/sglang}{Source: official SGLang Inference Serving documentation}}
+\canvasSource{Source: \href{https://github.com/sgl-project/sglang}{official SGLang Inference Serving documentation}}
 \end{referencecanvas}
 
 \end{frame}
@@ -195,7 +196,7 @@ The chain is measurable: \inlinecode{kv\_cache\_usage\_perc} saturates, \inlinec
 \begin{frame}[fragile,label=v7-day07-core-255,optional]{Reusing Prefixes with SGLang}
 \begingroup
 \overviewstyle
-\overviewlead{Prefix caching reduces recomputation only when the real conversation workload contains reusable token prefixes and the retained state fits memory.}
+\overviewlead{Prefix caching saves computation when conversations share the same initial tokens and their cached state fits in memory.}
 \small
 \begin{columns}[T,onlytextwidth]
 \column{0.317\textwidth}
@@ -204,7 +205,7 @@ The chain is measurable: \inlinecode{kv\_cache\_usage\_perc} saturates, \inlinec
 \end{conceptcard}
 \column{0.317\textwidth}
 \begin{conceptcard}
-\conceptheading{Preserve session identity}Stable session identity can improve reuse across agent turns.
+\conceptheading{Preserve session identity}Keeping the same session ID across agent turns can help the system reuse cached prefixes.
 \end{conceptcard}
 \column{0.317\textwidth}
 \begin{conceptcard}
@@ -239,7 +240,7 @@ The chain is measurable: \inlinecode{kv\_cache\_usage\_perc} saturates, \inlinec
 \begin{frame}[label=v7-day07-core-258,optional]{Scheduling Requests by Prompt Length}
 \begingroup
 \overviewstyle
-\overviewlead{Long prompts add prefill work that can delay other callers, so request scheduling must control prompt length and observe its effect on first-token latency.}
+\overviewlead{Long prompts add prefill work and can delay other requests. Limit prompt length and measure how it affects time to first token.}
 \begin{traininggrid}{2}
 \trainingcard[\mlopsCardGridHeight]{Initial prompt work}{Longer prompts require more prefill work.}
 \trainingcard[\mlopsCardGridHeight]{TTFT evidence}{Record prompt length when explaining time to first token.}
@@ -253,7 +254,7 @@ The chain is measurable: \inlinecode{kv\_cache\_usage\_perc} saturates, \inlinec
 \mlopsFrameContext{v64-code-03-d07-t04}
 \begin{frame}[fragile,label=v64-code-03-d07-t04]{In Code: KV Cache by Arithmetic}
 \vspace*{-2bp}\compactIntro{Estimate cache memory per token before deciding which precision and GPU layout can support the required sequence count.}
-\renewcommand{\mlopscodesize}{\fontsize{6.55bp}{7.2bp}\selectfont\lineskiplimit=-2pt}\renewcommand{\mlopsCodeGap}{1.5pt}\renewcommand{\mlopsCodeVerticalPadding}{1.75pt}
+\mlopsCodeProfile{size6p55on7p2tight}
 \begin{code}[title={\file{labs/C07.1-llm-serving/plan/placement.py}}]{python}
 def kv_bytes_per_token(m: Model, dtype_bytes: float = 2.0) -> float:
     if m.mla_kv_dim:
@@ -279,6 +280,6 @@ def options(m: Model, hw: Hardware, max_len: int, min_seqs: int = 8) -> list[dic
 \column{0.48\textwidth}{\fontsize{6.45bp}{7.1bp}\selectfont\textbf{1}\enspace KV bytes/token: layers $\times$ bytes/element $\times$ (2 $\times$ KV heads $\times$ head dimension). For MLA, replace the parenthesis with mla\_kv\_dim.\par}
 \column{0.48\textwidth}{\fontsize{6.45bp}{7.1bp}\selectfont\textbf{2}\enspace Find the smallest TP per precision that fits the target (default 8 full sequences). Rank by precision, then TP.\par}
 \end{columns}
-\renewcommand{\mlopsSourceOffset}{0.52cm}\source{Course repository excerpt, C07.1. File and line references are in Code-examples.csv.}
+\source{Course repository excerpt, C07.1. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

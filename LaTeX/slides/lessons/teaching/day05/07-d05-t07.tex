@@ -9,7 +9,7 @@
 \mlopsFrameContext{v7-day05-restored-076}
 
 \begin{frame}[label=v7-day05-restored-076]{Autoscaling GPU Serving on Saturation}
-\courseIntro{A growing queue signals serving pressure. Check GPU activity and upstream bottlenecks before scaling.}\vspace{6bp}
+\courseIntro{A growing queue means requests are arriving faster than the service is clearing them. Check GPU activity and upstream bottlenecks before scaling.}\vspace{6bp}
 \begin{columns}[T,onlytextwidth]
 \column{0.5\textwidth}
 \begin{itemize}
@@ -93,7 +93,7 @@ Mark the service ready only after the model has loaded and warmed up. Starting t
 \trainingcard[\mlopsCardLabHeight]{Mean latency and concurrency}{%
 Little’s law estimates the mean number of requests in flight.
 \[\overline{L}=\overline{\lambda}\,\overline{W}.\]
-The preceding p99 of 60\,ms is a separate service measure. It cannot determine mean concurrency. Only \emph{if the measured mean were 60\,ms} would 2,000 requests/s imply 120 requests in flight on average.}
+The preceding p99 of 60\,ms is a separate service measure. The p99 latency cannot replace mean latency in Little's law. Only \emph{if the measured mean were 60\,ms} would 2,000 requests/s imply 120 requests in flight on average.}
 \trainingcard[\mlopsCardLabHeight]{Failure scope and ready capacity}{%
 At 1,300 requests/s per GPU and a 70\,\% target:
 \[\left\lceil\frac{2{,}000}{1{,}300\times0.7}\right\rceil=3\ \text{healthy GPUs}.\]
@@ -101,7 +101,7 @@ If one of four GPUs fails, three remain available.\par
 \emphk{One AZ fails:} a 2/2 split retains two, below the stated target. A 3/3 split retains three under these assumptions.}
 \end{traininggrid}
 \vspace{\mlopsGapSmall}
-\trainingband{Test the planned failure scenario}{Compute reserves are necessary capacity checks. Test routing, quotas, model readiness, and dependent services under load before claiming the service objective.}
+\trainingband{Test the planned failure scenario}{Check that enough compute capacity remains after the planned failure. Test routing, quotas, model readiness, and dependent services under load before claiming the service objective.}
 \endgroup
 \source{\href{https://web.mit.edu/1.041/www/lectures/L8-queuing-models-2026sp.pdf}{MIT Queueing Models, Little's law}; illustrative course capacity inputs.}
 \end{frame}
@@ -116,7 +116,7 @@ If one of four GPUs fails, three remain available.\par
 \trainingcard[\mlopsCardGridHeight]{Regional artifacts}{Replicate reviewed model artifacts and configuration into each serving region.}
 \trainingcard[\mlopsCardGridHeight]{Data locality}{Keep feature data and caches within the required locality and access boundaries.}
 \trainingcard[\mlopsCardGridHeight]{Cache identity}{Include model version, relevant data identity, and tenant context in cache keys.}
-\trainingcard[\mlopsCardGridHeight]{Failover and invalidation}{Test failover and invalidate cached results when the rules for identifying reusable results change.}
+\trainingcard[\mlopsCardGridHeight]{Failover and invalidation}{Test failover and invalidate cached results whenever the rules for reusing them change.}
 \end{traininggrid}
 \endgroup
 \end{frame}
@@ -125,7 +125,7 @@ If one of four GPUs fails, three remain available.\par
 \mlopsFrameContext{v64-code-07-d05-t07}
 \begin{frame}[fragile,label=v64-code-07-d05-t07]{In Code: Triton on KServe}
 \courseIntro{The KServe resource selects the serving runtime and identifies the model that Triton should load.}
-\renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
+\mlopsCodeProfile{size7on8}
 \begin{code}[title={\file{labs/C05.1-serving-platforms/kserve/inferenceservice-triton.yaml}}]{yaml}
 apiVersion: serving.kserve.io/v1beta1
 kind: InferenceService

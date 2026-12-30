@@ -20,7 +20,7 @@
 \toolNote{9.25}{3.12}{5.25}{Platform distinction}{Envoy Gateway manages the gateway. Envoy Proxy handles traffic. An AI-specific gateway adds model-aware policies separately.}
 \node[ref text,font=\toolSmallFont,text=brandaccent] at (0,4.80) {Dashed arrows show control or integration relationships};
 \toolTakeaway{Choose it for a Gateway API-based entry layer whose supported controls meet the service contract.}
-\toolSource{\href{https://gateway.envoyproxy.io/docs/}{Source: official Envoy Gateway Request Entry documentation}}
+\canvasSource{Source: \href{https://gateway.envoyproxy.io/docs/}{official Envoy Gateway Request Entry documentation}}
 \end{referencecanvas}
 
 \end{frame}
@@ -38,7 +38,7 @@
 \toolNote{9.25}{1.2}{5.25}{Consistent controls}{A control plane distributes communication policy and identity-related configuration to compatible data-plane components.}
 \toolNote{9.25}{3.12}{5.25}{Operating cost}{Select a supported sidecar or ambient design, then budget proxy overhead, policy testing and failure diagnosis.}
 \toolTakeaway{Choose a mesh when service-to-service controls justify a shared infrastructure layer.}
-\toolSource{\href{https://istio.io/latest/about/service-mesh/}{Source: official Istio Service Communication Controls documentation}}
+\canvasSource{Source: \href{https://istio.io/latest/about/service-mesh/}{official Istio Service Communication Controls documentation}}
 \end{referencecanvas}
 
 \end{frame}
@@ -47,6 +47,7 @@
 
 \begin{frame}[label=v30-intro-opa]{OPA External Policy Decisions}
 \begin{referencecanvas}
+\hyphenpenalty=10000\relax
 \toolLead{OPA separates policy decisions from the gateway or service that enforces them.}
 \toolNode{n0}{0}{1.65}{3.65}{1.4}{refSkyPale}{Request context}{Identity, tenant, action and target resource}
 \toolNode{n1}{4.5}{1.65}{4.35}{1.4}{refPurplePale}{OPA evaluates Rego}{Combine structured input with policy and policy data}
@@ -56,9 +57,9 @@
 \draw[tool arrow] (n1.east) -- (n2.west);
 \draw[tool arrow] (n1.east) -- (n3.west);
 \toolNote{0}{3.9}{7.0}{Reusable policy}{Version and test rules across APIs, gateways or admission systems instead of duplicating authorization logic.}
-\toolNote{7.6}{3.9}{7.0}{Enforcement contract}{The integration must enforce the result and define timeout, missing-data and failure behavior.}
+\toolNote{7.6}{3.9}{7.0}{Enforcement contract}{The gateway or service must enforce OPA's decision and define what to do if data is missing or OPA times out or fails.}
 \toolTakeaway{Choose OPA when consistent policy decisions must span systems with reliable enforcement integrations.}
-\toolSource{\href{https://www.openpolicyagent.org/docs}{Source: official OPA External Policy Decisions documentation}}
+\canvasSource{Source: \href{https://www.openpolicyagent.org/docs}{official OPA External Policy Decisions documentation}}
 \end{referencecanvas}
 
 \end{frame}
@@ -67,16 +68,17 @@
 
 \begin{frame}[label=v30-intro-spiffe]{SPIFFE and SPIRE Workload Identity}
 \begin{referencecanvas}
-\toolLead{SPIFFE defines workload identity, while SPIRE attests workloads and delivers short-lived identity documents.}
+\hyphenpenalty=10000\relax
+\toolLead{SPIFFE defines workload identity. SPIRE attests workloads and issues short-lived SVIDs.}
 \toolNode{n0}{0.0}{1.35}{4.467}{1.65}{refSkyPale}{Attest the workload}{SPIRE checks registered node and workload evidence}
 \toolNode{n1}{5.067}{1.35}{4.467}{1.65}{refPurplePale}{Issue an SVID}{Bind the workload identity to a verifiable credential}
 \toolNode{n2}{10.133}{1.35}{4.467}{1.65}{refGreenPale}{Authenticate a peer}{Compatible clients verify identity and the trust bundle}
 \draw[tool arrow] (n0.east) -- (n1.west);
 \draw[tool arrow] (n1.east) -- (n2.west);
 \toolNote{0}{3.8}{7.0}{Identity lifecycle}{The Workload API supports automated credential delivery and rotation across heterogeneous infrastructure.}
-\toolNote{7.6}{3.8}{7.0}{Authorization boundary}{A trusted identity answers who is calling. A separate policy decides which action that identity may perform.}
+\toolNote{7.6}{3.8}{7.0}{Authorization boundary}{A verified workload identity tells the service which workload made the request. A separate policy decides which action that identity may perform.}
 \toolTakeaway{Choose SPIFFE and SPIRE when a consistent workload identity model justifies operating attestation and trust domains.}
-\toolSource{\href{https://spiffe.io/docs/latest/spiffe-about/overview/}{Source: official SPIFFE and SPIRE Workload Identity documentation}}
+\canvasSource{Source: \href{https://spiffe.io/docs/latest/spiffe-about/overview/}{official SPIFFE and SPIRE Workload Identity documentation}}
 \end{referencecanvas}
 
 \end{frame}
@@ -87,6 +89,7 @@
 \courseIntro{Trace an external request through the gateway and mesh to see where identity, access and traffic limits are enforced.}\vspace{3bp}
 \begin{mlfigure}[0.99]
 % --- inlined from figures/day05/zero-trust-stack.tikz ---
+\mlopsReadableLabels
 \begin{tikzpicture}[node distance=3mm and 6mm, font=\sffamily\scriptsize]
   \node[font=\Large,text=mlNavy,inner sep=1pt,label={[font=\sffamily\scriptsize,text=mlGray]right:external client}] (c) {\faUser};
   \node[layer, minimum width=80mm, below=6mm of c] (l1) {edge: WAF + API gateway (Gateway API; Envoy Gateway / Agent Router)\\OIDC/JWT, API keys, request + token limits, schema, Payload size limit (HTTP 413 if exceeded), access log with request id};
@@ -124,7 +127,7 @@
 \node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=5.560cm] at (8.870,1.20) {Control at the boundary};
 \path[fill=refPale] (0,1.670) rectangle (14.6,2.470);
 \node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.360cm] at (0.170,1.790) {API1 / API3};
-\node[ref text,font=\refineBodyFont,text=refMuted,text width=5.660cm] at (2.870,1.790) {API1: cross-tenant model access. API3: protected input/output fields exposed or changed.};
+\node[ref text,font=\refineBodyFont,text=refMuted,text width=5.660cm] at (2.870,1.790) {API1: cross-tenant access. API3: unauthorized field reads or writes.};
 \node[ref text,font=\refineBodyFont,text=refMuted,text width=5.560cm] at (8.870,1.790) {Bind tenant to object ownership. Allowlist authorized read/write fields.};
 \node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.360cm] at (0.170,2.590) {API2 / API9};
 \node[ref text,font=\refineBodyFont,text=refMuted,text width=5.660cm] at (2.870,2.590) {Broken credentials or unknown endpoints and model versions.};
@@ -165,7 +168,7 @@
 \mlopsFrameContext{v64-code-05-d05-t05}
 \begin{frame}[fragile,label=v64-code-05-d05-t05]{In Code: Authorization from Claims}
 \vspace*{-2bp}\courseIntro{Authorization must use verified identity claims before allowing a tenant to invoke a model.}
-\renewcommand{\mlopscodesize}{\fontsize{6.3bp}{7.2bp}\selectfont\lineskiplimit=-2pt}\renewcommand{\mlopsCodeGap}{1.5pt}\renewcommand{\mlopsCodeVerticalPadding}{1.75pt}
+\mlopsCodeProfile{size6p3on7p2tight}
 \begin{code}[title={\file{labs/C05.2-secure-serving/gateway/app.py}}]{python}
 async def predict(model: str, request: Request):
     t0 = time.perf_counter()
@@ -191,6 +194,6 @@ async def predict(model: str, request: Request):
 \column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{1}\enspace The tenant comes from the verified token, never from a client header.\par}
 \column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{2}\enspace The audit log records the policy version and categories of PII. It omits PII values and tokens.\par}
 \end{columns}
-\renewcommand{\mlopsSourceOffset}{0.52cm}\source{Course repository excerpt, C05.2. File and line references are in Code-examples.csv.}
+\source{Course repository excerpt, C05.2. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

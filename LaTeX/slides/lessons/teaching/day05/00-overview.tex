@@ -12,7 +12,7 @@
 \overviewstyle
 \overviewlead{Use the caller’s deadline and delivery requirements to choose the serving pattern, runtime and interface.}
 \begin{traininggrid}{3}
-\trainingcard[\mlopsPartIntroCardHeight]{1 Select the execution pattern}{Match batch, online, streaming, or asynchronous inference to delivery guarantees, deadlines, and the caller's completion contract.}
+\trainingcard[\mlopsPartIntroCardHeight]{1 Select the execution pattern}{Choose batch, online, streaming or asynchronous inference based on the deadline, delivery guarantees and how the caller receives the result.}
 \trainingcard[\mlopsPartIntroCardHeight]{2 Assign serving responsibilities}{Distinguish model execution and scheduling from service orchestration, replication, and request routing across Triton, KServe, and Ray Serve.}
 \trainingcard[\mlopsPartIntroCardHeight]{3 Define the request contract}{Specify model identity, tensor or application schemas, transport behavior, timeouts, and reproducible performance measurements.}
 \end{traininggrid}
@@ -42,7 +42,7 @@
 \vspace{\mlopsGapSmall}
 \trainingband{API adapter boundary}{The OpenAI frontend adapts the API; its selected backend owns token scheduling and paged attention.}
 \vspace{\mlopsGapSmall}
-{\trainingfont\textbf{Selection rule}\quad Choose policies for tenant governance and a runtime for the model, hardware and measured serving objective.\par}
+{\trainingfont\textbf{Selection rule}\quad Choose gateway policies for tenant access and quotas. Select a runtime that supports the model and hardware and meets the measured service target.\par}
 \source{\href{https://theagentrouter.ai/docs/capabilities/}{Agent Router capabilities}; \href{https://docs.vllm.ai/en/latest/}{vLLM}; \href{https://docs.nvidia.com/deeplearning/triton-inference-server/user-guide/docs/client_guide/openai_readme.html}{Triton OpenAI frontend}.}
 
 \end{frame}

@@ -10,7 +10,7 @@
 
 \begin{frame}[label=v30-intro-ddp]{PyTorch DDP Gradient Synchronization}
 \begin{referencecanvas}
-\toolLead{When each GPU can hold a full replica, DDP synchronizes gradients so replicas learning from different data shards apply matching updates.}
+\toolLead{If a full model replica fits on each GPU, DDP lets replicas process different data shards. It synchronizes gradients so the optimizers apply matching updates.}
 \toolNode{n0}{0}{1.05}{4.2}{1.15}{refSkyPale}{Rank 0}{Full replica with data shard A}
 \toolNode{n1}{0}{2.75}{4.2}{1.15}{refPurplePale}{Rank 1}{Full replica with data shard B}
 \toolNode{n2}{5.15}{1.85}{4.2}{1.45}{refGreenPale}{All-reduce gradients}{Backpropagation synchronizes gradients across ranks}
@@ -21,7 +21,7 @@
 \toolNote{0}{3.9}{7.0}{Execution layer}{DDP runs inside the training program and uses collective operations from libraries such as NCCL. A launcher creates processes on allocated workers.}
 \toolNote{7.6}{3.9}{7.0}{Input and batch contract}{Use DistributedSampler or an equivalent input partitioner. With 8 ranks, batch 4 per rank and 2 accumulation steps, effective batch = 64.}
 \toolTakeaway{Use DDP as the data-parallel baseline before introducing model-state sharding.}
-\toolSource{\href{https://docs.pytorch.org/tutorials/intermediate/ddp_tutorial.html}{Source: official PyTorch DDP Gradient Synchronization documentation}}
+\canvasSource{Source: \href{https://docs.pytorch.org/tutorials/intermediate/ddp_tutorial.html}{official PyTorch DDP Gradient Synchronization documentation}}
 \end{referencecanvas}
 
 \end{frame}
@@ -88,7 +88,7 @@
 \end{tikzpicture}};
 \refineText{0}{4.28}{7.1}{Memory assumptions}{16 B = 2 B BF16 weights + 2 B gradients + 12 B FP32 master and Adam moments, in memory. A checkpoint (Day 1) saves 14 B: no gradients. Excludes activations and buffers.}
 \refineText{7.7}{4.28}{6.9}{Communication and offload}{The paper estimates data transfer at about 1$\times$ DDP for ZeRO-1 and ZeRO-2 and 1.5$\times$ for ZeRO-3. Supported CPU/NVMe offload adds transfer and host-resource costs. Test throughput and checkpoint recovery.}
-\refineSource{Source: \href{https://arxiv.org/abs/1910.02054}{ZeRO paper, state-memory model and Figure 1}; \href{https://www.deepspeed.ai/tutorials/zero/}{DeepSpeed ZeRO documentation}}
+\canvasSource{Source: \href{https://arxiv.org/abs/1910.02054}{ZeRO paper, state-memory model and Figure 1}; \href{https://www.deepspeed.ai/tutorials/zero/}{DeepSpeed ZeRO documentation}}
 \end{referencecanvas}
 
 
@@ -98,7 +98,7 @@
 
 \begin{frame}[label=v30-intro-fsdp2]{PyTorch FSDP2 Parameter Sharding}
 \begin{referencecanvas}
-\refineLead{FSDP2 keeps parameter shards as DTensors and materializes the full parameter group only for computation; resharding trades memory for another gather.}
+\refineLead{FSDP2 stores parameter shards as DTensors and gathers the full group for computation. Resharding after the forward pass saves memory but requires another all-gather before the backward pass.}
 \refineBox{fs0}{0.0}{1.1}{4.45}{1.5}{refSkyPale}{All-gather}{Materialize the full parameters.}
 \refineBox{fs1}{5.075}{1.1}{4.45}{1.5}{refPurplePale}{Forward}{Compute with the gathered group.}
 \refineBox{fs2}{10.15}{1.1}{4.45}{1.5}{refPale}{Release full copy}{Retain each rank's local shards.}
@@ -111,7 +111,7 @@
 \draw[refine arrow] (fs3.east) -- (fs4.west);
 \draw[refine arrow] (fs4.east) -- (fs5.west);
 \refineBand{5.36}{With reshard\_after\_forward=False, keep the full parameters and skip the second gather. Grouping and prefetching control memory lifetime and communication overlap.}
-\refineSource{Source: \href{https://docs.pytorch.org/docs/stable/distributed.fsdp.fully_shard.html}{PyTorch FSDP2 fully\_shard reference and tutorial}}
+\canvasSource{Source: \href{https://docs.pytorch.org/docs/stable/distributed.fsdp.fully_shard.html}{PyTorch FSDP2 fully\_shard reference and tutorial}}
 \end{referencecanvas}
 
 \end{frame}
@@ -134,7 +134,7 @@ CP & sequence & ring / AG of KV & as needed & long-context memory\\
 \end{tabular}
 \end{center}
 \begin{keypoint}
-Start from a fitting DDP baseline. Compare FSDP/HSDP for state memory, TP/PP for model partitioning, CP for long context and EP for MoE. Select from measured memory, topology and step time. GPU count alone cannot determine whether to use HSDP.
+Use DDP as the baseline if the full training state fits on each GPU. Compare FSDP/HSDP for state memory, TP/PP for model partitioning, CP for long context and EP for MoE. Select from measured memory, topology and step time. GPU count alone cannot determine whether to use HSDP.
 \end{keypoint}
 \source{Megatron-LM parallelism guide; Korthikanti et al., sequence parallelism (2022): each TP all-reduce becomes an all-gather and a reduce-scatter.}
 \end{frame}
@@ -143,7 +143,7 @@ Start from a fitting DDP baseline. Compare FSDP/HSDP for state memory, TP/PP for
 
 \begin{frame}[label=v30-intro-transformer-engine]{Transformer Engine Precision Management}
 \begin{referencecanvas}
-\toolLead{Transformer Engine combines optimized Transformer modules with managed low-precision computation on supported NVIDIA GPUs.}
+\toolLead{On supported NVIDIA GPUs, Transformer Engine runs optimized Transformer modules and manages low-precision casting and scaling.}
 \toolNode{n0}{0.0}{1.35}{4.467}{1.65}{refSkyPale}{Precision recipe}{Select supported formats and scaling behavior}
 \toolNode{n1}{5.067}{1.35}{4.467}{1.65}{refPurplePale}{Scaled computation}{Modules manage casts, scaling metadata and optimized kernels}
 \toolNode{n2}{10.133}{1.35}{4.467}{1.65}{refGreenPale}{Numerical validation}{Compare convergence and task quality with the baseline}
@@ -152,7 +152,7 @@ Start from a fitting DDP baseline. Compare FSDP/HSDP for state memory, TP/PP for
 \toolNote{0}{3.8}{7.0}{Integration point}{PyTorch or JAX model modules call Transformer Engine kernels. Distributed placement remains a separate layer.}
 \toolNote{7.6}{3.8}{7.0}{Hardware contract}{FP8 and newer formats require compatible GPU support, kernels and model recipes.}
 \toolTakeaway{Use low precision only if it improves measured throughput or reduces memory use while still meeting the task-quality target.}
-\toolSource{\href{https://docs.nvidia.com/deeplearning/transformer-engine/}{Source: official Transformer Engine Precision Management documentation}}
+\canvasSource{Source: \href{https://docs.nvidia.com/deeplearning/transformer-engine/}{official Transformer Engine Precision Management documentation}}
 \end{referencecanvas}
 
 \end{frame}
@@ -194,8 +194,8 @@ MXFP8 & 8 & block-of-32, E4M3 & Blackwell & TE 2.18 recipe\\
 \draw[tool arrow] (n2.east) -- ++(.43,0) |- ([yshift=-3mm]n3.west);
 \toolNote{0}{3.9}{7.0}{Recovery contract}{The application must also save and restore the step counters, scheduler state, and random state needed to restart correctly.}
 \toolNote{7.6}{3.9}{7.0}{Compatibility gate}{Test save completion, restore correctness and version support. Async saves require additional staging resources.}
-\toolTakeaway{Choose DCP for compatible sharded PyTorch jobs and prove restoration before depending on it.}
-\toolSource{\href{https://docs.pytorch.org/tutorials/recipes/distributed_checkpoint_recipe.html}{Source: official PyTorch Distributed Checkpointing documentation}}
+\toolTakeaway{For sharded PyTorch jobs, check DCP compatibility and test a restore before relying on it for recovery.}
+\canvasSource{Source: \href{https://docs.pytorch.org/tutorials/recipes/distributed_checkpoint_recipe.html}{official PyTorch Distributed Checkpointing documentation}}
 \end{referencecanvas}
 
 \end{frame}
@@ -218,7 +218,7 @@ MXFP8 & 8 & block-of-32, E4M3 & Blackwell & TE 2.18 recipe\\
 \end{conceptcard}
 \column{0.317\textwidth}
 \begin{conceptcard}
-\conceptheading{Bind checkpoint recovery}Bind restart behavior to recoverable checkpoints rather than blind retries.
+\conceptheading{Bind checkpoint recovery}Configure workers to restart from a verified checkpoint instead of retrying without checking the saved state.
 \end{conceptcard}
 \end{columns}
 \begin{conceptcheck}
@@ -239,9 +239,9 @@ MXFP8 & 8 & block-of-32, E4M3 & Blackwell & TE 2.18 recipe\\
 \refineBox{result}{7.55}{2.05}{7.05}{1.55}{refPurplePale}{Normalize the useful model rate}{8,000 x 42 GFLOPs = 336 TFLOPs/s. Fleet peak = 8 x 100 = 800 TFLOPs/s. Estimated MFU = 336 / 800 = 42\%.}
 \path[fill=refPale,rounded corners=2pt] (0,3.99) rectangle (14.6,4.56);\path[fill=brandaccent,rounded corners=2pt] (0,3.99) rectangle (6.132,4.56);
 \node[anchor=center,font=\refineHeadFont,text=white] at (3.066,4.275) {42\% useful model FLOPs};\node[anchor=center,font=\refineBodyFont,text=refMuted] at (10.366,4.275) {58\% remaining nominal peak};
-\refineText{0}{4.7}{7.05}{Interpret the denominator}{Remaining nominal peak does not measure idle time. HFU includes recomputation. Record tokens/s/GPU, goodput and ETTR alongside MFU.}
+\refineText{0}{4.7}{7.05}{Interpret the denominator}{The gap between useful model FLOPs and peak FLOPs does not tell you how long the GPUs were idle. HFU includes recomputation. Record tokens/s/GPU, goodput and ETTR alongside MFU.}
 \refineText{7.55}{4.7}{7.05}{Match benchmark conditions}{Match precision, peak convention, model and sequence length. The 6N estimate omits attention terms; include them when material. Cross-paper bars are context, not a ranking.}
-\refineSource{Source: \href{https://cloud.google.com/blog/products/compute/the-worlds-largest-distributed-llm-training-job-on-tpu-v5e}{Google Cloud training-efficiency accounting; example assumptions are hypothetical}}
+\canvasSource{Source: \href{https://cloud.google.com/blog/products/compute/the-worlds-largest-distributed-llm-training-job-on-tpu-v5e}{Google Cloud training-efficiency accounting; example assumptions are hypothetical}}
 \end{referencecanvas}
 \end{frame}
 
@@ -250,7 +250,7 @@ MXFP8 & 8 & block-of-32, E4M3 & Blackwell & TE 2.18 recipe\\
 \begin{frame}[label=v7-day03-restored-018]{Hardening Training for Production}
 \lefthyphenmin=3\relax\righthyphenmin=3\relax\uchyph=0\relax
 \begin{referencecanvas}
-\refineLead{A production training run needs a reproducible baseline, recoverable progress and a diagnostic sequence that separates symptoms from causes.}
+\refineLead{Establish a reproducible training baseline and test checkpoint recovery. If training fails, check the application, communication links and hardware to isolate the cause.}
 \refineText{0}{1.05}{7.05}{Run evidence and preflight}{Pin NCCL, driver and CUDA. Validate supported DCGM diagnostics and nccl-tests before large runs. Record rank seeds, source/config and framework version. Measure MFU, tokens/s/GPU and stragglers.}
 \refineText{7.55}{1.05}{7.05}{Checkpoint and restoration}{Blocking writes: \(T\approx\sqrt{2CM}\) (pause C, job MTBF M, same units). Choose an async interval that meets the durable storage deadline. Use DCP for sharded state and test restores.}
 \refineBox{diag0}{0.0}{2.85}{4.45}{2.2}{refPurplePale}{\inlineStepTitle{1}{Application evidence}}{Find the first failed rank. Inspect exceptions/OOM, collective order, shapes and rank participation.}
@@ -268,7 +268,7 @@ MXFP8 & 8 & block-of-32, E4M3 & Blackwell & TE 2.18 recipe\\
 \mlopsFrameContext{v64-code-01-d03-t01}
 \begin{frame}[fragile,label=v64-code-01-d03-t01]{In Code: DDP or FSDP2 Behind One Flag}
 \vspace*{-2bp}\compactIntro{Switching from DDP to FSDP2 changes how workers store model state even when the training loop stays largely the same.}
-\renewcommand{\mlopscodesize}{\fontsize{6.55bp}{7.2bp}\selectfont\lineskiplimit=-2pt}\renewcommand{\mlopsCodeGap}{1.5pt}\renewcommand{\mlopsCodeVerticalPadding}{1.75pt}
+\mlopsCodeProfile{size6p55on7p2tight}
 \begin{code}[title={\file{labs/C03.1-training-hpo-recovery/train/train.py}}]{python}
 def wrap(model, strategy: str, dev):
     if strategy == "ddp":
@@ -293,6 +293,6 @@ def wrap(model, strategy: str, dev):
 \column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{1}\enspace FSDP2 uses an explicit device mesh. Shard Linear and Embedding modules first, then the root.\par}
 \column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{2}\enspace The same training loop runs on gloo (CPU) and NCCL (GPU).\par}
 \end{columns}
-\renewcommand{\mlopsSourceOffset}{0.52cm}\source{Course repository excerpt, C03.1. File and line references are in Code-examples.csv.}
+\source{Course repository excerpt, C03.1. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

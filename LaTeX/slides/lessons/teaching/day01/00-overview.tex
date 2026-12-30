@@ -9,7 +9,8 @@
 
 \begin{frame}[label=v7-day01-core-005]{End-to-end System Pipeline}
 \begin{referencecanvas}
-\foundBackdrop{A production ML system trains a model on validated data, serves it, and uses operational measurements to guide the next release.}
+\tikzset{ref text/.append style={font=\foundBody}}
+\canvasIntro{white}{\foundLead}{14.45}{0.02}{A production ML system trains a model on validated data, serves it, and uses operational measurements to guide the next release.}
 \foundStage{system-data}{0.45}{1.00}{4.15}{refSkyPale}{Data Collection \& Validation}{}
 \foundStage{system-training}{5.30}{1.00}{4.15}{refPurplePale}{Training \& Evaluation}{}
 \foundStage{system-artifact}{10.15}{1.00}{4.15}{refPale}{Model artifact}{}
@@ -25,9 +26,9 @@
 \node[ref text,font=\foundHeading,text=refInk,text width=4.38cm] at (0,3.60) {Data and Training};
 \node[ref text,font=\foundSmall,text width=4.38cm] at (0,4.07) {Data collection and validation feed training and evaluation.};
 \node[ref text,font=\foundHeading,text=refInk,text width=4.38cm] at (5.10,3.60) {Serving};
-\node[ref text,font=\foundSmall,text width=4.38cm] at (5.10,4.07) {Serving connects the model to callers and records operational evidence.};
+\node[ref text,font=\foundSmall,text width=4.38cm] at (5.10,4.07) {The serving layer handles model requests and logs how the service responds.};
 \node[ref text,font=\foundHeading,text=refInk,text width=4.40cm] at (10.20,3.60) {Monitoring and Feedback};
-\node[ref text,font=\foundSmall,text width=4.40cm] at (10.20,4.07) {Monitoring and feedback connect production behavior to the next release.};
+\node[ref text,font=\foundSmall,text width=4.40cm] at (10.20,4.07) {Teams use monitoring data and feedback to decide what to change in the next release.};
 \end{referencecanvas}
 \end{frame}
 
@@ -35,10 +36,11 @@
 
 \begin{frame}[label=v7-day01-core-006]{Operational MLOps Lifecycle}
 \begin{referencecanvas}
-\foundBackdrop{Teams agree on a service contract, review the release, and use production feedback to decide what to change next.}
+\tikzset{ref text/.append style={font=\foundBody}}
+\canvasIntro{white}{\foundLead}{14.45}{0.02}{Teams agree on a service contract, review the release, and use production feedback to decide what to change next.}
 \foundSection{0}{14.60}{LIFECYCLE STAGES}
 \foundPillar{lifecycle-contract}{0}{1.55}{3.25}{refSkyPale}{1}{Define the Contract}{Define the problem and the service contract before selecting the runtime.}
-\foundPillar{lifecycle-candidate}{3.78}{1.55}{3.25}{refPurplePale}{2}{Build a Candidate}{Version data, train a candidate, evaluate it, and record the decision.}
+\foundPillar{lifecycle-candidate}{3.78}{1.55}{3.25}{refPurplePale}{2}{Build a Candidate}{Record the data version, train and evaluate a candidate model, and document the decision.}
 \foundPillar{lifecycle-operate}{7.56}{1.55}{3.25}{refGreenPale}{3}{Deploy and Monitor}{Deploy a reviewed artifact and monitor both service health and model quality.}
 \foundPillar{lifecycle-feedback}{11.34}{1.55}{3.25}{refPale}{4}{Use Feedback}{Use production feedback to decide whether a change is needed.}
 \foundArrow{lifecycle-contract}{east}{lifecycle-candidate}{west}
@@ -51,7 +53,8 @@
 
 \begin{frame}[label=v7-day01-core-007]{Governance \& Ownership Boundaries}
 \begin{referencecanvas}
-\foundBackdrop{Assign owners for shared infrastructure, model behavior, service reliability and governance records so each production issue has a clear point of contact.}
+\tikzset{ref text/.append style={font=\foundBody}}
+\canvasIntro{white}{\foundLead}{14.45}{0.02}{Assign owners for shared infrastructure, model behavior, service reliability and governance records so each production issue has a clear point of contact.}
 \foundSection{0}{14.60}{CONTROL AND DELIVERY FLOW}
 \refineBox{owner-control}{0}{1.35}{14.6}{.85}{refPurplePale}{Control Owners}{\textbf{Governance \& Controls}\quad Security and governance owners verify that required controls are in place.}
 \refineBox{owner-platform}{0}{2.62}{14.6}{.85}{refSkyPale}{Platform Team}{\textbf{Shared Infrastructure \& Contracts}\quad Owns shared infrastructure and its service contracts.}
@@ -67,11 +70,12 @@
 
 \begin{frame}[label=v7-day01-core-004]{ML Infrastructure Foundations}
 \begin{referencecanvas}
-\foundBackdrop{Identify what the model needs to run, reproduce those dependencies across environments, and verify that it runs on the intended hardware.}
+\tikzset{ref text/.append style={font=\foundBody}}
+\canvasIntro{white}{\foundLead}{14.45}{0.02}{Identify what the model needs to run, reproduce those dependencies across environments, and verify that it runs on the intended hardware.}
 \foundSection{0}{14.60}{THE 3 PILLARS OF ML INFRASTRUCTURE}
 \foundPillar{infra-dependencies}{0}{1.55}{4.45}{refSkyPale}{1}{Define Dependencies}{\textbf{Data, Runtime, Controls, Monitoring}\par\vspace{6pt}Identify data access, runtime, deployment controls, and monitoring needed to operate the model as a production service.}
 \foundPillar{infra-environments}{5.075}{1.55}{4.45}{refPurplePale}{2}{Reproduce Environments}{\textbf{Version images \& infrastructure config}\par\vspace{6pt}Version images and infrastructure configuration to recreate and verify these dependencies consistently across development and production.}
-\foundPillar{infra-execution}{10.15}{1.55}{4.45}{refGreenPale}{3}{Validate Execution}{\textbf{Compatibility, Isolation, Performance}\par\vspace{6pt}Validate that the deployed platform satisfies the workload's compatibility, isolation, and performance contract.}
+\foundPillar{infra-execution}{10.15}{1.55}{4.45}{refGreenPale}{3}{Validate Execution}{\textbf{Compatibility, Isolation, Performance}\par\vspace{6pt}Check that the platform meets the workload's requirements for compatibility, isolation and performance.}
 \foundArrow{infra-dependencies}{east}{infra-environments}{west}
 \foundArrow{infra-environments}{east}{infra-execution}{west}
 \end{referencecanvas}

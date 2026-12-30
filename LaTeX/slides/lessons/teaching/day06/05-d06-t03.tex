@@ -129,19 +129,21 @@ MIG + MPS & MPS clients inside a MIG instance & MIG boundary plus MPS sharing co
   \foreach \t in {0,20,...,100}{\draw[mlGray] (\t,0) -- (\t,-1.2) node[below, lbl]{\t};}
   % scenario A: launch-bound tiny kernels (1 block each), back to back
   \node[anchor=east, lbl dark, align=right] at (-2,10) {A: batch 1, eager,\\tiny kernels};
-  \foreach \i in {0,...,49}{\fill[mlRed!70] (\i*2,7) rectangle (\i*2+1.4,13);}
+  \fill[mlRed!70] (0,7) rectangle (100,13);
+  \foreach \i in {1,...,49}{\draw[mlRed!60!black,line width=.28pt] (\i*2,7)--(\i*2,13);}
   \node[anchor=west, align=left] at (102,10) {GPU-Util 100\%\\SM-active 5\% $\cdot$ tensor 1\%};
   % scenario B: batched, graph-captured wide kernels
   \node[anchor=east, lbl dark, align=right] at (-2,26) {B: batch 32,\\CUDA graph};
-  \foreach \i in {0,...,3}{\fill[mlTeal!70] (\i*25,20) rectangle (\i*25+22,32);}
+  \fill[mlTeal!70] (0,20) rectangle (100,32);
+  \foreach \i in {1,...,3}{\draw[mlTeal!60!black,line width=.35pt] (\i*25,20)--(\i*25,32);}
   \node[anchor=west, align=left] at (102,26) {GPU-Util 100\%\\SM-active 85\% $\cdot$ tensor 60\%};
   % annotations
   \draw[decorate, decoration={brace, amplitude=2pt}, mlGray] (0,14.5) -- (10,14.5) node[midway, above=1pt, lbl]{one block on one SM counts as busy};
-  \node[lbl dark, align=left, anchor=west, text width=118mm] at (0,40) {GPU-Util measures time with any kernel running. White gaps separate kernels and represent no idle time.\\Compare DCGM\_FI\_DEV\_GPU\_UTIL with PROF\_SM\_ACTIVE (1002), SM\_OCCUPANCY (1003),\\PIPE\_TENSOR\_ACTIVE (1004) and DRAM\_ACTIVE (1005).};
+  \node[lbl dark, align=left, anchor=west, text width=118mm] at (0,40) {GPU-Util measures time with any kernel running. Thin lines mark kernel boundaries.\\Compare DCGM\_FI\_DEV\_GPU\_UTIL with PROF\_SM\_ACTIVE (1002), SM\_OCCUPANCY (1003),\\PIPE\_TENSOR\_ACTIVE (1004) and DRAM\_ACTIVE (1005).};
 \end{tikzpicture}
 % --- end figures/day06/gpu-util-vs-sm-active.tikz ---
 \end{mlfigure}
-\source{NVIDIA DCGM feature overview; FOSDEM ``Beyond nvidia-smi'' (Aug 2026).}
+\source{NVIDIA DCGM feature overview; Beyond nvidia-smi: Tools for Real GPU Performance Metrics, FOSDEM 2026.}
 \end{frame}
 
 \mlopsFrameContext{v7-day06-restored-038}
@@ -181,7 +183,7 @@ MIG + MPS & MPS clients inside a MIG instance & MIG boundary plus MPS sharing co
 \overviewlead{Attention can remain limited by memory traffic even after a model graph has been optimized.}
 \begin{traininggrid}{3}
 \trainingcard[\mlopsBridgeCardHeight]{Reduce memory movement}{FlashAttention uses hardware-aware attention kernels to avoid materializing large intermediate attention matrices in GPU memory.}
-\trainingcard[\mlopsBridgeCardHeight]{Express attention variants}{PyTorch FlexAttention exposes programmable attention patterns that supported backends compile into efficient execution.}
+\trainingcard[\mlopsBridgeCardHeight]{Express attention variants}{PyTorch FlexAttention lets you define attention patterns that supported backends compile into kernels.}
 \trainingcard[\mlopsBridgeCardHeight]{Place the optimization}{These kernels sit inside the model runtime; their benefit depends on workload shape, hardware, and the selected backend.}
 \end{traininggrid}
 \par\vspace{\mlopsBridgeGap}\noindent
@@ -221,7 +223,7 @@ MIG + MPS & MPS clients inside a MIG instance & MIG boundary plus MPS sharing co
 \begin{frame}[label=v7-day06-core-229]{Reducing Serialization and Data Movement}
 \begingroup
 \overviewstyle
-\overviewlead{Reducing serialization and copies can improve inference latency without changing the public API when tensor types and payload semantics remain consistent.}
+\overviewlead{Avoid unnecessary serialization and data copies to reduce inference latency. Keep tensor types and payload meanings consistent so clients can use the same API.}
 \begin{traininggrid}{2}
 \trainingcard[\mlopsCardGridHeight]{Copy reduction}{Convert inputs once where possible and avoid repeated copies.}
 \trainingcard[\mlopsCardGridHeight]{Input dtypes}{Match input dtypes to the model contract.}
@@ -234,34 +236,32 @@ MIG + MPS & MPS clients inside a MIG instance & MIG boundary plus MPS sharing co
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-05-d06-t03}
 \begin{frame}[fragile,label=v64-code-05-d06-t03]{In Code: The TensorRT Build Lane}
-\vspace*{-2bp}\courseIntro{Building an engine for the target GPU lets you test whether the converted model meets the release requirements.}
-\renewcommand{\mlopscodesize}{\fontsize{6.3bp}{7bp}\selectfont\lineskiplimit=-2pt}\renewcommand{\mlopsCodeGap}{1.5pt}\renewcommand{\mlopsCodeVerticalPadding}{1.75pt}
+\vspace*{-2bp}\courseIntro{For TensorRT 11.x, use ModelOpt to set precision in the ONNX graph before building the engine.}
+\mlopsCodeProfile{size6p3on7tight}
 \begin{code}[title={\file{labs/C06.1-optimization-gates/gpu/trt\_lane.sh}}]{bash}
 polygraphy surgeon sanitize "$MODEL" --fold-constants -o "$OUT/model.sanitized.onnx"
-# Time the FP16 build.
-/usr/bin/time -f "fp16 build %e s" trtexec --onnx="$OUT/model.sanitized.onnx" --fp16 \
-  --skipInference \
+python -m modelopt.onnx.autocast --onnx_path "$OUT/model.sanitized.onnx" \
+  --output_path "$OUT/model.fp16.onnx"
+time trtexec --onnx="$OUT/model.fp16.onnx" --skipInference \
   --minShapes=$SHAPES --optShapes=$OPT --maxShapes=$MAX --saveEngine="$OUT/fp16.plan" \
-  --timingCacheFile="$OUT/timing.cache" 2>&1 | tail -3
+  --timingCacheFile="$OUT/timing.cache"
 for B in 1 16 64; do
   trtexec --loadEngine="$OUT/fp16.plan" --shapes=input_ids:${B}x64,attention_mask:${B}x64 \
-    --warmUp=500 --iterations=1000 2>&1 | grep -E "Throughput|Latency: min" | sed "s/^/batch $B: /"
+    --warmUp=500 --iterations=1000
 done
-# Optional INT8 calibration and comparison.
 if [[ -n "$CALIB" ]]; then
   python -m modelopt.onnx.quantization --onnx_path="$OUT/model.sanitized.onnx" --quantize_mode=int8 \
     --calibration_data="$CALIB" --output_path="$OUT/model.int8.qdq.onnx"
-  trtexec --onnx="$OUT/model.int8.qdq.onnx" --int8 --fp16 --minShapes=$SHAPES \
-    --optShapes=$OPT --maxShapes=$MAX \
-    --saveEngine="$OUT/int8.plan" 2>&1 | tail -2
-  polygraphy run "$OUT/model.int8.qdq.onnx" --trt --onnxrt --int8 --atol 1e-2 --rtol 1e-2 | tail -5
+  trtexec --onnx="$OUT/model.int8.qdq.onnx" --minShapes=$SHAPES --optShapes=$OPT \
+    --maxShapes=$MAX --saveEngine="$OUT/int8.plan" --skipInference
+  polygraphy run "$OUT/model.int8.qdq.onnx" --trt --onnxrt --atol 1e-2 --rtol 1e-2
 fi
 \end{code}
 \vspace{5.5pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{1}\enspace Time the FP16 build without inference. Benchmark the saved plan and measure its size separately in bytes.\par}
+\column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{1}\enspace Time the mixed FP16 build. Benchmark the saved plan at batches 1, 16 and 64. Measure its size in bytes.\par}
 \column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{2}\enspace Supply calibration data for INT8. Use Polygraphy to check TensorRT outputs against ONNX Runtime.\par}
 \end{columns}
-\renewcommand{\mlopsSourceOffset}{0.52cm}\source{Version 3.4 lab files. See lab-updates/ and Code-examples.csv.}
+\source{TensorRT 11.x migration guide. See the Version 4.0 script in lab-updates/ and Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

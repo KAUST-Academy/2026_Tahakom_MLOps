@@ -10,7 +10,7 @@
 \begin{frame}[label=v21-day08-part-2-intro]{Planning Capacity and Recovering Services}
 \begingroup
 \overviewstyle
-\overviewlead{Estimate peak demand, choose a scaling signal that reflects it and plan how to maintain service when capacity fails.}
+\overviewlead{Estimate peak demand, choose a metric that reflects it, and plan how to maintain service if replicas or zones fail.}
 \begin{traininggrid}{3}
 \trainingcard[\mlopsPartIntroCardHeight]{1 Match signals to controls}{Choose scaling metrics and autoscalers based on workload behavior, queue depth, concurrency, memory limits, and available nodes.}
 \trainingcard[\mlopsPartIntroCardHeight]{2 Plan sustainable capacity}{Forecast bursts, size replicas with headroom, assess successful-request cost, and evaluate availability across regions and dependencies.}
@@ -25,7 +25,7 @@
 
 \begin{frame}[label=v56-intro-regional-inference]{Regional Inference Operating Scenario}
 \begin{referencecanvas}
-\refineLead{A regional inference service must absorb bursty demand, preserve durable work and remain within its service contract when capacity disappears.}
+\refineLead{A regional inference service must handle traffic spikes, retain queued work and meet service targets even when it loses capacity.}
 \refineBox{flow0}{0.0}{1.2}{4.45}{2.55}{refPurplePale}{\inlineStepTitle{1}{Accept bounded work}}{Set separate demand limits and deadlines for interactive requests and durable events.}
 \refineBox{flow1}{5.075}{1.2}{4.45}{2.55}{refSkyPale}{\inlineStepTitle{2}{Place ready capacity}}{Scale the correct serving pool using validated signals, available hardware and realistic startup time.}
 \refineBox{flow2}{10.15}{1.2}{4.45}{2.55}{refGreenPale}{\inlineStepTitle{3}{Recover and measure}}{Use failure-domain reserves, durable state and controlled recovery. Re-test latency, throughput and unit cost.}
@@ -33,7 +33,7 @@
 \draw[refine arrow] (flow1.east) -- (flow2.west);
 \refineText{0}{4.18}{7.0}{Scenario stress}{One zone fails during a traffic burst. A rising backlog cannot wait indefinitely for cold GPU replicas.}
 \refineText{7.55}{4.18}{7.05}{Design choices}{Choose warm reserves, admission limits, retry ownership and safe degradation before the incident.}
-\refineBand{5.65}{Replica count alone does not demonstrate resilience. Ready capacity and surviving dependencies determine the outcome.}
+\refineBand{5.65}{Replica count alone does not demonstrate resilience. Recovery depends on how much capacity is ready to serve requests and which dependencies are still available.}
 \end{referencecanvas}
 \end{frame}
 

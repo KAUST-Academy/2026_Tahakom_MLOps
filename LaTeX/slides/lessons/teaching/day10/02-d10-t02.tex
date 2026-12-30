@@ -38,7 +38,7 @@
 \begin{frame}[label=v7-day10-core-373,optional]{Managing Gateway API Traffic Controls}
 \begingroup
 \overviewstyle
-\overviewlead{Gateway API lets infrastructure teams manage gateways while application teams define how eligible requests reach their services.}
+\overviewlead{Infrastructure teams manage gateways. Application teams define routes to their services.}
 \begin{coursevisual}[dense]{2}
 \visualcaption{(0,0)}{API roles / Role-oriented successor to Ingress:}
 \visualnode{provider}{(0,-0.40)}{\inlinecode{GatewayClass}}{(provider),}
@@ -46,8 +46,8 @@
 \visualnode{application}{([yshift=-\mlopsVisualRowGap]operator.south west)}{\inlinecode{HTTPRoute}}{(application teams)}
 \visualedge{provider.south}{operator.north}{}
 \visualedge{operator.south}{application.north}{}
-\visualnode{versions}{(7.35,-0.40)}{Version 1.5}{v1.5 (27 February 2026) moved ListenerSet, TLSRoute, the CORS filter and client-certificate validation to Standard\par\medskip\textbf{Mirroring}\par v1.3 (June 2025) made percentage-based request mirroring GA}
-\visualnode{routing}{([yshift=-\mlopsVisualRowGap]versions.south west)}{Weights}{Weights on \inlinecode{backendRefs} are proportional, default 1; \inlinecode{weight: 0} drains a backend\par\medskip\textbf{Routes and grants}\par Use \inlinecode{matches.headers} to route by header or tenant. \inlinecode{ReferenceGrant} authorizes cross-namespace references.}
+\visualnode{versions}{(7.35,-0.40)}{Version 1.5}{v1.5 (27 February 2026) moved ListenerSet, TLSRoute, the CORS filter and client-certificate validation to Standard\par\medskip\textbf{Mirroring}\par Percentage-based request mirroring reached GA in v1.3 (June 2025).}
+\visualnode{routing}{([yshift=-\mlopsVisualRowGap]versions.south west)}{Weights}{Weights on \inlinecode{backendRefs} are proportional and default to 1. Weight 0 sends no new requests to that backend.\par\medskip\textbf{Routes and grants}\par For a cross-namespace Service, create a \inlinecode{ReferenceGrant} in its namespace. The listener’s \inlinecode{allowedRoutes} controls Route attachment.}
 \end{coursevisual}
 \endgroup
 \source{Kubernetes SIG Network: Gateway API traffic splitting; v1.5 and v1.3 release notes.}
@@ -58,7 +58,7 @@
 \begin{frame}[fragile,label=v7-day10-core-374]{Configuring HTTPRoute Splits and Mirroring}
 \begingroup
 \overviewstyle
-\overviewlead{HTTPRoute matches select eligible requests, backend weights divide production traffic, and mirroring observes candidates through a separate response path.}
+\overviewlead{HTTPRoute selects requests using match rules and splits traffic by backend weight. Mirroring sends a copy to the candidate while the user receives only the production response.}
 \small
 \begin{columns}[T,onlytextwidth]
 \column{0.317\textwidth}
@@ -71,7 +71,7 @@
 \end{conceptcard}
 \column{0.317\textwidth}
 \begin{conceptcard}
-\conceptheading{Observe mirrored requests}Send a copy of the request to the candidate and return only the production response to the user.
+\conceptheading{Observe mirrored requests}Compare candidate and production results by request ID. Prevent the candidate from repeating external actions.
 \end{conceptcard}
 \end{columns}
 \begin{conceptcheck}
@@ -87,11 +87,11 @@
 \begin{frame}[label=v7-day10-core-375]{Comparing Shadow and Production Predictions}
 \courseIntro{Compare predictions on the same requests without letting the shadow model change the response or trigger external actions.}
 \begin{mlfigure}% --- inlined from figures/day10/shadow-comparison.tikz ---
-\begin{tikzpicture}[node distance=5mm and 9mm, font=\sffamily\scriptsize]
+\begin{tikzpicture}[node distance=4mm and 6mm, font=\sffamily\scriptsize]
   \node[actor] (client) {\faUser\ client};
   \node[svc, wide, right=of client] (gw) {gateway\\RequestMirror 10\,\%};
-  \node[pod, wide,font=\sffamily\small, above right=4mm and 9mm of gw] (primary) {primary v13\\responds to client};
-  \node[pod, wide,font=\sffamily\small, below right=4mm and 9mm of gw] (shadow) {shadow v14\\response discarded,\\side effects blocked};
+  \node[pod, wide,font=\sffamily\small, above right=4mm and 6mm of gw] (primary) {primary v13\\responds to client};
+  \node[pod, wide,font=\sffamily\small, below right=4mm and 6mm of gw] (shadow) {shadow v14\\response discarded,\\side effects blocked};
   \node[queue,inner ysep=3.5pt,path picture={\foreach \i in {1,...,4}{\draw[mlAmber!85!black,line width=.5pt] ([xshift=\i*3.2mm-8mm]path picture bounding box.south) -- ++(0,.7mm);}}, right=9mm of primary] (t1) {primary log\\(request\_id, pred,\\latency, error)};
   \node[queue,inner ysep=3.5pt,path picture={\foreach \i in {1,...,4}{\draw[mlAmber!85!black,line width=.5pt] ([xshift=\i*3.2mm-8mm]path picture bounding box.south) -- ++(0,.7mm);}}, right=9mm of shadow] (t2) {shadow log};
   \node[comp, wide] (cmp) at ($(t1.east)!0.5!(t2.east) + (22mm,0)$) {comparator\\join on request\_id};
@@ -161,7 +161,7 @@ Size the observation window to the required evidence. Shadow traffic can test pr
 \mlopsFrameContext{v64-code-02-d10-t02}
 \begin{frame}[fragile,label=v64-code-02-d10-t02]{In Code: Canary Analysis Metrics}
 \courseIntro{A low error rate is meaningful only if the canary received enough requests to evaluate it.}
-\renewcommand{\mlopscodesize}{\fontsize{6.7bp}{7.6bp}\selectfont}
+\mlopsCodeProfile{size6p7on7p6}
 \begin{code}[title={\file{labs/C10.1-canary-rollback/rollouts/analysis-template.yaml}}]{yaml}
 metrics:
   - name: error-rate
@@ -181,7 +181,7 @@ metrics:
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]
 \column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Zero traffic can yield a zero rate. A missing denominator can return no result. Neither proves success.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Add a minimum request count before promotion. Treat sparse or missing data as inconclusive alongside the error and p95 checks.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Add a minimum request count before promotion. If too few requests arrive or measurements are missing, treat the result as inconclusive even if the reported error rate and p95 look acceptable.\par}
 \end{columns}
 \source{Course repository excerpt, C10.1. File and line references are in Code-examples.csv.}
 \end{frame}

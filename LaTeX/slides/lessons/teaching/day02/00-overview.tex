@@ -30,13 +30,13 @@
 \begin{frame}[label=v56-intro-pipeline-contract]{Pipeline Publication Contract}
 \begin{referencecanvas}
 \refineLead{For each source interval, the pipeline publishes validated data with a version that both training and serving can identify.}
-\refineBox{flow0}{0.0}{1.2}{4.45}{2.55}{refPurplePale}{\inlineStepTitle{1}{Identify source work}}{Bind the source snapshot or event offsets to a logical data interval and transformation version.}
+\refineBox{flow0}{0.0}{1.2}{4.45}{2.55}{refPurplePale}{\inlineStepTitle{1}{Identify source work}}{Record which source snapshot or event offsets and which transformation version belong to each data interval.}
 \refineBox{flow1}{5.075}{1.2}{4.45}{2.55}{refSkyPale}{\inlineStepTitle{2}{Validate and publish}}{Transform features, enforce data contracts, and publish only an accepted output version.}
-\refineBox{flow2}{10.15}{1.2}{4.45}{2.55}{refGreenPale}{\inlineStepTitle{3}{Use the approved version}}{Training pins the dataset version. Serving reads the approved feature contract with a freshness target.}
+\refineBox{flow2}{10.15}{1.2}{4.45}{2.55}{refGreenPale}{\inlineStepTitle{3}{Use the approved version}}{Training pins the dataset version. Serving uses the approved feature definitions and checks that values meet the freshness target.}
 \draw[refine arrow] (flow0.east) -- (flow1.west);
 \draw[refine arrow] (flow1.east) -- (flow2.west);
 \refineText{0}{4.18}{7.0}{Daily scenario}{A late source partition must be replayed without creating duplicate accepted features.}
-\refineText{7.55}{4.18}{7.05}{Operating evidence}{The run manifest links inputs, code, checks, output identity, and the publication decision.}
+\refineText{7.55}{4.18}{7.05}{Operating evidence}{The run manifest records the inputs, code, checks, output version and whether the output was published.}
 \refineBand{5.65}{Orchestration schedules work. Validation and publication determine whether its result is safe to consume.}
 \end{referencecanvas}
 \end{frame}

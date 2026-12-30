@@ -7,7 +7,7 @@
 \makeatletter
 \def\input@path{{common/}{figures/}}
 \makeatother
-\def\finalversion{1}
+
 % Shared preamble for all slide decks - do not put content here.
 \usepackage{mlops-settings}
 \usetheme{mlops}
@@ -18,25 +18,16 @@
 \institute{}
 \date{\brandedition}
 \title{Machine Learning Operations}
-% Explicit classroom output: reveal-collapsed slides, with notes retained in source.
+% Explicit classroom output: reveal-collapsed slides, student edition.
 % Keep continuous numbering across the combined teaching deck.
 \setbeameroption{hide notes}% student edition: no notes in these sources
-\hypersetup{bookmarksdepth=3,pdftitle={Machine Learning Operations - Classroom Slides v3.4},
+\hypersetup{bookmarksdepth=3,pdftitle={Machine Learning Operations - Classroom Slides v4.0},
   pdfauthor={Dr. Mohammed Farouk Ahmed},pdfsubject={Ten topic-ordered classroom teaching days}}
 \usepackage{mlops-navigation}
 \input{course-navigation.tex}
 \usepackage{mlops-visuals}
 
-\usepackage{mlops-reference-design}
-\usepackage{mlops-training-architecture}
-\usepackage{mlops-observability-architecture}
-
-\usepackage{mlops-infrastructure-reference}
-
-\usepackage{mlops-scheduler-reference}
-
-\usepackage{mlops-foundations-reference}
-\usepackage{mlops-tool-narratives}
+\usepackage{mlops-canvas}
 
 \usepackage{mlops-evidence-layouts}
 
@@ -45,8 +36,6 @@
 \usepackage{mlops-stack-diagrams}
 
 \usepackage{mlops-day-maps}
-
-\usepackage{mlops-content-refinements}
 
 % Context above free-flowing slides. Existing canvas leads use their native styles.
 \newcommand{\courseIntro}[1]{%

@@ -2,16 +2,16 @@
 \mlopsFrameContext{v64-d07-recap}
 \begin{frame}[label=v64-d07-recap]{Day 7 Recap}
 \begin{itemize}
-  \item Pick a GPU layout from arithmetic: weights, KV per token, sequences per GPU.
+  \item Choose a GPU layout by calculating weight memory, KV-cache bytes per token and the number of sequences each GPU can support.
   \item Measure the effects of prefix caching and multi-LoRA against a control.
   \item Agents with side effects need idempotent tools, approvals and an allowlist.
-  \item Arabic: tokenizer, normalizer and a native evaluation set decide cost and quality.
+  \item Measure tokenization cost and the effect of normalization on retrieval. Test quality on Arabic examples written by native speakers.
 \end{itemize}
 \vspace{\mlopsGapBlock}
 \begin{traininggrid}{3}
-\trainingcard[1.45cm]{Labs today}{C07.1, C07.2 (X2 optional); finish with \inlinecode{make evidence-check}.}
-\trainingcard[1.45cm]{Capstone}{M4 (part): LLM path with RAG, adapters and a task gate.}
-\trainingcard[1.45cm]{Next}{Day 8: Scalable AI systems.}
+\trainingcard[\mlopsRecapHeight]{Labs today}{C07.1, C07.2 (X2 optional); finish with \mbox{\inlinecode{make evidence-check}}.}
+\trainingcard[\mlopsRecapHeight]{Capstone}{M4 (part): LLM path with RAG, adapters and a task gate.}
+\trainingcard[\mlopsRecapHeight]{Next}{Day 8: Scalable AI systems.}
 \end{traininggrid}
 \end{frame}
 % <<< phase2 content

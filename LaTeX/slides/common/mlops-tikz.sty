@@ -1,15 +1,5 @@
-%% mlops-tikz.sty - shared TikZ styles for architecture diagrams (classroom slides)
-%% All diagrams in figures/ use ONLY these styles so that diagrams use consistent styles.
-%%
-%% Node styles:   box, box=blue|teal|amber|red|purple|gray|navy|white  (e.g. [box=teal])
-%%                comp (component), svc (service, rounded), db (cylinder), queue, gpu, node (k8s node),
-%%                cloud, user, actor, external, note, tag, layer (wide band), group (dashed container)
-%% Arrows:        flow, flow dashed, flow both, flow thin, flow bold, flow red, flow teal, flow gray
-%% Helpers:       \mllegend{...}, \mllabel{...}
-%% Sizing:        Every figure should be wrapped:  \begin{mlfigure}[<caption>] \begin{tikzpicture} ... \end{tikzpicture} \end{mlfigure}
-%%                which scales to the available width in the classroom deck.
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{common/mlops-tikz}[2026/08/15 v1.0 MLOps course TikZ styles]
+\ProvidesPackage{common/mlops-tikz}[2026/12/30 v4.0 MLOps classroom slides]
 \RequirePackage{mlops-colors}
 \RequirePackage{mlops-settings}
 \RequirePackage{tikz}
@@ -100,10 +90,7 @@
   step teal/.style={step, fill=mlTeal!80!black},
   timeline/.style={line width=1.2pt, draw=mlNavy!60},
 }
-% Legend swatch: \mllegendswatch{color}
-\newcommand{\mllegendswatch}[1]{\tikz[baseline=-0.5ex]\fill[#1] (0,0) rectangle (2.2ex,1.4ex);}
 % inline label
-\newcommand{\mllabel}[1]{{\sffamily\scriptsize\color{mlGray}#1}}
 % Full-width figure wrapper that scales the picture to the available width (max) without upscaling small ones.
 % \begin{mlfigure}[width fraction] ... \end{mlfigure}
 \NewDocumentEnvironment{mlfigure}{O{1.0}}
@@ -113,15 +100,5 @@
 \NewDocumentEnvironment{mlfigurefit}{O{1.0}}
   {\par\begingroup\centering\vspace{\mlopsFigureGapBefore}\begin{adjustbox}{width=#1\linewidth, max totalheight=\mlopsFigureMaxHeight, center}}
   {\end{adjustbox}\par\endgroup\vspace{\mlopsFigureGapAfter}}
-% \tikzicon{\faServer} - icon node text helper
-\newcommand{\tikzicon}[1]{{\color{mlNavy}#1}}
-% Simple horizontal pipeline: \mlpipeline{Ingest,Validate,Train,Evaluate,Register,Deploy}
-\newcommand{\mlpipeline}[2][box=blue]{%
-  \begin{tikzpicture}[node distance=5mm]
-    \foreach \s [count=\i] in {#2}{%
-      \ifnum\i=1 \node[#1] (p\i) {\s};\else
-        \pgfmathtruncatemacro{\j}{\i-1}%
-        \node[#1, right=of p\j] (p\i) {\s};
-        \draw[flow] (p\j) -- (p\i);\fi}
-  \end{tikzpicture}}
+\newcommand{\mlopsReadableLabels}{\renewcommand{\scriptsize}{\fontsize{8.8bp}{9.6bp}\selectfont}}
 \endinput

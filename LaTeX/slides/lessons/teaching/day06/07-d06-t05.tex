@@ -110,7 +110,7 @@ MaskTracker & SAM2-based mask tracking & segmentation cases; expensive\\
 \begin{frame}[fragile,label=v7-day06-restored-061]{Managing Dynamic Video Stream Lifecycles}
 \begingroup
 \overviewstyle
-\overviewlead{Dynamic stream operations preserve camera identity and isolate failures so reconnects and source changes do not degrade unrelated streams.}
+\overviewlead{When adding, removing or reconnecting cameras, preserve each camera's ID and isolate failures so other streams keep running.}
 \small
 \begin{columns}[T,onlytextwidth]
 \column{0.317\textwidth}
@@ -123,7 +123,7 @@ MaskTracker & SAM2-based mask tracking & segmentation cases; expensive\\
 \end{conceptcard}
 \column{0.317\textwidth}
 \begin{conceptcard}
-\conceptheading{Monitor lifecycle stability}Monitor repeated reconnects and resource growth during lifecycle changes.
+\conceptheading{Monitor lifecycle stability}Check whether repeated reconnects or changes to the set of sources cause resource use to grow over time.
 \end{conceptcard}
 \end{columns}
 \begin{conceptcheck}
@@ -198,7 +198,7 @@ Avoid a single 200-source \inlinecode{nvstreammux} unless you have bounded and t
 \mlopsFrameContext{v64-code-07-d06-t05}
 \begin{frame}[fragile,label=v64-code-07-d06-t05]{In Code: Two Ceilings, One Capacity}
 \courseIntro{Estimate stream capacity with headroom. A throughput shortfall alone cannot identify the limiting stage.}
-\renewcommand{\mlopscodesize}{\fontsize{6.15bp}{6.35bp}\selectfont}
+\mlopsCodeProfile{size6p15on6p35}
 \begin{code}[listing options app={breakatwhitespace=true},title={\file{labs/C06.2-multicamera-capacity/tools/capacity.py}}]{python}
 for r in rows:
     n, fps = r["sources"], r["fps_per_stream_mean"]

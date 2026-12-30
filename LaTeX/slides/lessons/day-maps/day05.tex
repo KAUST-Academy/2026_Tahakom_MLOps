@@ -1,10 +1,10 @@
 \mlopsFrameContext{v54-day05-architecture}
 \begin{frame}[label=v54-day05-architecture]{Production Serving Architecture}
 \begin{referencecanvas}
-\dayMapLead{Keep the caller interface stable while the runtime executes model stages, scaling adjusts capacity, and the control plane manages deployments.}
+\dayMapLead{Keep the client API stable as the runtime executes model stages, the autoscaler adjusts capacity and the control plane manages deployments.}
 \dayMapKey
 
-\dayMapBox{patterns}{0}{1.35}{4.3}{1.85}{refSkyPale}{Inference patterns}{Batch jobs, online requests, asynchronous work and streaming events enter through an appropriate contract.}
+\dayMapBox{patterns}{0}{1.35}{4.3}{1.85}{refSkyPale}{Inference patterns}{Define how each serving pattern accepts inputs and delivers results for batch jobs, online requests, asynchronous work and streams.}
 \dayMapBox{api}{5.15}{1.35}{4.3}{1.85}{refPurplePale}{API and access boundary}{REST, gRPC or events carry validated inputs, identity, deadlines and request IDs through a secured gateway.}
 \dayMapBox{compose}{10.3}{1.35}{4.3}{1.85}{refGreenPale}{Execution composition}{Pre/postprocessing, multiple models and ensembles share explicit batching, priority and queue-time budgets.}
 \dayMapBox{scale}{0}{4.05}{4.3}{1.95}{refGreenPale}{Capacity feedback}{HPA / KEDA / Knative use appropriate demand and service metrics to adjust ready capacity.}

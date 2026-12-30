@@ -34,10 +34,10 @@ Device plugins expose countable resources. With DRA, a workload can request devi
 \begin{frame}[label=v7-day01-core-013]{Matching Placement to Capacity}
 \begingroup
 \overviewstyle
-\overviewlead{Reliable placement matches workload requirements to reserved capacity and failure domains, then verifies how that capacity is used.}
+\overviewlead{Match workloads to suitable nodes, reserve capacity where needed, and spread replicas across failure domains. Then check how much allocated capacity is in use.}
 \begin{traininggrid}{2}
 \trainingcard[\mlopsCardGridHeight]{Placement rules}{Node selectors and affinity express placement requirements.}
-\trainingcard[\mlopsCardGridHeight]{Reserved pools}{Taints and tolerations keep reserved pools available to intended workloads.}
+\trainingcard[\mlopsCardGridHeight]{Reserved pools}{Taint dedicated nodes to exclude other Pods. Give intended Pods a toleration and require node affinity if they must use that pool.}
 \trainingcard[\mlopsCardGridHeight]{Failure domains}{Spread serving replicas across failure domains where the platform supports it.}
 \trainingcard[\mlopsCardGridHeight]{Capacity usage records}{Keep a record of capacity that is allocated, busy, and idle.}
 \end{traininggrid}
@@ -77,11 +77,11 @@ Device plugins expose countable resources. With DRA, a workload can request devi
 \begin{frame}[label=v7-day01-restored-011]{Admitting and Placing Training Gangs}
 \twocol[0.55]{%
 \begin{itemize}
-  \item A 4-node job that gets 3 nodes holds 24 GPUs and makes no progress
+  \item In this example, a job needs four nodes. With only three, it holds 24 GPUs while it waits for the fourth node.
   \item Two partially scheduled jobs can deadlock if each holds resources the other needs.
-  \item Gang = all-or-nothing placement of a job's Pods
+  \item Place the minimum group together. Here all four workers must start, so set \inlinecode{minAvailable} to 4.
   \item The stock Kubernetes 1.34 lab scheduler places Pods individually
-  \item Kueue \inlinecode{waitForPodsReady} evicts and requeues on timeout. For group placement use Volcano \inlinecode{minAvailable} or a gang scheduler.
+  \item Kueue \inlinecode{waitForPodsReady} evicts and requeues on timeout. Use a gang scheduler such as Volcano for group placement.
 \end{itemize}
 }{%
 \begin{mlfigurefit}[0.9]
@@ -101,14 +101,15 @@ Device plugins expose countable resources. With DRA, a workload can request devi
 
 \begin{frame}[label=v41-scheduler-overview,optional]{GPU Workload Scheduler Architecture}
 \begin{referencecanvas}
-\schedBackdrop{KUBERNETES GPU ORCHESTRATION}{Scheduler extensions coordinate distributed AI jobs, shared queues and hardware placement.}
+\tikzset{ref text/.append style={font=\schedBody}}
+\canvasIntro{white}{\schedLead}{14.45}{0.04}{Scheduler extensions coordinate distributed AI jobs, shared queues and hardware placement.}
 \schedPanel{0}{1.12}{14.60}{1.76}{refPurplePale}
 \node[ref text,font=\schedHeading,text=refPurpleInk] at (0.30,1.40) {How schedulers assign GPU resources to workloads};
-\node[ref text,font=\schedLead,text width=13.90cm] at (0.30,1.95) {Volcano, Apache YuniKorn and KAI apply different scheduling policies to the same operational question: which AI workloads receive available cluster resources?};
+\node[ref text,font=\schedLead,text width=13.90cm] at (0.30,1.95) {Volcano, Apache YuniKorn and KAI use different policies to decide which AI workloads get the available resources.};
 \schedCard{0}{3.28}{4.66}{2.36}{refPale}{Volcano Batching}{Admit the required group of training workers together so a partial allocation does not strand expensive GPUs.}
 \schedCard{4.97}{3.28}{4.66}{2.36}{refPale}{YuniKorn Queues}{Share cluster capacity through hierarchical queues that represent teams and their applications.}
 \schedCard{9.94}{3.28}{4.66}{2.36}{refPale}{KAI GPU Topology}{Combine PodGroup admission and resource fairness with configured topology-aware GPU placement.}
-\schedSource{Architecture focus: distributed AI admission, queue hierarchies and GPU topology optimization}
+\canvasSource{Architecture focus: distributed AI admission, queue hierarchies and GPU topology optimization}
 \end{referencecanvas}
 \end{frame}
 
@@ -116,7 +117,8 @@ Device plugins expose countable resources. With DRA, a workload can request devi
 
 \begin{frame}[label=v30-intro-volcano,optional]{Volcano Batch Workload Scheduling}
 \begin{referencecanvas}
-\schedBackdrop{BATCH ORCHESTRATION}{Gang admission reduces the time GPUs sit idle while a distributed training job waits for enough workers.}
+\tikzset{ref text/.append style={font=\schedBody}}
+\canvasIntro{white}{\schedLead}{14.45}{0.04}{Gang admission reduces the time GPUs sit idle while a distributed training job waits for enough workers.}
 \schedPanel{0}{1.00}{8.20}{4.80}{refPale}
 \node[ref text,font=\schedLabel] at (0.25,1.25) {DEFAULT AND GANG SCHEDULING BEHAVIOR};
 \schedPanel{0.25}{1.82}{7.70}{1.18}{white}
@@ -128,16 +130,16 @@ Device plugins expose countable resources. With DRA, a workload can request devi
 \draw[ref arrow,draw=refIndigo] (4.10,3.20) -- (4.10,3.57);
 \schedPanel{0.25}{3.72}{7.70}{1.32}{refPurplePale}
 \node[ref text,font=\schedHeading,text=refPurpleInk] at (0.42,3.90) {Volcano Gang Admission};
-\node[ref text,font=\schedLabel,text=refGreenInk] at (4.82,3.94) {REQUIRED WORKERS ADMITTED};
+\node[ref text,font=\schedLabel,text=refGreenInk] at (4.82,3.94) {WORKERS ADMITTED};
 \schedPod{vol-gang-1}{1.65}{4.48}{white}{Pod 1 Ready}
 \schedPod{vol-gang-2}{4.10}{4.48}{white}{Pod 2 Ready}
 \schedPod{vol-gang-3}{6.55}{4.48}{white}{Pod 3 Ready}
 \node[ref text,font=\schedSmall,text=refPurpleInk,text width=7.30cm] at (0.45,4.83) {Illustrative minimum: 3 workers. Admission uses the configured gang threshold.};
-\node[ref text,font=\schedSmall,text width=7.55cm] at (0.32,5.27) {Kubernetes scheduling layer with dedicated workload and queue controllers. Admission coordinates placement, while the framework synchronizes runtime execution.};
-\schedCard{8.50}{1.00}{6.10}{1.43}{refPale}{Batch-Aware Admission}{Evaluates the required gang before allocation to reduce stranded GPUs and partial-allocation stalls.}
+\node[ref text,font=\schedSmall,text width=7.55cm] at (0.32,5.27) {Workload and queue controllers coordinate admission. The training framework synchronizes workers at runtime.};
+\schedCard{8.50}{1.00}{6.10}{1.43}{refPale}{Batch-Aware Admission}{Volcano checks whether enough workers can start together so that GPUs do not sit idle waiting for the rest.}
 \schedCard{8.50}{2.68}{6.10}{1.43}{refPale}{Custom Queue Policies}{Configurable priority queues, preemption and fair-share policies manage competing batch AI jobs.}
 \schedCard{8.50}{4.36}{6.10}{1.44}{refPale}{Primary Target}{Use Volcano for multi-node PyTorch or TensorFlow training when workers need a minimum set of resources to proceed.}
-\schedSource{Source: Volcano gang scheduling and queue documentation}
+\canvasSource{Source: Volcano gang scheduling and queue documentation}
 \end{referencecanvas}
 
 
@@ -147,17 +149,18 @@ Device plugins expose countable resources. With DRA, a workload can request devi
 
 \begin{frame}[label=v30-intro-yunikorn,optional]{Queue-Based Scheduling with YuniKorn}
 \begin{referencecanvas}
-\schedBackdrop{CAPACITY MANAGEMENT}{YuniKorn uses queue guarantees and limits to share cluster capacity while letting applications use idle resources.}
+\tikzset{ref text/.append style={font=\schedBody}}
+\canvasIntro{white}{\schedLead}{14.45}{0.04}{YuniKorn uses queue guarantees and limits to share cluster capacity while letting applications use idle resources.}
 \schedPanel{0}{1.00}{8.00}{4.80}{refPale}
 \node[ref text,font=\schedLabel] at (0.25,1.25) {DYNAMIC QUEUE HIERARCHY AND CAPACITY QUOTAS};
-\node[ref text,font=\schedSmall,text width=7.40cm] at (0.25,1.65) {Illustrative configured resource shares, expressed as percentages of cluster capacity.};
+\node[ref text,font=\schedSmall,text width=7.40cm] at (0.25,1.65) {Example shares of total cluster capacity.};
 \schedNode{yuni-root}{4.00}{2.40}{7.40}{0.68}{refPurplePale}{Cluster Root Queue}{100\% total capacity}
 \schedNode{yuni-ai}{2.06}{4.05}{3.52}{1.40}{refSkyPale}{AI Research}{Guaranteed 60\%\par LLM Training Queue 40\%\par Vision Experiments Queue 20\%}
 \schedNode{yuni-data}{5.94}{4.05}{3.52}{1.40}{refGreenPale}{Data Analytics}{Guaranteed 40\%\par Spark Ingestion 25\%\par ETL Pipelines 15\%}
 \draw[ref arrow] (yuni-root.south) -- (4.00,3.05) -| (yuni-ai.north);
 \draw[ref arrow] (4.00,3.05) -| (yuni-data.north);
 \schedPanel{0.25}{4.98}{7.50}{0.55}{refSkyPale}
-\node[ref text,font=\schedSmall,text width=7.10cm] at (0.45,5.12) {Queues can borrow unused capacity within configured queue and ancestor limits.};
+\node[ref text,font=\schedSmall,text width=7.10cm] at (0.45,5.12) {Queues can borrow idle capacity within their own and ancestor limits.};
 \fill[refSkyPale] (8.30,1.00) rectangle (14.60,1.63);
 \node[ref text,font=\schedHeading,text width=2.00cm] at (8.45,1.13) {Architecture\\Dimension};
 \node[ref text,font=\schedHeading] at (10.65,1.20) {YuniKorn Strategy};
@@ -173,8 +176,8 @@ Device plugins expose countable resources. With DRA, a workload can request devi
 \node[ref text,font=\schedSmall,text width=3.72cm] at (10.65,4.19) {Data platforms with mixed big-data and ML workloads.};
 \schedPanel{8.30}{4.90}{6.30}{0.90}{refPale}
 \node[ref text,font=\schedHeading,text=refSky] at (8.50,5.04) {When to Choose YuniKorn};
-\node[ref text,font=\schedSmall,text width=5.90cm] at (8.50,5.40) {Choose hierarchical resource governance across competing teams and departments.};
-\schedSource{Sources: Apache YuniKorn architecture, deployment and queue configuration documentation}
+\node[ref text,font=\schedSmall,text width=5.90cm] at (8.50,5.40) {Choose YuniKorn when teams and departments share capacity through a hierarchy of queues.};
+\canvasSource{Sources: Apache YuniKorn architecture, deployment and queue configuration documentation}
 \end{referencecanvas}
 
 
@@ -184,22 +187,23 @@ Device plugins expose countable resources. With DRA, a workload can request devi
 
 \begin{frame}[label=v30-intro-kai,optional]{KAI GPU Workload Scheduling}
 \begin{referencecanvas}
-\schedBackdrop{HARDWARE OPTIMIZATION}{KAI balances fair access to GPUs with the need to place cooperating workers close together.}
+\tikzset{ref text/.append style={font=\schedBody}}
+\canvasIntro{white}{\schedLead}{14.45}{0.04}{KAI balances fair access to GPUs with the need to place cooperating workers close together.}
 \schedPanel{0}{1.00}{8.00}{4.80}{refPale}
 \node[ref text,font=\schedLabel] at (0.25,1.25) {TOPOLOGY-AWARE NODE PLACEMENT};
 \schedPanel{0.25}{1.92}{7.50}{2.24}{white}
 \node[ref text,font=\schedHeading,text width=7.00cm] at (0.45,2.12) {Illustrative 8-GPU Cluster Capacity};
 \schedNode{kai-domain-a}{2.17}{3.22}{3.44}{1.18}{refGreenPale}{Topology Domain A}{GPU 0 - GPU 1 - GPU 2 - GPU 3\par Co-located PodGroup A}
 \schedNode{kai-domain-b}{5.83}{3.22}{3.44}{1.18}{refPurplePale}{Topology Domain B}{GPU 4 - GPU 5 - GPU 6 - GPU 7\par Capacity for another group}
-\node[ref text,font=\schedSmall,text width=7.00cm] at (0.45,3.86) {Illustrative node-placement domains. Physical topology varies by system.};
+\node[ref text,font=\schedSmall,text width=7.00cm] at (0.45,3.86) {Example domains. Physical topology varies by system.};
 \schedNode{kai-podgroup}{2.17}{4.65}{3.44}{0.90}{refSkyPale}{PodGroup Binding}{Required related tasks}
 \schedNode{kai-fairshare}{5.83}{4.65}{3.44}{0.90}{refSkyPale}{Fair-Share Allocation}{Quotas, priorities and weights}
 \schedPanel{0.25}{5.30}{7.50}{0.38}{refGreenPale}
-\node[ref text,font=\schedSmall,text width=7.10cm] at (0.43,5.40) {Prefer fast local links when configured topology and placement policy support them.};
+\node[ref text,font=\schedSmall,text width=7.10cm] at (0.43,5.40) {Prefer local links when topology and placement rules allow.};
 \schedCard{8.30}{1.00}{6.30}{1.43}{refPale}{Topology Mapping}{Places PodGroups within configured hardware domains using required or preferred topology constraints.}
-\schedCard{8.30}{2.68}{6.30}{1.43}{refPale}{Co-Scheduling with PodGroups}{Coordinates admission of required AI tasks and applies queue resource entitlements. The framework controls runtime synchronization.}
+\schedCard{8.30}{2.68}{6.30}{1.43}{refPale}{Co-Scheduling with PodGroups}{KAI coordinates admission of the required tasks and enforces each queue's share of resources. The framework controls runtime synchronization.}
 \schedCard{8.30}{4.36}{6.30}{1.44}{refPale}{Optimal Use Case}{Choose KAI for dense AI clusters when GPU placement and interconnect bandwidth limit training throughput.}
-\schedSource{Source: KAI Scheduler topology-aware scheduling, PodGroups and fairness documentation}
+\canvasSource{Source: KAI Scheduler topology-aware scheduling, PodGroups and fairness documentation}
 \end{referencecanvas}
 
 
@@ -209,7 +213,8 @@ Device plugins expose countable resources. With DRA, a workload can request devi
 
 \begin{frame}[label=v41-scheduler-selection]{Workload Scheduler Selection}
 \begin{referencecanvas}
-\schedBackdrop{ARCHITECTURAL SELECTION}{Match the dominant workload bottleneck to the scheduler capability that addresses it.}
+\tikzset{ref text/.append style={font=\schedBody}}
+\canvasIntro{white}{\schedLead}{14.45}{0.04}{Match the dominant workload bottleneck to the scheduler capability that addresses it.}
 \fill[refSkyPale] (0,1.13) rectangle (14.60,1.85);
 \node[ref text,font=\schedHeading,text width=2.55cm] at (0.20,1.36) {Scheduler};
 \node[ref text,font=\schedHeading,text width=3.18cm] at (2.95,1.32) {Core scheduling mechanism};
@@ -233,7 +238,7 @@ Device plugins expose countable resources. With DRA, a workload can request devi
 \node[ref text,font=\schedSmall,text width=4.35cm] at (0.20,5.20) {\textcolor{refPurpleInk}{\textbf{Batch priority}}\par Incomplete worker allocations: consider Volcano.};
 \node[ref text,font=\schedSmall,text width=4.35cm] at (5.15,5.20) {\textcolor{refSky}{\textbf{Governance priority}}\par Shared team quotas: consider YuniKorn.};
 \node[ref text,font=\schedSmall,text width=4.29cm] at (10.10,5.20) {\textcolor{refGreenInk}{\textbf{Hardware priority}}\par GPU placement and topology: consider KAI.};
-\schedSource{Capabilities overlap. Validate workload integration, configured policies and operating requirements.}
+\canvasSource{Capabilities overlap. Validate workload integration, configured policies and operating requirements.}
 \end{referencecanvas}
 \end{frame}
 
@@ -245,7 +250,7 @@ Device plugins expose countable resources. With DRA, a workload can request devi
 \toolNode{mig}{0}{1.05}{4.35}{2.45}{refPurplePale}{MIG hardware partitions}{MIG reserves SMs, cache and memory. The GPU and profile set isolation and instance limits. Plan a drain before changing profiles.}
 \toolNode{mps}{5.1}{1.05}{4.35}{2.45}{refSkyPale}{MPS concurrent clients}{Volta and newer GPUs isolate client address spaces. Kernels can overlap. Resource limits and fault scope vary by version and setup.}
 \toolNode{timeslice}{10.2}{1.05}{4.35}{2.45}{refGreenPale}{Time-sliced contexts}{Contexts take turns. Time slicing guarantees neither memory nor compute capacity. An out-of-memory error differs from a fatal GPU fault.}
-\toolNote{0}{3.65}{7.0}{Workload choice}{MIG can fit isolated tenant resources. MPS fits trusted small processes. Time-slicing fits best-effort notebooks and CI. Validate interference and recovery.}
+\toolNote{0}{3.65}{7.0}{Workload choice}{Consider MIG when tenants need isolated GPU resources. MPS fits trusted small processes. Time-slicing fits best-effort notebooks and CI. Validate interference and recovery.}
 \toolNote{7.6}{3.65}{6.95}{Distributed training}{Use dedicated GPUs for strict timing and memory needs. Test the topology before sharing.}
 \toolTakeaway{Evaluate address-space protection, memory capacity, compute interference and fatal-fault containment separately.}
 \end{referencecanvas}
@@ -255,7 +260,7 @@ Device plugins expose countable resources. With DRA, a workload can request devi
 \mlopsFrameContext{v64-code-03-d01-t03}
 \begin{frame}[fragile,label=v64-code-03-d01-t03]{In Code: Quota and Borrowing with Kueue}
 \vspace*{-2bp}\compactIntro{A team can temporarily exceed its nominal GPU quota when its cohort has spare capacity and the borrowing policy allows it.}
-\renewcommand{\mlopscodesize}{\fontsize{6.55bp}{7.2bp}\selectfont\lineskiplimit=-2pt}\renewcommand{\mlopsCodeGap}{1.5pt}\renewcommand{\mlopsCodeVerticalPadding}{1.75pt}
+\mlopsCodeProfile{size6p55on7p2tight}
 \begin{code}[title={\file{labs/C01.1-gpu-container-isolation/manifests/20-kueue.yaml}}]{yaml}
   cohort: course
   # ...
@@ -280,6 +285,6 @@ Device plugins expose countable resources. With DRA, a workload can request devi
 \column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{1}\enspace Team A can use one nominal GPU and borrow one idle GPU from the cohort.\par}
 \column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{2}\enspace Set the namespace cap to two GPUs so borrowed work can run. Reclaim policy governs preemption.\par}
 \end{columns}
-\renewcommand{\mlopsSourceOffset}{0.52cm}\source{Course repository excerpt, C01.1. File and line references are in Code-examples.csv.}
+\source{Course repository excerpt, C01.1. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

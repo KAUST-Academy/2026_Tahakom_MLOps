@@ -20,7 +20,7 @@
 \trainingledger[standard]{
 \rowcolor{mlBg}
 \trainingrowlabel{Concurrency tradeoff} & Raising concurrency can improve throughput while making latency worse.\\[\mlopsLedgerGap]
-\trainingrowlabel{Service operating point} & Choose capacity at the required latency and quality objectives.\\[\mlopsLedgerGap]
+\trainingrowlabel{Service operating point} & Choose enough capacity to meet the latency and quality targets at the required throughput.\\[\mlopsLedgerGap]
 }
 \endgroup
 \end{frame}
@@ -45,7 +45,7 @@
 \begin{frame}[label=v7-day06-core-224]{Detecting Saturation Through Queue Growth}
 \begingroup
 \overviewstyle
-\overviewlead{A controlled load sweep reveals saturation through queue growth and tail latency, establishing where to reserve headroom and reject excess work.}
+\overviewlead{Increase the request rate in steps and watch queue length and tail latency. Use the onset of saturation to set capacity headroom and decide when to reject excess requests.}
 \begin{trainingflowrow}[standard]
 \trainingflowcard{1 Increase offered load}{Increase offered load until additional arrivals stop increasing completed throughput.}
 \trainingflowcard{2 Track queue and tail}{Watch queue wait and tail latency near that point.}
@@ -104,7 +104,7 @@
 \mlopsFrameContext{v64-code-04-d06-t07}
 \begin{frame}[fragile,label=v64-code-04-d06-t07]{In Code: A Gate on Per-Item Agreement}
 \vspace*{-2bp}\courseIntro{Two models can have similar aggregate scores while disagreeing on individual predictions.}
-\renewcommand{\mlopscodesize}{\fontsize{6.55bp}{7.2bp}\selectfont\lineskiplimit=-2pt}\renewcommand{\mlopsCodeGap}{1.5pt}\renewcommand{\mlopsCodeVerticalPadding}{1.75pt}
+\mlopsCodeProfile{size6p55on7p2tight}
 \begin{code}[listing options app={breakatwhitespace=true},title={\file{labs/C06.1-optimization-gates/opt/gate.py}}]{python}
 recipes, verdicts = {}, {}
 for d in sorted(p for p in q.iterdir() if (p / "eval.json").exists()):
@@ -129,6 +129,6 @@ for d in sorted(p for p in q.iterdir() if (p / "eval.json").exists()):
 \column{0.48\textwidth}{\fontsize{6.45bp}{7.1bp}\selectfont\textbf{1}\enspace Check disagreement and KL divergence alongside macro F1.\par}
 \column{0.48\textwidth}{\fontsize{6.45bp}{7.1bp}\selectfont\textbf{2}\enspace The hash identifies calibration data. Rebuilds also need the model, procedure, versions, hardware and build settings.\par}
 \end{columns}
-\renewcommand{\mlopsSourceOffset}{0.52cm}\source{Course repository excerpt, C06.1. File and line references are in Code-examples.csv.}
+\source{Course repository excerpt, C06.1. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

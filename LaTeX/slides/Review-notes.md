@@ -1,4 +1,14 @@
-# MLOps classroom slides v3.4
+# MLOps classroom slides v4.0
+
+Version 4.0 addresses 26 review findings across 22 slides. Diagram sources and code listings remain editable.
+
+The combined, daily and topic entry points share one theme and preamble. Canvas introductions and source notes are defined in common/mlops-canvas.sty. Card and table styles use the shared components directly. The 788-slide sequence is unchanged. The TensorRT 11.x example on slide 414 uses the updated lab script.
+
+## Version 3.5 history
+
+Removed redundant top category labels on 20 slides. The numbered cards, diagram labels and Version 3.4 lab files are unchanged.
+
+## Version 3.4 history
 
 This release covers the 66 review items across 65 slides. The editable figures, source notes, code excerpts and lab updates are included. See lab-updates/README.md for changed lab behavior. Line ranges refer to the original files or to bundled updates. Displayed excerpts may reflow long statements, shorten comments and omit surrounding lines. Run the full files in their lab context.
 

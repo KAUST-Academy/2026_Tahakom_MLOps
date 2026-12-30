@@ -1,7 +1,7 @@
 \mlopsFrameContext{v54-day04-architecture}
 \begin{frame}[label=v54-day04-architecture]{ML Delivery Control Flow}
 \begin{referencecanvas}
-\dayMapLead{Independent infrastructure and model changes converge on release gates before controlled deployment or a verified rollback.}
+\dayMapLead{Infrastructure and model changes follow separate checks. Before deployment, verify that the combined release meets the requirements and that you can restore the previous version.}
 \dayMapKey
 
 \dayMapBox{iac}{0}{1.35}{4.3}{1.95}{refSkyPale}{Infrastructure as Code}{Track Helm charts and Terraform or OpenTofu files in version control. Review the commit and plan.}

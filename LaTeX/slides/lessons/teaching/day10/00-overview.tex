@@ -10,7 +10,7 @@
 \begin{frame}[label=v21-day10-part-1-intro]{Releasing Models with Bounded Risk}
 \begingroup
 \overviewstyle
-\overviewlead{A safe release controls how much traffic reaches a candidate and uses operational and model-quality evidence to decide whether exposure should increase.}
+\overviewlead{Limit how much traffic reaches a candidate. Use service metrics and model-quality results to decide whether to increase its share.}
 \begin{traininggrid}{3}
 \trainingcard[\mlopsPartIntroCardHeight]{1 Choose the exposure strategy}{Compare shadow, canary, blue-green, rolling, and recreate approaches using containment needs, capacity cost, and rollback behavior.}
 \trainingcard[\mlopsPartIntroCardHeight]{2 Automate traffic decisions}{Combine rollout analysis, routing controls, observation windows, and verified rollback artifacts before promotion.}
@@ -30,7 +30,7 @@
 \begin{traininggrid}{3}
 \trainingcard[\mlopsPartIntroCardHeight]{1 Establish artifact trust}{Trace build provenance and component inventory, verify signatures and expected identities, and enforce policy at workload admission.}
 \trainingcard[\mlopsPartIntroCardHeight]{2 Control runtime access}{Prefer short-lived workload credentials, rotate and audit secrets, and promote configuration through reviewed release controls.}
-\trainingcard[\mlopsPartIntroCardHeight]{3 Complete the readiness review}{Assess service risk and operating evidence, assign unresolved actions, and retain an auditable readiness decision before production exposure.}
+\trainingcard[\mlopsPartIntroCardHeight]{3 Complete the readiness review}{Review service risks and test results, assign owners to open issues and record the readiness decision before routing production traffic.}
 \end{traininggrid}
 \vspace{\mlopsGapBlock}
 \trainingband{Learning outcome}{Assemble a production readiness record that links the approved artifact, runtime access, release configuration, and operating controls.}

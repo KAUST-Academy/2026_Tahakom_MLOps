@@ -41,12 +41,12 @@ Ranking models by aggregate score, then discovering the license forbids your use
 \begin{frame}[label=v19-tool-bridge-30,optional]{Introducing the LLM Serving Engine}
 \begingroup
 \overviewstyle
-\overviewlead{An LLM endpoint needs a runtime that schedules generation requests and manages model weights, attention state, and token execution.}
+\overviewlead{An LLM serving runtime loads model weights, manages attention state and schedules requests as it generates tokens.}
 \trainingband{Define the engine role}{The serving engine loads the model, executes generation, manages KV-cache memory, and schedules active requests.}
 \vspace{\mlopsBridgeGap}
 \begin{traininggrid}{2}
 \trainingcard[\mlopsBridgeWideHeight]{Compare serving engines}{vLLM and SGLang provide LLM inference and serving; TensorRT-LLM provides NVIDIA-focused optimized LLM inference; Hugging Face Text Generation Inference is abbreviated TGI.}
-\trainingcard[\mlopsBridgeWideHeight]{Separate application controls}{Gateways own access and routing policy; application orchestration owns retrieval and tools; engines execute the selected model.}
+\trainingcard[\mlopsBridgeWideHeight]{Separate application controls}{The gateway enforces access and routing policies. The application coordinates retrieval and tool calls, and the serving engine runs the model.}
 \end{traininggrid}
 \par\vspace{\mlopsBridgeGap}\noindent
 % --- inlined stack diagram v19-tool-bridge-30 ---
@@ -73,7 +73,7 @@ Ranking models by aggregate score, then discovering the license forbids your use
 \toolNote{0}{3.9}{7.0}{Execution tier}{The engine runs behind application gateways and owns model execution, batching and attention-state allocation.}
 \toolNote{7.6}{3.9}{7.0}{Serving objective}{Benchmark time to first token, inter-token latency and throughput across realistic prompt and output lengths.}
 \toolTakeaway{Choose vLLM for a supported self-hosted model when tests show that batching and caching meet the latency budget.}
-\toolSource{\href{https://docs.vllm.ai/en/latest/}{Source: official vLLM Inference Serving documentation}}
+\canvasSource{Source: \href{https://docs.vllm.ai/en/latest/}{official vLLM Inference Serving documentation}}
 \end{referencecanvas}
 
 \end{frame}
@@ -98,7 +98,7 @@ Image pull plus weight load runs 8-15 minutes unmitigated. Netflix materializes 
 \mlopsFrameContext{v64-code-01-d07-t01}
 \begin{frame}[fragile,label=v64-code-01-d07-t01]{In Code: Configuring a vLLM Deployment}
 \courseIntro{The deployment settings determine which model vLLM loads and how much GPU memory remains for active requests.}
-\renewcommand{\mlopscodesize}{\fontsize{6.5bp}{7.6bp}\selectfont}
+\mlopsCodeProfile{size6p5on7p6}
 \begin{code}[title={\file{labs/C07.1-llm-serving/manifests/vllm-l4.yaml}}]{yaml}
 image: VLLM_IMAGE_DIGEST         # vllm/vllm-openai@sha256:... for the VLLM pin in platform/versions.env
 args:

@@ -27,7 +27,7 @@
 
 \begin{frame}[label=v30-intro-nannyml,optional]{NannyML Production Performance Estimation}
 \begin{referencecanvas}
-\refineLead{Choose the estimator from the prediction task, then validate its assumptions against labeled reference data.}
+\refineLead{Choose a performance estimator for the prediction task and check its assumptions against labeled reference data.}
 \path[fill=refSkyPale] (0,1.05) rectangle (14.6,1.67);
 \node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.760cm] at (0.170,1.20) {Method};
 \node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=5.410cm] at (3.270,1.20) {Required evidence};
@@ -47,7 +47,7 @@
 \node[ref text,font=\refineBodyFont,text=refMuted,text width=5.410cm] at (3.270,4.340) {Match mature labels to the correct cohort and record label coverage and delay.};
 \node[ref text,font=\refineBodyFont,text=refMuted,text width=5.410cm] at (9.020,4.340) {Compare estimated and realized metrics. Investigate and recalibrate when justified.};
 \refineBand{5.35}{Use provisional estimates to prioritize investigation. Release or incident decisions still need the evidence and harm policy appropriate to the service.}
-\refineSource{Source: \href{https://nannyml.readthedocs.io/en/stable/how_it_works/performance_estimation.html}{NannyML performance estimation}}
+\canvasSource{Source: \href{https://nannyml.readthedocs.io/en/stable/how_it_works/performance_estimation.html}{NannyML performance estimation}}
 \end{referencecanvas}
 \end{frame}
 
@@ -116,7 +116,7 @@ Booking.com's KDD 2019 retrospective on 150 production models found that offline
 \toolNote{0}{3.8}{7.0}{Reports and metrics}{Configure data-quality checks, drift comparisons and supported model or application evaluation.}
 \toolNote{7.6}{3.8}{7.0}{Interpretation}{A distribution change is an investigation signal. Use labels and business context to determine whether task quality changed.}
 \toolTakeaway{Use Evidently when a designated team needs repeatable dataset evaluations to make production decisions.}
-\toolSource{\href{https://docs.evidentlyai.com/docs/library/overview}{Source: official Evidently Production Quality Monitoring documentation}}
+\canvasSource{Source: \href{https://docs.evidentlyai.com/docs/library/overview}{official Evidently Production Quality Monitoring documentation}}
 \end{referencecanvas}
 
 \end{frame}
@@ -142,7 +142,7 @@ A model can improve on every slice while the traffic mix shifts to its worst sli
 \begin{frame}[fragile,label=v7-day09-core-345]{Confirming Quality Estimates with Labels}
 \begingroup
 \overviewstyle
-\overviewlead{Unlabeled quality estimates remain provisional until delayed labels allow the team to compare the estimate with realized task performance.}
+\overviewlead{Treat quality estimates based on unlabeled data as provisional. When labels arrive, compare the estimates with measured performance.}
 \small
 \begin{columns}[T,onlytextwidth]
 \column{0.317\textwidth}
@@ -151,11 +151,11 @@ A model can improve on every slice while the traffic mix shifts to its worst sli
 \end{conceptcard}
 \column{0.317\textwidth}
 \begin{conceptcard}
-\conceptheading{Track provisional estimates}Treat unlabeled-production estimates and uncertainty as provisional evidence.
+\conceptheading{Track provisional estimates}Report the estimate and its uncertainty together. Mark the result as provisional until labels arrive.
 \end{conceptcard}
 \column{0.317\textwidth}
 \begin{conceptcard}
-\conceptheading{Validate against labels}When labels arrive, compare the estimates with measured task performance.
+\conceptheading{Validate against labels}Compare estimated and measured performance for the same predictions.
 \end{conceptcard}
 \end{columns}
 \begin{conceptcheck}
@@ -181,7 +181,7 @@ If only approved transactions receive labels, errors on declined transactions ma
 \mlopsFrameContext{v64-code-04-d09-t03}
 \begin{frame}[fragile,label=v64-code-04-d09-t03]{In Code: Pinned Drift Thresholds}
 \vspace*{-2bp}\courseIntro{Fix the reference data, drift measure and response thresholds before comparing monitoring periods.}
-\renewcommand{\mlopscodesize}{\fontsize{6.55bp}{7.2bp}\selectfont\lineskiplimit=-2pt}\renewcommand{\mlopsCodeGap}{1.5pt}\renewcommand{\mlopsCodeVerticalPadding}{1.75pt}
+\mlopsCodeProfile{size6p55on7p2tight}
 \begin{code}[title={\file{labs/C09.1-telemetry-drift-eval/drift/thresholds.yaml}}]{yaml}
 # Review changes to the pinned reference, method or thresholds.
 reference_window: replay_baseline       # fixture name (production: a frozen, versioned window)
@@ -201,9 +201,9 @@ responses:
 \end{code}
 \vspace{5.5pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{1}\enspace Thresholds are effect sizes (PSI, JS) with warn and alert levels.\par}
-\column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{2}\enspace The response depends on realized quality, not on drift alone.\par}
-\end{columns}\renewcommand{\mlopsSourceOffset}{0.52cm}
+\column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{1}\enspace Report JS distance. Investigate if any PSI reaches 0.25 or at least 40\% of features reach a PSI of 0.10.\par}
+\column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{2}\enspace A macro-F1 drop of at least 0.03 takes priority and triggers retraining and evaluation.\par}
+\end{columns}
 \source{Course repository excerpt, C09.1. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

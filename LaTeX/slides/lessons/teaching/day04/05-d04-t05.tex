@@ -31,7 +31,7 @@
 
 \begin{frame}[label=v30-intro-argo-rollouts]{Argo Rollouts Progressive Delivery}
 \begin{referencecanvas}
-\toolLead{Argo Rollouts limits initial exposure to a new release and uses measured results to decide whether to expand it.}
+\toolLead{Argo Rollouts starts with a small share of replicas or traffic and uses measured results to decide whether to increase that share.}
 \toolNode{n0}{0}{1.65}{3.65}{1.4}{refSkyPale}{Canary candidate}{Start with a bounded replica or traffic share}
 \toolNode{n1}{4.5}{1.65}{4.35}{1.4}{refPurplePale}{Analysis gate}{Evaluate latency, errors and task-specific release signals}
 \toolNode{n2}{9.75}{1.05}{4.85}{1.15}{refGreenPale}{Promote}{Increase exposure after the acceptance criteria pass}
@@ -42,7 +42,7 @@
 \toolNote{0}{3.9}{7.0}{Control-plane role}{A Rollout manages ReplicaSets and supported routing integrations after the desired configuration is delivered.}
 \toolNote{7.6}{3.9}{7.0}{Release discipline}{Canary and blue-green strategies need trustworthy measurements and an explicit stable target.}
 \toolTakeaway{Choose progressive delivery when bounded exposure and measurable gates justify the routing integration.}
-\toolSource{\href{https://argoproj.github.io/argo-rollouts/}{Source: official Argo Rollouts Progressive Delivery documentation}}
+\canvasSource{Source: \href{https://argoproj.github.io/argo-rollouts/}{official Argo Rollouts Progressive Delivery documentation}}
 \end{referencecanvas}
 
 \end{frame}
@@ -95,7 +95,7 @@
 \trainingledger[compact]{%
 \trainingrowlabel{Model binding} & Pin model weights by immutable URI and digest in Git config. Freight references supported image, Git and chart revisions.\\[\mlopsLedgerGap]
 \rowcolor{mlBg}
-\trainingrowlabel{Rollback decision} & Analysis/controller reacts to canary health degradation: select known-good config, commit/revert desired state, reconcile and verify health. Git revert alone is not instant recovery.\\[\mlopsLedgerGap]
+\trainingrowlabel{Rollback decision} & If canary health deteriorates, select a known-good configuration. Commit the fix or revert the change in Git, let the controller reconcile it and verify service health. Git revert alone is not instant recovery.\\[\mlopsLedgerGap]
 }
 \endgroup
 \source{\href{https://docs.kargo.io/user-guide/core-concepts}{Kargo concepts}; \href{https://docs.kargo.io/user-guide/how-to-guides/verification}{verification}; \href{https://docs.kargo.io/user-guide/how-to-guides/working-with-projects}{rollback}; \href{https://argo-cd.readthedocs.io/en/stable/user-guide/auto_sync/}{Argo CD sync}.}
@@ -110,10 +110,10 @@
 \refineBox{pr}{5.15}{1.2}{4.3}{1.85}{refPurplePale}{Promotion request}{A reviewed PR pins those identities in production values. Record owners and environment-specific differences.}
 \refineBox{sync}{10.3}{1.2}{4.3}{1.85}{refGreenPale}{Production reconciliation}{The controller applies the approved state under the permitted sync, pruning and self-heal policies.}
 \draw[refine arrow] (staging.east)--(pr.west);\draw[refine arrow] (pr.east)--(sync.west);
-\refineText{0}{3.6}{7.0}{Identity mismatch}{Changing the digest or configuration values invalidates the previous approval. Repeat the required gates before exposure.}
+\refineText{0}{3.6}{7.0}{Identity mismatch}{Changing the digest or configuration values invalidates the previous approval. Rerun the required checks before routing traffic to the changed release.}
 \refineText{7.6}{3.6}{7.0}{Health verdict}{A successful sync records configuration delivery. Readiness, smoke tests and rollout analysis verify the service.}
 \refineBand{5.28}{Retain the reviewed revision, resolved artifacts, sync result and service checks as one release record.}
-\refineSource{Source: Argo CD application delivery; course promotion and release contracts.}
+\canvasSource{Source: Argo CD application delivery; course promotion and release contracts.}
 \end{referencecanvas}
 \end{frame}
 
@@ -121,7 +121,7 @@
 
 \begin{frame}[label=v7-day04-core-150]{Canary Analysis Decision Example}
 \begin{referencecanvas}
-\refineLead{A candidate advances only when every predefined gate passes over an eligible observation window.}
+\refineLead{Advance a candidate only if it passes every required check during an observation period that meets the sampling rules.}
 \refineBox{sample}{0}{1.05}{4.3}{2.1}{refSkyPale}{Illustrative observation}{Route 5\% of traffic to the candidate and observe 500 eligible requests during the agreed window. Keep a compatible stable target warm.}
 \refineBox{verdicts}{5.15}{1.05}{4.3}{2.1}{refPurplePale}{Independent verdicts}{Error rate: 1/500 = 0.2\%, within 0.5\%.\par p95: 110 ms, within 120 ms.\par Shadow agreement: 97\%, below the illustrative 98\% guardrail.}
 \refineBox{decision}{10.3}{1.05}{4.3}{2.1}{refRosePale}{Abort exposure}{The hard guardrail fails despite acceptable service metrics. Restore stable traffic, retain the analysis and investigate the disagreement.}
@@ -129,7 +129,7 @@
 \refineText{0}{3.7}{7.0}{Decision policy}{Promote after all required evidence passes. Pause the rollout if the evidence is inconclusive. Abort the rollout under the reviewed policy if it causes harm or fails a hard gate.}
 \refineText{7.6}{3.7}{7.0}{Interpretation boundary}{Agreement is a quality proxy. The minimum sample and thresholds require task-specific power and uncertainty analysis. Disagreement alone cannot identify the wrong model.}
 \refineBand{5.32}{The controller and configured router bound traffic. Verify stable service health after abort and reconcile the desired release state.}
-\refineSource{Source: Argo Rollouts analysis and progressive delivery. All numerical inputs here are illustrative teaching choices.}
+\canvasSource{Source: Argo Rollouts analysis and progressive delivery. All numerical inputs here are illustrative teaching choices.}
 \end{referencecanvas}
 \end{frame}
 
@@ -137,7 +137,7 @@
 \mlopsFrameContext{v64-code-05-d04-t05}
 \begin{frame}[fragile,label=v64-code-05-d04-t05]{In Code: GitOps Owns the Serving Release}
 \vspace*{-2bp}\courseIntro{A GitOps controller needs an explicit reference to the serving configuration it should deploy and keep in sync.}
-\renewcommand{\mlopscodesize}{\fontsize{6.55bp}{7.2bp}\selectfont\lineskiplimit=-2pt}\renewcommand{\mlopsCodeGap}{1.5pt}\renewcommand{\mlopsCodeVerticalPadding}{1.75pt}
+\mlopsCodeProfile{size6p55on7p2tight}
 \begin{code}[title={\file{labs/C04.2-gpu-infrastructure-delivery/argocd/application.yaml}}]{yaml}
 apiVersion: argoproj.io/v1alpha1
 kind: Application
@@ -163,6 +163,6 @@ spec:
 \column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{1}\enspace selfHeal reverts manual edits; prune removes what git no longer declares.\par}
 \column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{2}\enspace In this workflow, roll back with git revert and avoid direct kubectl changes.\par}
 \end{columns}
-\renewcommand{\mlopsSourceOffset}{0.52cm}\source{Course repository excerpt, C04.2. File and line references are in Code-examples.csv.}
+\source{Course repository excerpt, C04.2. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

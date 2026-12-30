@@ -22,12 +22,12 @@ Generative AI Guidelines (2024) & SDAIA & government: binding checklist & output
 \end{tabularx}
 \vspace{\dimexpr\mlopsGapBlock-4pt\relax}
 \trainingband{Saudi scope (Nov 2026)}{Check which data protection, cybersecurity and sector rules apply. Distinguish binding requirements from guidance such as the AI Ethics Principles.}
-\vspace{4pt}\renewcommand{\mlopsSourceOffset}{0.46cm}\source{PDPL (Royal Decree M/19, 2021, amended 2023); law-firm trackers (Herbert Smith Freehills, Clyde \& Co, Al Tamimi), checked November 2026. Not legal advice.}
+\vspace{4pt}\source{PDPL (Royal Decree M/19, 2021, amended 2023); law-firm trackers (Herbert Smith Freehills, Clyde \& Co, Al Tamimi), checked November 2026. Not legal advice.}
 \end{frame}
 
 \mlopsFrameContext{v65-sa-pdpl}
 \begin{frame}[label=v65-sa-pdpl]{PDPL Obligations as Controls}
-\courseIntro{For each applicable PDPL duty, identify the platform control and record that demonstrate how the team addresses it.}\vspace{3bp}
+\courseIntro{For each PDPL duty that applies, identify the platform control and the record showing how the team uses it.}\vspace{3bp}
 \slidetablesmall
 \begin{tabularx}{\linewidth}{@{}lYl@{}}\toprule
 \headrow \colhead{Obligation} & \colhead{Control in the course platform} & \colhead{Evidence}\\ \midrule
@@ -41,7 +41,7 @@ Breach notification & Potential harm to data or people, or conflict with rights 
 \end{tabularx}
 \vspace{\dimexpr\mlopsGapBlock-4pt\relax}
 \trainingband{Penalties}{Administrative fines can reach SAR 5 million and may double for repeats. Unlawful sensitive data disclosure intended to harm or benefit personally can bring up to two years in prison, SAR 3 million, or both.}
-\vspace{4pt}\renewcommand{\mlopsSourceOffset}{0.46cm}\source{Saudi PDPL Arts. 35–36 and Implementing Regulation Arts. 3, 24. Notify affected people without undue delay if their data may be damaged or rights or interests affected.}
+\vspace{4pt}\source{Saudi PDPL Arts. 35–36 and Implementing Regulation Arts. 3, 24. Notify affected people without undue delay if their data may be damaged or rights or interests affected.}
 \end{frame}
 
 \mlopsFrameContext{v65-sa-draft}
@@ -128,7 +128,7 @@ Accountability and responsibility & PR-only releases with named approvers, PRR, 
 \mlopsFrameContext{v64-code-10-d10-saudi}
 \begin{frame}[fragile,label=v64-code-10-d10-saudi]{In Code: Checking RoPA Configuration}
 \courseIntro{Compare declared processing activities with the actual platform settings to find gaps in retention or location records.}
-\renewcommand{\mlopscodesize}{\fontsize{6.2bp}{7.6bp}\selectfont}
+\mlopsCodeProfile{size6p2on7p6}
 \begin{code}[title={\file{labs/X3-pdpl-compliance/pdpl\_check.py}}]{python}
 for st in act["stores"]:
     locations.add(st["location"])

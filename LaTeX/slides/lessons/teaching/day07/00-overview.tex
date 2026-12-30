@@ -9,7 +9,7 @@
 
 \begin{frame}[label=v56-intro-llm-request-contract]{LLM Request Operating Contract}
 \begin{referencecanvas}
-\refineLead{For each request, define the required response quality and account for how token counts and retained state affect the application.}
+\refineLead{Define the response quality each request must meet. Check how prompt length, output length and saved state affect latency, memory use and cost.}
 \path[fill=refSkyPale] (0,1.1) rectangle (14.6,1.72);
 \node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.860cm] at (0.170,1.28) {Request boundary};
 \node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=4.910cm] at (3.370,1.28) {Operating requirement};
@@ -25,7 +25,7 @@
 \node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.860cm] at (0.170,4.337) {Accepted outcome};
 \node[ref text,font=\refineBodyFont,text=refMuted,text width=4.910cm] at (3.370,4.337) {Required quality, safe fallback and accountable tool effects};
 \node[ref text,font=\refineBodyFont,text=refMuted,text width=5.810cm] at (8.620,4.337) {Evaluation, response/operation identity and cost per successful task.};
-\refineBand{5.65}{A fast token stream can still violate the application contract through poor quality, unsafe actions or an exhausted end-to-end deadline.}
+\refineBand{5.65}{An application can stream tokens quickly and still give a poor answer, take an unsafe action or miss the end-to-end deadline.}
 \end{referencecanvas}
 \end{frame}
 
@@ -34,13 +34,13 @@
 \begin{frame}[label=v56-intro-llm-scenario]{Enterprise Assistant Operating Scenario}
 \lefthyphenmin=3\relax\righthyphenmin=3\relax\uchyph=0\relax
 \begin{referencecanvas}
-\refineLead{A policy assistant combines retrieval and generation, then applies stronger controls before any tool can change enterprise state.}
+\refineLead{A policy assistant retrieves authorized documents and generates a response. It applies additional checks before a tool can change enterprise records or systems.}
 \refineBox{request}{0}{1.3}{3.8}{1.45}{refPurplePale}{Authorized request}{Bind tenant, user intent and prompt/configuration version.}
 \refineBox{retrieve}{4.55}{1.3}{4.0}{1.45}{refSkyPale}{Retrieve and generate}{Read authorized documents, fit text to the context budget, and run the chosen model.}
 \refineBox{response}{9.3}{1.3}{5.3}{1.45}{refGreenPale}{Answer or controlled action}{Return supported content. Authorize and approve consequential writes.}
 \draw[refine arrow] (request.east) -- (retrieve.west);
 \draw[refine arrow] (retrieve.east) -- (response.west);
-\refineText{0}{4.1}{7.0}{Protect the request path}{Partition retrieval and caches by the appropriate trust boundary. Bound retries, fallback behavior and token demand.}
+\refineText{0}{4.1}{7.0}{Protect the request path}{Separate retrieved data and cache entries according to who is allowed to access them. Bound retries, fallback behavior and token demand.}
 \refineText{7.55}{4.1}{7.05}{Operate the stateful path}{Persist workflow checkpoints and approved tool outcomes. Correlate traces while retaining required action audit records.}
 \refineBand{5.65}{The same scenario connects gateways, serving engines, cache capacity, distributed inference, LoRA and AgentOps.}
 \end{referencecanvas}
