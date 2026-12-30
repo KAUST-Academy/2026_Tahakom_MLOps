@@ -9,6 +9,7 @@
 \mlopsFrameContext{v56-gate-evidence-coverage}
 
 \begin{frame}[label=v56-gate-evidence-coverage]{Release Gate Evidence Coverage}
+\def\refineBodyFont{\sffamily\fontsize{7.0bp}{8.2bp}\selectfont}
 \begin{referencecanvas}
 \refineLead{Before releasing a model, verify its behavior, check its origin, test it in the target runtime and rehearse recovery.}
 \path[fill=refSkyPale] (0,1.1) rectangle (14.6,1.72);
@@ -21,7 +22,7 @@
 \node[ref text,font=\refineBodyFont,text=refMuted,text width=5.810cm] at (8.620,1.870) {Model owner accepts quality and unresolved uncertainty.};
 \node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.860cm] at (0.170,2.795) {Service behavior};
 \node[ref text,font=\refineBodyFont,text=refMuted,text width=4.910cm] at (3.370,2.795) {Target runtime, request contract and load profile};
-\node[ref text,font=\refineBodyFont,text=refMuted,text width=5.810cm] at (8.620,2.795) {Service owner accepts latency, errors and capacity headroom.};
+\node[ref text,font=\refineBodyFont,text=refMuted,text width=5.810cm] at (8.620,2.795) {The service owner checks whether latency, error rates and spare capacity meet the agreed targets.};
 \path[fill=refPale] (0,3.570) rectangle (14.6,4.495);
 \node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.860cm] at (0.170,3.720) {Artifact trust};
 \node[ref text,font=\refineBodyFont,text=refMuted,text width=4.910cm] at (3.370,3.720) {Digest, origin, inventory, signatures and policy findings};
@@ -81,7 +82,7 @@
 \begin{frame}[label=v7-day04-core-153]{Recording Versioned Release Gate Decisions}
 \hyphenpenalty=10000\relax\exhyphenpenalty=10000\relax
 \begin{referencecanvas}
-\refineLead{Apply the reviewed policy to the complete set of evidence for the exact candidate version.}
+\refineLead{Check the candidate's quality, serving performance, cost and approval records against the reviewed policy for that exact version.}
 \path[fill=refSkyPale] (0,1.05) rectangle (14.6,1.67);
 \node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.660cm] at (0.170,1.20) {Evidence class};
 \node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=5.660cm] at (3.170,1.20) {Fixed inputs for candidate c42};
@@ -111,7 +112,7 @@
 \refineLead{Record which policy version and test results led to the release decision so another reviewer can reproduce it.}
 \refineBox{flow0}{0.0}{1.2}{4.45}{2.55}{refPurplePale}{\inlineStepTitle{1}{Assemble evidence}}{Bind model, image, configuration and schema identities to complete evaluation and operating reports.}
 \refineBox{flow1}{5.075}{1.2}{4.45}{2.55}{refSkyPale}{\inlineStepTitle{2}{Evaluate policy}}{Decide whether to approve, hold, or reject the candidate and record why. Escalate exceptions through the defined owner.}
-\refineBox{flow2}{10.15}{1.2}{4.45}{2.55}{refGreenPale}{\inlineStepTitle{3}{Record and enforce}}{Persist policy/evidence identities and approval. Release only the reviewed tuple while authorization remains valid.}
+\refineBox{flow2}{10.15}{1.2}{4.45}{2.55}{refGreenPale}{\inlineStepTitle{3}{Record and enforce}}{Save the policy version, the identifiers of the supporting reports and the approval decision. Release only the reviewed tuple while authorization remains valid.}
 \draw[refine arrow] (flow0.east) -- (flow1.west);
 \draw[refine arrow] (flow1.east) -- (flow2.west);
 \refineText{0}{4.18}{7.0}{Changed inputs}{A different artifact, threshold or required report invalidates the old decision and requires a new evaluation.}
@@ -124,7 +125,7 @@
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-06-d04-t06}
 \begin{frame}[fragile,label=v64-code-06-d04-t06]{In Code: Admission Checks for Team Pods}
-\renewcommand{\mlopscodesize}{\fontsize{6.4bp}{7.6bp}\selectfont}
+\mlopsCodeProfile{size6p4on7p6}
 \begin{code}[title={\file{labs/C04.2-gpu-infrastructure-delivery/policies/require-image-digest.yaml}}]{yaml}
 match:
   any:

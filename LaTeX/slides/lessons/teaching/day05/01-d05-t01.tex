@@ -26,7 +26,7 @@
 \begin{frame}[label=v7-day05-core-170]{Define SLOs Before Choosing a Serving Pattern}
 \courseIntro{Specify when a prediction must arrive and what happens if delivery fails before selecting a serving pattern.}
 \begin{bestpractice}
-Batch: idempotent, partitioned, versioned outputs. Streaming: bounded per-event latency, late-event handling, exactly-once sinks where money moves. Async: durable job id first, no caller blocked on a socket beyond \(\sim\)30\,s, signed webhooks, TTL, dead-letter queue.
+Batch: idempotent, partitioned, versioned outputs. Streaming: set latency limits and handle late events. Make payment retries idempotent or commit the payment and its checkpoint in one transaction. Async: durable job id first, no caller blocked on a socket beyond \(\sim\)30\,s, signed webhooks, TTL, dead-letter queue.
 \end{bestpractice}
 \begin{itemize}
   \item Know when \emph{not} to serve online: all entities need scores anyway; features unavailable at request time; regulators want a reproducible scoring run; inputs arrive as files; no on-call staffing for a tier-1 service
@@ -38,13 +38,13 @@ Batch: idempotent, partitioned, versioned outputs. Streaming: bounded per-event 
 \mlopsFrameContext{v7-day05-core-165}
 
 \begin{frame}[label=v7-day05-core-165]{Comparing Serving Pattern Cost Profiles}
-\courseIntro{Compare what keeps each serving pattern busy and what you pay for while it waits for work.}
+\courseIntro{Compare what triggers each serving pattern, how fresh its predictions are and which costs continue when demand falls.}
 \slidetablesmall
 \begin{tabularx}{\linewidth}{@{}lYYY@{}}\toprule
 \headrow \colhead{Pattern} & \colhead{Trigger / latency} & \colhead{Freshness} & \colhead{Cost profile}\\ \midrule
-Batch & schedule or data arrival; minutes-hours & stale until next run & cheapest per prediction; pays for unused scores\\
+Batch & schedule or data arrival; minutes-hours & stale until next run & can lower cost per score, but unused scores still cost money\\
 \lightrow Online & synchronous; 5-500 ms p99 & request-time features & Pays for idle capacity and spare capacity needed to meet tail-latency targets\\
-Streaming & event on a topic; sub-second to seconds & continuous & throughput-optimized; backpressure, not timeouts\\
+Streaming & event on a topic; sub-second to seconds & continuous & budget for continuous workers, backpressure and deadlines\\
 \lightrow Async & returns a job id; seconds-hours & on completion & scale-to-zero friendly; large payloads\\
 \bottomrule
 \end{tabularx}
@@ -63,7 +63,7 @@ Streaming & event on a topic; sub-second to seconds & continuous & throughput-op
 \trainingband{Slowest branch}{If the caller needs every result, it must wait for the slowest call.}
 \vspace{\mlopsGapBlock}
 \begin{traininggrid}{3}
-\trainingcard[\mlopsCardFocusHeight]{Fan out probability}{With independent slow-event probability p across n calls, the chance of at least one slow branch is 1 - (1 - p) to the power n.}
+\trainingcard[\mlopsCardFocusHeight]{Probability of at least one slow call}{With independent slow-event probability p across n calls, the chance of at least one slow branch is 1 - (1 - p) to the power n.}
 \trainingcard[\mlopsCardFocusHeight]{Worked probability}{For 100 independent calls with p = 0.01, that chance is approximately 63 percent.}
 \trainingcard[\mlopsCardFocusHeight]{Deadline protection}{Reduce unnecessary fan-out and bound downstream deadlines.}
 \end{traininggrid}
@@ -85,7 +85,7 @@ Streaming & event on a topic; sub-second to seconds & continuous & throughput-op
 \toolNote{0}{3.9}{7.0}{Model boundary}{The sink or adapter translates the request into the format the runtime expects, invokes the model, and translates the response back.}
 \toolNote{7.6}{3.9}{7.0}{Delivery discipline}{Validate broker guarantees, retry limits and dead-letter handling. Make downstream side effects idempotent.}
 \toolTakeaway{Choose Eventing for reusable Kubernetes event integration, with an explicit delivery contract.}
-\toolSource{\href{https://knative.dev/docs/eventing/}{Source: official Knative Eventing Inference Routing documentation}}
+\canvasSource{Source: \href{https://knative.dev/docs/eventing/}{official Knative Eventing Inference Routing documentation}}
 \end{referencecanvas}
 
 \end{frame}
@@ -148,7 +148,7 @@ Streaming & event on a topic; sub-second to seconds & continuous & throughput-op
 \mlopsFrameContext{v64-code-01-d05-t01}
 \begin{frame}[fragile,label=v64-code-01-d05-t01]{In Code: An Idempotent Async Contract}
 \vspace*{-2bp}\courseIntro{An asynchronous API must recognize repeated submissions so a client retry does not create a second job.}
-\renewcommand{\mlopscodesize}{\fontsize{6.55bp}{7.2bp}\selectfont\lineskiplimit=-2pt}\renewcommand{\mlopsCodeGap}{1.5pt}\renewcommand{\mlopsCodeVerticalPadding}{1.75pt}
+\mlopsCodeProfile{size6p55on7p2tight}
 \begin{code}[title={\file{labs/C05.1-serving-platforms/contracts/async\_jobs.py}}]{python}
 @app.post("/v1/jobs", status_code=202)
 async def submit(body: JobIn, response: Response, idempotency_key: str | None = Header(default=None)):
@@ -172,8 +172,8 @@ async def submit(body: JobIn, response: Response, idempotency_key: str | None = 
 \vspace{5.5pt}
 \begin{columns}[T,onlytextwidth]
 \column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{1}\enspace The lab stores keys and jobs in memory. Retries can duplicate work across workers or restarts.\par}
-\column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{2}\enspace Use a shared durable store with atomic key reservation, payload checks and transactional job enqueueing.\par}
+\column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{2}\enspace Use a shared, durable store. Reserve each key atomically, check the payload and enqueue the job in a transaction.\par}
 \end{columns}
-\renewcommand{\mlopsSourceOffset}{0.52cm}\source{Course repository excerpt, C05.1. File and line references are in Code-examples.csv.}
+\source{Course repository excerpt, C05.1. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

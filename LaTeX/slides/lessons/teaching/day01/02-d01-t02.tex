@@ -14,7 +14,7 @@
 \overviewlead{As an immutable release moves between environments, its pinned dependencies and verified artifact identities stay the same.}
 \begin{trainingflowrow}[standard]
 \trainingflowcard{1 Pin dependencies}{Pin the runtime image and dependencies used by a release.}
-\trainingflowcard{2 Record identities}{Record image identity alongside model and dataset identities.}
+\trainingflowcard{2 Record identities}{Record the image, model, and dataset identifiers together.}
 \trainingflowcard{3 Scan and sign}{Scan and sign release artifacts before allowing deployment.}
 \trainingflowcard{4 Promote unchanged}{Promote the reviewed artifact without rebuilding it for each environment.}
 \end{trainingflowrow}
@@ -43,7 +43,7 @@
 \twocol[0.46]{%
 \begin{itemize}
   \item Host owns \inlinecode{nvidia.ko} and \inlinecode{libcuda.so} (driver 580.x/595.x branches)
-  \item Container brings the CUDA toolkit: \inlinecode{libcudart}, cuBLAS, cuDNN, NCCL, framework
+  \item The image provides the CUDA runtime (\inlinecode{libcudart}) and cuBLAS. This training image also includes cuDNN, NCCL and PyTorch.
   \item The host driver must meet the CUDA version's minimum driver requirement (see the next slide).
   \item Manage driver upgrades across the fleet and CUDA upgrades in the container image.
 \end{itemize}
@@ -69,13 +69,13 @@
 
 \begin{frame}[label=v53-cuda-compatibility]{CUDA Compatibility Decisions}
 \begingroup\overviewstyle
-\overviewlead{The host driver must support the container runtime and the features the workload actually uses.}
+\overviewlead{The host driver must support the CUDA runtime in the container and the CUDA features the workload uses.}
 \trainingledger[dense]{
 \rowcolor{mlBg}
 \trainingrowlabel{Compatibility modes} & Newer drivers normally support older runtimes. Minor-version compatibility covers a CUDA major family with documented limits. Forward compatibility requires a supported GPU/driver combination and compatibility package.\\[\mlopsLedgerGap]
 \trainingrowlabel{Minimum drivers by CUDA family} & Minor-compatibility examples: CUDA13.x requires driver family 580 or newer; CUDA12.x 525 or newer; CUDA11.x 450 or newer. Check the exact release/platform matrix.\\[\mlopsLedgerGap]
 \rowcolor{mlBg}
-\trainingrowlabel{Decision example} & CUDA13.x on driver 570 does not meet the normal major-family floor. Driver 580+ meets that floor, but newer APIs/PTX may still require a newer driver.\\[\mlopsLedgerGap]
+\trainingrowlabel{Decision example} & Driver 570 falls below the usual minimum for CUDA 13.x. Driver 580 or later meets that minimum, but some APIs or PTX versions may require a newer driver.\\[\mlopsLedgerGap]
 \trainingrowlabel{Version evidence} & \cmd{nvidia-smi} reports the CUDA level supported by the driver. It does not report the toolkit installed inside the container.\\[\mlopsLedgerGap]
 }
 \endgroup
@@ -170,7 +170,7 @@
 \begin{bestpractice}
 \begin{itemize}
   \item Pin \inlinecode{@sha256} digests; mirror NGC; scan (Trivy/Grype) and sign (cosign) in CI
-  \item Validate the exact CUDA/driver/framework matrix on the oldest supported fleet driver. Minor-version compatibility has feature and PTX restrictions.
+  \item Test the CUDA and framework versions you plan to deploy with the oldest driver your fleet supports. Minor-version compatibility has feature and PTX restrictions.
   \item Prefer one framework per image and multi-stage builds when build tools can be separated from runtime
 \end{itemize}
 \end{bestpractice}
@@ -190,7 +190,7 @@
 \mlopsFrameContext{v64-code-02-d01-t02}
 \begin{frame}[fragile,label=v64-code-02-d01-t02]{In Code: A Two-Stage GPU Image}
 \vspace*{-2bp}\courseIntro{A two-stage build lets you compile GPU code without shipping the compiler in the runtime image.}
-\renewcommand{\mlopscodesize}{\fontsize{6.55bp}{7.2bp}\selectfont\lineskiplimit=-2pt}\renewcommand{\mlopsCodeGap}{1.5pt}\renewcommand{\mlopsCodeVerticalPadding}{1.75pt}
+\mlopsCodeProfile{size6p55on7p2tight}
 \begin{code}[title={\file{labs/C01.1-gpu-container-isolation/docker/Dockerfile}}]{docker}
 ARG CUDA_VERSION=12.8.1
 ARG UBUNTU=ubuntu24.04
@@ -216,6 +216,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends python3 \
 \column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{1}\enspace Only the runtime stage ships; nvcc and headers stay in the build stage.\par}
 \column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{2}\enspace The CUDA base tag is a build argument pinned in the course version matrix.\par}
 \end{columns}
-\renewcommand{\mlopsSourceOffset}{0.52cm}\source{Course repository excerpt, C01.1. File and line references are in Code-examples.csv.}
+\source{Course repository excerpt, C01.1. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

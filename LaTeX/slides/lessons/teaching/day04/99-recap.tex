@@ -3,14 +3,14 @@
 \begin{frame}[label=v64-d04-recap]{Day 4 Recap}
 \begin{itemize}
   \item In this workflow, registry and cluster changes must go through a pull request. Failed runs remain in the history.
-  \item Admission enforces what CI cannot: digests, signatures, model cards.
+  \item CI checks release artifacts. Cluster admission can reject a deployment that fails digest, signature or model card checks.
   \item Infrastructure changes are planned in review, applied from main, and checked nightly for drift.
 \end{itemize}
 \vspace{\mlopsGapBlock}
 \begin{traininggrid}{3}
-\trainingcard[1.45cm]{Labs today}{C04.1, C04.2; finish with \inlinecode{make evidence-check}.}
-\trainingcard[1.45cm]{Capstone}{M3: green and red CI runs, signed image, GitOps deploy, revert.}
-\trainingcard[1.45cm]{Next}{Day 5: Production model serving.}
+\trainingcard[\mlopsRecapHeight]{Labs today}{C04.1, C04.2; finish with \mbox{\inlinecode{make evidence-check}}.}
+\trainingcard[\mlopsRecapHeight]{Capstone}{M3: green and red CI runs, signed image, GitOps deploy, revert.}
+\trainingcard[\mlopsRecapHeight]{Next}{Day 5: Production model serving.}
 \end{traininggrid}
 \end{frame}
 % <<< phase2 content

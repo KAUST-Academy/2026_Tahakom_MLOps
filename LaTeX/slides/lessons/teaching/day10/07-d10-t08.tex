@@ -89,7 +89,7 @@
 \begin{columns}[T,onlytextwidth]
 \column{0.317\textwidth}
 \begin{conceptcard}
-\conceptheading{Resolve artifact identity}Resolve the immutable image or model-directory identity.
+\conceptheading{Resolve artifact identity}Use the immutable identifier to find the exact image or model directory.
 \end{conceptcard}
 \column{0.317\textwidth}
 \begin{conceptcard}
@@ -140,7 +140,7 @@ Lock dependency hashes (\inlinecode{uv lock}, \inlinecode{pip install --require-
 \mlopsFrameContext{v64-code-07-d10-t08}
 \begin{frame}[fragile,label=v64-code-07-d10-t08]{In Code: Scan, Describe, Sign, Attest}
 \courseIntro{Each build step provides different evidence about the contents, origin or integrity of the image being released.}
-\renewcommand{\mlopscodesize}{\fontsize{6.4bp}{7.6bp}\selectfont}
+\mlopsCodeProfile{size6p4on7p6}
 \begin{code}[title={\file{labs/C04.2-gpu-infrastructure-delivery/workflows/image.yml}}]{yaml}
 - name: Vulnerability scan (gate)
   uses: aquasecurity/trivy-action@0.33.1

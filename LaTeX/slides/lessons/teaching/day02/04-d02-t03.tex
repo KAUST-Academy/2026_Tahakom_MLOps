@@ -97,8 +97,7 @@
 \begin{columns}[T,onlytextwidth]
 \column{0.49\textwidth}
 \begin{panel}[1. Bound and pin]
-\strut Pin dates, snapshot,\newline
-\strut and feature code.
+\strut Fix the date range, input snapshot and feature code version for the backfill.
 \end{panel}
 \column{0.49\textwidth}
 \begin{panel}[2. Recompute and compare]
@@ -128,7 +127,7 @@
 \begin{frame}[label=v19-tool-bridge-10]{Serving Consistent Features with Feast}
 \begingroup
 \overviewstyle
-\overviewlead{Training needs historically correct features while online prediction needs fresh entity values under the same feature definitions.}
+\overviewlead{Use the same feature definitions for training and serving. Training needs values available at prediction time, while online prediction needs fresh values for each entity.}
 \begin{traininggrid}{3}
 \trainingcard[\mlopsBridgeCardHeight]{Define shared features}{Feast is a feature-store framework that organizes entities, feature definitions, and retrieval configuration.}
 \trainingcard[\mlopsBridgeCardHeight]{Retrieve for training}{Historical retrieval joins feature values to labeled examples using the configured time semantics.}
@@ -173,7 +172,7 @@
 \mlopsFrameContext{v64-code-04-d02-t03}
 \begin{frame}[fragile,label=v64-code-04-d02-t03]{In Code: A Feast Feature View}
 \courseIntro{A Feast feature view specifies which historical values are eligible for each entity at a given prediction time.}
-\renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
+\mlopsCodeProfile{size7on8}
 \renewcommand{\mlopsCodeGap}{1.5pt}
 \renewcommand{\mlopsCodeVerticalPadding}{2pt}
 \begin{code}[title={\file{capstone/features/feature\_repo/definitions.py}}]{python}

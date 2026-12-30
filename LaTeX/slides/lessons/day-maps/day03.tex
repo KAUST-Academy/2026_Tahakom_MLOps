@@ -9,7 +9,7 @@
 \dayMapBox{registry}{10.3}{1.35}{4.3}{1.85}{refPurplePale}{Model registry}{Version the candidate, artifacts and lifecycle state. Attach evaluation evidence and release requirements.}
 \dayMapBox{lineage}{0}{4.05}{4.3}{1.95}{refPale}{Experiment lineage}{MLflow connects data, code, configuration, metrics and checkpoints to each run and candidate.}
 \dayMapBox{feedback}{5.15}{4.05}{4.3}{1.95}{refGreenPale}{Active learning feedback}{Select valuable cases, obtain labels and retain an independent evaluation cohort for the next candidate.}
-\dayMapBox{promote}{10.3}{4.05}{4.3}{1.95}{refSkyPale}{Reviewed promotion}{Approve a pinned candidate and hand it to delivery. Production outcomes inform continuous improvement.}
+\dayMapBox{promote}{10.3}{4.05}{4.3}{1.95}{refSkyPale}{Reviewed promotion}{Approve a pinned candidate and hand it to delivery. Use production results to decide what to test in the next experiment.}
 \draw[day map data] (train.east)--(evaluate.west);
 \draw[day map data] (evaluate.east)--(registry.west);
 \draw[day map data] (train.south)--(lineage.north);

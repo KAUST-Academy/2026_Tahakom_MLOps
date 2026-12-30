@@ -43,7 +43,7 @@ Slide,Repository path,Source lines (omissions allowed)
 381,Code/labs/C06.1-optimization-gates/opt/ep_ladder.py,"26-31, 45, 47-54"
 395,Code/labs/C06.1-optimization-gates/opt/quantize.py,"41-43, 45-47, 50-52, 54-55"
 403,Code/labs/C06.1-optimization-gates/opt/gate.py,26-39
-414,lab-updates/Code/labs/C06.1-optimization-gates/gpu/trt_lane.sh,"12, 14-22, 24-32"
+414,lab-updates/Code/labs/C06.1-optimization-gates/gpu/trt_lane.sh,11-27
 423,Code/labs/C06.2-multicamera-capacity/deepstream/ds_app.txt.tmpl,"16-24, 26-33"
 433,lab-updates/Code/labs/C06.2-multicamera-capacity/tools/capacity.py,"37-40, 42-48, 50-55"
 447,Code/labs/C07.1-llm-serving/manifests/vllm-l4.yaml,"23-36, 41"

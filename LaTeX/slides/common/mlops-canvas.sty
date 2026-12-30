@@ -1,0 +1,192 @@
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{common/mlops-canvas}[2026/12/30 v4.0 MLOps classroom slides]
+
+% Reference design
+\definecolor{refInk}{HTML}{0F172A}
+\definecolor{refMuted}{HTML}{475569}
+\definecolor{refSlate}{HTML}{64748B}
+\definecolor{refBorder}{HTML}{E2E8F0}
+\definecolor{refPaper}{HTML}{FAF8F5}
+\definecolor{refPale}{HTML}{E3EAF2}
+\definecolor{refPurple}{HTML}{7C3AED}
+\definecolor{refPurpleInk}{HTML}{6B21A8}
+\definecolor{refPurplePale}{HTML}{EADCF8}
+\definecolor{refBlue}{HTML}{2563EB}
+\definecolor{refSky}{HTML}{0369A1}
+\definecolor{refSkyPale}{HTML}{D6EAF8}
+\definecolor{refGreen}{HTML}{059669}
+\definecolor{refGreenInk}{HTML}{166534}
+\definecolor{refGreenPale}{HTML}{D8ECDF}
+\definecolor{refAmber}{HTML}{9A5C00}
+\definecolor{refRose}{HTML}{BE123C}
+\definecolor{refRosePale}{HTML}{F7DEE3}
+\definecolor{refHero}{HTML}{17193B}
+\definecolor{refIndigo}{HTML}{4F46E5}
+\newcommand{\refBody}{\sffamily\fontsize{7.2bp}{8.8bp}\selectfont}
+\newcommand{\refSmall}{\sffamily\fontsize{6.4bp}{7.8bp}\selectfont}
+\newcommand{\refHeading}{\sffamily\bfseries\fontsize{8.3bp}{9.6bp}\selectfont}
+\newcommand{\refLabel}{\sffamily\bfseries\fontsize{6.2bp}{7.5bp}\selectfont}
+\newcommand{\refLead}{\sffamily\fontsize{8.0bp}{9.8bp}\selectfont}
+% Coordinates span 14.6 x 6.1 cm below the original course header.
+\NewDocumentEnvironment{referencecanvas}{}{%
+  \begin{tikzpicture}[remember picture,overlay]
+  \begin{scope}[shift={([xshift=\mlopsMargin,yshift=-1.6cm]current page.north west)},x=1cm,y=-1cm]
+}{\end{scope}\end{tikzpicture}}
+\tikzset{ref arrow/.style={-{Stealth[length=1.5mm,width=1mm]},draw=refSlate,line width=0.65pt},
+  ref text/.style={anchor=north west,inner sep=0pt,align=left,text=refMuted,font=\refBody},
+  ref node/.style={rounded corners=2.2pt,draw=refBorder,line width=0.45pt,fill=white,inner sep=5pt,align=center,text=refInk,font=\refBody}}
+
+% Training architecture
+% Geometry and typography are scoped to these four imported teaching frames.
+\newcommand{\trainingintrostyle}{\color{refInk}\hyphenpenalty=10000\exhyphenpenalty=10000\relax}
+\newcommand{\trainingrefpanel}[5]{%
+  \path[fill=black,opacity=.09,rounded corners=3pt] (#1+.025,#2+.045) rectangle (#1+#3+.025,#2+#4+.045);
+  \path[fill=#5,rounded corners=3pt] (#1,#2) rectangle (#1+#3,#2+#4);}
+\newcommand{\trainingcontractdiagram}{%
+  \trainingrefpanel{0}{1.18}{14.55}{1.75}{white}
+  \node[anchor=north,font=\refLabel,text=refInk] at (7.275,1.30) {KUBEFLOW TRAINING CONTRACT PIPELINE};
+  \node[ref node,text width=3.20cm,minimum height=.87cm,fill=refPale] (trainrequest) at (2.18,2.28) {\textbf{TrainJob Request}\\{\refSmall Unified training specification}\\{\refSmall Referenced training runtime}};
+  \node[ref node,text width=4.03cm,minimum height=.87cm,fill=refPurplePale,draw=refPurple!28,text=refPurpleInk] (traincontroller) at (7.00,2.28) {\textbf{Trainer Controller}\\{\refSmall Resolve launch settings}\\{\refSmall Create the JobSet resource}};
+  \node[ref node,text width=3.52cm,minimum height=.87cm,fill=refPale] (trainworkers) at (12.02,2.28) {\textbf{Managed Execution Workers}\\{\refSmall Leader/coordinator}\\{\refSmall Worker 1\qquad Worker N}};
+  \draw[ref arrow] (trainrequest.east) -- (traincontroller.west);
+  \draw[ref arrow] (traincontroller.east) -- (trainworkers.west);}
+\newcommand{\jobsetcomparison}{%
+  \trainingrefpanel{0}{1.16}{6.89}{2.20}{refRosePale}
+  \trainingrefpanel{7.65}{1.16}{6.89}{2.20}{refGreenPale}
+  \node[anchor=north west,inner sep=0pt,text=refRose,font=\refLabel] at (.22,1.32) {WITHOUT JOBSET\quad ISOLATED JOBS};
+  \node[ref node,anchor=north west,text width=6.10cm,minimum height=.32cm,inner sep=3pt,align=left] at (.22,1.58) {{\refSmall\textbf{Job A (Driver)}\hfill\textcolor{refRose}{Running}}};
+  \node[ref node,anchor=north west,text width=6.10cm,minimum height=.32cm,inner sep=3pt,align=left] at (.22,2.13) {{\refSmall\textbf{Job B (Workers)}\hfill Failed}};
+  \node[ref text,text width=6.37cm,font=\refSmall,text=refRose] at (.22,2.72) {The driver can keep running and waste resources; no automatic group restart policy is shared.};
+  \node[anchor=north west,inner sep=0pt,text=refGreenInk,font=\refLabel] at (7.87,1.32) {WITH JOBSET\quad COORDINATED LIFECYCLE};
+  \node[ref node,anchor=north west,text width=6.10cm,minimum height=.49cm,inner sep=3pt,align=left,draw=refGreen!22] at (7.87,1.65) {{\refSmall\textbf{JobSet Managed Parent Spec}}\\{\refSmall Job A (Group 1)\hfill Job B (Group 2)}};
+  \node[ref text,text width=6.35cm,font=\refSmall,text=refGreenInk] at (7.87,2.60) {If Job B fails, JobSet follows the configured policy to restart the Job, restart the group, or mark the workload as failed.};
+  \node[font=\refLabel,text=refSlate,inner sep=0pt] at (7.27,2.24) {vs.};}
+\newcommand{\trainingreflayer}[7]{%
+  \trainingrefpanel{0}{#2}{14.55}{1.08}{#3}
+  \node[mlops number,fill=#4] at (.43,#2+.34) {#1};
+  \node[anchor=north west,inner sep=0pt,text=#4,font=\refHeading,text width=10.85cm,align=left] at (.85,#2+.15) {#5};
+  \node[ref text,text width=12.9cm,font=\refSmall] at (.85,#2+.48) {#6};
+  \node[anchor=north east,inner sep=0pt,text=#4,font=\refLabel] at (14.28,#2+.18) {#7};}
+\newcommand{\trainingstackdiagram}{%
+  \trainingreflayer{1}{1.12}{refPurplePale}{refPurpleInk}{Kubeflow Trainer Layer}{Developer-facing TrainJob API and reusable framework runtimes: PyTorch and XGBoost TrainJobs; TensorFlow through a compatible runtime or legacy TFJob path.}{USER INTERFACE AND RUNTIME}
+  \trainingreflayer{2}{2.55}{refSkyPale}{refSky}{JobSet Controller Layer}{Coordinate related Job groups, startup dependencies, completion rules, and configured failure/restart policies.}{LIFECYCLE AND FAILURE CONTROL}
+  \trainingreflayer{3}{3.98}{refPale}{refMuted}{Kubernetes Core Infrastructure}{Kueue optionally controls queue/quota admission. The scheduler or configured gang integration places Pods on GPU nodes. Framework workers use the high-speed interconnect.}{HARDWARE AND EXECUTION}
+  \draw[ref arrow] (5.7,2.25) -- (5.7,2.49);
+  \node[ref text,font=\refSmall] at (5.93,2.25) {Delegates multi-job coordination};
+  \draw[ref arrow] (5.7,3.68) -- (5.7,3.92);
+  \node[ref text,font=\refSmall] at (5.93,3.68) {Creates Jobs; the scheduler places Pods};}
+
+% Observability architecture
+
+\newcommand{\obsPanel}[1]{%
+  \fill[black!8,rounded corners=3pt] (6.18,0.935) rectangle (14.63,5.705);
+  \fill[white,rounded corners=3pt] (6.15,0.90) rectangle (14.60,5.67);
+  \node[ref text,font=\refLabel,text=refPurple] at (6.40,1.13) {#1};
+}
+\newcommand{\obsNode}[7]{%
+  \pgfmathtruncatemacro{\obsNX}{round(#1*100)}%
+  \pgfmathtruncatemacro{\obsNY}{round(#2*100)}%
+  \node[ref node,fill=#5,minimum width=#3cm,minimum height=#4cm,text width=#3cm-0.3cm,inner sep=3pt] (obs-\obsNX-\obsNY) at (#1,#2) {\hyphenpenalty=10000\exhyphenpenalty=10000\relax\refHeading #6\mlopsCardBreak{\mdseries\refSmall #7}};
+}
+% Boundary anchors remain correct when a text node grows beyond its minimum.
+\newcommand{\obsEdge}[6]{%
+  \pgfmathtruncatemacro{\obsSX}{round(#1*100)}%
+  \pgfmathtruncatemacro{\obsSY}{round(#2*100)}%
+  \pgfmathtruncatemacro{\obsTX}{round(#4*100)}%
+  \pgfmathtruncatemacro{\obsTY}{round(#5*100)}%
+  \draw[ref arrow] (obs-\obsSX-\obsSY.#3) -- (obs-\obsTX-\obsTY.#6);}
+
+
+% Infrastructure reference
+
+\newcommand{\infraPanel}[5]{%
+  \fill[black!8,rounded corners=3pt] (#1+0.02,#2+0.03) rectangle (#1+#3+0.02,#2+#4+0.03);
+  \fill[#5,rounded corners=3pt] (#1,#2) rectangle (#1+#3,#2+#4);}
+\newcommand{\infraCard}[7]{%
+  \infraPanel{#1}{#2}{#3}{#4}{#5}
+  \node[ref text,font=\refBody,text width=#3cm-0.42cm] at (#1+0.21,#2+0.20) {{\refHeading\color{refPurpleInk}#6}\mlopsCardBreak #7};}
+\newcommand{\infraNode}[8]{%
+  \node[ref node,fill=#6,minimum width=#4cm,minimum height=#5cm,text width=#4cm-0.40cm,inner sep=4pt,align=left] (#1) at (#2,#3) {\refHeading #7\mlopsCardBreak{\mdseries\refBody #8}};}
+\newcommand{\infraEdge}[4]{\draw[ref arrow] (#1.#2) -- (#3.#4);}
+
+% Scheduler reference
+\newcommand{\schedBody}{\hyphenpenalty=10000\exhyphenpenalty=10000\relax\sffamily\fontsize{5.8bp}{7.1bp}\selectfont}
+\newcommand{\schedSmall}{\hyphenpenalty=10000\exhyphenpenalty=10000\relax\sffamily\fontsize{5.6bp}{6.3bp}\selectfont}
+\newcommand{\schedHeading}{\hyphenpenalty=10000\exhyphenpenalty=10000\relax\sffamily\bfseries\fontsize{6.7bp}{7.7bp}\selectfont}
+\newcommand{\schedLabel}{\hyphenpenalty=10000\exhyphenpenalty=10000\relax\sffamily\bfseries\fontsize{5.6bp}{6.4bp}\selectfont}
+\newcommand{\schedLead}{\hyphenpenalty=10000\exhyphenpenalty=10000\relax\sffamily\fontsize{7.2bp}{8.7bp}\selectfont}
+
+\newcommand{\schedPanel}[5]{%
+  \fill[black!8,rounded corners=3pt] (#1+0.02,#2+0.03) rectangle (#1+#3+0.02,#2+#4+0.03);
+  \fill[#5,rounded corners=3pt] (#1,#2) rectangle (#1+#3,#2+#4);}
+\newcommand{\schedCard}[7]{%
+  \schedPanel{#1}{#2}{#3}{#4}{#5}
+  \node[ref text,font=\schedBody,text width=#3cm-0.42cm] at (#1+0.21,#2+0.18) {{\schedHeading\color{refPurpleInk}#6}\mlopsCardBreak #7};}
+\newcommand{\schedNode}[8]{%
+  \node[ref node,fill=#6,minimum width=#4cm,minimum height=#5cm,text width=#4cm-0.30cm,inner sep=3pt,align=center] (#1) at (#2,#3) {\schedHeading #7\mlopsCardBreak{\mdseries\schedSmall #8}};}
+\newcommand{\schedPod}[5]{%
+  \node[ref node,font=\schedSmall,fill=#4,minimum width=2.38cm,minimum height=0.44cm,text width=2.24cm,inner sep=2pt,align=center] (#1) at (#2,#3) {#5};}
+
+% Foundations reference
+\newcommand{\foundBody}{\hyphenpenalty=10000\exhyphenpenalty=10000\relax\sffamily\fontsize{7.2bp}{8.7bp}\selectfont}
+\newcommand{\foundSmall}{\hyphenpenalty=10000\exhyphenpenalty=10000\relax\sffamily\fontsize{6.2bp}{7.5bp}\selectfont}
+\newcommand{\foundHeading}{\hyphenpenalty=10000\exhyphenpenalty=10000\relax\sffamily\bfseries\fontsize{7.9bp}{9.1bp}\selectfont}
+\newcommand{\foundLabel}{\hyphenpenalty=10000\exhyphenpenalty=10000\relax\sffamily\bfseries\fontsize{6.1bp}{7.2bp}\selectfont}
+\newcommand{\foundLead}{\hyphenpenalty=10000\exhyphenpenalty=10000\relax\sffamily\fontsize{7.6bp}{9.2bp}\selectfont}
+
+\newcommand{\foundSection}[3]{\node[ref text,font=\foundLabel,text=refIndigo,text width=#2cm] at (#1,1.01) {#3};}
+\newcommand{\foundPillar}[8]{%
+  \mlopsSelectStepPalette{#6}%
+  \node[anchor=north west,minimum width=#4cm,minimum height=4.15cm,inner sep=0pt,fill=\mlopsActiveCardFill,rounded corners=3pt] (#1) at (#2,#3) {};
+  \node[ref text,font=\foundBody,text width=#4cm-0.44cm] at (#2+0.22,#3+0.24) {\inlineStepTitle{#6}{\foundHeading\color{\mlopsActiveStepInk}#7}\mlopsCardBreak
+    {\foundBody #8}};}
+\newcommand{\foundStage}[7]{%
+  \node[anchor=north west,minimum width=#4cm,minimum height=0.82cm,inner sep=4pt,text width=#4cm-0.28cm,align=center,fill=#5,rounded corners=3pt,font=\foundSmall,text=refInk] (#1) at (#2,#3) {{\bfseries#6}\ifblank{#7}{}{\mlopsCardBreak #7}};}
+\newcommand{\foundArrow}[4]{\draw[ref arrow,draw=refIndigo] (#1.#2) -- (#3.#4);}
+
+% Tool narratives
+\newcommand{\toolLeadFont}{\sffamily\fontsize{8.8bp}{10.6bp}\selectfont}
+\newcommand{\toolHeadFont}{\sffamily\bfseries\fontsize{8.3bp}{9.8bp}\selectfont}
+\newcommand{\toolBodyFont}{\sffamily\fontsize{7.6bp}{9.0bp}\selectfont}
+\newcommand{\toolNodeFont}{\sffamily\fontsize{7.2bp}{8.6bp}\selectfont}
+\newcommand{\toolSmallFont}{\sffamily\fontsize{6.1bp}{7.3bp}\selectfont}
+\newcommand{\toolLead}[1]{\node[ref text,font=\toolLeadFont,text=refInk,text width=14.55cm] at (0,0) {#1};}
+% node name, left, top, width, height, fill, heading, description
+\newcommand{\toolNode}[8]{%
+  \node[mlops unified node,anchor=center,fill=#6,rounded corners=2.5pt,inner sep=.15cm,minimum width=#4cm,minimum height=#5cm,align=left,text=refMuted,text width=#4cm-0.30cm,font=\toolNodeFont] (#1) at (#2+#4/2,#3+#5/2)
+    {{\toolHeadFont\color{refPurpleInk}\mlopsStyledHeading{#7}}\mlopsCardBreak#8};}
+\newcommand{\toolNote}[5]{%
+  \node[ref text,font=\toolBodyFont,text width=#3cm] at (#1,#2) {{\toolHeadFont\color{brandaccent}#4}\mlopsCardBreak#5};}
+\newcommand{\toolTakeaway}[1]{%
+  \path[fill=brandaccent!16,rounded corners=2.5pt] (0,5.35) rectangle (14.6,6.04);
+  \node[anchor=center,inner sep=0pt,align=left,text=refInk,text width=14.15cm,font=\toolBodyFont] at (7.3,5.695) {#1};}
+\tikzset{tool arrow/.style={-{Stealth[length=1.6mm,width=1mm]},draw=brandaccent,line width=.7pt},
+  tool control/.style={tool arrow,dashed},tool exchange/.style={{Stealth[length=1.6mm,width=1mm]}-{Stealth[length=1.6mm,width=1mm]},draw=brandaccent,line width=.7pt},tool guide/.style={draw=refSlate,line width=.45pt}}
+
+% Content refinements
+\newcommand{\refineLeadFont}{\sffamily\fontsize{8.2bp}{10bp}\selectfont}
+\newcommand{\refineHeadFont}{\sffamily\bfseries\fontsize{8.2bp}{9.7bp}\selectfont}
+\newcommand{\refineBodyFont}{\sffamily\fontsize{7.4bp}{8.9bp}\selectfont}
+\newcommand{\refineSmallFont}{\sffamily\fontsize{6.6bp}{7.9bp}\selectfont}
+\newsavebox{\refineContent}
+\newcommand{\refineLead}[1]{\node[ref text,font=\refineLeadFont,text=refInk,text width=14.6cm] at (0,0) {#1};}
+% name, x, y, width, height, fill, heading, body
+\newcommand{\refineBox}[8]{%
+ \path[fill=#6,rounded corners=3pt] (#2,#3) rectangle (#2+#4,#3+#5+.24);
+ \node[anchor=north west,inner sep=0pt,font=\refineBodyFont] at (#2+.18,#3+.15) {%
+  \sbox{\refineContent}{\begin{minipage}{\dimexpr#4cm-.36cm\relax}\raggedright\setlength{\parskip}{0pt}\hyphenpenalty=10000\emergencystretch=.5em
+   {\refineHeadFont\color{refPurpleInk}#7}\mlopsCardBreak{\refineBodyFont\color{refMuted}#8\par}\end{minipage}}%
+  \ifdim\dimexpr\ht\refineContent+\dp\refineContent\relax>\dimexpr#5cm-.06cm\relax
+   \PackageWarning{mlops-content-refinements}{Refinement box #1 height \the\dimexpr\ht\refineContent+\dp\refineContent\relax\space exceeds available \the\dimexpr#5cm-.06cm\relax}\fi
+  \usebox{\refineContent}};
+ \node[anchor=north west,inner sep=0pt,outer sep=0pt,minimum width=#4cm,minimum height=#5cm+.24cm] (#1) at (#2,#3) {};}
+\newcommand{\refineText}[5]{\node[ref text,font=\refineBodyFont,text width=#3cm] at (#1,#2) {{\refineHeadFont\color{refPurpleInk}#4}\mlopsCardBreak#5};}
+\newcommand{\refineBand}[2]{\path[fill=refSkyPale,rounded corners=3pt] (0,#1) rectangle (14.6,#1+.67);\node[anchor=north west,inner sep=0pt,text=refMuted,align=left,text width=14.2cm,font=\refineSmallFont] at (.2,#1+.13) {#2};}
+\tikzset{refine arrow/.style={-{Stealth[length=1.6mm,width=1mm]},draw=brandaccent,line width=.7pt},refine control/.style={refine arrow,dashed}}
+
+% A single canvas header. Arguments select the fill, text width and type.
+\newcommand{\canvasIntro}[5]{%
+  \fill[#1] (-0.08,-0.10) rectangle (14.68,6.10);
+  \node[ref text,font=#2,text width=#3cm] at (0,#4) {#5};}
+\newcommand{\canvasSource}[1]{\mlopsSourceNode{#1}}
+\endinput

@@ -9,7 +9,7 @@
 \mlopsFrameContext{v7-day09-core-351}
 
 \begin{frame}[label=v7-day09-core-351]{Understanding Distribution Changes Behind Drift}
-\courseIntro{Identify which distribution changed to determine what can be detected from inputs alone and what requires labels.}
+\courseIntro{First identify which distribution changed. Then determine whether you can detect the change from inputs alone or need outcome labels.}
 \begin{mlfigure}\begin{adjustbox}{max totalheight=0.66\textheight}%
 % --- inlined from figures/day09/drift-taxonomy.tikz ---
 \begin{tikzpicture}[node distance=6mm and 10mm, font=\sffamily\scriptsize]
@@ -59,7 +59,7 @@ MMD (RBF, permutation) & multivariate and embeddings, $p < 0.05$ & kernel bandwi
 \begin{frame}[label=v7-day09-core-353]{Choosing Drift Windows and Thresholds}
 \begingroup
 \overviewstyle
-\overviewlead{A drift alert needs a defined comparison population, statistically appropriate windows, and a response policy before it can justify retraining.}
+\overviewlead{Before using a drift alert to justify retraining, define which populations to compare, choose statistically appropriate time windows and agree on how to respond.}
 \begin{trainingflowrow}[standard]
 \trainingflowcard{1 Choose populations}{Choose a reference population and a comparison window.}
 \trainingflowcard{2 Account for statistics}{Account for sample size, seasonality, and the number of simultaneous tests.}
@@ -126,7 +126,7 @@ Versioned reference; seasonality-aligned windows with a minimum $N$; importance-
 \begin{frame}[label=v56-drift-diagnostic-scenario]{Drift Diagnosis Scenarios}
 \begin{referencecanvas}
 \refineLead{A distribution alert identifies a change to investigate. Labeled outcomes and pipeline evidence establish whether the service has degraded.}
-\refineBox{shift}{0}{1.25}{7.0}{2.3}{refSkyPale}{Input distribution changes}{A new tenant changes feature frequencies, but representative labeled quality remains within the agreed gates. Diagnose data drift and inspect slices before retraining.}
+\refineBox{shift}{0}{1.25}{7.0}{2.3}{refSkyPale}{Input distribution changes}{A new tenant changes how often feature values occur, but performance on a representative labeled sample still meets the agreed thresholds. Diagnose data drift and inspect slices before retraining.}
 \refineBox{quality}{7.55}{1.25}{7.05}{2.3}{refPurplePale}{Labeled quality deteriorates}{Feature histograms look stable, but error metrics have worsened for a cohort whose labels have had time to arrive. Investigate conditional behavior, label integrity, transformations and release changes.}
 \refineText{0}{4.1}{7.0}{Separate the hypotheses}{Data drift concerns P(X). Concept drift concerns a change in P(Y given X), which an unlabeled feature test alone cannot establish.}
 \refineText{7.55}{4.1}{7.05}{Choose an evidence-driven response}{Validate the measurement, localize affected cohorts, assess impact, and then repair, recalibrate or retrain as appropriate.}
@@ -138,7 +138,7 @@ Versioned reference; seasonality-aligned windows with a minimum $N$; importance-
 \mlopsFrameContext{v64-code-06-d09-t05}
 \begin{frame}[fragile,label=v64-code-06-d09-t05]{In Code: PSI and Jensen–Shannon}
 \vspace*{-2bp}\courseIntro{Compare the same bins in two distributions to measure how far the observed data has moved from its reference.}
-\renewcommand{\mlopscodesize}{\fontsize{6.55bp}{7.2bp}\selectfont\lineskiplimit=-2pt}\renewcommand{\mlopsCodeGap}{1.5pt}\renewcommand{\mlopsCodeVerticalPadding}{1.75pt}
+\mlopsCodeProfile{size6p55on7p2tight}
 \begin{code}[title={\file{src/mlopslab/metrics.py}}]{python}
 def psi(expected: np.ndarray, actual: np.ndarray, eps: float = 1e-4) -> float:
     """Population stability index between two frequency vectors over the same bins."""
@@ -160,9 +160,9 @@ def js_distance(p: np.ndarray, q: np.ndarray) -> float:
 \end{code}
 \vspace{5.5pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{1}\enspace Both vectors need positive totals. After normalization, PSI uses epsilon to protect individual zero bins.\par}
+\column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{1}\enspace Both vectors need positive totals. After normalizing the counts, use epsilon in the PSI calculation to handle bins with zero frequency.\par}
 \column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{2}\enspace PSI and Jensen–Shannon distance measure effect size. Their thresholds can stay fixed even when large samples yield low p-values for small changes.\par}
-\end{columns}\renewcommand{\mlopsSourceOffset}{0.52cm}
+\end{columns}
 \source{Course repository excerpt, Src. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

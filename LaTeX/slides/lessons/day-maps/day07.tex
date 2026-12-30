@@ -8,7 +8,7 @@
 \dayMapBox{app}{0}{2.05}{4.3}{1.65}{refPurplePale}{Application entry}{Gateway, prompt versions, guardrails, caching and approved fallbacks shape each request.}
 \dayMapBox{engine}{5.15}{2.05}{4.3}{1.65}{refSkyPale}{Serving engine choices}{vLLM / TensorRT-LLM / TGI. Prefill processes prompts; decode generates tokens.}
 \dayMapBox{gpu}{10.3}{2.05}{4.3}{1.65}{refGreenPale}{Distributed execution}{TP / PP / DP and context sharding place weights and cache across GPU workers.}
-\dayMapBox{context}{0}{4.20}{4.3}{1.85}{refGreenPale}{Retrieval and memory}{Governed context and approved memory state feed the application within quality and latency budgets.}
+\dayMapBox{context}{0}{4.20}{4.3}{1.85}{refGreenPale}{Retrieval and memory}{Supply the application with authorized context and approved memory records while meeting quality and latency targets.}
 \dayMapBox{efficiency}{5.15}{4.20}{4.3}{1.85}{refPale}{Token and KV efficiency}{KV blocks, continuous batching and quantization trade memory, latency and model quality.}
 \dayMapBox{agent}{10.3}{4.20}{4.3}{1.85}{refPurplePale}{Agent operations}{LangGraph / MCP; tool permissions, memory, task budgets and traces govern the agent loop.}
 \draw[day map exchange] (app.east)--(engine.west);

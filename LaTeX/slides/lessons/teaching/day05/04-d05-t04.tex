@@ -11,7 +11,7 @@
 \begin{frame}[label=v7-day05-core-185]{Routing Requests Across Multiple Models}
 \begingroup
 \overviewstyle
-\overviewlead{Multi-model serving resolves the requested artifact under tenant authorization, then records which version actually processed the request.}
+\overviewlead{Check that the tenant may use the requested model, load or reuse the correct artifact, and log which version handled the request.}
 \begin{trainingflowrow}[standard]
 \trainingflowcard{1 Resolve model}{Resolve the requested model identity to a reviewed version.}
 \trainingflowcard{2 Authorize tenant}{Check tenant access before loading or invoking the model.}
@@ -33,7 +33,7 @@
 \trainingcard[\mlopsCardCompositionHeight]{Workflow routing}{A workflow can route or combine results from several models.}
 \end{traininggrid}
 \vspace{\mlopsGapBlock}
-\trainingband{Boundary criteria}{Choose the boundary from ownership, latency, and failure-isolation requirements.}
+\trainingband{Boundary criteria}{Decide who coordinates the models based on team responsibilities, latency limits and which failures must stay isolated.}
 \endgroup
 \end{frame}
 
@@ -86,7 +86,7 @@
 \begin{frame}[fragile,label=v7-day05-restored-049]{Building Triton Inference Ensembles}
 \begingroup
 \overviewstyle
-\overviewlead{A Triton ensemble joins named tensor interfaces inside the server so preprocessing and prediction execute without another client round trip.}
+\overviewlead{A Triton ensemble connects the named output tensors of one model to the input tensors of the next. The client can request preprocessing and prediction in one call.}
 \small
 \begin{columns}[T,onlytextwidth]
 \column{0.317\textwidth}
@@ -143,7 +143,7 @@
 \mlopsFrameContext{v64-code-04-d05-t04}
 \begin{frame}[fragile,label=v64-code-04-d05-t04]{In Code: A Tokenizer and Model Ensemble}
 \vspace*{-2bp}\courseIntro{The tokenizer’s outputs must match the model’s expected inputs for Triton to run both steps as one request.}
-\renewcommand{\mlopscodesize}{\fontsize{6.55bp}{7.2bp}\selectfont\lineskiplimit=-2pt}\renewcommand{\mlopsCodeGap}{1.5pt}\renewcommand{\mlopsCodeVerticalPadding}{1.75pt}
+\mlopsCodeProfile{size6p55on7p2tight}
 \begin{code}[title={\file{labs/C05.1-serving-platforms/triton/icop\_intent/config.pbtxt}}]{pbtxt}
 # Ensemble: TEXT -> icop_tokenizer -> icop_intent_onnx -> logits. One request, two models.
 name: "icop_intent"
@@ -169,6 +169,6 @@ ensemble_scheduling {
 \column{0.48\textwidth}{\fontsize{6.45bp}{7.1bp}\selectfont\textbf{1}\enspace Clients send text; tokenization is versioned with the model inside the server.\par}
 \column{0.48\textwidth}{\fontsize{6.45bp}{7.1bp}\selectfont\textbf{2}\enspace Each step maps named tensors, so either stage can be replaced independently.\par}
 \end{columns}
-\renewcommand{\mlopsSourceOffset}{0.52cm}\source{Course repository excerpt, C05.1. File and line references are in Code-examples.csv.}
+\source{Course repository excerpt, C05.1. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

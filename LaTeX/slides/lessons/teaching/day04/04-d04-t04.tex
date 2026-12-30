@@ -17,7 +17,7 @@
   \item SageMaker automation monitors the \inlinecode{ModelApprovalStatus} recorded by \inlinecode{RegisterModel}.
 \end{itemize}
 \begin{keypoint}
-Human approval, where required, is a step \emph{in} the pipeline with a recorded identity - never a Slack thread beside it.
+When human approval is required, record the approver's identity and decision in the pipeline. A separate Slack thread is insufficient.
 \end{keypoint}
 \source{Google MLOps Level 1; TFX Evaluator; Databricks MLOps workflow; SageMaker Pipelines steps (2026).}
 \end{frame}
@@ -62,7 +62,7 @@ Human approval, where required, is a step \emph{in} the pipeline with a recorded
 \begin{frame}[label=v19-tool-bridge-21]{Running Retraining Workflows on Kubernetes}
 \begingroup
 \overviewstyle
-\overviewlead{Continuous training needs repeatable container execution with dependencies, limits, and controlled triggers.}
+\overviewlead{For repeatable training runs, define what triggers the workflow, how container tasks depend on one another, and which execution limits apply.}
 \begin{traininggrid}{3}
 \trainingcard[\mlopsBridgeCardHeight]{Execute with Argo Workflows}{Argo Workflows is a Kubernetes-native engine for step-based and DAG-based container workflows.}
 \trainingcard[\mlopsBridgeCardHeight]{Trigger deliberately}{CronWorkflows provide scheduled execution; Argo Events can connect external events to workflow submission.}
@@ -82,15 +82,16 @@ Human approval, where required, is a step \emph{in} the pipeline with a recorded
 
 \begin{frame}[label=v7-day04-restored-017]{Automating GPU Training and Registration}
 \begin{referencecanvas}
-\refineLead{Fast checks protect expensive GPU time. Record the candidate, approve it for production, and route traffic to it in separate controlled steps.}
+\refineLead{Run inexpensive checks before allocating GPUs to training. Record the candidate, approve it for production, and route traffic to it in separate controlled steps.}
 \refineBox{f0}{0.000}{1.1}{4.45}{2.5}{refPurplePale}{\inlineStepTitle{1}{Pass inexpensive checks}}{Run unit, data and policy checks before the GPU training job becomes eligible.}
 \refineBox{f1}{5.075}{1.1}{4.45}{2.5}{refSkyPale}{\inlineStepTitle{2}{Capture and evaluate}}{Persist candidate c42, run/data identity and reports even when it fails. Compare with the named champion.}
 \draw[refine arrow] (f0.east) -- (f1.west);
-\refineBox{f2}{10.150}{1.1}{4.45}{2.5}{refGreenPale}{\inlineStepTitle{3}{Authorize promotion}}{Apply versioned gates and approval. Only the approved release tuple may enter deployment and controlled traffic exposure.}
+\refineBox{f2}{10.150}{1.1}{4.45}{2.5}{refGreenPale}{\inlineStepTitle{3}{Authorize promotion}}{Apply versioned gates and approval. Deploy and route traffic only to the approved combination of release components.}
 \draw[refine arrow] (f1.east) -- (f2.west);
-\refineText{0}{4.08}{7.0}{Two valid registry policies}{A registry may record an unapproved candidate before gates, or accept only gated candidates. State which write is controlled.}
+\def\refineBodyFont{\sffamily\fontsize{6.85bp}{7.85bp}\selectfont}
+\refineText{0}{4.08}{7.0}{Two valid registry policies}{A registry may record an unapproved candidate before gates, or accept only gated candidates. State whether checks must pass before the registry can record the candidate or only before it can be promoted.}
 \refineText{7.55}{4.08}{7.05}{Lab C04.1}{The course workflow trains, gates, then publishes to the registry after review. A rejected candidate still keeps its run and evaluation evidence.}
-\refineBand{5.58}{Registering a candidate records identity. It does not by itself grant production approval or release traffic.}
+\refineBand{5.80}{Registering a candidate records identity. It does not by itself grant production approval or release traffic.}
 \end{referencecanvas}
 \end{frame}
 
@@ -114,7 +115,7 @@ Anything else stops at \inlinecode{@challenger} for a human: architecture change
 \mlopsFrameContext{v64-code-04-d04-t04}
 \begin{frame}[fragile,label=v64-code-04-d04-t04]{In Code: Drift Alert to Retraining}
 \courseIntro{A drift alert can request retraining without authorizing deployment of the resulting model.}
-\renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
+\mlopsCodeProfile{size7on8}
 \begin{code}[title={\file{platform/helm-values/kube-prometheus-stack.yaml}}]{yaml}
   config:
     route:
@@ -133,7 +134,7 @@ Anything else stops at \inlinecode{@challenger} for a human: architecture change
 \end{code}
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace The first match sends ModelInputDrift to ct-trigger, even for a page. Promotion still requires checks.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace The first matching route sends ModelInputDrift alerts to ct-trigger even if they would otherwise page the on-call team. Promotion still requires checks.\par}
 \column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Other matching course services use course-webhook. Unmatched alerts go to the null receiver.\par}
 \end{columns}
 \source{Course repository excerpt, Platform. File and line references are in Code-examples.csv.}

@@ -41,7 +41,7 @@
 \begin{frame}[label=v29-network-storage-integration]{Network and Storage Integration}
 \begingroup
 \toolcontextstyle
-\overviewlead{Distributed AI workloads need both an accelerated communication path and a dependable path to datasets and model artifacts.}
+\overviewlead{Distributed AI workloads need fast communication between workers and reliable access to datasets and model artifacts.}
 \begin{traininggrid}{3}
 \trainingcard[\mlopsBridgeCardHeight]{Reconcile network software}{NVIDIA Network Operator manages configured host-network components, including NVIDIA networking drivers, device plugins, Container Network Interface (CNI) plugins, and IP address management (IPAM).}
 \trainingcard[\mlopsBridgeCardHeight]{Connect storage volumes}{The Container Storage Interface (CSI) standard lets Kubernetes use external storage drivers. A driver exposes supported volume provisioning, attachment, and mounting operations for the chosen storage system.}
@@ -115,7 +115,8 @@ RoCE without lossless config (PFC/ECN) or default MTU; training and storage on o
 \begin{frame}[label=v30-intro-network-operator,optional]{NVIDIA Network Operator}
 \lefthyphenmin=3\relax\righthyphenmin=3\relax\uchyph=0\relax
 \begin{referencecanvas}
-\infraBackdrop{INFRASTRUCTURE AUTOMATION}{The NVIDIA Network Operator manages networking software on Kubernetes nodes while network teams manage the physical fabric.}
+\hyphenpenalty=10000\relax
+\canvasIntro{white}{\refLead}{14.45}{0.04}{The NVIDIA Network Operator manages networking software on Kubernetes nodes while network teams manage the physical fabric.}
 \infraPanel{0}{1.00}{7.05}{4.80}{refPale}
 \node[ref text,font=\refLabel,text=refSlate] at (0.25,1.28) {SOFTWARE STACK ISOLATION};
 \infraNode{net-control}{3.525}{2.18}{6.45}{0.85}{white}{Kubernetes Control Plane}{Orchestrates Pods, workloads and policies}
@@ -123,9 +124,9 @@ RoCE without lossless config (PFC/ECN) or default MTU; training and storage on o
 \infraNode{net-fabric}{3.525}{4.88}{6.45}{1.05}{white}{Physical Network Fabric}{ConnectX host adapters, switches and cables\par Separate fabric configuration and validation}
 \infraEdge{net-control}{south}{net-operator}{north}
 \infraEdge{net-operator}{south}{net-fabric}{north}
-\infraCard{7.40}{1.00}{7.20}{2.20}{refPale}{What It Solves}{Network Operator is a Kubernetes operator for node network software. Central reconciliation reduces driver and plugin drift and enables configured RDMA and GPUDirect paths.}
+\infraCard{7.40}{1.00}{7.20}{2.20}{refPale}{What It Solves}{Network Operator is a Kubernetes operator for node network software. The operator keeps drivers and plugins aligned with the configuration and enables RDMA and GPUDirect where configured.}
 \infraCard{7.40}{3.55}{7.20}{2.25}{refPale}{When to Deploy}{Use the operator when drivers and plugins need coordinated upgrades across supported nodes. Network teams still validate fabric performance and manage switch policies.}
-\infraSource{Source: NVIDIA Network Operator documentation}
+\canvasSource{Source: NVIDIA Network Operator documentation}
 \end{referencecanvas}
 
 \end{frame}
@@ -163,7 +164,7 @@ RoCE without lossless config (PFC/ECN) or default MTU; training and storage on o
 \begin{frame}[label=v30-intro-nccl]{NCCL Collective Communication}
 \lefthyphenmin=3\relax\righthyphenmin=3\relax\uchyph=0\relax
 \begin{referencecanvas}\hyphenpenalty=10000\relax
-\infraBackdrop{DISTRIBUTED INTERCONNECT}{NCCL uses the available GPU and network links to exchange tensors among distributed training processes.}
+\canvasIntro{white}{\refLead}{14.45}{0.04}{NCCL uses the available GPU and network links to exchange tensors among distributed training processes.}
 \infraPanel{0}{1.00}{14.60}{1.75}{refPurplePale}
 \infraNode{nccl-framework}{2.35}{1.88}{4.10}{1.00}{refPurplePale}{Distributed Framework}{PyTorch / Megatron}
 \infraNode{nccl-primitives}{7.30}{1.88}{3.95}{1.10}{white}{NCCL Primitives}{All-Reduce / All-Gather\par Collective and point-to-point operations}
@@ -173,7 +174,7 @@ RoCE without lossless config (PFC/ECN) or default MTU; training and storage on o
 \infraCard{0}{3.10}{4.66}{2.65}{refPale}{Purpose}{PyTorch can use the NVIDIA Collective Communications Library (NCCL) to share gradients and other tensors across GPUs.}
 \infraCard{4.97}{3.10}{4.66}{2.65}{refPale}{Bottleneck Focus}{NCCL reduces collective overhead, but a slow or busy link can still delay every worker.}
 \infraCard{9.94}{3.10}{4.66}{2.65}{refPale}{Best Practice}{Match the transport to the hardware. Test the links and topology before tuning model compute.}
-\infraSource{Source: NVIDIA NCCL user guide}
+\canvasSource{Source: NVIDIA NCCL user guide}
 \end{referencecanvas}
 
 \end{frame}
@@ -190,8 +191,10 @@ RoCE without lossless config (PFC/ECN) or default MTU; training and storage on o
   \node[layer, minimum width=84mm, below=of nvme] (pfs) {parallel FS / NVMe-oF: 100s of GB/s-TB/s aggregate};
   \node[layer, minimum width=102mm, below=of pfs] (obj) {object storage: exabytes; GB/s per client; system of record};
   \node[layer, minimum width=114mm, below=of obj] (arc) {archive / lifecycle tiers};
-  \draw[flow teal] ([xshift=-10mm]obj.west) -- node[lbl, left, align=right]{stage\\datasets} ([xshift=-10mm]nvme.west);
-  \draw[flow amber] ([xshift=10mm]hbm.east) -- node[lbl, right, align=left]{async\\checkpoints} ([xshift=10mm]obj.east);
+  \coordinate (stage) at ([xshift=-3mm]obj.west);
+  \coordinate (save) at ([xshift=3mm]obj.east);
+  \draw[flow teal] (stage) -- node[lbl,left=1mm,align=right]{stage\\datasets} (stage |- nvme.west);
+  \draw[flow amber] (save |- hbm.east) -- node[lbl,right=1mm,align=left]{async\\checkpoints} (save);
 \end{tikzpicture}
 \end{mlfigure}
 \source{Illustrative hardware capacities and bandwidths from the Day 1 brief; measure the selected deployment.}
@@ -201,7 +204,8 @@ RoCE without lossless config (PFC/ECN) or default MTU; training and storage on o
 
 \begin{frame}[label=v7-day01-core-022]{Matching Storage to Access Patterns}
 \begin{referencecanvas}
-\refineLead{Identify each workload’s authoritative data source, processing location and access identity.}
+\hyphenpenalty=10000\relax
+\refineLead{For each workload, identify the authoritative copy of the data, where processing runs, and which identity reads the data.}
 \path[fill=refSkyPale] (0,1.1) rectangle (14.6,1.72);
 \node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.860cm] at (0.170,1.28) {Storage layer};
 \node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=4.910cm] at (3.370,1.28) {Production role};
@@ -220,7 +224,7 @@ RoCE without lossless config (PFC/ECN) or default MTU; training and storage on o
 \node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.860cm] at (0.170,4.645) {Persistent volume};
 \node[ref text,font=\refineBodyFont,text=refMuted,text width=4.910cm] at (3.370,4.645) {Data that must survive Pod replacement};
 \node[ref text,font=\refineBodyFont,text=refMuted,text width=5.810cm] at (8.620,4.645) {Check access modes, capacity, ownership and cleanup for the actual implementation.};
-\refineBand{5.65}{Stage -> verify identity -> reuse only an exact cache key. Measure staging separately from training or scoring.}
+\refineBand{5.65}{Stage the data and verify its identity. Reuse cached data only when the cache key matches exactly. Measure staging separately from training or scoring.}
 \end{referencecanvas}
 
 
@@ -231,14 +235,15 @@ RoCE without lossless config (PFC/ECN) or default MTU; training and storage on o
 \begin{frame}[label=v7-day01-core-026]{Budgeting Training Checkpoint Stalls}
 \begin{referencecanvas}
 \refineLead{Decide what state to save, how long training can pause, and when the checkpoint counts as durable.}
-\refineBox{flow0}{0.0}{1.2}{4.45}{2.55}{refPurplePale}{\inlineStepTitle{1}{Estimate write demand}}{Count the actual model, optimizer and other saved state. Divide bytes by effective shared write throughput.}
+\refineBox{flow0}{0.0}{1.2}{4.45}{2.55}{refPurplePale}{\inlineStepTitle{1}{Estimate write demand}}{Add up the bytes needed to save the model, optimizer, and any other checkpoint state. Divide bytes by effective shared write throughput.}
 \refineBox{flow1}{5.075}{1.2}{4.45}{2.55}{refSkyPale}{\inlineStepTitle{2}{Compare pause budget}}{0.98 TB / 20 GB/s takes 49 s. For 1,800 s of work, a 2\% wall-time cap allows 36.7 s of pause.}
 \refineBox{flow2}{10.15}{1.2}{4.45}{2.55}{refGreenPale}{\inlineStepTitle{3}{Measure the whole path}}{Include serialization, synchronization and contention. Before staging or sharding asynchronously, test completion checks and restores.}
 \draw[refine arrow] (flow0.east) -- (flow1.west);
 \draw[refine arrow] (flow1.east) -- (flow2.west);
+\def\refineBodyFont{\sffamily\fontsize{6.85bp}{7.85bp}\selectfont}
 \refineText{0}{4.18}{7.0}{Durability boundary}{A host-memory or local-NVMe staging copy is not the same as a completed durable checkpoint.}
-\refineText{7.55}{4.18}{7.05}{Acceptance evidence}{Measure how long training pauses separately from how long the checkpoint takes to finish writing. Verify restores and test the intended failure scope.}
-\refineBand{5.65}{Saved state: 14 B/param = 2 BF16 weights + 4 FP32 master + 8 Adam moments; gradients are not saved. In GPU memory they add 2 B: the 16 B/param of Day 3 ZeRO.}
+\refineText{7.55}{4.18}{7.05}{Acceptance evidence}{Measure how long training pauses separately from how long the checkpoint takes to finish writing. Test whether you can restore the checkpoint after the failures it is meant to withstand.}
+\refineBand{5.82}{Saved state: 14 B/param = 2 BF16 weights + 4 FP32 master + 8 Adam moments; gradients are not saved. In GPU memory they add 2 B: the 16 B/param of Day 3 ZeRO.}
 \end{referencecanvas}
 \end{frame}
 
@@ -247,7 +252,7 @@ RoCE without lossless config (PFC/ECN) or default MTU; training and storage on o
 \begin{frame}[label=v7-day01-core-027]{Defining a Storage Benchmark Contract}
 \begingroup
 \overviewstyle
-\overviewlead{A useful storage benchmark reproduces the workload's access pattern and environment so throughput and latency support a capacity decision.}
+\overviewlead{Reproduce the workload's access pattern and environment so you can use measured throughput and latency to size storage.}
 \begin{traininggrid}{2}
 \trainingcard[\mlopsCardGridHeight]{Workload specification}{Specify file size, access pattern, concurrency, and the storage tier.}
 \trainingcard[\mlopsCardGridHeight]{Cold and warm reads}{Measure cold and warm reads separately.}
@@ -261,7 +266,7 @@ RoCE without lossless config (PFC/ECN) or default MTU; training and storage on o
 \mlopsFrameContext{v64-code-05-d01-t05}
 \begin{frame}[fragile,label=v64-code-05-d01-t05]{In Code: The Checkpoint Stall Budget}
 \vspace*{-2bp}\courseIntro{Compare the time training pauses during a checkpoint with the useful work completed between checkpoints.}
-\renewcommand{\mlopscodesize}{\fontsize{6.55bp}{7.2bp}\selectfont\lineskiplimit=-2pt}\renewcommand{\mlopsCodeGap}{1.5pt}\renewcommand{\mlopsCodeVerticalPadding}{1.75pt}
+\mlopsCodeProfile{size6p55on7p2tight}
 \begin{code}[title={\file{labs/C01.2-gpu-platform-evidence/tools/stall\_budget.py}}]{python}
 def budget(params: float, write_mbps: float, interval_min: float, kind: str = "adam-mixed",
            host_copy_gbps: float = 10.0, overhead_mb: float = 50.0) -> dict:
@@ -286,6 +291,6 @@ def budget(params: float, write_mbps: float, interval_min: float, kind: str = "a
 \column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{2}\enspace Stall share = pause / (useful interval + pause). A 49 s pause after 1,800 s of work costs 2.65\%.\par}
 \end{columns}
 \vspace*{0bp}
-\renewcommand{\mlopsSourceOffset}{0.52cm}\source{Course repository excerpt, C01.2. File and line references are in Code-examples.csv.}
+\source{Course repository excerpt, C01.2. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

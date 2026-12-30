@@ -48,7 +48,7 @@ Gateway 99.99\,\% \(\rightarrow\) router 99.99\,\% \(\rightarrow\) model tier 99
 \begin{frame}[label=v7-day08-core-308]{Designing Regional and Zonal Redundancy}
 \compactIntro{Trace what happens when a zone or region fails to see which requests can continue and which data must be restored.}
 \renewcommand{\mlopsFigureMaxHeight}{0.66\textheight}\renewcommand{\mlopsFigureMaxHeight}{142bp}\begin{mlfigure}[0.73]% --- inlined from figures/day08/ha-topology.tikz ---
-\begin{tikzpicture}[node distance=4mm and 6mm, font=\sffamily\scriptsize,every node/.append style={execute at begin node={\fontsize{8.5bp}{9.3bp}\selectfont}}]
+\begin{tikzpicture}[node distance=4mm and 6mm, font=\sffamily\scriptsize,every node/.append style={execute at begin node={\fontsize{9bp}{9.3bp}\selectfont}}]
   \node[svc, wide] (gslb) {global steering\\anycast / DNS / GSLB};
   % - region A
   \node[pod, below=8mm of gslb, xshift=-60mm] (a1) {AZ a\\gw + router\\model pods};
@@ -93,9 +93,9 @@ Gateway 99.99\,\% \(\rightarrow\) router 99.99\,\% \(\rightarrow\) model tier 99
 \begingroup
 \overviewstyle
 \trainingfontprofile{dense-card}
-\overviewlead{Recovery planning separates acceptable loss, restoration time, and available replay history.}
+\overviewlead{Set separate limits for acceptable data loss and time to restore service. Check how much event history is available for replay.}
 \begin{traininggrid}{3}
-\trainingcard[\mlopsGuideCardHeight]{Recovery point objective}{Set the maximum acceptable data-loss interval per asset and failure scenario. Verify the latest durable point the recovery location can actually restore.}
+\trainingcard[\mlopsGuideCardHeight]{Recovery point objective}{Set the maximum acceptable data-loss interval per asset and failure scenario. Test which backup or checkpoint at the recovery site gives you the most recent restorable data.}
 \trainingcard[\mlopsGuideCardHeight]{Recovery time objective}{Set the maximum restoration delay. Include detection, failover, provisioning, replay, model warmup, and service validation.}
 \trainingcard[\mlopsGuideCardHeight]{Replay window}{Kafka retention and cleanup bound replay history. Retention is not RPO. Long retention does not guarantee a recent recoverable point.}
 \end{traininggrid}
@@ -111,13 +111,13 @@ Gateway 99.99\,\% \(\rightarrow\) router 99.99\,\% \(\rightarrow\) model tier 99
 
 \begin{frame}[label=v7-day08-core-309]{Model Service Recovery Decisions}
 \begin{referencecanvas}
-\refineLead{Choose a recovery action from the failure mode so health checks do not amplify an outage.}
+\refineLead{Match the response to the fault so a health check does not make the outage worse by repeatedly restarting workers.}
 \refineBox{load}{0}{1.08}{4.3}{2.6}{refSkyPale}{Slow model startup}{The reviewed model is still loading within its permitted startup budget. Keep traffic away from the replica until startup checks pass and normal liveness checks begin.}
 \refineBox{dependency}{5.15}{1.08}{4.3}{2.6}{refPurplePale}{Required dependency fails}{The process is alive but cannot meet the request contract. Apply readiness and approved fallback policy. Restarting every replica can add cold starts without repairing the dependency.}
 \refineBox{stuck}{10.3}{1.08}{4.3}{2.6}{refRosePale}{Confirmed stuck process}{A scoped liveness condition justifies replacement. Bound restart storms and confirm loading, warmup and traffic readiness before capacity returns.}
 \refineText{0}{4.15}{7.0}{Capacity consequence}{Monitor ready replicas, in-flight work and service SLIs during recovery. Probe timing must account for model size, startup time and dependency behavior.}
 \refineText{7.6}{4.15}{7.0}{Separate model evidence}{A process can recover while feature compatibility or prediction quality remains wrong. Their checks and owners continue independently.}
-\refineSource{Source: Kubernetes startup, readiness and liveness probes; course model-serving and recovery contracts.}
+\canvasSource{Source: Kubernetes startup, readiness and liveness probes; course model-serving and recovery contracts.}
 \end{referencecanvas}
 \end{frame}
 
@@ -160,6 +160,7 @@ Stateless tiers are only as available as the stateful ones behind them: feature 
 
 \begin{frame}[label=v56-zonal-failover-capacity]{Zonal Failover Capacity Example}
 \begin{referencecanvas}
+\hyphenpenalty=10000\relax
 \refineLead{Illustrative design: peak demand is 450 requests/s and each ready replica sustains 100 requests/s within the agreed latency target.}
 \path[fill=refSkyPale] (0,1.1) rectangle (14.6,1.72);
 \node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.860cm] at (0.170,1.28) {Uniform placement};
@@ -184,7 +185,7 @@ Stateless tiers are only as available as the stateful ones behind them: feature 
 \mlopsFrameContext{v64-code-06-d08-t06}
 \begin{frame}[fragile,label=v64-code-06-d08-t06]{In Code: A Disruption Budget}
 \courseIntro{A PodDisruptionBudget limits voluntary evictions made through the Kubernetes Eviction API.}
-\renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
+\mlopsCodeProfile{size7on8}
 \begin{code}[title={\file{labs/C04.2-gpu-infrastructure-delivery/charts/intent-serving/templates/pdb.yaml}}]{yaml}
 apiVersion: policy/v1
 kind: PodDisruptionBudget
@@ -199,7 +200,7 @@ spec:
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]
 \column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Node drains respect this budget when they use the Eviction API. Direct Pod deletions bypass it.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace maxUnavailable 0 in the rollout keeps the old version serving until the new one is ready.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace With maxUnavailable set to zero, the Deployment maintains the desired available count as new Pods replace old ones.\par}
 \end{columns}
 \source{Course repository excerpt, C04.2. File and line references are in Code-examples.csv.}
 \end{frame}

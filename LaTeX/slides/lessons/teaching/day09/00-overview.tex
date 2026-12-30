@@ -12,9 +12,9 @@
 \overviewstyle
 \overviewlead{AI observability must connect user symptoms, model behavior, and GPU execution so operators can identify which layer needs action.}
 \begin{traininggrid}{3}
-\trainingcard[\mlopsPartIntroCardHeight]{1 Correlate service telemetry}{Instrument metrics, logs, traces, and profiles with shared identities, bounded cardinality, and useful request-level context.}
+\trainingcard[\mlopsPartIntroCardHeight]{1 Correlate service telemetry}{Link metrics, logs, traces and profiles with common identifiers. Keep metric label cardinality bounded and retain enough request context to investigate problems.}
 \trainingcard[\mlopsPartIntroCardHeight]{2 Observe models and hardware}{Monitor prediction behavior, data paths, infrastructure health, and useful GPU activity rather than relying on utilization alone.}
-\trainingcard[\mlopsPartIntroCardHeight]{3 Assign alert owners}{Assign signal ownership, retain diagnostic context, and connect actionable alerts to a clear investigation or remediation path.}
+\trainingcard[\mlopsPartIntroCardHeight]{3 Assign alert owners}{Name the team responsible for each signal, retain the details needed for diagnosis and link alerts to investigation or recovery steps.}
 \end{traininggrid}
 \vspace{\mlopsGapBlock}
 \trainingband{Learning outcome}{Trace an observed service problem across application, model, and GPU signals to the responsible operational team.}
@@ -28,14 +28,13 @@
 
 \fill[refPaper] (-0.08,-0.10) rectangle (14.68,6.02);
 \fill[refSkyPale,rounded corners=4pt] (0,0.10) rectangle (14.60,4.02);
-\node[ref text,font=\refLabel,text=refPurpleInk] at (0.45,0.50) {INFRASTRUCTURE ARCHITECTURE};
-\node[ref text,font=\sffamily\bfseries\fontsize{17bp}{20bp}\selectfont,text=refInk,text width=12.7cm] at (0.45,1.12) {Unified Signals for AI Infrastructure};
-\node[ref text,font=\fontsize{10bp}{13bp}\selectfont,text=refMuted,text width=12.2cm] at (0.45,2.15) {Connect GPU health, node conditions, metrics, logs, traces, and cost allocation across Kubernetes training and serving workloads.};
-\node[ref text,font=\refBody,text=refPurpleInk,text width=12.5cm] at (0.45,3.20) {Collect trustworthy evidence, retain it in the right backend, and correlate it with workload and ownership metadata.};
+\node[ref text,font=\sffamily\bfseries\fontsize{17bp}{20bp}\selectfont,text=refInk,text width=12.7cm] at (0.45,0.66) {Unified Signals for AI Infrastructure};
+\node[ref text,font=\fontsize{10bp}{13bp}\selectfont,text=refMuted,text width=12.2cm] at (0.45,1.76) {Connect GPU health, node conditions, metrics, logs, traces, and cost allocation across Kubernetes training and serving workloads.};
+\node[ref text,font=\refBody,text=refPurpleInk,text width=12.5cm] at (0.45,3.00) {Store GPU health data, metrics, logs and traces in their respective backends and link them to the workload and its owner.};
 \obsNode{2.34}{4.87}{4.40}{1.08}{refPurplePale}{Health and Runtime Evidence}{DCGM and Node Problem Detector}
 \obsNode{7.30}{4.87}{4.40}{1.08}{refSkyPale}{Operational Diagnosis}{Prometheus, Thanos, Loki and OpenTelemetry}
 \obsNode{12.25}{4.87}{4.40}{1.08}{refGreenPale}{Financial Accountability}{OpenCost allocation and ownership views}
-\obsSource{Architecture preview: detection, storage, remediation, and cost policy remain distinct responsibilities.}
+\canvasSource{Architecture preview: detection, storage, remediation, and cost policy remain distinct responsibilities.}
 
 \end{referencecanvas}
 

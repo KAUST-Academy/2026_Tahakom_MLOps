@@ -4,14 +4,14 @@
 \subsection{Optimization in Practice}
 \mlopsFrameContext{v64-d06-order}
 \begin{frame}[label=v64-d06-order]{Which Inference Optimization to Try First}
-\courseIntro{Start with the measured bottleneck and choose a change whose benefit and quality risk you can test.}
+\courseIntro{Identify the bottleneck, then choose a change whose effect on performance and model quality you can measure.}
 \slidetablesmall
 \begin{tabularx}{\linewidth}{@{}rlYl@{}}\toprule
 \headrow \colhead{\#} & \colhead{Lever} & \colhead{Typical effect and risk} & \colhead{Gate}\\ \midrule
 1 & Measure and profile & finds the real bottleneck (I/O, tokenizer, queue) before touching the model & benchmark contract\\
-\lightrow 2 & Serving configuration & batching, instances, warm-up: often 2-5x throughput, no accuracy risk & latency SLO\\
+\lightrow 2 & Serving configuration & measure throughput and tail latency across batch sizes and instance counts & output checks and latency SLO\\
 3 & Runtime and graph & ORT or TensorRT, fused kernels, engine cache: lower latency, cold-start risk & output parity\\
-\lightrow 4 & Precision & FP16 or BF16 nearly free on GPU; INT8 or FP8 needs calibration and a gate & per-item agreement\\
+\lightrow 4 & Precision & check FP16/BF16 support and quality. Calibrate static scales on representative inputs. Measure dynamic scaling overhead. & per-item agreement\\
 5 & Model architecture & distillation, pruning, a smaller model: largest gains, needs retraining & full evaluation\\
 \bottomrule
 \end{tabularx}
@@ -26,15 +26,15 @@
 \begin{tabularx}{\linewidth}{@{}lYYl@{}}\toprule
 \headrow \colhead{Candidate} & \colhead{What we saw} & \colhead{Gate result} & \colhead{Decision}\\ \midrule
 FP32 ONNX & reference outputs and F1 & baseline & keep as reference\\
-\lightrow INT8, in-domain calibration & about 4x smaller file; on CPU not faster (embedding gather dominates) & pass & ship for cold start and memory\\
-INT8, mismatched calibration & highest macro F1 of all candidates & fail: 2 \% of messages change class, KL about 1000x & reject\\
-\lightrow TensorRT FP16 (GPU route) & engine build is the cold start; the cache removes it & pass on parity & ship with engine cache\\
+\lightrow INT8, \inlinecode{indomain\_all} & quantizing embeddings too gives a 4x smaller file with no CPU speedup & pass & ship for cold start and memory\\
+INT8, mismatched calibration & highest macro F1 of all candidates & fail: 2\% change class. KL divergence is 1,000--1,800 times the in-domain result. & reject\\
+\lightrow TensorRT FP16 (GPU route) & cache hits skip builds. Measure loading, setup and first inference. & pass on parity & ship with engine cache\\
 \bottomrule
 \end{tabularx}
 \vspace{3pt}
 \begin{traininggrid}{2}
-\trainingcard[2.1cm]{Lesson 1}{An aggregate metric can improve while individual decisions change: gate on per-item agreement.}
-\trainingcard[2.1cm]{Lesson 2}{A smaller model may still run at the same speed. Identify the slowest operation before choosing an optimization.}
+\trainingcard[1.75cm]{Lesson 1}{A higher F1 can hide changed decisions. Check per-item agreement.}
+\trainingcard[1.75cm]{Lesson 2}{A smaller model may run at the same speed. Profile the slowest operation first.}
 \end{traininggrid}
 \source{Course repository, Lab C06.1 reference results (CPU route; GPU numbers depend on the device).}
 \end{frame}

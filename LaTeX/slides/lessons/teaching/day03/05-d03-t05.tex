@@ -9,7 +9,7 @@
 \mlopsFrameContext{v7-day03-core-104}
 
 \begin{frame}[label=v7-day03-core-104]{Governing Deployable Model Versions}
-\courseIntro{Separate the identity of a model version from its deployment alias so a release can change without rewriting its history.}
+\courseIntro{Keep the model version ID fixed and move the deployment alias when the release changes. This preserves the release history.}
 \begin{mlfigure}
 \begin{tikzpicture}[node distance=4mm and 9mm, font=\sffamily\scriptsize]
   \node[comp, wide] (rm) {registered model\\name, owner, tags};
@@ -68,7 +68,7 @@ PATCH & repackaging, dependency fix, identical weights & CVE bump; runtime image
 \toolNote{0}{3.8}{7.0}{Deployment gate}{Registry and admission workflows accept only artifacts that satisfy the configured identity and verification policy.}
 \toolNote{7.6}{3.8}{7.0}{Assurance boundary}{A valid signature establishes artifact authenticity. Evaluation and vulnerability controls still assess quality and risk.}
 \toolTakeaway{Use explicit trusted issuers or keys, retained evidence and a defined verification-failure policy.}
-\toolSource{\href{https://docs.sigstore.dev/about/overview/}{Source: official Sigstore Artifact Signature Verification documentation}}
+\canvasSource{Source: \href{https://docs.sigstore.dev/about/overview/}{official Sigstore Artifact Signature Verification documentation}}
 \end{referencecanvas}
 
 \end{frame}
@@ -77,7 +77,7 @@ PATCH & repackaging, dependency fix, identical weights & CVE bump; runtime image
 
 \begin{frame}[label=v7-day03-core-109]{Model Artifact Verification Decisions}
 \begin{referencecanvas}
-\refineLead{Verification must cover the exact model package and the authorized release identity before a loader accepts it.}
+\refineLead{Before loading a model, verify the exact package and confirm that the signer was authorized to release it.}
 \refineBox{manifest}{0}{1.1}{4.3}{1.8}{refSkyPale}{Signed package}{An illustrative model directory contains weights, tokenizer and configuration. Its signed manifest identifies the approved files.}
 \refineBox{verify}{5.15}{1.1}{4.3}{1.8}{refPurplePale}{Verification policy}{Resolve the model identity and verify file digests, signature, expected signer and issuer. Retain the trust evidence.}
 \refineBox{gate}{10.3}{1.1}{4.3}{1.8}{refGreenPale}{Loader admission}{Verify package identity and release gates before loading. Keep the provenance record.}
@@ -86,7 +86,7 @@ PATCH & repackaging, dependency fix, identical weights & CVE bump; runtime image
 \refineText{5.05}{3.4}{4.45}{Unexpected signer}{A cryptographically valid signature from an unapproved identity fails release policy.}
 \refineText{10.1}{3.4}{4.45}{Poor model quality}{Authenticity can pass while evaluation fails. Keep the quality gate and the trust gate independent.}
 \refineBand{5.32}{The release identity signs immutable bytes. Image and model-directory workflows require the appropriate cosign or model-signing integration.}
-\refineSource{Source: OpenSSF Model Signing and Sigstore model-transparency.}
+\canvasSource{Source: OpenSSF Model Signing and Sigstore model-transparency.}
 \end{referencecanvas}
 
 \end{frame}
@@ -122,7 +122,7 @@ PATCH & repackaging, dependency fix, identical weights & CVE bump; runtime image
 \mlopsFrameContext{v64-code-05-d03-t05}
 \begin{frame}[fragile,label=v64-code-05-d03-t05]{In Code: Registering a Challenger}
 \courseIntro{Register a candidate separately so it can be evaluated without changing the model currently serving users.}
-\renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
+\mlopsCodeProfile{size7on8}
 \begin{code}[title={\file{labs/C04.1-gated-registry-release/ci/register.py}}]{python}
 mv = mlflow.register_model(f"models:/{meta['model_id']}", MODEL_NAME)
 tags = {"git.sha": meta.get("git.sha", "local"), "ci.run_url": meta.get("ci.run_url", ""),

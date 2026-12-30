@@ -61,7 +61,7 @@ Denial of service & unbounded consumption; adversarial long inputs; sponge examp
 \begin{frame}[label=v7-day10-core-382,optional]{AI Security Reference Selection}
 \begingroup
 \overviewstyle
-\overviewlead{Use attack taxonomies to identify threats and lifecycle guidance to plan when to review them.}
+\overviewlead{Use attack taxonomies to identify threats and lifecycle guidance to decide when to review each threat.}
 \begin{traininggrid}{2}
 \trainingcard[\mlopsCardGridHeight]{MITRE ATLAS}{MITRE ATLAS organizes adversary behavior against AI systems.}
 \trainingcard[\mlopsCardGridHeight]{NIST adversarial ML}{NIST adversarial ML guidance provides an attack and mitigation taxonomy.}
@@ -144,7 +144,7 @@ Improper Output Handling & LLM05 & LLM10\\\bottomrule
 % >>> phase2 content
 \mlopsFrameContext{v64-d10-vulnscan}
 \begin{frame}[label=v64-d10-vulnscan]{Scanning Images and Model Artifacts}
-\courseIntro{Different risks enter through images, dependencies, infrastructure and model files, so each artifact needs an appropriate check.}
+\courseIntro{Check container images, dependencies, infrastructure definitions and model files separately because they can contain different vulnerabilities.}
 \slidetablesmall
 \begin{tabularx}{\linewidth}{@{}lYll@{}}\toprule
 \headrow \colhead{What} & \colhead{Typical findings} & \colhead{Tool examples} & \colhead{When}\\ \midrule
@@ -185,8 +185,8 @@ Any severity, no fix yet & risk-register entry with a VEX statement (affected or
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-03-d10-t03}
 \begin{frame}[fragile,label=v64-code-03-d10-t03]{In Code: A Tool Allowlist for Agents}
-\courseIntro{Validate the requested tool and its arguments before allowing an agent to change external state.}
-\renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
+\courseIntro{Before an agent changes an external system, verify that it may use the requested tool and that the arguments are valid.}
+\mlopsCodeProfile{size7on8}
 \begin{code}[title={\file{labs/C07.2-agent-operations/services/tool\_gateway.py}}]{python}
 def call(c: Call, x_agent_id: str = Header(...)):
     pol = POLICY.get(x_agent_id)
@@ -205,7 +205,7 @@ def call(c: Call, x_agent_id: str = Header(...)):
 \end{code}
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Tools are allowed per agent identity; everything else is denied and audited.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Allow only the tools authorized for the agent's identity. Deny and log all other tool requests.\par}
 \column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Refunds over SAR 100 need approval by default. The gateway caps refunds at SAR 300 and the CRM at SAR 500.\par}
 \end{columns}
 \source{Course repository excerpt, C07.2. File and line references are in Code-examples.csv.}

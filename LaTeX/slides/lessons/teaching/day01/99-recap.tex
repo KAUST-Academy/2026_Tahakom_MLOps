@@ -2,7 +2,7 @@
 \mlopsFrameContext{v64-d01-recap}
 \begin{frame}[label=v64-d01-recap]{Day 1 Recap}
 \begin{itemize}
-  \item A GPU workload is admitted (Kueue), capped (ResourceQuota on requests) and placed (taints, selectors) by separate layers.
+  \item Kueue controls admission, ResourceQuota limits GPU requests, and the scheduler uses taints and selectors when placing Pods.
   \item GPU\_UTIL and SM\_ACTIVE measure activity. Size capacity from goodput at the SLO and cost per successful request.
   \item Use the checkpoint stall budget to estimate how much training time is lost while writing checkpoints.
 \end{itemize}

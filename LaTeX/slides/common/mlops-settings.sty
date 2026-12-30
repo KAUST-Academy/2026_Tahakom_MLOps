@@ -1,7 +1,7 @@
 % Central design tokens for the combined classroom deck.
 % Edit this file for course-wide typography, spacing, margins, and component sizes.
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{common/mlops-settings}[2026/10/16 v19 Classroom design settings]
+\ProvidesPackage{common/mlops-settings}[2026/12/30 v4.0 MLOps classroom slides]
 
 % Font roles use reference PDF bp on a 960 x 540 bp widescreen canvas.
 % The native 160 x 90 mm Beamer canvas scales these by 60/127.
@@ -33,7 +33,6 @@
 \mlopsDeclareFont{table-compact}{16}{18.5}
 \mlopsDeclareFont{inline-compact}{16.5}{20}
 \mlopsDeclareFont{statistic}{54}{62}
-\mlopsDeclareFont{statement}{50}{58}
 
 \mlopsDeclareFont{title-min}{31.5}{34}
 
@@ -77,9 +76,7 @@
 \newcommand{\mlopsFooterDepth}{0.14cm}
 % The breadcrumb has a fixed safe width; the page number retains its position.
 \newcommand{\mlopsFooterTextWidth}{13.9cm}
-\newcommand{\mlopsLabLinksOffset}{0.42cm}
-\newcommand{\mlopsSourceOffset}{0.62cm}
-\newcommand{\mlopsCompanionOffset}{1.13cm}
+\newcommand{\mlopsSourceOffset}{0.52cm}
 \newcommand{\mlopsCoverLeft}{1cm}
 \newcommand{\mlopsCoverRight}{0.85cm}
 \newcommand{\mlopsCoverHeader}{0.8cm}
@@ -91,22 +88,18 @@
 \newcommand{\mlopsCoverAuthorWidth}{12cm}
 
 % Vertical rhythm, lists, tables, and grid gutters.
-\newcommand{\mlopsGapTiny}{1.5pt}
 \newcommand{\mlopsGapSmall}{2.5pt}
 \newcommand{\mlopsGapLead}{1mm}
 \newcommand{\mlopsGapBlock}{2.5mm}
-\newcommand{\mlopsGapLab}{3mm}
 \newcommand{\mlopsLeadAfter}{1.8mm}
 \newcommand{\mlopsGridGap}{2.5mm}
 \newcommand{\mlopsItemGap}{0.25em}
 \newcommand{\mlopsSubItemGap}{0.16em}
-\newcommand{\mlopsCompactItemGap}{0.16em}
 \newcommand{\mlopsListMargin}{1.55em}
 \newcommand{\mlopsSubListMargin}{1.25em}
 \newcommand{\mlopsTableAlignment}{\raggedright\arraybackslash}
 \newcommand{\mlopsTablePadding}{5.5pt}
 \newcommand{\mlopsTableStretch}{1.10}
-\newcommand{\mlopsIndexStretch}{1.35}
 \newcommand{\mlopsTableLabelWidth}{3cm}
 \newcommand{\mlopsTableNarrowLabelWidth}{2.4cm}
 \newcommand{\mlopsTableGap}{2pt}
@@ -118,31 +111,21 @@
 \newcommand{\mlopsCardSidePadding}{6pt}
 \newcommand{\mlopsCardTopPadding}{5pt}
 \newcommand{\mlopsCardBottomPadding}{4pt}
-\newcommand{\mlopsCardHeadingGap}{\mlopsCardStackGap}
 \newcommand{\mlopsOverviewSidePadding}{5.5pt}
 \newcommand{\mlopsOverviewTopPadding}{3.5pt}
 \newcommand{\mlopsOverviewBottomPadding}{3pt}
-\newcommand{\mlopsOverviewHeadingGap}{\mlopsCardStackGap}
 \newcommand{\mlopsCardRadius}{3pt}
 \newcommand{\mlopsCardBorder}{0pt}
-\newcommand{\mlopsCardAccent}{1.8pt}
 \newcommand{\mlopsCardDefaultHeight}{2.45cm}
 \newcommand{\mlopsCardGridHeight}{2.25cm}
-% Full-width outcome cards stack in a single reading sequence.
-\newcommand{\mlopsOutcomeCardHeight}{1.1cm}
-\newcommand{\mlopsOutcomeRowGap}{1.8mm}
-\newcommand{\mlopsOutcomeHeadingWidth}{3.55cm}
-\newcommand{\mlopsOutcomeColumnGap}{3.5mm}
+% Card heights by content type.
 \newcommand{\mlopsCardLabHeight}{4cm}
-\newcommand{\mlopsCardQuestionHeight}{4.2cm}
 \newcommand{\mlopsCardChainHeight}{3.2cm}
 \newcommand{\mlopsCardFocusHeight}{3.15cm}
 \newcommand{\mlopsCardTallHeight}{4.3cm}
 \newcommand{\mlopsCardShortHeight}{2.05cm}
 \newcommand{\mlopsCardComparisonHeight}{1.95cm}
 \newcommand{\mlopsCardCompositionHeight}{3.45cm}
-\newcommand{\mlopsCardSupportHeight}{3.5cm}
-\newcommand{\mlopsCardReferenceHeight}{4.4cm}
 \newcommand{\mlopsCardRuntimeHeight}{4.5cm}
 \newcommand{\mlopsConceptCardHeight}{3cm}
 \newcommand{\mlopsConceptSidePadding}{6pt}
@@ -173,17 +156,9 @@
 \newcommand{\mlopsBridgeCardHeight}{3.35cm}
 \newcommand{\mlopsBridgeWideHeight}{2.6cm}
 \newcommand{\mlopsBridgeGap}{1.25mm}
-\mlopsDeclareFont{bridge-stack}{16.5}{20}
 \mlopsDeclareFont{separator-title}{50}{55}
 \mlopsDeclareFont{separator-title-min}{44}{49}
-\mlopsDeclareFont{abbreviation}{13.5}{16}
 \newcommand{\mlopsSeparatorDayTop}{2.05cm}
-\newcommand{\mlopsSeparatorTitleTop}{2.95cm}
-\newcommand{\mlopsAbbreviationLabelWidth}{1.15cm}
-\newcommand{\mlopsAbbreviationRowGap}{0.6bp}
-\mlopsDeclareFont{part-label}{26}{29}
-\newcommand{\mlopsSeparatorPartTop}{2.65cm}
-\newcommand{\mlopsPartSeparatorTitleTop}{3.55cm}
 \newcommand{\mlopsPartIntroCardHeight}{3.5cm}
 \newcommand{\mlopsRoadmapCardHeight}{4.2cm}
 \newcommand{\mlopsRoadmapRowGap}{1.3mm}
@@ -202,27 +177,20 @@
 \newcommand{\mlopsVisualThreeWidth}{4.0cm}
 \newcommand{\mlopsVisualFourWidth}{2.85cm}
 \newcommand{\mlopsVisualPadding}{3.5pt}
-\newcommand{\mlopsVisualHeadingGap}{\mlopsCardStackGap}
 \newcommand{\mlopsVisualRowGap}{0.38cm}
 \newcommand{\mlopsVisualBarGap}{0.2cm}
 \newcommand{\mlopsVisualTwoStep}{7.35cm}
 \newcommand{\mlopsVisualThreeStep}{4.95cm}
 \newcommand{\mlopsVisualFourStep}{3.75cm}
 \newcommand{\mlopsVisualCompactPadding}{2.5pt}
-\newcommand{\mlopsVisualCompactHeadingGap}{\mlopsCardStackGap}
 \newcommand{\mlopsVisualCompactRowGap}{0.18cm}
 % Four-step processes use one left-to-right row with equal card heights.
 \newcommand{\mlopsFourFlowHeight}{3.3cm}
 \newcommand{\mlopsFourFlowDenseHeight}{4.8cm}
-% Platform introductions use four explicit decisions in a compact two-row grid.
-\newcommand{\mlopsPlatformIntroCardHeight}{2.05cm}
+% Course roadmap.
 \mlopsDeclareFont{roadmap-body}{18.5}{23}
 \newcommand{\mlopsRoadmapDayWidth}{1.2cm}
 \newcommand{\mlopsRoadmapDayGap}{1mm}
-\newcommand{\mlopsSeparatorSubtitleTop}{5.1cm}
-\newcommand{\mlopsLifecycleWidth}{2.8cm}
-\newcommand{\mlopsLifecycleHeight}{3.2cm}
-\newcommand{\mlopsLifecycleStep}{3.65}
 \newcommand{\mlopsGuideCardHeight}{2.48cm}
 % Learner checkpoint badge, independent from saved model checkpoints.
 \mlopsDeclareFont{checkpoint-label}{16}{19}
@@ -237,11 +205,6 @@
 \newcommand{\mlopsSectionSupportTop}{6.25cm}
 
 % Native Kubeflow/JobSet architecture diagrams and four-factor cards.
-\newcommand{\mlopsTrainingIntroCardHeight}{2.85cm}
-\newcommand{\mlopsTrainingDiagramGap}{1.5mm}
-\newcommand{\mlopsTrainingOverviewHeight}{2.7cm}
-\newcommand{\mlopsTrainingStackHeight}{1.08cm}
-\newcommand{\mlopsTrainingStackGap}{0.35cm}
 \newcommand{\mlopsCodeSidePadding}{5.5pt}
 \newcommand{\mlopsCodeVerticalPadding}{3pt}
 \newcommand{\mlopsCodeGap}{4pt}

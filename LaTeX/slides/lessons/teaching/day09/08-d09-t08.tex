@@ -82,7 +82,7 @@
 \begin{frame}[fragile,label=v7-day09-restored-090]{Writing Runbooks for Incident Response}
 \begingroup
 \overviewstyle
-\overviewlead{A runbook links an alert to a safe mitigation and a verified recovery, preserving communication and evidence for follow-up investigation.}
+\overviewlead{A runbook tells responders how to confirm an alert, limit harm and verify recovery. It also specifies what to communicate and record for the investigation.}
 \small
 \begin{columns}[T,onlytextwidth]
 \column{0.317\textwidth}
@@ -159,7 +159,7 @@ Diagnosing before mitigating; rolling forward a retrain to fix a retrain; silenc
 \mlopsFrameContext{v64-code-08-d09-t08}
 \begin{frame}[fragile,label=v64-code-08-d09-t08]{In Code: Predicting When the Page Fires}
 \courseIntro{Replay an error burst against the alert rules to estimate how long users are affected before the on-call engineer is paged.}
-\renewcommand{\mlopscodesize}{\fontsize{6.45bp}{7.6bp}\selectfont}
+\mlopsCodeProfile{size6p45on7p6}
 \begin{code}[title={\file{labs/C09.2-incident-response/incident/predict\_alert.py}}]{python}
 def window_ratio(series: list[float], t: int, w: int) -> float:
     lo = max(0, t - w + 1)

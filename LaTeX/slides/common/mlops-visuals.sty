@@ -1,6 +1,6 @@
 % Semantic diagrams used in place of process and architecture tables.
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{common/mlops-visuals}[2026/10/16 v22 Semantic training visuals]
+\ProvidesPackage{common/mlops-visuals}[2026/12/30 v4.0 MLOps classroom slides]
 \RequirePackage{mlops-settings}
 \newcommand{\mlopsVisualBody}{\mlopsfont{visual-body}}
 \newcommand{\mlopsVisualHeading}{\mlopsfont{visual-heading}}
@@ -10,7 +10,6 @@
     \def\mlopsVisualBody{\mlopsfont{visual-body-dense}}%
     \def\mlopsVisualHeading{\mlopsfont{visual-heading-dense}}%
     \def\mlopsVisualPadding{\mlopsVisualCompactPadding}%
-    \def\mlopsVisualHeadingGap{\mlopsVisualCompactHeadingGap}%
     \def\mlopsVisualRowGap{\mlopsVisualCompactRowGap}}{}%
   \ifstrequal{#1}{dense}{%
     \def\mlopsVisualBody{\mlopsfont{visual-body-dense}}%
@@ -20,9 +19,9 @@
     \def\mlopsVisualHeading{\mlopsfont{visual-heading-dense}}}{}%
 }
 \tikzset{
-  course node/.style={anchor=north west,draw=none,fill=mlBg,
+  course node/.style={anchor=north west,draw=none,
     rounded corners=\mlopsCardRadius,inner sep=\mlopsVisualPadding,
-    align=left,font=\sffamily\mlopsVisualBody,text=mlInk},
+    align=left,font=\sffamily\mlopsVisualBody,mlops unified node,fill=refPale},
   course flow/.style={-{Stealth[length=1.8mm,width=1.2mm]},draw=mlBlue,line width=0.7pt},
   course dependency/.style={course flow,dashed},
   course connector/.style={draw=mlBlue,line width=0.7pt},
@@ -38,14 +37,16 @@
   \begin{tikzpicture}[x=1cm,y=1cm,>={Stealth[length=1.8mm,width=1.2mm]}]
 }{\end{tikzpicture}\end{adjustbox}\par\endgroup}
 \newcommand{\visualnode}[4]{%
-  \node[course node,text width=\mlopsVisualWidth] (#1) at #2 {%
+  \mlopsChooseCardPalette{#3}%
+  \node[course node,fill=\mlopsActiveCardFill,text width=\mlopsVisualWidth] (#1) at #2 {%
     \spaceskip=0pt\xspaceskip=0pt\raggedright\hyphenpenalty=700%
-    {\mlopsVisualHeading\bfseries\color{mlNavy}#3}\mlopsCardBreak%
+    {\mlopsVisualHeading\bfseries\color{refPurpleInk}\mlopsStyledHeading{#3}}\mlopsCardBreak%
     {\mlopsVisualBody #4\par}};}
 \newcommand{\visualbar}[4]{%
-  \node[course node,text width=\mlopsVisualWideWidth] (#1) at #2 {%
+  \mlopsChooseCardPalette{#3}%
+  \node[course node,fill=\mlopsActiveCardFill,text width=\mlopsVisualWideWidth] (#1) at #2 {%
     \spaceskip=0pt\xspaceskip=0pt\raggedright\hyphenpenalty=700%
-    {\mlopsVisualHeading\bfseries\color{mlNavy}#3}\mlopsBarBodyGap{#3}{\mlopsVisualBody #4}\par};}
+    {\mlopsVisualHeading\bfseries\color{refPurpleInk}\mlopsStyledHeading{#3}}\mlopsBarBodyGap{#3}{\mlopsVisualBody #4}\par};}
 \newcommand{\visualanchor}[2]{\node[fit=#2,inner sep=0pt,draw=none,fill=none] (#1) {};}
 \newcommand{\visualedge}[3]{%
   \ifblank{#3}{\draw[course flow] (#1) -- (#2);}{%

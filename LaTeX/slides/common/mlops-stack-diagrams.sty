@@ -1,15 +1,12 @@
 % Editable placement diagrams use the existing palette and typography hierarchy.
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{common/mlops-stack-diagrams}[2026/10/17 v51 Architecture placement diagrams]
+\ProvidesPackage{common/mlops-stack-diagrams}[2026/12/30 v4.0 MLOps classroom slides]
 \mlopsDeclareFont{stack-node}{16}{19}
 \mlopsDeclareFont{stack-caption}{14.5}{17}
 \newcommand{\mlopsStackWidth}{14.55}
 \newcommand{\mlopsStackGap}{0.42}
 \newcommand{\mlopsStackMaxHeight}{1.6cm}
 \newcommand{\mlopsStackFont}{\mlopsfont{stack-node}}
-\newcommand{\stackplacementdiagram}[1]{%
-  \par\vspace{\mlopsBridgeGap}\noindent
-  \input{figures/stack-placement/#1.tikz}\par}
 \newenvironment{stackplacementcanvas}{%
   \begingroup\centering
   \begin{adjustbox}{max width=\linewidth,max totalheight=\mlopsStackMaxHeight,center}

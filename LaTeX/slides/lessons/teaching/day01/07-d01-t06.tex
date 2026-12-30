@@ -11,7 +11,7 @@
 \begin{frame}[label=v30-intro-dcgm]{DCGM GPU Health Management}
 \begin{referencecanvas}
 
-\obsBackdrop{GPU INFRASTRUCTURE}{Device-level data helps determine how GPU health and temperature affect decisions about when and how to resume workloads.}
+\canvasIntro{refPaper}{\refLead}{14.4}{0.04}{Device-level data helps determine how GPU health and temperature affect decisions about when and how to resume workloads.}
 \evidenceIntro{DCGM supplies device diagnostics and activity measurements for supported NVIDIA data-center GPUs.}
 \evidenceCell{0}{2.13}{1.83}{.78}{refPurplePale}{\textbf{Errors}\par Memory and ECC}{gpu-errors}
 \evidenceCell{2.03}{2.13}{1.83}{.78}{refSkyPale}{\textbf{Thermals}\par Heat and throttling}{gpu-thermals}
@@ -26,7 +26,7 @@
 \obsEdge{10.36}{1.93}{south}{10.36}{2.94}{north}
 \obsEdge{10.36}{2.94}{south}{10.36}{3.94}{north}
 \obsEdge{10.36}{3.94}{south}{10.36}{4.93}{north}
-\obsSource{Source: NVIDIA DCGM and dcgm-exporter documentation}
+\canvasSource{Source: NVIDIA DCGM and dcgm-exporter documentation}
 
 \end{referencecanvas}
 
@@ -38,10 +38,10 @@
 \begin{frame}[label=v30-intro-node-problem-detector,optional]{Node Problem Detector}
 \begin{referencecanvas}
 
-\obsBackdrop{NODE HEALTH}{Report operating-system faults as Kubernetes conditions or events so a remediation policy can determine how to respond.}
+\canvasIntro{refPaper}{\refLead}{14.4}{0.04}{Report operating-system faults as Kubernetes conditions or events so a remediation policy can determine how to respond.}
 \evidenceIntro{Node Problem Detector turns configured host faults into Kubernetes conditions and events.}
 \evidenceCell{0}{1.90}{5.90}{.98}{refSkyPale}{\textbf{Node Ready}\par A node can report Ready even while kernel or filesystem faults persist.}{ready-signal}
-\evidenceCell{0}{3.10}{5.90}{.98}{refPurplePale}{\textbf{Additional problem evidence}\par Tested rules expose configured operating-system and hardware symptoms.}{problem-signal}
+\evidenceCell{0}{3.10}{5.90}{.98}{refPurplePale}{\textbf{Additional problem evidence}\par Tested rules tell Node Problem Detector which operating-system and hardware symptoms to report.}{problem-signal}
 \evidenceText{0}{4.35}{5.80}{Reporting does not isolate a node}{A separate policy must cordon, drain or repair it. Test detectors and assign explicit remediation ownership.}
 \obsPanel{DETECTION AND REMEDIATION LOOP}
 \obsNode{10.36}{1.93}{6.80}{0.72}{refPurplePale}{Kernel Logs and System Faults}{Kernel symptoms, drivers and file-system errors}
@@ -51,7 +51,7 @@
 \obsEdge{10.36}{1.93}{south}{10.36}{2.94}{north}
 \obsEdge{10.36}{2.94}{south}{10.36}{3.94}{north}
 \obsEdge{10.36}{3.94}{south}{10.36}{4.93}{north}
-\obsSource{Source: Kubernetes Node Problem Detector documentation}
+\canvasSource{Source: Kubernetes Node Problem Detector documentation}
 
 \end{referencecanvas}
 
@@ -64,13 +64,13 @@
 \begin{referencecanvas}
 \refineLead{Planned maintenance and unexpected faults require different initial actions. In both cases, verify the node before returning it to service.}
 \refineBox{planned}{0}{1.1}{6.7}{1.15}{refPurplePale}{Planned maintenance}{Cordon first. Confirm spare capacity, workload recovery and disruption rules before draining.}
-\refineBox{degraded}{0}{2.85}{6.7}{1.15}{refSkyPale}{Unexpected degradation}{Capture first-failure evidence. Quarantine unsafe capacity and select a scoped drain, reset or escalation.}
+\refineBox{degraded}{0}{2.70}{6.7}{1.37}{refSkyPale}{Unexpected degradation}{Capture first-failure evidence. Isolate affected nodes and decide which ones to drain, reset or escalate for investigation.}
 \refineBox{verified}{7.8}{1.85}{6.8}{1.7}{refGreenPale}{Verified return}{Repair or upgrade. Repeat supported diagnostics and a representative workload. Authorize production admission only after checks pass.}
 \draw[refine arrow] (planned.east) -- ++(.55,0) |- ([yshift=4mm]verified.west);
 \draw[refine arrow] (degraded.east) -- ++(.55,0) |- ([yshift=-4mm]verified.west);
 \refineText{0}{4.55}{7.0}{Example decision}{Before draining a node during a long run with no recent durable checkpoint, obtain approval to pause the run or accept the loss of progress.}
-\refineText{7.55}{4.55}{7.05}{Keep the control state}{Record owner, node/GPU identity, failure evidence and validation. Flapping nodes stay quarantined.}
-\refineBand{5.80}{Admission, containment and recovery need separate evidence. A reboot alone does not prove the node is fit for production.}
+\refineText{7.55}{4.55}{7.05}{Keep the control state}{Record the owner, node or GPU ID, failure details and validation results. Flapping nodes stay quarantined.}
+\refineBand{5.80}{Record why the node was admitted, why it was isolated and how you verified its recovery. A reboot alone does not prove the node is fit for production.}
 \end{referencecanvas}
 \end{frame}
 
@@ -82,12 +82,12 @@
 \refineBox{provision}{0}{.65}{4.3}{1.7}{refSkyPale}{Provisioning}{Allocate the reviewed node configuration. Keep production workloads off new nodes until validation passes.}
 \refineBox{burn}{5.15}{.65}{4.3}{1.7}{refPurplePale}{Burn-in}{Run supported dcgmi diagnostics, nccl-tests and HBM stress. Validate the node before admission.}
 \refineBox{service}{10.3}{.65}{4.3}{1.7}{refGreenPale}{In service}{After all checks pass, uncordon the node and admit approved workloads.}
-\refineBox{repair}{0}{3.23}{4.3}{1.7}{refPale}{Repair or RMA}{Reboot, repair or replace as indicated. Revalidate before capacity returns to service.}
-\refineBox{drain}{5.15}{3.23}{4.3}{1.7}{refSkyPale}{Drained}{Cordon before a safe, approved drain. Record the maintenance owner and evidence. Keep flapping nodes quarantined.}
-\refineBox{degraded}{10.3}{3.23}{4.3}{1.7}{refRosePale}{Degraded}{Compare Xid events with health indicators and bandwidth measurements. Choose scoped containment and escalation.}
+\refineBox{repair}{0}{3.12}{4.3}{1.94}{refPale}{Repair or RMA}{Reboot, repair or replace as indicated. Revalidate before capacity returns to service.}
+\refineBox{drain}{5.15}{3.12}{4.3}{1.94}{refSkyPale}{Drained}{Cordon before a safe, approved drain. Record the maintenance owner and evidence. Keep flapping nodes quarantined.}
+\refineBox{degraded}{10.3}{3.12}{4.3}{1.94}{refRosePale}{Degraded}{Compare Xid events with health indicators and bandwidth measurements. Decide which nodes or GPUs to isolate and when to escalate the fault.}
 \draw[refine arrow] (provision.east)--(burn.west);\draw[refine arrow] (burn.east)--(service.west);
 \draw[refine arrow] (service.south)--(degraded.north);\draw[refine arrow] (degraded.west)--(drain.east);\draw[refine arrow] (drain.west)--(repair.east);
-\draw[refine control] (repair.north)--(2.15,2.91)--(7.3,2.91)--(burn.south);
+\draw[refine control] (repair.north)--(2.15,2.86)--(7.3,2.86)--(burn.south);
 \refineText{0}{5.38}{14.6}{Evidence and admission}{Use DCGM health watches, NVRM Xid logs, thermal/NIC events and BMC/Redfish. A supported burn-in example includes dcgmi diag -r 3. Preserve evidence and block re-admission until checks pass.}
 \end{referencecanvas}
 \end{frame}
@@ -149,7 +149,7 @@
 \begin{traininggrid}{3}
 \trainingcard[\mlopsBridgeCardHeight]{Identify unmet GPU demand}{Pending Pods expose resource and placement requirements that existing nodes cannot satisfy.}
 \trainingcard[\mlopsBridgeCardHeight]{Provision with Karpenter}{Karpenter provisions compatible Kubernetes nodes under NodePool constraints and capacity limits.}
-\trainingcard[\mlopsBridgeCardHeight]{Reclaim carefully}{Disruption and consolidation policies must respect active work, checkpoint recovery, and GPU startup time.}
+\trainingcard[\mlopsBridgeCardHeight]{Reclaim carefully}{Before moving or removing capacity, account for running workloads, their ability to resume from checkpoints, and the time needed to start new GPU nodes.}
 \end{traininggrid}
 \par\vspace{\mlopsBridgeGap}\noindent
 % --- inlined stack diagram v19-tool-bridge-7 ---
@@ -206,7 +206,7 @@ p6-b300 (8x B300) & 112.32 & 14.04\\
 \trainingrowlabel{Restore success} & Measure restore success as well as backup completion.\\[\mlopsLedgerGap]
 \rowcolor{mlBg}
 \trainingrowlabel{Owner and response} & Name an owner and a response for each objective.\\[\mlopsLedgerGap]
-\trainingrowlabel{Failure evidence} & Record evidence that the objective can be met under a planned failure.\\[\mlopsLedgerGap]
+\trainingrowlabel{Failure evidence} & During a planned failure test, record whether the service meets its objective.\\[\mlopsLedgerGap]
 }
 \endgroup
 \end{frame}
@@ -230,7 +230,7 @@ p6-b300 (8x B300) & 112.32 & 14.04\\
 \mlopsFrameContext{v64-code-07-d01-t06}
 \begin{frame}[fragile,label=v64-code-07-d01-t06]{In Code: From Xid to Quarantine}
 \courseIntro{When a node reports a GPU fault, stop new placements and preserve diagnostic evidence before attempting recovery.}
-\renewcommand{\mlopscodesize}{\fontsize{6.7bp}{7.6bp}\selectfont}
+\mlopsCodeProfile{size6p7on7p6}
 \begin{code}[title={\file{labs/C01.2-gpu-platform-evidence/tools/remediate.py}}]{python}
 cond = kube.condition(node)
 if not cond or cond["status"] != "True":

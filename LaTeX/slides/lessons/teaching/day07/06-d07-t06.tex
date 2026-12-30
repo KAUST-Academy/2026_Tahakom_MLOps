@@ -25,13 +25,14 @@ Exhaust single-GPU levers first - quantization, KV quantization, offloading - be
 \begin{frame}[label=v7-day07-restored-058]{Distributed LLM Strategy Selection}
 \begin{referencecanvas}
 \refineLead{Identify the bottleneck first. Add distributed communication and recovery mechanisms only when measurements justify their cost.}
+\def\refineBodyFont{\sffamily\fontsize{7bp}{8.0bp}\selectfont}
 \refineBox{fit}{0}{1.1}{4.3}{2.1}{refSkyPale}{Weights exceed capacity}{Consider TP across fast links or PP across layer stages. Inspect the resulting latency, memory layout and topology.}
-\refineBox{demand}{5.15}{1.1}{4.3}{2.1}{refGreenPale}{Requests exceed SLO capacity}{Use DP to replicate a fitting model and split requests. Each replica has its own KV capacity and scaling contract.}
+\refineBox{demand}{5.15}{1.1}{4.3}{2.1}{refGreenPale}{Requests exceed SLO capacity}{Use DP to replicate a fitting model and split requests. Each replica has its own KV-cache capacity. Specify when to add or remove replicas.}
 \refineBox{experts}{10.3}{1.1}{4.3}{2.1}{refPurplePale}{MoE experts dominate memory}{Evaluate EP and expert load balancing. Account for all-to-all traffic, skew and attention/KV placement.}
 \refineText{0}{3.75}{7.0}{Choose an experiment order}{Quantize and tune a single GPU first. Then test TP, DP, EP or PP against the stated bottleneck. Inspect KV layout before disaggregating prefill/decode.}
 \refineText{7.6}{3.75}{7.0}{Accept the complete result}{Compare latency, goodput per cost, cache capacity and worker-group recovery. Communication can reverse a kernel-level gain.}
 \refineBand{5.32}{TP/PP can combine with DP or EP. This selection path is a workload-dependent heuristic, not a universal topology or performance law.}
-\refineSource{Source: vLLM parallelism scaling and expert-parallel documentation.}
+\canvasSource{Source: vLLM parallelism scaling and expert-parallel documentation.}
 \end{referencecanvas}
 \end{frame}
 
@@ -46,7 +47,7 @@ Exhaust single-GPU levers first - quantization, KV quantization, offloading - be
 \refineText{0}{3.6}{7.0}{KV arithmetic per GPU}{TP4 splits 8 KV heads evenly. Per token, 2 (K and V) $\times$ 16 layers $\times$ 2 local heads $\times$ 128 elements $\times$ 2 B (BF16) = 16 KiB per GPU.}
 \refineText{7.6}{3.6}{7.0}{Layout and service checks}{GQA can replicate KV if TP ranks exceed KV~heads. Plain TP can duplicate MLA KV, while supported DCP changes the layout. Verify the pinned engine and compare latency and throughput per cost.}
 \refineBand{5.32}{TP may lower token latency but adds collectives. PP adds stage latency and bubble cost. Match layer/attention support, memory, bandwidth and recovery to the actual model.}
-\refineSource{Source: vLLM distributed serving and context parallelism. The 32-layer placement is an illustrative configuration.}
+\canvasSource{Source: vLLM distributed serving and context parallelism. The 32-layer placement is an illustrative configuration.}
 \end{referencecanvas}
 \end{frame}
 
@@ -61,7 +62,7 @@ Exhaust single-GPU levers first - quantization, KV quantization, offloading - be
 \draw[refine arrow] (a.south)--(a.south|-pool.north);\draw[refine arrow] (b.south)--(11.1,2.98)--(7.5,2.98)--(7.5,3.35);
 \refineText{9.8}{3.35}{4.8}{Engine-specific sizing}{In the stated vLLM EP configuration, EP size = TP times DP. Verify support, topology and group restart behavior.}
 \refineBand{5.32}{Compare plain-TP MLA cache replication with supported DCP. A cited wide-EP write-up reports about 2.2k tok/s per H200 for its configuration, not a general capacity promise.}
-\refineSource{Source: vLLM wide-EP and expert-parallel documentation. Optional prefill/decode disaggregation adds a separate KV-transfer contract.}
+\canvasSource{Source: vLLM wide-EP and expert-parallel documentation. Optional prefill/decode disaggregation adds a separate KV-transfer contract.}
 \end{referencecanvas}
 \end{frame}
 
@@ -70,7 +71,7 @@ Exhaust single-GPU levers first - quantization, KV quantization, offloading - be
 \begin{frame}[label=v7-day07-restored-060]{Placing a 70B Model}
 \begingroup
 \overviewstyle
-\overviewlead{Separate the per-GPU engine budget from weights, runtime overhead and sharded KV state before estimating concurrency.}
+\overviewlead{Subtract weights and runtime overhead from each GPU's engine budget. Divide by KV bytes per token, then by 8,192. Round down to count full context slots.}
 {\mlopsfont{detail}\raggedright
 Illustrative inputs: BF16 weights 141\,GB; FP8 weights 70.5\,GB; engine budget \(u=0.90\); non-weight/non-KV reserve \(R=5\)\,GB per GPU. GB is decimal.\par}
 \slidetablesmall
@@ -101,7 +102,7 @@ Ideal BF16 KV token pool & no fit & 387.6k & 156.9k\\
 \begin{frame}[label=v7-day07-restored-063,optional]{Operating Distributed Tensor Parallel Groups}
 \begingroup
 \overviewstyle
-\overviewlead{A tensor-parallel serving group requires coordinated placement, compatible communication paths, and recovery that restores the full replica.}
+\overviewlead{Place tensor-parallel workers where they can communicate over compatible links. If the group fails, restore the full replica.}
 \begin{coursevisual}[dense]{1}
 \visualbar{n1}{(0,0)}{Operators}{Compatible KServe multi-node and NIM Operator paths can use LWS; the selected service and release determine the implementation.}
 \visualbar{n2}{([yshift=-\mlopsVisualBarGap]n1.south west)}{LWS group}{\emphk{LeaderWorkerSet}: one leader plus $n-1$ workers that scale, roll and fail as one group}
@@ -120,7 +121,7 @@ Ideal BF16 KV token pool & no fit & 387.6k & 156.9k\\
 \begin{frame}[fragile,label=v7-day07-restored-064,optional]{Managing Groups with LeaderWorkerSet}
 \begingroup
 \overviewstyle
-\overviewlead{A distributed serving replica is the complete communicating worker group, so scaling and restart must preserve that group's topology.}
+\overviewlead{The workers in a distributed replica communicate as a group. Preserve their topology when scaling or restarting the service.}
 \small
 \begin{columns}[T,onlytextwidth]
 \column{0.317\textwidth}
@@ -173,7 +174,7 @@ Ideal BF16 KV token pool & no fit & 387.6k & 156.9k\\
 \mlopsFrameContext{v64-code-06-d07-t06}
 \begin{frame}[fragile,label=v64-code-06-d07-t06]{In Code: TP2 versus DP2}
 \courseIntro{Two GPUs can split one model or serve independent copies, with different effects on latency and throughput.}
-\renewcommand{\mlopscodesize}{\fontsize{6.1bp}{7.6bp}\selectfont}
+\mlopsCodeProfile{size6p1on7p6}
 \begin{code}[title={\file{labs/C07.1-llm-serving/manifests/vllm-tp2-vs-dp2.md}}]{text}
 # TP2 versus DP2 on a two-GPU node (Step 3)
 TP2: one replica spread over both GPUs. In `vllm-l4.yaml` set `nvidia.com/gpu: 2` and add

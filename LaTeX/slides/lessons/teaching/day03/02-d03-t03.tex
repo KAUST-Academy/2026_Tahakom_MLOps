@@ -97,6 +97,7 @@
 \begin{frame}[label=v7-day03-core-093]{Operating Production Experiment Tracking}
 \courseIntro{Concurrent users need reliable access to both run metadata and large artifacts, which place different demands on storage.}
 \begin{mlfigure}
+\mlopsReadableLabels
 \begin{tikzpicture}[node distance=4mm and 10mm, font=\sffamily\scriptsize]
   \node[actor] (cli) {\faUser\ SDK / UI clients};
   \node[svc, right=of cli, wide] (ing) {ingress + TLS\\SSO in front};
@@ -130,7 +131,7 @@
   \item One org server; workspaces + RBAC; SSO in front
   \item Log immutable IDs: dataset digest, image digest, git SHA
   \item Batch metrics and log them every N steps during long runs.
-  \item Retain lineage for the approved audit horizon; archive and delete by evidence category
+  \item Keep lineage for the required audit period. Apply the archive and deletion rules for each type of evidence.
 \end{itemize}
 \end{bestpractice}
 }{%
@@ -150,7 +151,7 @@
 \mlopsFrameContext{v64-code-02-d03-t03}
 \begin{frame}[fragile,label=v64-code-02-d03-t03]{In Code: Lineage Tags on Every Run}
 \courseIntro{Consistent run tags let you find every trial that used a particular dataset or code revision.}
-\renewcommand{\mlopscodesize}{\fontsize{6.3bp}{7.5bp}\selectfont}
+\mlopsCodeProfile{size6p3on7p5}
 \begin{code}[title={\file{labs/C03.1-training-hpo-recovery/train/train.py}}]{python}
 mlflow = setup_mlflow(a.experiment)
 run = mlflow.start_run(run_name=a.run_name or f"{a.strategy}-{a.model}-w{world}")
@@ -165,7 +166,7 @@ mlflow.set_tags({"data.train_digest": frame_digest(train_df), "data.val_digest":
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]
 \column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Data digests, code revision and runtime tags help trace a run. Also retain its environment and inputs.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace C04.1 does not reject missing lineage tags. Add an explicit check before registration to enforce this policy.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace C04.1 does not reject missing lineage tags. Before registering the model, check that all required lineage tags are present.\par}
 \end{columns}
 \source{Course repository excerpt, C03.1. File and line references are in Code-examples.csv.}
 \end{frame}

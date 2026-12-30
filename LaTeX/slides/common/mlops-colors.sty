@@ -1,7 +1,7 @@
 %% mlops-colors.sty - shared colour palette for the MLOps course (classroom slides)
 %% Palette: navy/blue brand colours plus the Okabe-Ito colour-blind-safe set for charts.
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{common/mlops-colors}[2026/08/15 v1.0 MLOps course colours]
+\ProvidesPackage{common/mlops-colors}[2026/12/30 v4.0 MLOps classroom slides]
 \RequirePackage{xcolor}
 
 % - Brand colours (sourced from mlops-brand.sty; edit THAT file to rebrand) -
@@ -16,7 +16,7 @@
 \colorlet{mlPurple}{brandtertiary}       % tertiary accent (LLM/agents)
 \colorlet{mlGray}{brandneutral}          % secondary text
 \definecolor{mlGrayLight}{HTML}{E4E8EE}  % rules, light frames
-\definecolor{mlBg}{HTML}{F5F7FA}         % light background panels
+\definecolor{mlBg}{HTML}{E3EAF2}         % light background panels
 \definecolor{mlInk}{HTML}{1B1F24}        % body text
 \definecolor{mlCodeBg}{HTML}{E3EAF2}     % code background
 \definecolor{mlCodeFrame}{HTML}{D9DEE6}
@@ -53,8 +53,8 @@
     \pgfplotsset{cycle list name=okabeito}%
   }{}%
 }
-\colorlet{mlHeaderBg}{mlSky!12!white}
-\colorlet{mlHeaderInk}{mlNavy}
+\definecolor{mlHeaderBg}{HTML}{D6EAF8}
+\definecolor{mlHeaderInk}{HTML}{475569}
 \colorlet{mlSeparatorTitle}{brandprimary}
 \colorlet{mlSeparatorLabel}{brandaccent}
 \colorlet{mlSeparatorSubtitle}{mlGray}

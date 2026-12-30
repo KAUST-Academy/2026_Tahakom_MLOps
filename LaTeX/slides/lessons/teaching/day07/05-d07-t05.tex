@@ -10,7 +10,7 @@
 
 \begin{frame}[label=v30-intro-llm-compressor,optional]{LLM Compressor Quantization Workflows}
 \begin{referencecanvas}
-\toolLead{LLM Compressor turns a model and supported compression recipe into an artifact the target runtime can execute.}
+\toolLead{LLM Compressor applies a supported compression recipe to a model and exports it in a format the target runtime can use.}
 \toolNode{n0}{0.0}{1.35}{4.467}{1.65}{refSkyPale}{Choose the recipe}{Match quantization method and precision to engine support}
 \toolNode{n1}{5.067}{1.35}{4.467}{1.65}{refPurplePale}{Calibrate or transform}{Use representative data when the method requires it}
 \toolNode{n2}{10.133}{1.35}{4.467}{1.65}{refGreenPale}{Export and evaluate}{Test the compressed artifact on the real serving path}
@@ -19,7 +19,7 @@
 \toolNote{0}{3.8}{7.0}{Versioned transformation}{Record the original checkpoint, recipe, calibration sample and export metadata with the candidate.}
 \toolNote{7.6}{3.8}{7.0}{Acceptance gate}{Measure task quality, memory use and token latency. A smaller file alone does not establish faster inference.}
 \toolTakeaway{Choose LLM Compressor when its recipe and output format match a validated serving backend.}
-\toolSource{\href{https://docs.vllm.ai/projects/llm-compressor/en/latest/}{Source: official LLM Compressor Quantization Workflows documentation}}
+\canvasSource{Source: \href{https://docs.vllm.ai/projects/llm-compressor/en/latest/}{official LLM Compressor Quantization Workflows documentation}}
 \end{referencecanvas}
 
 \end{frame}
@@ -64,7 +64,7 @@ W4A16 & 130 ms & 14 ms & 256 ms & 1,516 ms\\
 W8A8 & 85 ms & 17 ms & 238 ms & 1,768 ms\\
 \end{tabularx}
 \vspace{\mlopsGapSmall}\trainingband{Worked arithmetic}{For this simplified single request: time = first-token latency + (output tokens - 1) times subsequent-token latency. These inputs illustrate phase tradeoffs and are not measured benchmark results.}
-\par\vspace{\mlopsGapSmall}
+\par\vspace{9bp}
 \begin{columns}[T,onlytextwidth]
 \column{.48\textwidth}{\trainingfont\textbf{Interpret the phases}\par W4A16 can reduce weight traffic yet add prefill dequantization cost. W8A8 can favor compute-heavy prefill and high-concurrency throughput. Re-test under the real arrival and length mix.}
 \column{.48\textwidth}{\trainingfont\textbf{Keep quality independent}\par The cited Llama-3.1 study reports near-lossless FP8, tuned INT8 losses of 1-3\% and workload-dependent benefits. Validate Blackwell NVFP4/W4A4 and native gpt-oss MXFP4 against their runtime and task.}
@@ -151,7 +151,7 @@ Ship the recipe and the evaluation report as one registry artifact with the chec
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-05-d07-t05}
 \begin{frame}[fragile,label=v64-code-05-d07-t05]{In Code: Precision Options per GPU}
-\renewcommand{\mlopscodesize}{\fontsize{6.6bp}{7.6bp}\selectfont}
+\mlopsCodeProfile{size6p6on7p6}
 \begin{code}[title={\file{labs/C07.1-llm-serving/plan/placement.py}}]{python}
 HARDWARE = {
     "l4x1": Hardware("1x L4 24GB", "L4", 24, 1, 1, True, "-", "-"),

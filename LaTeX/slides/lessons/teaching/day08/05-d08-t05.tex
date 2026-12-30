@@ -93,7 +93,7 @@ Fixed: $6\times24$ & 144 & 216 & 20.8\,\% & 0.01010\\
 \begin{frame}[label=v30-intro-opencost]{OpenCost Kubernetes Cost Allocation}
 \begin{referencecanvas}
 
-\obsBackdrop{FINOPS LAYER}{Compare each team’s allocations with measured usage and account for shared and idle costs.}
+\canvasIntro{refPaper}{\refLead}{14.4}{0.04}{Compare each team’s allocations with measured usage and account for shared and idle costs.}
 \evidenceIntro{OpenCost uses Kubernetes resource measurements and prices to allocate costs to workloads and their owners according to its open specification.}
 \evidenceBand{2.15}{.70}{\textbf{Allocation cost component}\par Capacity x duration x unit rate}
 \evidenceRow{3.15}{Allocation}{Costs accumulate while capacity is provisioned}{refPurplePale}
@@ -107,7 +107,7 @@ Fixed: $6\times24$ & 144 & 216 & 20.8\,\% & 0.01010\\
 \draw[ref arrow] (obs-847-224.south) -- (obs-847-224.south |- obs-1036-372.north);
 \draw[ref arrow] (obs-1227-224.south) -- (obs-1227-224.south |- obs-1036-372.north);
 \obsEdge{10.36}{3.72}{south}{10.36}{4.98}{north}
-\obsSource{Source: OpenCost allocation specification}
+\canvasSource{Source: OpenCost allocation specification}
 
 \end{referencecanvas}
 
@@ -125,8 +125,8 @@ Fixed: $6\times24$ & 144 & 216 & 20.8\,\% & 0.01010\\
 \draw[refine arrow] (window.east)--(policy.west);\draw[refine arrow] (policy.east)--(bill.west);
 \refineText{0}{3.3}{7.0}{Measurement join}{DCGM/exporter and Prometheus supply GPU signals. Join pod, namespace, requests and owner metadata to allocation intervals and prices in OpenCost.}
 \refineText{7.6}{3.3}{7.0}{Investigation evidence}{Thanos retains and queries metric history. OTel Collectors route telemetry and Loki supplies logs. Low GPU activity can reveal wasted capacity, but the reserved GPUs still incur costs.}
-\refineBand{5.32}{State shared-service and idle policies, pricing scope and observation windows. This arithmetic is illustrative. Actual provider models and billing rules differ.}
-\refineSource{Source: OpenCost allocation specification; DCGM exporter; Thanos; OpenTelemetry and Loki.}
+\refineBand{5.32}{Explain how you allocate shared and idle costs, which charges you include and what period you measure. This arithmetic is illustrative. Actual provider models and billing rules differ.}
+\canvasSource{Source: OpenCost allocation specification; DCGM exporter; Thanos; OpenTelemetry and Loki.}
 \end{referencecanvas}
 
 \end{frame}
@@ -135,7 +135,7 @@ Fixed: $6\times24$ & 144 & 216 & 20.8\,\% & 0.01010\\
 \mlopsFrameContext{v64-code-05-d08-t05}
 \begin{frame}[fragile,label=v64-code-05-d08-t05]{In Code: GPU Showback from DCGM}
 \courseIntro{Compare the GPUs assigned to each team with observed activity to identify allocations worth investigating.}
-\renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
+\mlopsCodeProfile{size7on8}
 \begin{code}[title={\file{labs/C01.2-gpu-platform-evidence/tools/showback.py}}]{python}
 QUERIES = {
     "allocated_gpu_h": (

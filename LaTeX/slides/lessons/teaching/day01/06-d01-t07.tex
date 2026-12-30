@@ -26,7 +26,7 @@
 \begin{frame}[label=v7-day01-core-030]{Enforcing Workload Admission Controls}
 \begingroup
 \overviewstyle
-\overviewlead{Admission policies evaluate workload requests before they run. Configure auditing to retain decision details.}
+\overviewlead{Before a workload starts, admission policies check whether its request meets the applicable rules. Configure auditing to retain decision details.}
 \begin{coursevisual}[standard]{2}
 \visualbar{r1}{(0,0)}{1 Check admission}{Evaluate each request against the policies that apply to its namespace and resource type.}
 \visualnode{r2}{([yshift=-\mlopsVisualRowGap]r1.south west)}{2 Require reviewed artifacts}{Require approved image sources and reviewed artifact identities.}
@@ -46,7 +46,7 @@
 \begin{frame}[label=v34-day01-enterprise-confidential-computing,optional]{Enterprise AI Confidential Computing}
 \begingroup
 \toolcontextstyle
-\overviewlead{Confidential computing adds attested isolation for in-use weights, data and prompts, complementing storage and network encryption.}
+\overviewlead{Storage and network encryption protect data at rest and in transit. Confidential computing uses attested isolation to protect weights, data and prompts during processing.}
 \begin{traininggrid}{3}
 \trainingcard[1.0cm]{At rest}{Stored weights and datasets.}
 \trainingcard[1.0cm]{In transit}{Authenticated network encryption.}
@@ -103,15 +103,16 @@
 \begin{frame}[label=v7-day01-core-031]{GitOps Drift and Emergency Changes}
 \begin{referencecanvas}
 \refineLead{To keep an emergency fix after reconciliation, follow the incident policy and commit the approved fix to Git.}
+\def\refineBodyFont{\sffamily\fontsize{6.55bp}{7.5bp}\selectfont}
 \refineBox{desired}{0}{1.12}{4.3}{1.55}{refSkyPale}{Reviewed revision A}{Git declares the GPU operator configuration. Argo CD or Flux reconciles the cluster.}
 \refineBox{drift}{5.15}{1.12}{4.3}{1.55}{refRosePale}{Unrecorded live edit}{A manual change creates drift. Enabled self-healing can restore revision A.}
-\refineBox{incident}{10.3}{1.12}{4.3}{1.55}{refPurplePale}{Incident decision}{Prefer a reviewed hotfix in Git. Use a recorded, scoped pause only when the runbook requires it.}
+\refineBox{incident}{10.3}{1.12}{4.3}{1.55}{refPurplePale}{Incident decision}{Prefer a reviewed hotfix in Git. Pause reconciliation only when the runbook requires it. Record which resources the pause affects and when it expires.}
 \draw[refine arrow] (desired.east)--(drift.west);\draw[refine arrow] (drift.east)--(incident.west);
 \refineBox{repair}{0}{3.25}{7.0}{1.6}{refGreenPale}{Persist the authorized repair}{Record the incident owner, scope and expiry. Commit the corrected configuration and review the final revision.}
 \refineBox{restore}{7.6}{3.25}{7.0}{1.6}{refSkyPale}{Restore normal control}{Resume the selected controller, reconcile the reviewed revision, verify health and retain the audit record.}
 \draw[refine arrow] (incident.south)--(12.45,2.95)--(3.5,2.95)--(repair.north);\draw[refine arrow] (repair.east)--(restore.west);
-\refineBand{5.28}{Emergency access changes the operating procedure. It still needs an accountable decision, a reviewed source revision and verified recovery.}
-\refineSource{Source: Argo CD automated sync policy; Flux reconciliation documentation.}
+\refineBand{5.28}{Emergency access changes the operating procedure. Record who authorized the emergency change, review the Git revision and verify recovery.}
+\canvasSource{Source: Argo CD automated sync policy; Flux reconciliation documentation.}
 \end{referencecanvas}
 \end{frame}
 
@@ -130,9 +131,9 @@
 \draw[tool arrow] (n2.west) -- (n3.east);
 \draw[tool arrow] (n3.north) -- (n0.south);
 \toolNote{9.35}{1.18}{5.15}{Service dependency}{Ingress controllers and workloads must load the renewed certificates and keys. Monitor renewal failures and expiry.}
-\toolNote{9.35}{3.22}{5.15}{Trust boundary}{Certificate issuance establishes identity material. Applications still need trusted roots and authorization policies.}
+\toolNote{9.35}{3.22}{5.15}{Trust boundary}{The issued certificate links the workload's identity to its public key. Applications still need trusted roots and authorization policies.}
 \toolTakeaway{Use issuer-backed certificate automation, with protected private keys and verified reload behavior.}
-\toolSource{\href{https://cert-manager.io/docs/}{Source: official Certificate Lifecycle with Cert Manager documentation}}
+\canvasSource{Source: \href{https://cert-manager.io/docs/}{official Certificate Lifecycle with Cert Manager documentation}}
 \end{referencecanvas}
 
 \end{frame}
@@ -142,7 +143,7 @@
 \begin{frame}[label=v29-platform-identity-admission,optional]{Platform Identity and Admission}
 \begingroup
 \toolcontextstyle
-\overviewlead{A shared GPU platform must establish identity, secure its endpoints, and constrain the workload specifications it accepts.}
+\overviewlead{A shared GPU platform must authenticate users, secure endpoints with TLS, and enforce rules for Pod specifications.}
 \begin{traininggrid}{3}
 \trainingcard[\mlopsBridgeCardHeight]{Authenticate identities}{An identity provider (IdP) authenticates users. OpenID Connect (OIDC) conveys identity claims to a relying application; authorization separately determines permitted platform actions.}
 \trainingcard[\mlopsBridgeCardHeight]{Maintain endpoint certificates}{cert-manager obtains and renews X.509 certificates through a configured issuer. Workloads and gateways use those certificates for TLS; the controller does not grant application permissions.}
@@ -165,7 +166,7 @@
 \mlopsFrameContext{v64-code-06-d01-t07}
 \begin{frame}[fragile,label=v64-code-06-d01-t07]{In Code: GPU Quota per Namespace}
 \vspace*{-2bp}\courseIntro{A namespace quota limits the GPUs its workloads can request, even when the cluster has more GPUs available.}
-\renewcommand{\mlopscodesize}{\fontsize{6.55bp}{7.2bp}\selectfont\lineskiplimit=-2pt}\renewcommand{\mlopsCodeGap}{1.5pt}\renewcommand{\mlopsCodeVerticalPadding}{1.75pt}
+\mlopsCodeProfile{size6p55on7p2tight}
 \begin{code}[title={\file{labs/C01.1-gpu-container-isolation/manifests/10-quota.yaml}}]{yaml}
 apiVersion: v1
 kind: ResourceQuota
@@ -191,6 +192,6 @@ spec:
 \column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{1}\enspace Use requests.nvidia.com/gpu. Kubernetes may accept a quota on limits without enforcing it.\par}
 \column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{2}\enspace Each team has a two-GPU ceiling. Kueue allows one nominal GPU plus one borrowed GPU.\par}
 \end{columns}
-\renewcommand{\mlopsSourceOffset}{0.52cm}\source{Course repository excerpt, C01.1. File and line references are in Code-examples.csv.}
+\source{Course repository excerpt, C01.1. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

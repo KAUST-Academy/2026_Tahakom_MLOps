@@ -58,8 +58,8 @@
 \mlopsFrameContext{v7-day09-restored-066}
 
 \begin{frame}[label=v7-day09-restored-066]{Distinguishing GPU Activity from Useful Work}
-\courseIntro{Compare GPU busy time with the average share of SMs with at least one active warp.}
-\renewcommand{\mlopsFigureMaxHeight}{0.68\textheight}\begin{mlfigure}\begin{adjustbox}{max totalheight=0.68\textheight}%
+\courseIntro{Compare the fraction of time any kernel runs on the GPU with the average fraction of SMs running at least one warp.}
+\renewcommand{\mlopsFigureMaxHeight}{0.645\textheight}\begin{mlfigure}\begin{adjustbox}{max totalheight=0.645\textheight}%
 % --- inlined from figures/day09/gpu-util.tikz ---
 \renewcommand{\scriptsize}{\fontsize{8.3bp}{9bp}\selectfont}
 \begin{tikzpicture}[font=\sffamily\scriptsize]
@@ -127,8 +127,8 @@ How much does each team spend? & DCGM: power and energy. Kubernetes: Pod and nam
 \draw[tool arrow] (xidobserve.east)--(xidcontain.west);
 \draw[tool arrow] (xidcontain.east)--(xidverify.west);
 \toolNote{0}{3.3}{7}{Applied incident example}{09:00 serving errors rise. First event is Xid 79 on GPU A. Preserve rank logs, UUID, PCIe/power events and driver context before reset. Use Day 1\textquotesingle s catalog to interpret the event.}
-\toolNote{7.6}{3.3}{6.95}{Containment and verified recovery}{Remove unsafe capacity from admission. Move traffic only to verified spare capacity. Follow platform recovery guidance, repeat workload checks and confirm caller SLIs before readmission.}
-\toolTakeaway{An Xid is an error observation. It does not by itself establish a root cause, replacement decision or universal drain policy.}
+\toolNote{7.6}{3.3}{6.95}{Containment and verified recovery}{Remove unsafe capacity from admission. Move traffic only to verified spare capacity. Follow the platform's recovery guidance, repeat the workload checks and confirm that caller-facing SLIs have recovered before returning the GPU to service.}
+\toolTakeaway{An Xid is an error observation. An Xid alone cannot tell you what caused the fault, whether to replace the GPU or whether to drain the node.}
 \end{referencecanvas}
 
 \end{frame}
@@ -151,7 +151,7 @@ How much does each team spend? & DCGM: power and energy. Kubernetes: Pod and nam
 \end{conceptcard}
 \column{0.317\textwidth}
 \begin{conceptcard}
-\conceptheading{Assign efficiency work}Idle allocated capacity creates an efficiency task rather than an outage page.
+\conceptheading{Assign efficiency work}If allocated GPUs sit idle, assign someone to investigate wasted capacity instead of paging the outage team.
 \end{conceptcard}
 \end{columns}
 \begin{conceptcheck}
@@ -177,7 +177,7 @@ Dashboards showing only \inlinecode{GPU\_UTIL}; alerting on temperature alone; r
 \mlopsFrameContext{v64-code-03-d09-t06}
 \begin{frame}[fragile,label=v64-code-03-d09-t06]{In Code: Utilization That Means Work}
 \vspace*{-2bp}\courseIntro{Use GPU and SM readings together. If either is missing or invalid, report the gap before interpreting the workload.}
-\renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont\lineskiplimit=-2pt}\renewcommand{\mlopsCodeGap}{1.5pt}\renewcommand{\mlopsCodeVerticalPadding}{1.75pt}
+\mlopsCodeProfile{size7on8tight}
 \begin{code}[listing options app={breakatwhitespace=true},title={\file{labs/C01.2-gpu-platform-evidence/tools/util\_report.py}}]{python}
 import math
 
@@ -197,7 +197,7 @@ def classify(r: dict) -> str:
 \begin{columns}[T,onlytextwidth]
 \column{0.48\textwidth}{\fontsize{6.45bp}{7.1bp}\selectfont\textbf{1}\enspace GPU utilization is a percentage. SM activity is a fraction. Missing or invalid readings prevent classification.\par}
 \column{0.48\textwidth}{\fontsize{6.45bp}{7.1bp}\selectfont\textbf{2}\enspace The 0.20 cutoff is illustrative. Compare activity with throughput, latency and profiler data before diagnosing a bottleneck.\par}
-\end{columns}\renewcommand{\mlopsSourceOffset}{0.46cm}
+\end{columns}
 \source{Version 3.3 lab files. See lab-updates/ and Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

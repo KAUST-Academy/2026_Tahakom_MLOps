@@ -11,7 +11,7 @@
 \begin{frame}[label=v7-day06-core-210]{Choosing Model Numerical Precision}
 \begingroup
 \overviewstyle
-\overviewlead{Numerical precision changes model representation and execution behavior, so a lower-precision candidate must remain comparable to the FP32 baseline.}
+\overviewlead{Lower precision changes how the model stores values and performs computations. Compare the candidate with the FP32 baseline under the same conditions.}
 \begin{traininggrid}{2}
 \trainingcard[\mlopsCardGridHeight]{FP32 baseline}{FP32 is a useful baseline for the original model.}
 \trainingcard[\mlopsCardGridHeight]{INT8 representation}{INT8 represents values with fewer bits and requires an appropriate quantization method.}
@@ -29,7 +29,7 @@
 
 \begin{frame}[label=v7-day06-core-211]{Mapping Values into Quantized Representations}
 \begingroup\overviewstyle
-\overviewlead{Quantization approximates real values with a finite grid whose scale and clipping affect task behavior.}
+\overviewlead{Quantization maps real values to a finite set of levels. The scale and clipping limits affect how closely those levels represent the original values and can change predictions.}
 \trainingledger[dense]{
 \rowcolor{mlBg}
 \trainingrowlabel{Mapping} & $q=\operatorname{clip}(\operatorname{round}(x/s)+z,q_{\min},q_{\max})$, then $\hat x=s(q-z)$.\\[\mlopsLedgerGap]
@@ -49,6 +49,7 @@
 % Slide variant of day06/numeric-formats.tikz: the block-scale annotations are
 % shortened and the two right-hand columns shifted so nothing overlaps when the
 % picture is scaled into a 16:9 frame. Same content and styles.
+\mlopsReadableLabels
 \begin{tikzpicture}[font=\sffamily\scriptsize, x=1.45mm, y=1mm]
   % legend
   \fill[mlNavy] (0,8) rectangle (2,11); \node[anchor=west] at (2.5,9.5) {sign};
@@ -57,7 +58,7 @@
   \fill[mlGray!35] (38,8) rectangle (40,11); \node[anchor=west] at (40.5,9.5) {integer};
   \fill[mlAmber!45] (50,8) rectangle (52,11); \node[anchor=west] at (52.5,9.5) {shared block scale};
   \node[anchor=west, font=\sffamily\bfseries\scriptsize\color{mlNavy}] at (53,2) {bytes / weight};
-  \node[anchor=west, font=\sffamily\bfseries\scriptsize\color{mlNavy}] at (68,2) {compute path};
+  \node[anchor=west, font=\sffamily\bfseries\scriptsize\color{mlNavy}] at (71,2) {compute path};
   % rows: name, y, sign, exp, mantissa
   \foreach \name/\y/\e/\m/\bpw/\hw in {
       {FP32 (1 + 8 + 23)}/0/8/23/4/{FP32 CUDA cores},
@@ -72,38 +73,38 @@
     \fill[mlTeal!35] (1+\e,\y-3) rectangle (1+\e+\m,\y);
     \draw[mlGray, line width=0.3pt] (0,\y-3) rectangle (1+\e+\m,\y);
     \node[anchor=west] at (53,\y-1.5) {\bpw};
-    \node[anchor=west] at (68,\y-1.5) {\hw};
+    \node[anchor=west] at (71,\y-1.5) {\hw};
   }
   % INT8
   \node[anchor=east] at (-1,-37.5) {INT8 (per-tensor / per-channel scale)};
   \fill[mlGray!35] (0,-39) rectangle (8,-36); \draw[mlGray, line width=0.3pt] (0,-39) rectangle (8,-36);
-  \node[anchor=west] at (53,-37.5) {1}; \node[anchor=west] at (68,-37.5) {Turing+; CPUs (VNNI/AMX), NPUs};
+  \node[anchor=west] at (53,-37.5) {1}; \node[anchor=west] at (71,-37.5) {Turing+; CPUs (VNNI/AMX), NPUs};
   % INT4
   \node[anchor=east] at (-1,-43.5) {INT4 weight-only (group scale)};
   \fill[mlGray!35] (0,-45) rectangle (4,-42); \draw[mlGray, line width=0.3pt] (0,-45) rectangle (4,-42);
   \fill[mlAmber!45] (5,-45) rectangle (21,-42); \draw[mlGray, line width=0.3pt] (5,-45) rectangle (21,-42);
   \node[anchor=west] at (22,-43.5) {FP16 scale per 128 (+0.125 bit)};
-  \node[anchor=west] at (53,-43.5) {$\approx$0.5}; \node[anchor=west] at (68,-43.5) {dequantized to FP16 for compute};
+  \node[anchor=west] at (53,-43.5) {$\approx$0.5}; \node[anchor=west] at (71,-43.5) {dequantized to FP16 for compute};
   % MXFP4
   \node[anchor=east] at (-1,-49.5) {MXFP4 (E2M1)};
   \fill[mlNavy] (0,-51) rectangle (1,-48); \fill[mlBlue!35] (1,-51) rectangle (3,-48); \fill[mlTeal!35] (3,-51) rectangle (4,-48);
   \draw[mlGray, line width=0.3pt] (0,-51) rectangle (4,-48);
   \fill[mlAmber!45] (5,-51) rectangle (13,-48); \draw[mlGray, line width=0.3pt] (5,-51) rectangle (13,-48);
   \node[anchor=west] at (14,-49.5) {E8M0 scale per 32};
-  \node[anchor=west] at (53,-49.5) {0.5 (+0.25 bit)}; \node[anchor=west] at (68,-49.5) {Blackwell};
+  \node[anchor=west] at (53,-49.5) {0.5 (+0.25 bit)}; \node[anchor=west] at (71,-49.5) {Blackwell};
   % NVFP4
   \node[anchor=east] at (-1,-55.5) {NVFP4 (E2M1)};
   \fill[mlNavy] (0,-57) rectangle (1,-54); \fill[mlBlue!35] (1,-57) rectangle (3,-54); \fill[mlTeal!35] (3,-57) rectangle (4,-54);
   \draw[mlGray, line width=0.3pt] (0,-57) rectangle (4,-54);
   \fill[mlAmber!45] (5,-57) rectangle (13,-54); \draw[mlGray, line width=0.3pt] (5,-57) rectangle (13,-54);
-  \node[anchor=west] at (14,-55.5) {E4M3 scale per 16 + FP32 scale};
-  \node[anchor=west] at (53,-55.5) {$\approx$0.56 ($\approx$4.5 bit)}; \node[anchor=west] at (68,-55.5) {SM 100/103/120; emulated elsewhere};
+  \node[anchor=west] at (14,-55.5) {E4M3/16 + FP32 ($\approx$4.5 bits/weight)};
+  \node[anchor=west] at (53,-55.5) {$\approx$0.56}; \node[anchor=west] at (71,-55.5) {SM 100/103/120; emulated elsewhere};
   % width guides
   \draw[mlGray!60, line width=0.3pt] (0,4) -- (32,4); \node[lbl] at (16,5.8) {32 bits};
 \end{tikzpicture}
 % --- end figures/day06/slide-numeric-formats.tikz ---
 \end{mlfigure}
-\source{Micikevicius et al., FP8 formats (2022); OCP Microscaling spec; NVIDIA NVFP4 introduction (Aug 2026).}
+\source{Micikevicius et al., FP8 formats (2022); OCP Microscaling spec; NVIDIA, Introducing NVFP4 (June 24, 2025).}
 \end{frame}
 
 \mlopsFrameContext{v7-day06-core-212}
@@ -142,16 +143,16 @@
 \begin{frame}[label=v7-day06-core-214]{Comparing Static and Dynamic Quantization}
 \begingroup
 \overviewstyle
-\overviewlead{Static and dynamic quantization place activation-range decisions at different stages, changing calibration needs and runtime overhead.}
+\overviewlead{Static quantization sets activation ranges during calibration. Dynamic quantization determines them at runtime, which changes how much work inference requires.}
 \begin{traininggrid}{2}
-\trainingcard[\mlopsCardGridHeight]{Static quantization}{Static quantization records activation scales before deployment.}
-\trainingcard[\mlopsCardGridHeight]{Dynamic quantization}{Dynamic quantization computes selected scales during execution.}
+\trainingcard[\mlopsCardGridHeight]{Static quantization}{Precomputed scales reduce runtime work. Use calibration data that represents production inputs.}
+\trainingcard[\mlopsCardGridHeight]{Dynamic quantization}{The scales adapt to the current input. Measure the extra time needed to compute them.}
 \end{traininggrid}
 \vspace{\mlopsGapBlock}
 \trainingledger[standard]{
 \rowcolor{mlBg}
 \trainingrowlabel{Operator and shape support} & Choose between static and dynamic quantization based on supported operators and the shapes in your workload.\\[\mlopsLedgerGap]
-\trainingrowlabel{Quality gated benchmarks} & Benchmark both only when their quality gates pass.\\[\mlopsLedgerGap]
+\trainingrowlabel{Quality gated benchmarks} & Check output quality before comparing inference speed.\\[\mlopsLedgerGap]
 }
 \endgroup
 \end{frame}
@@ -161,7 +162,7 @@
 \begin{frame}[label=v7-day06-restored-021]{Quantization Method Selection}
 \lefthyphenmin=3\relax\righthyphenmin=3\relax\uchyph=0\relax
 \begin{referencecanvas}
-\refineLead{Different quantization methods address different sources of numerical error. Match the recipe to the serving bottleneck and a validated execution path.}
+\refineLead{Different quantization methods address different sources of numerical error. Choose a quantization method that addresses the measured bottleneck and that the serving runtime supports.}
 \path[fill=refSkyPale] (0,1.02) rectangle (14.6,1.67);
 \node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=1.92cm] at (0.14,1.18) {Method};
 \node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=4.82cm] at (2.34,1.18) {Error protection};
@@ -195,7 +196,7 @@
 \node[ref text,font=\refineBodyFont,text=refMuted,text width=3.37cm] at (7.44,5.00) {Supported Blackwell paths};
 \node[ref text,font=\refineBodyFont,text=refMuted,text width=3.37cm] at (11.09,5.00) {ModelOpt, torchao};
 \node[ref text,font=\refineSmallFont,text width=14.6cm] at (0,5.74) {W4A16 stores 4-bit weights with 16-bit activations. W8A8 quantizes both. Validate kernel support, task quality and service latency.};
-\refineSource{Source: \href{https://arxiv.org/abs/2210.17323}{GPTQ}; \href{https://arxiv.org/abs/2306.00978}{AWQ}; \href{https://arxiv.org/abs/2211.10438}{SmoothQuant}; \href{https://docs.vllm.ai/en/latest/features/quantization/}{vLLM compatibility}}
+\canvasSource{Source: \href{https://arxiv.org/abs/2210.17323}{GPTQ}; \href{https://arxiv.org/abs/2306.00978}{AWQ}; \href{https://arxiv.org/abs/2211.10438}{SmoothQuant}; \href{https://docs.vllm.ai/en/latest/features/quantization/}{vLLM compatibility}}
 \end{referencecanvas}
 \end{frame}
 
@@ -212,7 +213,7 @@
 \toolNote{0}{3.8}{7.0}{Artifact preparation}{The library operates before deployment. Exported formats and precision must match the selected execution backend.}
 \toolNote{7.6}{3.8}{7.0}{Release evidence}{Record the source checkpoint, recipe, calibration data and runtime version with the compressed candidate.}
 \toolTakeaway{Choose supported recipes that reduce a measured bottleneck while meeting explicit quality gates.}
-\toolSource{\href{https://github.com/NVIDIA/Model-Optimizer}{Source: official Model Optimizer Compression Workflows documentation}}
+\canvasSource{Source: \href{https://github.com/NVIDIA/Model-Optimizer}{official Model Optimizer Compression Workflows documentation}}
 \end{referencecanvas}
 
 \end{frame}
@@ -221,7 +222,8 @@
 
 \begin{frame}[label=v30-intro-torchao,optional]{torchao PyTorch Model Optimization}
 \begin{referencecanvas}
-\toolLead{torchao applies PyTorch-native low-precision and sparsity transformations with backend-specific execution support.}
+\hyphenpenalty=10000\relax
+\toolLead{torchao supports low precision and sparsity in PyTorch on compatible backends.}
 \path[fill=refSkyPale,rounded corners=2.5pt] (0.0,1.25) rectangle (7.0,3.12);
 \toolNote{0.25}{1.55}{6.5}{Model transformation}{Quantization and tensor representations reduce storage or arithmetic cost}
 \path[fill=refPurplePale,rounded corners=2.5pt] (7.6,1.25) rectangle (14.6,3.12);
@@ -229,7 +231,7 @@
 \toolNote{0}{3.8}{7.0}{Compatibility chain}{The model, chosen precision, device and kernel implementation must all support the same path.}
 \toolNote{7.6}{3.8}{7.0}{Benchmark discipline}{Compare quality, resident memory and latency against the original model under representative inputs.}
 \toolTakeaway{Choose torchao when native PyTorch integration and a validated low-precision backend fit the application.}
-\toolSource{\href{https://docs.pytorch.org/ao/stable/index.html}{Source: official torchao PyTorch Model Optimization documentation}}
+\canvasSource{Source: \href{https://docs.pytorch.org/ao/stable/index.html}{official torchao PyTorch Model Optimization documentation}}
 \end{referencecanvas}
 
 \end{frame}
@@ -261,7 +263,7 @@
 \node[ref text,font=\refineBodyFont,text=refMuted,text width=5.25cm] at (3.65,4.87) {NVIDIA execution stack with supported recipes, rather than a file format.};
 \node[ref text,font=\refineBodyFont,text=refMuted,text width=5.25cm] at (9.20,4.87) {Check model/GPU/release support. Runtime and kernel compatibility decide fit.};
 \node[ref text,font=\refineSmallFont,text width=14.6cm] at (0,5.51) {\textbf{Release measurement} Compare RAM/VRAM including KV cache, TTFT, per-token latency, throughput and task quality against FP16/BF16. Smaller files alone establish no latency gain.};
-\refineSource{Source: \href{https://docs.vllm.ai/en/latest/features/quantization/}{vLLM}; \href{https://github.com/ggml-org/llama.cpp}{GGUF / llama.cpp}; \href{https://nvidia.github.io/TensorRT-LLM/latest/features/quantization.html}{TensorRT-LLM}}
+\canvasSource{Source: \href{https://docs.vllm.ai/en/latest/features/quantization/}{vLLM}; \href{https://github.com/ggml-org/llama.cpp}{GGUF / llama.cpp}; \href{https://nvidia.github.io/TensorRT-LLM/latest/features/quantization.html}{TensorRT-LLM}}
 \end{referencecanvas}
 \end{frame}
 
@@ -270,7 +272,7 @@
 \begin{frame}[label=v7-day06-core-216,optional]{Compressing Models Beyond Quantization}
 \lefthyphenmin=3\relax\righthyphenmin=3\relax\uchyph=0\relax
 \begin{referencecanvas}
-\refineLead{Pruning changes the computation or parameter structure, while distillation trains a smaller model to reproduce useful behavior.}
+\refineLead{Pruning removes selected weights or model components. Distillation trains a smaller student model to reproduce the teacher's behavior.}
 \path[fill=refSkyPale] (0,1.1) rectangle (14.6,1.72);
 \node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.860cm] at (0.170,1.28) {Method};
 \node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=4.910cm] at (3.370,1.28) {Mechanism};
@@ -309,7 +311,7 @@
 \mlopsFrameContext{v64-code-03-d06-t02}
 \begin{frame}[fragile,label=v64-code-03-d06-t02]{In Code: Static INT8 with Exclusions}
 \courseIntro{Quantizing selected operations lets you test INT8 inference while retaining higher precision where the model needs it.}
-\renewcommand{\mlopscodesize}{\fontsize{6.6bp}{7.6bp}\selectfont}
+\mlopsCodeProfile{size6p6on7p6}
 \begin{code}[title={\file{labs/C06.1-optimization-gates/opt/quantize.py}}]{python}
 def embedding_nodes(model_path: str) -> list[str]:
     """In this model, treat Gather nodes that read an initializer as embedding lookups.

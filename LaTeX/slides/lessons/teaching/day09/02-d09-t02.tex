@@ -12,14 +12,14 @@
 \hyphenpenalty=10000\relax\exhyphenpenalty=10000\relax
 \begin{referencecanvas}
 
-\obsBackdrop{LOGGING LAYER}{Use stored logs to trace a change in a metric to a request path or release.}
+\canvasIntro{refPaper}{\refLead}{14.4}{0.04}{Use stored logs to trace a change in a metric to a request path or release.}
 \evidenceIntro{Loki separates a selective label index from compressed log-message chunks.}
 \evidenceText{0}{1.80}{2.70}{Index labels}{Stable namespace, service and environment fields.}
-\evidenceText{3.15}{1.80}{2.70}{Message content}{Diagnostic events and detailed request identifiers.}
-\evidenceCell{0}{3.12}{2.60}{.78}{refPurplePale}{\textbf{Select streams}\par Match bounded labels}{select-streams}
-\evidenceCell{3.20}{3.12}{2.70}{.78}{refGreenPale}{\textbf{Inspect messages}\par Parse and filter in LogQL}{inspect-messages}
+\evidenceText{3.15}{1.80}{2.70}{Message content}{Diagnostic events and request IDs.}
+\evidenceCell{0}{3.22}{2.60}{.78}{refPurplePale}{\textbf{Select streams}\par Match bounded labels}{select-streams}
+\evidenceCell{3.20}{3.22}{2.70}{.78}{refGreenPale}{\textbf{Inspect messages}\par Filter with LogQL}{inspect-messages}
 \draw[ref arrow] (select-streams.east) -- (inspect-messages.west);
-\evidenceText{0}{4.18}{5.80}{Controlled retention}{Define retention, tenant access and payload redaction. Keep request IDs in log fields instead of high-cardinality index labels.}
+\evidenceText{0}{4.30}{5.80}{Controlled retention}{Define retention, tenant access and payload redaction. Keep request IDs in log fields instead of high-cardinality index labels.}
 \obsPanel{LABEL INDEX AND COMPRESSED CONTENT}
 \obsNode{10.36}{1.93}{6.80}{0.72}{refPurplePale}{Application stdout and stderr}{Container events and structured diagnostic records}
 \obsNode{10.36}{2.94}{6.80}{0.72}{refSkyPale}{Grafana Alloy or Fluent Bit}{Attach consistent, low-cardinality Kubernetes labels}
@@ -28,7 +28,7 @@
 \obsEdge{10.36}{1.93}{south}{10.36}{2.94}{north}
 \obsEdge{10.36}{2.94}{south}{10.36}{3.94}{north}
 \obsEdge{10.36}{3.94}{south}{10.36}{4.93}{north}
-\obsSource{Source: Grafana Loki overview; Promtail migration and end-of-life notice}
+\canvasSource{Source: Grafana Loki overview; Promtail migration and end-of-life notice}
 
 \end{referencecanvas}
 
@@ -39,7 +39,7 @@
 
 \begin{frame}[label=v30-intro-tempo,optional]{Tempo Distributed Trace Storage}
 \begin{referencecanvas}
-\toolLead{Tempo stores distributed traces that connect a prediction request across application and model-service boundaries.}
+\toolLead{Tempo stores distributed traces so operators can follow a prediction request through the application and model services.}
 \toolNode{n0}{0.0}{1.35}{4.467}{1.65}{refSkyPale}{Instrumented services}{Emit correlated spans and propagate trace context}
 \toolNode{n1}{5.067}{1.35}{4.467}{1.65}{refPurplePale}{Collector and Tempo}{Ingest and retain distributed trace data}
 \toolNode{n2}{10.133}{1.35}{4.467}{1.65}{refGreenPale}{Trace investigation}{Inspect the critical path in a compatible analysis interface}
@@ -48,7 +48,7 @@
 \toolNote{0}{3.8}{7.0}{Latency attribution}{Separate gateway, retrieval, queueing and model execution time when the instrumentation exposes those spans.}
 \toolNote{7.6}{3.8}{7.0}{Data contract}{Sampling determines which requests are retained. Before tracing sensitive workloads, define retention limits and safe span attributes.}
 \toolTakeaway{Choose Tempo for a dedicated tracing backend, with validated propagation and correlation into other signals.}
-\toolSource{\href{https://grafana.com/docs/tempo/latest/}{Source: official Tempo Distributed Trace Storage documentation}}
+\canvasSource{Source: \href{https://grafana.com/docs/tempo/latest/}{official Tempo Distributed Trace Storage documentation}}
 \end{referencecanvas}
 
 \end{frame}
@@ -80,7 +80,7 @@ The \inlinecode{trace\_id} field is not optional - it is the join key from a log
   \item \emphk{Sinks}: Parquet in object storage, partitioned by model and date, versioned schema
 \end{itemize}
 \begin{securitynote}
-Logging full prompts and completions by default can expose PII, increase costs, and create legal risks. Omitting them can slow diagnosis. Design the redacted log and the access-controlled replay path before the incident that needs them (Day 10 owns the policy side).
+Logging full prompts and completions by default can expose PII, increase costs, and create legal risks. Omitting them can slow diagnosis. Before an incident, decide which log fields to redact and who may replay recorded requests. Day 10 covers the policy requirements.
 \end{securitynote}
 \end{frame}
 
@@ -106,6 +106,7 @@ Logging full prompts and completions by default can expose PII, increase costs, 
 \courseIntro{Follow a single agent task to see how model calls, retrieval, tool use and evaluation results appear in a trace.}
 \begin{mlfigure}\begin{adjustbox}{max totalheight=0.72\textheight}%
 % --- inlined from figures/day09/genai-trace.tikz ---
+\mlopsReadableLabels
 \begin{tikzpicture}[font=\sffamily\scriptsize]
   \node[llm, minimum width=52mm, anchor=west] (root) at (0,0)
     {root span \texttt{invoke\_agent support-bot}\\gen\_ai.operation.name=invoke\_agent, gen\_ai.agent.name,\\gen\_ai.conversation.id, error.type};
@@ -177,7 +178,7 @@ Logging full prompts and completions by default can expose PII, increase costs, 
 \mlopsFrameContext{v64-code-02-d09-t02}
 \begin{frame}[fragile,label=v64-code-02-d09-t02]{In Code: Redacting at the Collector}
 \courseIntro{Remove sensitive attributes before telemetry leaves the trusted boundary, including when it goes to multiple exporters.}
-\renewcommand{\mlopscodesize}{\fontsize{7bp}{8bp}\selectfont}
+\mlopsCodeProfile{size7on8}
 \begin{code}[title={\file{labs/C09.1-telemetry-drift-eval/monitoring/otel-collector.yaml}}]{yaml}
     processors:
       batch: {}

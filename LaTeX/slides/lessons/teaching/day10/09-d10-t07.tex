@@ -11,7 +11,7 @@
 \begin{frame}[label=v7-day10-core-395]{Production Readiness for ML Systems}
 \begingroup
 \overviewstyle
-\overviewlead{An ML readiness review extends service reliability checks to data, evaluation, governance, and cost before operational ownership changes.}
+\overviewlead{Before a team takes responsibility for an ML service, review reliability, data dependencies, evaluation results, governance and cost.}
 \begin{coursevisual}[compact]{2}
 \visualcaption{(0,0)}{Lifecycle}
 \begin{scope}
@@ -46,7 +46,8 @@
 
 \begin{frame}[label=v7-day10-core-396]{Risk-Based Production Readiness}
 \courseIntro{Use the risk tier to decide which checks are required, who must approve launch and when to review the decision again.}
-\begin{mlfigurefit}[0.9]% --- inlined from figures/day10/prr-flow.tikz ---
+\begin{mlfigurefit}[1.0]% --- inlined from figures/day10/prr-flow.tikz ---
+\mlopsReadableLabels
 \begin{tikzpicture}[node distance=6mm and 7mm, font=\sffamily\scriptsize]
   \node[box=blue] (in) {intake};
   \node[box=sky, right=of in] (tier) {risk tier\\T1 / T2 / T3};
@@ -83,6 +84,7 @@
 
 \begin{frame}[label=v56-readiness-exception-governance,optional]{Production Readiness Exceptions}
 \begin{referencecanvas}
+\hyphenpenalty=10000\relax
 \refineLead{Record the release decision. For any accepted residual risk, name an owner, define limits, and specify when to review it.}
 \path[fill=refSkyPale] (0,1.1) rectangle (14.6,1.72);
 \node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.860cm] at (0.170,1.28) {Decision};
@@ -91,14 +93,14 @@
 \path[fill=refPale] (0,1.720) rectangle (14.6,2.953);
 \node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.860cm] at (0.170,1.870) {Approve};
 \node[ref text,font=\refineBodyFont,text=refMuted,text width=4.910cm] at (3.370,1.870) {Required controls pass for the exact release and operating scope};
-\node[ref text,font=\refineBodyFont,text=refMuted,text width=5.810cm] at (8.620,1.870) {Authorize only the reviewed identities and exposure conditions.};
+\node[ref text,font=\refineBodyFont,text=refMuted,text width=5.810cm] at (8.620,1.870) {Allow only the approved release versions to serve traffic under the conditions recorded in the review.};
 \node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.860cm] at (0.170,3.103) {Conditional approval};
 \node[ref text,font=\refineBodyFont,text=refMuted,text width=4.910cm] at (3.370,3.103) {Policy permits an exception with owner, rationale and compensating controls};
 \node[ref text,font=\refineBodyFont,text=refMuted,text width=5.810cm] at (8.620,3.103) {Set expiry, action deadline, restricted scope and re-evaluation trigger.};
 \path[fill=refPale] (0,4.187) rectangle (14.6,5.420);
 \node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.860cm] at (0.170,4.337) {Block};
 \node[ref text,font=\refineBodyFont,text=refMuted,text width=4.910cm] at (3.370,4.337) {A mandatory control fails, evidence is absent or the exception lacks authority};
-\node[ref text,font=\refineBodyFont,text=refMuted,text width=5.810cm] at (8.620,4.337) {Hold exposure until the required evidence or authorized recovery path exists.};
+\node[ref text,font=\refineBodyFont,text=refMuted,text width=5.810cm] at (8.620,4.337) {Keep the release blocked until the required evidence is available or an authorized recovery option is in place.};
 \refineBand{5.65}{An exception record cannot override a legal obligation or a policy-defined non-waivable control.}
 \end{referencecanvas}
 \end{frame}
@@ -179,7 +181,7 @@
 \mlopsFrameContext{v64-code-09-d10-t07}
 \begin{frame}[fragile,label=v64-code-09-d10-t07]{In Code: A Production Readiness Review}
 \vspace*{-2bp}\courseIntro{Use the checklist to verify each readiness claim against a specific record before signing off on the service.}
-\renewcommand{\mlopscodesize}{\fontsize{6.55bp}{7.2bp}\selectfont\lineskiplimit=-2pt}\renewcommand{\mlopsCodeGap}{1.5pt}\renewcommand{\mlopsCodeVerticalPadding}{1.75pt}
+\mlopsCodeProfile{size6p55on7p2tight}
 \begin{code}[title={\file{capstone/governance/prr.md}}]{text}
 # Production readiness review: <service> <release tuple>
 
@@ -203,8 +205,8 @@ Reviewers (separation of duties: author is not approver):
 \vspace{5.5pt}
 \begin{columns}[T,onlytextwidth]
 \column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{1}\enspace For each review item, identify the record that proves the check was performed.\par}
-\column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{2}\enspace A failed item blocks launch or carries an owner and a date.\par}
-\end{columns}\renewcommand{\mlopsSourceOffset}{0.52cm}
+\column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{2}\enspace A failed check either blocks launch or requires an assigned owner and a deadline.\par}
+\end{columns}
 \source{Course repository excerpt, Capstone. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

@@ -11,7 +11,7 @@
 \begin{frame}[label=v7-day06-core-205]{Defining Exported Model Contracts}
 \begingroup
 \overviewstyle
-\overviewlead{An exported model is deployable only when its schema, shapes, numerical behavior, and artifact identity match the serving contract.}
+\overviewlead{Before deploying an exported model, verify its version and check that its schema, tensor shapes and numerical results meet the serving requirements.}
 \begin{traininggrid}{2}
 \trainingcard[\mlopsCardGridHeight]{Input and output contract}{Record input names, shapes, dtypes, and output meaning.}
 \trainingcard[\mlopsCardGridHeight]{Baseline parity}{Compare the exported model with the training-framework baseline.}
@@ -46,7 +46,7 @@
 
 \begin{frame}[label=v30-intro-onnx-runtime]{ONNX Runtime Model Execution}
 \begin{referencecanvas}\hyphenpenalty=10000\relax
-\toolLead{ONNX Runtime loads a supported model graph and delegates execution to configured hardware providers.}
+\toolLead{ONNX Runtime loads the model graph and assigns supported operations to the configured execution providers.}
 \toolNode{n0}{0.0}{1.35}{3.2375}{1.65}{refSkyPale}{ONNX model}{Export the graph and check its outputs}
 \toolNode{n1}{3.7874999999999996}{1.35}{3.2375}{1.65}{refPurplePale}{Graph optimization}{Optimize supported graph operations}
 \toolNode{n2}{7.574999999999999}{1.35}{3.2375}{1.65}{refGreenPale}{Execution providers}{Run supported ops on CPU or accelerator}
@@ -57,7 +57,7 @@
 \toolNote{0}{3.8}{7.0}{Portable integration}{ONNX Runtime runs inside the app and does not need the training framework.}
 \toolNote{7.6}{3.8}{7.0}{Provider coverage}{Check where each op runs. Unsupported ops may fall back or fail. Measure data transfers and total latency.}
 \toolTakeaway{Choose ONNX Runtime when export fidelity and provider coverage match the intended deployment.}
-\toolSource{\href{https://onnxruntime.ai/docs/}{Source: official ONNX Runtime Model Execution documentation}}
+\canvasSource{Source: \href{https://onnxruntime.ai/docs/}{official ONNX Runtime Model Execution documentation}}
 \end{referencecanvas}
 
 \end{frame}
@@ -109,6 +109,7 @@
 \begin{frame}[label=v7-day06-restored-012]{Building Hardware-Specific TensorRT Plans}
 \courseIntro{A TensorRT engine built for one environment may need rebuilding when the target GPU or runtime changes.}
 \begin{mlfigure}% --- inlined from figures/day06/trt-build-flow.tikz ---
+\mlopsReadableLabels
 \begin{tikzpicture}[node distance=5mm and 7mm, font=\sffamily\scriptsize]
   % build time
   \node[box=amber, wide] (mo) {Model Optimizer\\autocast / Q/DQ insertion};
@@ -118,7 +119,7 @@
   \node[storage, wide, right=8mm of cfg] (timing) {optional timing cache\\reuse for matching builds};
   \draw[flow dashed] (cfg) -- (timing);
   \node[storage, wide, below=8mm of cfg] (plan) {\texttt{.plan} engine\\runtime artifact};
-  \node[note, font=\sffamily\footnotesize, left=8mm of plan, align=left] (keys) {valid by default for:\\TRT version $\times$ compute\\capability $\times$ OS/arch\\$\rightarrow$ registry keys};
+  \node[note, font=\sffamily\small, left=8mm of plan, align=left] (keys) {valid by default for:\\TRT version $\times$ compute\\capability $\times$ OS/arch\\$\rightarrow$ registry keys};
   % runtime
   \node[comp, wide, below=of plan] (rt) {\texttt{IRuntime}\\\texttt{deserialize\_cuda\_engine}};
   \node[box=teal, wide, left=of rt] (ctx) {\texttt{IExecutionContext}\\one per stream/thread};
@@ -153,7 +154,7 @@
 Default & same TRT version, same GPU model and CC, same OS/arch & none; fastest tactics\\
 \lightrow \inlinecode{AMPERE\_PLUS} & any Ampere-or-newer GPU & excludes non-portable tactics\\
 \inlinecode{SAME\_COMPUTE\_\allowbreak CAPABILITY} & Other GPU SKUs with the same compute capability & keeps FP8/FP4 tactics\\
-\lightrow \inlinecode{VERSION\_\allowbreak COMPATIBLE} & newer TensorRT runtimes only, never older & embeds a lean runtime\\
+\lightrow \inlinecode{VERSION\_\allowbreak COMPATIBLE} & build version and supported newer runtimes & embed the lean runtime or supply the matching version separately\\
 JetPack / DriveOS & - & hardware compatibility unsupported\\
 \bottomrule\end{tabularx}
 \end{center}
@@ -165,7 +166,7 @@ JetPack / DriveOS & - & hardware compatibility unsupported\\
 \begin{frame}[label=v7-day06-core-207,optional]{Optimizing Model Computation Graphs}
 \begingroup
 \overviewstyle
-\overviewlead{Verify that the deployed input shapes and runtime support each graph optimization before relying on its speedup.}
+\overviewlead{Before assuming a graph optimization will speed up inference, check that the runtime supports it for the input shapes you serve.}
 \begin{traininggrid}{2}
 \trainingcard[\mlopsCardGridHeight]{Reduced graph work}{Constant folding and operator fusion can reduce runtime work.}
 \trainingcard[\mlopsCardGridHeight]{Shape information}{Shape information influences which optimizations are available.}
@@ -203,15 +204,15 @@ JetPack / DriveOS & - & hardware compatibility unsupported\\
 \refineText{7.55}{1.15}{7.05}{Illustrative oversubscription}{Four workers with four runtime threads each can have up to 16 compute threads competing for four CPUs. Contention can worsen tail latency. This is a budget worksheet, not a benchmark.}
 \refineText{7.55}{3.1}{7.05}{Parallelism controls}{Intra-op parallelism splits one operator. Inter-op parallelism runs independent operators when enabled. Pool sharing, affinity and NUMA placement can change contention.}
 \refineText{0}{5.05}{14.6}{Controlled tuning}{Hold CPU limits, placement and the arrival pattern fixed. Sweep runtime threads under expected request concurrency, then adjust worker count. Compare goodput, p95/p99 latency and CPU throttling.}
-\refineSource{Source: \href{https://onnxruntime.ai/docs/performance/tune-performance/threading.html}{ONNX Runtime thread management}}
+\canvasSource{Source: \href{https://onnxruntime.ai/docs/performance/tune-performance/threading.html}{ONNX Runtime thread management}}
 \end{referencecanvas}
 \end{frame}
 
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-02-d06-t01}
 \begin{frame}[fragile,label=v64-code-02-d06-t01]{In Code: Providers and Engine Cache}
-\vspace*{-2bp}\compactIntro{Provider order and support govern placement. Reuse engines only with compatible models, settings and hardware.}
-\renewcommand{\mlopscodesize}{\fontsize{6.55bp}{7.2bp}\selectfont\lineskiplimit=-2pt}\renewcommand{\mlopsCodeGap}{1.5pt}\renewcommand{\mlopsCodeVerticalPadding}{1.75pt}
+\vspace*{-2bp}\courseIntro{ONNX Runtime assigns operators by provider priority and support. Reuse engines only with compatible models, settings and hardware.}
+\mlopsCodeProfile{size6p55on6p94tight}
 \begin{code}[listing options app={breakatwhitespace=true},title={\file{labs/C06.1-optimization-gates/opt/ep\_ladder.py}}]{python}
 PROVIDERS = {
     "CPU": ("CPUExecutionProvider", {}),
@@ -238,6 +239,6 @@ cold = time.perf_counter() - t0
 \column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{1}\enspace Reuse a compatible engine. Check the model, GPU, TensorRT version, precision, shape profiles and build settings.\par}
 \column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{2}\enspace Rebuild when compatibility changes. Evaluate FP16 and INT8 artifacts separately.\par}
 \end{columns}
-\renewcommand{\mlopsSourceOffset}{0.52cm}\source{Course repository excerpt, C06.1. File and line references are in Code-examples.csv.}
+\source{Course repository excerpt, C06.1. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

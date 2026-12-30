@@ -37,7 +37,7 @@
 \trainingrowlabel{Validation} & \emphk{Validate at the edge}: publish \inlinecode{/v2/models/\{m\}} metadata, reject unknown fields early\\[\mlopsLedgerGap]
 \rowcolor{mlBg}
 \trainingrowlabel{Payloads} & \emphk{Cap payloads}: Reject oversized HTTP requests with 413. Verify API, proxy and gRPC limits separately.\\[\mlopsLedgerGap]
-\trainingrowlabel{Idempotency} & Bind the key to the tenant/operation and request fingerprint. Store processing state and the result.\\[\mlopsLedgerGap]
+\trainingrowlabel{Idempotency} & Associate each idempotency key with the tenant, operation and request fingerprint. Store processing state and the result.\\[\mlopsLedgerGap]
 \rowcolor{mlBg}
 \trainingrowlabel{Completed retry} & Same key and payload after completion: return the stored result, including a recorded error.\\[\mlopsLedgerGap]
 \trainingrowlabel{Concurrent retry} & Same key while the original is outstanding: the cited draft recommends \emphk{409 Conflict}.\\[\mlopsLedgerGap]
@@ -126,7 +126,7 @@ Design the gateway so OIP for tensors and OpenAI-compatible endpoints for genera
 \mlopsFrameContext{v64-code-02-d05-t03}
 \begin{frame}[fragile,label=v64-code-02-d05-t03]{In Code: Deadlines in the Online Contract}
 \vspace*{-2bp}\courseIntro{A request deadline limits how long the caller can wait for work to complete, including time spent in a queue.}
-\renewcommand{\mlopscodesize}{\fontsize{6.55bp}{7.2bp}\selectfont\lineskiplimit=-2pt}\renewcommand{\mlopsCodeGap}{1.5pt}\renewcommand{\mlopsCodeVerticalPadding}{1.75pt}
+\mlopsCodeProfile{size6p55on7p2tight}
 \begin{code}[title={\file{src/mlopslab/serve.py}}]{python}
 async def submit(self, texts: list[str], deadline: float):
     if self.pending + len(texts) > cfg["max_queue"]:
@@ -152,6 +152,6 @@ except asyncio.TimeoutError:
 \column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{1}\enspace The handler passes the remaining time to wait\_for. A timeout returns 504.\par}
 \column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{2}\enspace A full queue returns 503 with Retry-After instead of queueing forever.\par}
 \end{columns}
-\renewcommand{\mlopsSourceOffset}{0.52cm}\source{Course repository excerpt, Src. File and line references are in Code-examples.csv.}
+\source{Course repository excerpt, Src. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

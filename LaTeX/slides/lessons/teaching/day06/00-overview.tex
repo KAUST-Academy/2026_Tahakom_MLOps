@@ -14,7 +14,7 @@
 \begin{traininggrid}{3}
 \trainingcard[\mlopsPartIntroCardHeight]{1 Establish a valid baseline}{Fix the input and output contract, isolate preprocessing and execution costs, and record quality and service acceptance criteria.}
 \trainingcard[\mlopsPartIntroCardHeight]{2 Select the optimization layer}{Distinguish portable model formats from runtime execution; evaluate ONNX Runtime, TensorRT, precision changes, and compression techniques.}
-\trainingcard[\mlopsPartIntroCardHeight]{3 Verify the optimized artifact}{Benchmark on the intended hardware and workload, compare outputs and slices, and retain conversion settings and compatible runtime evidence.}
+\trainingcard[\mlopsPartIntroCardHeight]{3 Verify the optimized artifact}{Benchmark the optimized model on the target hardware and workload. Compare outputs and results for each slice, then record the conversion settings and tested runtime versions.}
 \end{traininggrid}
 \vspace{\mlopsGapBlock}
 \trainingband{Learning outcome}{Accept an optimization only when the deployed artifact satisfies the stated quality, latency, throughput, and compatibility requirements.}
@@ -25,9 +25,9 @@
 
 \begin{frame}[label=v56-intro-optimization-scenario]{Optimization Acceptance Scenario}
 \begin{referencecanvas}
-\refineLead{Use a reproducible comparison to verify that the optimization improves the production objective while meeting quality requirements.}
+\refineLead{Repeat the same workload before and after optimization. Check whether the target metric improves while model quality stays within the agreed limits.}
 \refineBox{flow0}{0.0}{1.2}{4.45}{2.55}{refPurplePale}{\inlineStepTitle{1}{Freeze the workload}}{Use the same request mix, shapes, concurrency, data identity and measurement conditions.}
-\refineBox{flow1}{5.075}{1.2}{4.45}{2.55}{refSkyPale}{\inlineStepTitle{2}{Change one mechanism}}{Select runtime, precision, batching, data movement or execution tuning from the measured bottleneck.}
+\refineBox{flow1}{5.075}{1.2}{4.45}{2.55}{refSkyPale}{\inlineStepTitle{2}{Change one mechanism}}{Use the measured bottleneck to decide whether to change the runtime, precision, batching, data transfers or execution settings.}
 \refineBox{flow2}{10.15}{1.2}{4.45}{2.55}{refGreenPale}{\inlineStepTitle{3}{Accept the operating point}}{Compare quality, latency distribution, useful throughput, memory and cost against agreed gates.}
 \draw[refine arrow] (flow0.east) -- (flow1.west);
 \draw[refine arrow] (flow1.east) -- (flow2.west);

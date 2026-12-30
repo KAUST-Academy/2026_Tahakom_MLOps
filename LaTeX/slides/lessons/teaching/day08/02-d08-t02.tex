@@ -10,7 +10,7 @@
 
 \begin{frame}[label=v7-day08-core-288]{Decoupling Inference with Durable Logs}
 \begin{itemize}
-  \item A durable buffer absorbs a bounded burst. Scale from lag and oldest-event age, while bounding producer admission, consumer in-flight work and retention.
+  \item A durable queue can absorb a temporary traffic burst up to its available capacity. Scale from lag and oldest-event age, while bounding producer admission, consumer in-flight work and retention.
   \item Retry and dead-letter topics expose recovery paths. Consumers must classify failures, limit retry attempts, and ensure that repeating an operation is safe.
   \item Producers and models evolve independently under a schema-registry contract
   \item Price: milliseconds to seconds of latency, and at-least-once delivery
@@ -29,7 +29,7 @@ Fits enrichment, document and vision pipelines, batch scoring, and agent workflo
 \begin{traininggrid}{3}
 \trainingcard[\mlopsBridgeCardHeight]{Store records in brokers}{Kafka brokers serve partition logs and replicate records according to the configured durability policy.}
 \trainingcard[\mlopsBridgeCardHeight]{Coordinate with KRaft}{Kafka’s Raft-based metadata quorum manages cluster metadata and controller leadership.}
-\trainingcard[\mlopsBridgeCardHeight]{Track consumer progress}{Consumer groups read assigned partitions and record progress; replay and sink behavior determine recovery semantics.}
+\trainingcard[\mlopsBridgeCardHeight]{Track consumer progress}{Consumer groups track their progress through assigned partitions. Recovery depends on which records are replayed and how the sink handles them.}
 \end{traininggrid}
 \par\vspace{\mlopsBridgeGap}\noindent
 % --- inlined stack diagram v19-tool-bridge-35 ---
@@ -46,15 +46,16 @@ Fits enrichment, document and vision pipelines, batch scoring, and agent workflo
 
 \begin{frame}[label=v7-day08-core-289]{Operating Kafka Queues with KRaft}
 \begin{referencecanvas}
-\toolLead{Kafka acknowledges durable partition writes according to replica state. KRaft coordinates cluster metadata separately from the replicated user log.}
-\toolNode{k3}{0}{1.05}{4.3}{1.6}{refGreenPale}{Three replicas in ISR}{Replication factor 3\\acks=all waits for all current ISR replicas.\\All three acknowledge.}
+\hyphenpenalty=10000\relax
+\toolLead{With acks=all and min.insync.replicas=2, how many replicas must stay in sync for Kafka to accept a write?}
+\toolNode{k3}{0}{1.05}{4.3}{1.6}{refGreenPale}{Three replicas in ISR}{Replication factor 3\\All three replicas are in sync and acknowledge the write.}
 \toolNode{k2}{5.15}{1.05}{4.3}{1.6}{refSkyPale}{Two replicas in ISR}{One replica falls behind.\\With min.insync.replicas=2, writes continue after both ISR replicas acknowledge.}
 \toolNode{k1}{10.3}{1.05}{4.3}{1.6}{refRosePale}{One replica in ISR}{The minimum is unmet.\\Kafka rejects the write because too few replicas are in sync.}
 \draw[tool arrow] (k3.east)--(k2.west);
 \draw[tool arrow] (k2.east)--(k1.west);
-\toolNote{0}{3.15}{6.95}{Inference workers}{Consumer progress, processing effects and offset commits form a separate recovery contract. Design replay, deduplication and failed-record handling explicitly.}
+\toolNote{0}{3.15}{6.95}{Inference workers}{For consumer recovery, specify how to coordinate processing results with offset commits. Design replay, deduplication and failed-record handling explicitly.}
 \toolNote{7.6}{3.15}{6.95}{Control plane}{KRaft quorum health governs metadata decisions. Partition ISR and acks govern the user-record durability example shown above.}
-\toolTakeaway{acks=all means all current in-sync replicas, with min.insync.replicas as a write-admission floor. It does not mean only the configured minimum acknowledges.}
+\toolTakeaway{At least two replicas must be in sync. With acks=all, every current in-sync replica must acknowledge the write, even when there are more than two.}
 \end{referencecanvas}
 \end{frame}
 
@@ -79,7 +80,7 @@ Fits enrichment, document and vision pipelines, batch scoring, and agent workflo
 \begin{frame}[label=v7-day08-core-291]{Partitioning Streams and Guaranteeing Delivery}
 \begingroup
 \overviewstyle
-\overviewlead{Choose partitions to support parallel processing while preserving required key order. Check how replay and sink behavior affect delivery guarantees.}
+\overviewlead{Choose a partition count that lets workers run in parallel while keeping records for the same key in order. Check how replay and sink behavior affect delivery guarantees.}
 \begin{traininggrid}{2}
 \trainingcard[\mlopsCardGridHeight]{Partition count}{Choose partitions from ordering requirements and the intended worker concurrency.}
 \trainingcard[\mlopsCardGridHeight]{Ordered keys}{A record key determines which work must remain ordered together.}
@@ -93,7 +94,7 @@ Fits enrichment, document and vision pipelines, batch scoring, and agent workflo
 \mlopsFrameContext{v64-code-02-d08-t02}
 \begin{frame}[fragile,label=v64-code-02-d08-t02]{In Code: At-Least-Once with a DLQ}
 \courseIntro{When a consumer retries a failed record, it must avoid losing work or letting one bad record stall the queue.}
-\renewcommand{\mlopscodesize}{\fontsize{6.2bp}{7.6bp}\selectfont}
+\mlopsCodeProfile{size6p2on7p6}
 \begin{code}[title={\file{capstone/services/stream.py}}]{python}
 good = [(k, v) for k, v in batch if isinstance(v.get("text"), str) and 0 < len(v["text"]) <= 512]
 for k, v in batch:
