@@ -125,10 +125,20 @@ python streaming/ingest.py consume                       # resumes from the comm
 python streaming/ingest.py verify --record               # PASS: no loss, no duplicate rows, every invalid event in the DLQ
 ```
 
-Cluster route: `kubectl apply -f streaming/topic.yaml`, then add
-`--bootstrap "$KAFKA_BOOTSTRAP"` to `produce` and `consume`
-(`course-kafka-kafka-bootstrap.kafka:9092`); offsets are Kafka's, the code is
-the same.
+Cluster route: create the Kafka cluster and the topic, then run the same five commands in a pod
+(the brokers are reachable inside the cluster only). Offsets are Kafka's, the code is the same:
+
+```bash
+kubectl apply -f streaming/kafka-cluster.yaml
+kubectl -n kafka wait kafka/course-kafka --for=condition=Ready --timeout=10m
+kubectl apply -f streaming/topic.yaml
+kubectl -n kafka run stream --image=$COURSE_IMAGE --env=KAFKA_BOOTSTRAP=course-kafka-kafka-bootstrap.kafka:9092 --command -- sleep 7200
+kubectl -n kafka wait pod/stream --for=condition=Ready --timeout=5m
+kubectl -n kafka exec -it stream -- bash                 # then: cd labs/C02.1-reproducible-pipeline
+# after the five commands, outside the pod: copy the record, delete the pod
+kubectl -n kafka cp stream:evidence/C02.1/stream_ingest.json ../../evidence/C02.1/stream_ingest.json
+kubectl -n kafka delete pod stream
+```
 
 Read `consume()` and `land()` first, then predict and check:
 

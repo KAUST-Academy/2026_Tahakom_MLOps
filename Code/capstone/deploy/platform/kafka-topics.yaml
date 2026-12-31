@@ -1,12 +1,12 @@
 # Event-path topics for the capstone (Strimzi). Retention here is a privacy control:
 # it must match capstone/governance/ropa.yaml, and labs/X3-pdpl-compliance/pdpl_check.py
 # fails if it does not.
-apiVersion: kafka.strimzi.io/v1beta2
+apiVersion: kafka.strimzi.io/v1
 kind: KafkaTopic
 metadata:
   name: support.requests
   namespace: kafka
-  labels: {strimzi.io/cluster: course}
+  labels: {strimzi.io/cluster: course-kafka}
 spec:
   partitions: 6
   replicas: 3
@@ -14,12 +14,12 @@ spec:
     retention.ms: 604800000          # 7 days: raw customer messages
     cleanup.policy: delete
 ---
-apiVersion: kafka.strimzi.io/v1beta2
+apiVersion: kafka.strimzi.io/v1
 kind: KafkaTopic
 metadata:
   name: support.predictions
   namespace: kafka
-  labels: {strimzi.io/cluster: course}
+  labels: {strimzi.io/cluster: course-kafka}
 spec:
   partitions: 6
   replicas: 3
@@ -27,12 +27,12 @@ spec:
     retention.ms: 2592000000         # 30 days: ids, intent, confidence, versions (no text)
     cleanup.policy: delete
 ---
-apiVersion: kafka.strimzi.io/v1beta2
+apiVersion: kafka.strimzi.io/v1
 kind: KafkaTopic
 metadata:
   name: support.dlq
   namespace: kafka
-  labels: {strimzi.io/cluster: course}
+  labels: {strimzi.io/cluster: course-kafka}
 spec:
   partitions: 1
   replicas: 3
