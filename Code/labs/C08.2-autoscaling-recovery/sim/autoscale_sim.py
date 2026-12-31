@@ -7,9 +7,9 @@
 Model (1 s steps): arrivals follow a daily-shaped demand with a burst; each
 replica serves `mu` requests/s; work beyond capacity queues; new replicas
 become ready after `startup_s`. The autoscaler keeps utilization at
-`target_util` from the measured request rate (like the KEDA ScaledObject in keda/), scales up
-immediately, scales down by one replica per minute after a 300 s
-stabilization window. Between `outage_start` and `outage_end` the metric is
+`target_util` from the measured request rate (the lab KEDA trigger uses in-flight HTTP requests), scales up
+immediately, removes one replica after each new 300 s interval
+of sustained lower demand. Between `outage_start` and `outage_end` the metric is
 unavailable and the policy decides:
   freeze           keep the current replica count (HPA behaviour when metrics are missing)
   fallback         go to a declared safe count, never below current (KEDA fallback)
@@ -33,6 +33,8 @@ def demand(t: int) -> float:
 def simulate(policy: str, seconds: int = 1800, mu: float = 40.0, target_util: float = 0.7, rmin: int = 2,
              rmax: int = 10, startup_s: int = 45, outage: tuple[int, int] = (850, 1400), safe: int = 10,
              slo_ms: float = 250.0) -> tuple[list[dict], dict]:
+    if not rmin <= safe <= rmax:
+        raise ValueError("safe must be between rmin and rmax")
     replicas, ready_at, queue = rmin, [], 0.0
     last_scale_up, below_since = -999, None
     rows, violations, replica_seconds, served, dropped = [], 0, 0, 0.0, 0.0
@@ -50,7 +52,7 @@ def simulate(policy: str, seconds: int = 1800, mu: float = 40.0, target_util: fl
         latency_ms = (queue / max(cap, 1e-9) + 1 / mu) * 1000
         metric_ok = not (outage[0] <= t < outage[1])
         desired = replicas
-        if metric_ok:   # the metric is the arrival rate (requests/s), as the KEDA query reports it
+        if metric_ok:   # simulation input: arrival rate (requests/s)
             desired = min(rmax, max(rmin, math.ceil(lam / (mu * target_util))))
         elif policy == "fallback":
             desired = max(replicas, safe)

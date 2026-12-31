@@ -143,7 +143,7 @@ def _commit(d: Path, result: StepResult) -> StepResult:
 \column{0.48\textwidth}{\scriptsize\textbf{1}\enspace The lab writes the marker directly. A crash can leave partial JSON. Validate the marker and output hashes on recovery.\par}
 \column{0.48\textwidth}{\scriptsize\textbf{2}\enspace For durable local commits, sync outputs, flush and fsync a temporary marker, atomically replace it and sync the directory.\par}
 \end{columns}
-\source{Course repository excerpt, C02.1. File and line references are in Code-examples.csv.}
+\source{\file{Code/labs/C02.1-reproducible-pipeline/pipeline/steps.py}}
 \end{frame}
 % <<< generated code frame
 
@@ -166,6 +166,6 @@ ls published                                                   # 01 03 06 only
 \column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Git tracks a small \inlinecode{published.dvc} metadata file for each version. DVC stores the data in its cache and pushes it to the remote.\par}
 \column{0.48\textwidth}{\scriptsize\textbf{2}\enspace The \inlinecode{dataset\_version.py} script checks that restoring v1 reproduces the original data exactly and that the remote stores both versions.\par}
 \end{columns}
-\source{Course repository excerpt, C02.2. File and line references are in Code-examples.csv.}
+\source{\file{Code/labs/C02.2-data-quarantine/README.md}}
 \end{frame}
 % <<< generated code frame

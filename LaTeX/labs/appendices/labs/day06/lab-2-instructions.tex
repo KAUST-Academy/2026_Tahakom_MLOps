@@ -5,8 +5,8 @@
 \slidetablesmall
 \begin{tabularx}{\linewidth}{@{}rlrY@{}}\toprule
 \headrow \colhead{\#} & \colhead{Step} & \colhead{Min} & \colhead{What you prove}\\ \midrule
-1 & Read the pipeline & 10 & mux batch and push timeout, inference interval, tracker\\
-\lightrow 2 & Scale and find the binding ceiling & 40 & 4 and 16 streams, FP16 vs INT8, interval 0 vs 1\\
+1 & Read the pipeline & 10 & batch limit, 33 ms timeout after first input, alternate batches at interval 1, tracker\\
+\lightrow 2 & Estimate capacity & 40 & 4 and 16 streams, FP16 vs INT8, interval 0 vs 1\\
 3 & Events and the privacy contract & 25 & ids, class, box, time, camera; no pixels\\
 \lightrow 4 & Drop a camera & 25 & camera 1 keeps its rate, camera 2 reconnects on its own\\
 5 & Capacity plan discussion & 20 & declared headroom, next change that helps\\
@@ -33,6 +33,8 @@ python tools/capacity.py --runs results/run-*.json --target-fps 30 --headroom 0.
 python tools/capacity.py --runs fixtures/worksheet_inputs.json --target-fps 30 \
   --headroom 0.2                                                    # CPU route
 python tools/check_events.py --events fixtures/sample_events.jsonl   # fails: thumbnail
+python tools/record_recovery.py --not-run --events fixtures/clean_events.jsonl   # CPU only
+# GPU only: follow README Step 4 for the live pipeline
 docker compose -f rtsp/docker-compose.yaml up -d && tools/reconnect_test.sh | tee recovery.json
 python tools/record_recovery.py --drill recovery.json --reconnect-seconds "$RECONNECT_S" \
   --events events.jsonl

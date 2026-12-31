@@ -129,6 +129,6 @@ async def predict_upstream(texts: list[str]) -> list[dict]:
 \column{0.48\textwidth}{\scriptsize\textbf{1}\enspace \inlinecode{predict\_upstream} makes the HTTP call. The caller, \inlinecode{intent()}, checks \inlinecode{open\_until}.\par}
 \column{0.48\textwidth}{\scriptsize\textbf{2}\enspace After five consecutive failures, \inlinecode{\_fail()} opens the breaker for ten seconds.\par}
 \end{columns}
-\source{Course repository excerpt, C08.1. File and line references are in Code-examples.csv.}
+\source{\file{Code/labs/C08.1-tiers-and-caching/tiers/ingress.py}}
 \end{frame}
 % <<< generated code frame

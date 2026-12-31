@@ -56,6 +56,11 @@ kubectl -n envoy-gateway-system port-forward "$(kubectl -n envoy-gateway-system 
   -l gateway.envoyproxy.io/owning-gateway-name=inference)" 8081:80 > /dev/null 2>&1 &
 GATEWAY=localhost:8081                                                 # elsewhere: the gateway's address
 k6 run -e URL="http://$GATEWAY/v1/predict" k6/canary.js &
+# Wait for a healthy v1 baseline and collect separate gateway and model logs.
+# Complete the C03.2 card, create the course fixtures, and set real values first.
+export APPROVER GATEWAY_LOG MODEL_LOG COURSE_IMAGE
+python ../../capstone/features/make_customer_features.py
+make -C ../../capstone label-queue
 tools/ship.sh 2                                   # version 2, clean: watch 10 -> 50 -> 100
 kubectl argo rollouts get rollout intent -n team-a-staging -w
 kubectl get httproute intent -n team-a-staging -o jsonpath='{.spec.rules[0].backendRefs[*].weight}' ; echo
@@ -70,7 +75,7 @@ nothing and even a clean release aborts). Stop it and the port-forward at the en
 
 ## Step 3 - A slow canary aborts (25 min)
 
-Ship version 2 that is slow on 20 % of requests: `tools/ship.sh 2 200 0.2`.
+Ship version 2 that is slow on 20 % of requests: `DEMO_FAULTS=1 tools/ship.sh 2 200 0.2`.
 Expected: `RolloutAborted` on `p95-latency-ms` at the 10 % step, HTTPRoute
 weights back to 100/0 within seconds. Time it from the abort event to stable
 100 % and healthy, then:
@@ -85,8 +90,10 @@ Why did the abort trigger on the latency metric and not on errors? What did
 the HTTPRoute weights look like during the abort? Then use each control once:
 
 ```bash
-kubectl -n team-a-staging delete analysisrun --all            # without this, retry re-reads the failed run and stays aborted
-kubectl argo rollouts retry rollout intent -n team-a-staging  # the same slow release runs again, and aborts again
+# First archive this revision with record_cluster.py and verify accepted.json.
+# Preserve all AnalysisRuns. If the controller reuses a failed run, inspect it
+# and start a reviewed replacement release instead of purging the namespace.
+kubectl argo rollouts retry rollout intent -n team-a-staging  # watch the retry and verify its analysis
 tools/ship.sh 1                                               # the fix, as a new release: version 1, no injected latency
 kubectl argo rollouts promote intent -n team-a-staging        # skips the 10 % pause; once more at 50 % to reach 100 %
 kubectl argo rollouts undo intent -n team-a-staging           # back to the previous revision: time the return (about 4 min)
@@ -97,7 +104,7 @@ not a rollback to time: its template matches the stable revision, so the Rollout
 
 ## Step 4 - Fast, error-free and wrong (25 min)
 
-Ship version 2 that is wrong on 30 % of requests (cluster: `tools/ship.sh 2 0 0 0.3`):
+Ship version 2 that is wrong on 30 % of requests (cluster: `DEMO_FAULTS=1 tools/ship.sh 2 0 0 0.3`):
 
 ```bash
 python tools/canary_local.py --fault wrong            # promoted: every service metric is green
@@ -112,7 +119,7 @@ kubectl argo rollouts undo intent -n team-a-staging           # a good stable fi
 sed "s#COURSE_IMAGE_DIGEST#$COURSE_IMAGE#" rollouts/analysis-template-quality.yaml | kubectl apply -f -
 kubectl -n team-a-staging patch rollout intent --type=json \
   -p '[{"op":"add","path":"/spec/strategy/canary/analysis/templates/-","value":{"templateName":"intent-canary-quality"}}]'
-tools/ship.sh 2 0 0 0.3                                       # aborted on golden-set-accuracy (0.65 in the dry run)
+DEMO_FAULTS=1 tools/ship.sh 2 0 0 0.3                                       # aborted on golden-set-accuracy (0.65 in the dry run)
 ```
 
 Which signal caught it, and why can't latency
@@ -135,25 +142,31 @@ A canary measures the service. It cannot tell you whether the release is
 allowed: whether the record of processing activities (RoPA) still matches
 what is deployed, whether a data subject request could be answered today, and
 whether the model card is finished. `tools/governance_gate.py` checks those
-statements and answers PROMOTE or BLOCK; CI runs it before `tools/ship.sh`.
+statements and answers PROMOTE or BLOCK; `tools/ship.sh` gates the exact candidate before patching.
+Use a named reviewer, two separate nonempty, readable log files from the reviewed
+run and the approved image digest. Verify their origin before shipping. The reviewer
+field records a name and does not authenticate it. Keep sample faults in staging.
+The initial v1 installation is a baseline. Use the script for all candidate changes.
+If the resource version changes, inspect the live Rollout and rerun the gate.
 
 ```bash
-make -C ../../capstone label-queue                   # one more store for the access drill
-python tools/governance_gate.py --approver "$(whoami)" --record     # needs $COURSE_IMAGE: the tuple must hold a real digest
+make -C ../../capstone label-queue                   # refresh the fourth store
+kubectl -n team-a-staging get rollout intent -o json > /tmp/intent-current.json
+python tools/governance_gate.py --route cluster --rollout /tmp/intent-current.json --approver "$APPROVER" --logs "$GATEWAY_LOG" "$MODEL_LOG"
+python tools/governance_gate.py --demo  # rehearsal only
 ```
 
 Expected: `ropa`, `dsr` and `tuple` pass; `model_card` passes only if you
 filled every TODO in C03.2 Step 5 (if you skipped C03.2, `model_card` fails
-with `missing: run C03.2 Step 5` and the gate answers BLOCK: that is the only
-failure you may accept). Now break it the way real drift happens:
+with `missing: run C03.2 Step 5` and the gate answers BLOCK: complete the card before shipping). Now break it the way real drift happens:
 in `capstone/deploy/platform/kafka-topics.yaml` change `retention.ms` of
 `support.requests` to `2592000000` (30 days), rerun the gate, read the failing
-line and its owner, then revert and rerun until it says PROMOTE (or BLOCK on `model_card` alone).
+line and its owner, then revert and rerun until it says PROMOTE.
 
 Questions:
 
 1. The access drill searched every ML store that exists (the training and evaluation snapshots and the label
-   queue; the capstone's feature table too, once you build it) and named two model versions trained on a
+   queue; the capstone feature table is also required at M6) and named two model versions trained on a
    snapshot containing the customer. Which of those answers
    could your team produce today for its own system, and within 30 days?
 2. Retention drifted in a config file nobody thought of as "privacy". Who
@@ -166,9 +179,13 @@ Lab X3 (extension) continues with erasure, the breach clock and log scanning.
 
 ## Stretch - blue-green (optional, if time remains)
 
-Same Rollout with `strategy.blueGreen`: a preview Service,
-`autoPromotionEnabled: false` and `prePromotionAnalysis` with the golden-set
-template. What does blue-green cost that canary does not, and when is it worth it?
+For the optional blue-green exercise, create `intent-active` and `intent-preview` Services in `team-a-staging`. Set `strategy.blueGreen.activeService` and `previewService` to those names, disable automatic promotion and reference `intent-preview-quality` in `prePromotionAnalysis.templates`. Use the preview probe below. Keep `analysis-template-quality.yaml` for the canary.
+
+```bash
+sed "s#COURSE_IMAGE_DIGEST#${COURSE_IMAGE:?Set the reviewed image digest}#g" rollouts/analysis-preview.yaml | kubectl apply -f -
+```
+
+Check the preview model version and analysis result before promoting. What does blue-green cost that canary does not, and when is it worth it?
 
 ## Evidence
 
@@ -177,3 +194,69 @@ template. What does blue-green cost that canary does not, and when is it worth i
 ```bash
 make -C ../.. evidence-check LAB=C10.1
 ```
+
+## Slide 707 examples
+
+These optional alternatives use their own selectors and Services, separate from
+the canary. Complete the staging setup first. Ensure MLflow has model version 1,
+the image includes the golden fixtures and the namespace has room for the
+replicas. Set `COURSE_IMAGE` to the approved repository with its SHA-256 digest.
+Replace the example model card URL in the chosen manifest with the team's URL.
+Run from the C10.1 lab directory. Choose one strategy per exercise.
+
+For a rolling update, apply the Deployment and its Service.
+
+```bash
+python ../../scripts/render_image.py rollouts/deployment-rolling.yaml "$COURSE_IMAGE" | kubectl apply -f -
+```
+
+For blue-green, install the check before the Rollout and its two Services.
+
+```bash
+python ../../scripts/render_image.py rollouts/analysis-preview.yaml "$COURSE_IMAGE" | kubectl apply -f -
+python ../../scripts/render_image.py rollouts/rollout-bluegreen.yaml "$COURSE_IMAGE" | kubectl apply -f -
+```
+
+The initial deployment establishes the active revision. To exercise promotion,
+change the fetched version, MODEL_VERSION, version label and release annotation
+together for an available second model. Reapply the workload. Check the preview
+version and analysis result before manually promoting the blue-green revision.
+
+### Cluster evidence at M6
+
+Build both fixture splits, the M2 customer features and the M5 label queue before
+the first canary. The access drill uses a fresh directory each time. A missing
+store blocks promotion. Complete all six C03.2 sections and review their content.
+The automatic check validates structure and placeholders. Human review remains
+necessary. A failed log scan and a failed RoPA comparison have separate owners.
+
+Record immediately after measuring recovery and before undo. The recorder
+requires an AnalysisRun owned by this Rollout UID with a matching revision
+annotation. If none matches, inspect the controller metadata before proceeding.
+The cluster ship script records the gate with the cluster route. Local demo
+mode cannot create promotion evidence.
+
+### Evidence retention and release identity
+
+The tuple identifies the image, model, feature schema and SHA-256 digest of the
+declared server command, arguments, environment and environment sources. Each
+fault setting is included. Any change to these fields requires a matching
+annotation. External references identify their declared source, not mutable
+contents, so pin external configuration versions separately. Use the updated
+baseline Rollout in a fresh sandbox before the exercise.
+
+After timing rollback, run `python tools/record_cluster.py --rollback-seconds "$ROLLBACK_S"`
+before retry or undo. This saves the matching AnalysisRuns and release record
+under `evidence/C10.1/history/cluster/<release hash>/<revision>/<run ID>/`
+relative to Code/. The gate runs before deployment and is archived against the
+parent revision. The recorder links it by release identity and Rollout UID.
+Keep the directory private because it contains analysis details. Preserve all
+AnalysisRuns during the lab. If separate maintenance later requires cleanup,
+first verify the archive, UID, revision and exact run name with the instructor.
+Never remove runs from other releases.
+
+`evidence/C10.1/accepted.json` indexes the evidence set, including an observed
+abort if the exercise intentionally triggered one. This index does not approve
+the failed candidate. Local exercises go under `history/cpu/` and never replace
+the indexed cluster files. Use `make -C capstone evidence` from Code/ to
+rebuild the index. A rehearsal alone cannot meet the cluster requirement.

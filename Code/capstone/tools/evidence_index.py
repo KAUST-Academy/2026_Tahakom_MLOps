@@ -41,15 +41,35 @@ def main() -> None:
     a = ap.parse_args()
     records = {}
     for p in sorted(EVIDENCE_DIR.glob("*/*.json")):
+        if p.parent.name == "C10.1" and p.name == "accepted.json":
+            continue
         doc = json.loads(p.read_text())
         records[f"{p.parent.name}/{p.stem}"] = doc
+    accepted = EVIDENCE_DIR / "C10.1/accepted.json"
+    if accepted.exists():
+        index = json.loads(accepted.read_text())
+        for key, relative in index["records"].items():
+            records["C10.1/" + key] = json.loads((accepted.parent / relative).read_text())
     rubric = yaml.safe_load((HERE / "rubric.yaml").read_text())["areas"]
     lines = ["# Capstone evidence index", "", f"{len(records)} records under `{EVIDENCE_DIR}`.", "",
              "## Rubric coverage", "", "| Area | Weight | Evidence present | Missing |", "|---|---|---|---|"]
-    missing_any = False
+    eligible = set(records)
+    if not records.get("capstone/soak", {}).get("data", {}).get("resilience_passed"):
+        eligible.discard("capstone/soak")
+    if records.get("C10.1/governance_gate", {}).get("data", {}).get("decision") != "PROMOTE":
+        eligible.discard("C10.1/governance_gate")
+    if accepted.exists():
+        lines = lines[:-2]
+        lines.extend(["", f"Cluster evidence for {index['rollout_uid']} revision {index['revision']}", ""])
+        lines.extend(f"- {k} — `{v}`" for k, v in index["records"].items())
+        lines.extend(["", "| Area | Weight | Evidence present | Missing |", "|---|---|---|---|"])
+    else:
+        eligible.discard("C10.1/governance_gate")
+        eligible.discard("C10.1/canary")
+    missing_any = not {"capstone/soak", "C10.1/governance_gate"}.issubset(eligible)
     for area, spec in rubric.items():
         # "A|B" means either record satisfies the item
-        have = [e for e in spec["evidence"] if any(alt in records for alt in e.split("|"))]
+        have = [e for e in spec["evidence"] if any(alt in eligible for alt in e.split("|"))]
         miss = [e for e in spec["evidence"] if e not in have]
         missing_any |= not have
         lines.append(f"| {area} | {spec['weight']} | {len(have)}/{len(spec['evidence'])} | {', '.join(miss) or '-'} |")

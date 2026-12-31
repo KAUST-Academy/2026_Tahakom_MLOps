@@ -125,7 +125,7 @@ bus.commit()  # only after process_batch confirms all deliveries
 \column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Check one prediction per input in request order. Retry the entire valid batch if the response is incomplete.\par}
 \column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Retries carry their attempt count. Invalid text goes directly to the DLQ. A third failed attempt also goes there.\par}
 \end{columns}
-\source{Updated course lab, Capstone. File and line references are in Code-examples.csv.}
+\source{\file{Code/capstone/services/stream.py}}
 \courseTerms{226.83}{7.6}{A dead-letter queue \textcolor{termKey}{\textbf{(DLQ)}} holds failed messages for investigation. Deduplicate replayed outputs by \inlinecode{message\_id}.}
 \end{frame}
 % <<< generated code frame

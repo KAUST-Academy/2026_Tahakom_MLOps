@@ -21,18 +21,18 @@
 \begin{shell}
 make -C capstone up verify-platform  # M1
 make -C capstone corpus pipeline     # M2
-make -C capstone features            # M2
+PY="$PWD/.venv-feast/bin/python" make -C capstone features
 make -C capstone train evaluate      # M2-M3
 make -C capstone serve               # M4
 make -C capstone assist              # M4
 make -C capstone consume             # M4
-make -C capstone replay              # M4
+make -C capstone replay  # check delivered vs enqueued
 make -C capstone rag-eval            # M4-M5, per language
-make -C capstone drift soak          # M5
+make -C capstone drift soak DISRUPTION=none  # baseline
 make -C capstone governance          # M6
 make -C capstone evidence            # M7
 \end{shell}
-{\scriptsize \inlinecode{serve}, \inlinecode{assist}, \inlinecode{consume}: one terminal each. \inlinecode{features} runs in the Feast environment.}
+{\scriptsize \inlinecode{serve}, \inlinecode{assist}, \inlinecode{consume}: one terminal each. \inlinecode{features} uses \file{.venv-feast}. For resilience, pass \inlinecode{DISRUPTION=replica-deleted} and \inlinecode{EVENT=event.json}. See the README.}
 \column{0.43\textwidth}
 \footnotesize
 \begin{itemize}

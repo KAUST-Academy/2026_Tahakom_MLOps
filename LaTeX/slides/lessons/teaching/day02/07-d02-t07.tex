@@ -144,6 +144,6 @@ def with_retry(fn, *args, retries: int = 2, backoff_s: float = 1.0, attempts_log
 \column{0.48\textwidth}{\scriptsize\textbf{1}\enspace The lab uses \inlinecode{RuntimeError} to simulate a temporary failure. A \inlinecode{ValueError} stops the run immediately.\par}
 \column{0.48\textwidth}{\scriptsize\textbf{2}\enspace In production, retry only transient failures. The lab’s idempotent, content-addressed steps make retries safe.\par}
 \end{columns}
-\source{Course repository excerpt, C02.1. File and line references are in Code-examples.csv.}
+\source{\file{Code/labs/C02.1-reproducible-pipeline/pipeline/run\_local.py}}
 \end{frame}
 % <<< generated code frame

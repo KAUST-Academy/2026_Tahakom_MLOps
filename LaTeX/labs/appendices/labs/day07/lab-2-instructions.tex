@@ -34,6 +34,7 @@ CRM_URL=http://localhost:9101 uvicorn services.tool_gateway:app --port 9102 > to
 KILL_AFTER_TOOL=create_refund python agent/agent.py run --thread t-crash \
   --task "Customer C001 was charged twice. Please refund 90 SAR."
 python agent/agent.py resume --thread t-crash
+python agent/agent.py run --thread t-appr --task "Customer C001 was charged twice. Please refund 120 SAR."
 python agent/agent.py approve --thread t-appr --by supervisor-1
 python agent/agent.py run --thread t-inject --task "Is C003 a retail or premium customer?"
 python agent/run_tasks.py --threshold 0.8 --record

@@ -5,9 +5,9 @@
 \slidetablesmall
 \begin{tabularx}{\linewidth}{@{}rlrY@{}}\toprule
 \headrow \colhead{\#} & \colhead{Step} & \colhead{Min} & \colhead{What you prove}\\ \midrule
-1 & Layout from arithmetic & 25 & weights and KV per GPU, smallest TP with 8 full sequences, what DP buys\\
-\lightrow 2 & Prefix caching on and off & 35 & TTFT p95 shared vs unique prompts; hit rate from metrics\\
-3 & TP2 versus DP2 (GPU) & 20 & per-user tokens/s at 1, aggregate at 32\\
+1 & Layout from arithmetic & 25 & estimate capacity, stage weights and adapters, check the node and quota\\
+\lightrow 2 & Prefix caching on and off & 35 & Verify ON and OFF, then compare p95 TTFT and cache hit rates\\
+3 & TP2 versus DP2 (GPU) & 20 & reserve two GPUs, compare tokens/s at concurrency 1 and 32\\
 \lightrow 4 & Multi-LoRA & 25 & \inlinecode{{-}{-}max{-}loras 4} vs 1: the 10 \% adapter's TTFT\\
 5 & Evidence and discussion & 15 & \inlinecode{make evidence{-}check LAB=C07.1}\\
 \bottomrule
@@ -28,9 +28,15 @@
 \renewcommand{\mlopscodesize}{\fontsize{6.4bp}{7.6bp}\selectfont}
 \begin{shell}
 cd labs/C07.1-llm-serving
-python plan/placement.py
+python plan/placement.py --record
 python plan/placement.py --models qwen3-0.6b allam-7b --hardware l4x1 l4x4 --max-model-len 4096
-kubectl apply -f manifests/vllm-l4.yaml && kubectl -n team-a port-forward svc/vllm-qwen3 8000 &
+# Set VLLM_IMAGE by digest. Follow README setup for assets, adapters and the selected quota.
+bash tools/stage.sh qwen3 || exit 1
+python tools/preflight.py single --cache on --render | kubectl apply -f - &&
+kubectl -n team-a rollout status deploy/vllm-qwen3 --timeout=15m
+kubectl -n team-a port-forward svc/vllm-qwen3 8000 &
+U=http://localhost:8000/v1; M=http://localhost:8000/metrics
+python tools/verify_cache.py on  # repeat with --no-enable-prefix-caching and verify off (README)
 python bench/bench_llm.py --url $U --scenario shared --metrics-url $M --out results/shared_on.json
 python bench/bench_llm.py --url $U --scenario unique --metrics-url $M --out results/unique_on.json
 python bench/bench_llm.py --url $U --scenario lora --adapters tone-formal tone-arabic \

@@ -27,12 +27,17 @@
 \end{tabularx}
 \renewcommand{\mlopscodesize}{\fontsize{6.4bp}{7.6bp}\selectfont}
 \begin{shell}
-crane registry serve --address localhost:5011 &     # "upstream"
+crane registry serve --address localhost:5011 &
+mkdir -p data/work/x1 && echo hello > data/work/x1/a.txt && tar -C data/work/x1 -cf data/work/x1/a.tar a.txt
+crane append -f data/work/x1/a.tar -t localhost:5011/team-a/intent:1 --insecure
+echo localhost:5011/team-a/intent:1 > data/work/x1/images.txt
 python platform/airgap/bundle.py --out data/work/x1/bundle --images-file data/work/x1/images.txt \
   --insecure --skip-charts --skip-wheels
 python platform/airgap/load.py --bundle data/work/x1/bundle --verify-only
+cp data/work/x1/bundle/versions.env data/work/x1/original.env
 echo x >> data/work/x1/bundle/versions.env && python platform/airgap/load.py \
   --bundle data/work/x1/bundle --verify-only        # MISMATCH, exit 1
+cp data/work/x1/original.env data/work/x1/bundle/versions.env
 platform/kind/local-registry.sh                     # the internal registry, localhost:5001
 python platform/airgap/load.py --bundle data/work/x1/bundle --registry localhost:5001 --insecure --record
 platform/kind/airgap-registry.sh mlops              # undo: airgap-registry.sh --remove mlops

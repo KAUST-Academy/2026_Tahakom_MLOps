@@ -142,9 +142,25 @@ def test_c08_edge_node_store_and_forward_and_verified_updates(tmp_path, onnx_mod
 def test_c10_governance_gate_blocks_on_retention_drift(tmp_path, evidence_dir):
     lab = ROOT / "labs/C10.1-canary-rollback"
     card = tmp_path / "model_card.md"
-    card.write_text("# Model card\nAll sections filled.\n")
+    import pandas as pd
+    import shutil
+    # Test the full gate in an isolated copy with all four milestone sources.
+    root = tmp_path / "code"
+    for folder in ("labs/X3-pdpl-compliance", "labs/C10.1-canary-rollback", "capstone", "platform", "data/fixtures", "src"):
+        shutil.copytree(ROOT/folder, root/folder)
+    lab = root / "labs/C10.1-canary-rollback"
+    for dest, key in [("features/feature_repo/data/customer_daily.parquet","customer_id"),
+                      ("results/label_queue.parquet","message_id")]:
+        path = root / "capstone" / dest
+        path.parent.mkdir(parents=True, exist_ok=True)
+        pd.DataFrame({key:["C0042"]}).to_parquet(path)
+    card.write_text("".join(f"## {section}\nDocumented for the fixture.\n" for section in
+                     ("Intended use","Out of scope","Evaluation","Limitations","Training data","Ethical and privacy considerations")))
     env = {**os.environ, "COURSE_IMAGE": "registry.local/mlops-labs@sha256:" + "a" * 64}
-    ok = run(["tools/governance_gate.py", "--model-card", card, "--record"], lab, env=env)
+    logs = [tmp_path / name for name in ("gateway.log", "model.log")]
+    for log in logs:
+        log.write_text("status=200 latency_ms=20\\n")
+    ok = run(["tools/governance_gate.py", "--model-card", card, "--approver", "lab-reviewer", "--logs", *logs, "--record"], lab, env=env)
     assert ok.returncode == 0, ok.stdout + ok.stderr
     no_digest = run(["tools/governance_gate.py", "--model-card", card], lab, env={k: v for k, v in env.items() if k != "COURSE_IMAGE"})
     assert no_digest.returncode == 1 and "tuple" in no_digest.stdout and "not a digest" in no_digest.stdout
@@ -188,15 +204,15 @@ def test_soak_summary_counts_slow_requests_against_the_budget(evidence_dir):
     soak = load_module(ROOT / "capstone/tools/soak_report.py", "soak_report")
     fast = [(i / 50, 200, 20.0) for i in range(30 * 60 * 50)]
     ok = soak.summarize(fast, 30, "pod deleted")
-    assert ok["passed"]
+    assert ok["performance_passed"] and not ok["passed"]
     from mlopslab.evidence import record
 
     record("capstone", "soak", ok)
     assert_complete(evidence_dir, "capstone", "soak")
     slow = fast[:-200] + [(29 * 60.0, 200, 900.0)] * 200          # one bad minute
     res = soak.summarize(slow, 30, "pod deleted")
-    assert res["worst_minute_p95_ms"] == 900.0 and not res["passed"]
-    assert not soak.summarize(fast[:1500], 0.5, "none")["passed"]   # too short to count
+    assert res["worst_minute_p95_ms"] == 900.0 and not res["performance_passed"]
+    assert not soak.summarize(fast[:1500], 0.5, "none")["performance_passed"]   # too short to count
 
 
 def test_c05_compare_refuses_different_conditions():

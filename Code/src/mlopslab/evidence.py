@@ -9,6 +9,9 @@ verifies that a lab's required records exist and carry the required keys
 from __future__ import annotations
 
 import json
+import hashlib
+from uuid import uuid4
+import re
 import os
 import platform
 import subprocess
@@ -44,8 +47,63 @@ def record(lab: str, name: str, payload: dict, route: str | None = None) -> Path
         "data": payload,
     }
     path = out_dir / f"{name}.json"
-    path.write_text(json.dumps(doc, indent=2, ensure_ascii=False, default=str))
+    if lab == "C10.1" and name in ("governance_gate", "canary", "release_tuple"):
+        key = hashlib.sha256(payload.get("tuple", "unknown").encode()).hexdigest()
+        revision = str(payload.get("revision") or payload.get("parent_revision") or "local")
+        if name == "governance_gate":
+            revision = "candidate-from-" + revision
+        run = payload.get("run_id") or uuid4().hex
+        if not all(re.fullmatch(r"[a-zA-Z0-9_-]+", x) for x in (doc["route"], revision, run)):
+            raise ValueError("Invalid evidence path component")
+        archive = out_dir / "history" / doc["route"] / key / revision / run / path.name
+        archive.parent.mkdir(parents=True, exist_ok=True)
+        with archive.open("x") as f:
+            json.dump(doc, f, indent=2, ensure_ascii=False, default=str)
+        if name == "governance_gate" and doc["route"] == "cluster":
+            _write(out_dir / "history" / "cluster" / key / "latest_gate.json",
+                   {"path": str(archive.relative_to(out_dir))})
+        # Legacy readers see the last accepted cluster set, never subsequent rehearsals.
+        if not (out_dir / "accepted.json").exists() and (name == "governance_gate" or doc["route"] == "cpu"):
+            if not path.exists() or json.loads(path.read_text()).get("route") != "cluster":
+                _write(path, doc)
+            elif doc["route"] == "cluster":
+                _write(path, doc)
+        return archive
+    _write(path, doc)
     return path
+
+
+def _write(path, obj):
+    tmp = path.with_name("." + path.name + "." + uuid4().hex)
+    tmp.write_text(json.dumps(obj, indent=2, ensure_ascii=False, default=str))
+    tmp.replace(path)
+
+
+def accept_cluster(canary, release):
+    """Publish a coherent evidence set. This is not permission to promote an aborted release."""
+    root = EVIDENCE_DIR / "C10.1"
+    if canary.parent != release.parent:
+        raise ValueError("Mixed evidence runs")
+    gate_ref = canary.parents[2] / "latest_gate.json"
+    if not gate_ref.exists():
+        raise ValueError("No cluster gate for this release. Evidence retained without acceptance.")
+    gate = root / json.loads(gate_ref.read_text())["path"]
+    paths = {"canary": canary, "release_tuple": release, "governance_gate": gate}
+    docs = {k: json.loads(v.read_text()) for k, v in paths.items()}
+    data = docs["canary"]["data"]
+    check = docs["governance_gate"]["data"]
+    if (not data.get("rollout_uid") or not data.get("revision") or not data.get("tuple")
+            or check.get("decision") != "PROMOTE" or not data.get("analysis")
+            or docs["release_tuple"]["data"].get("revision") != data["revision"]
+            or any(d["route"] != "cluster" or d["data"].get("tuple") != data["tuple"]
+                   or d["data"].get("rollout_uid") != data["rollout_uid"] for d in docs.values())):
+        raise ValueError("Unmatched cluster evidence. Archives retained.")
+    index = {k: data[k] for k in ("tuple", "rollout_uid", "revision", "run_id")}
+    index.update(route="cluster", records={k: str(v.relative_to(root)) for k, v in paths.items()})
+    for k, doc in docs.items():
+        _write(root / (k + ".json"), doc)
+    _write(root / "accepted.json", index)
+    return root / "accepted.json"
 
 
 def load(lab: str, name: str) -> dict:

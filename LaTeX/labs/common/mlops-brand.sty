@@ -63,13 +63,26 @@
 \newcommand{\brandwordmark}{}
 % Original supplied artwork, unchanged; one height preserves each logo's proportions.
 \RequirePackage{graphicx}
+% Share the three original PNG objects across pages in XeLaTeX.
+% Graphicx still determines their original boxes and alignment.
+\newcommand{\mlopsLogoAsset}[2]{%
+  \leavevmode\begingroup
+  \dimen0=#2\relax
+  \ifnum\value{page}=1\relax
+    \special{pdf:image @logo#1 height \the\dimen0\space (figures/brand/#1.png)}%
+  \else
+    \special{pdf:uxobj @logo#1 height \the\dimen0}%
+  \fi
+  \phantom{\includegraphics[height=#2]{figures/brand/#1.png}}%
+  \endgroup}
 \newcommand{\brandlogos}[1]{%
-  \includegraphics[height=#1]{figures/brand/kaust.png}%
+  \mlopsLogoAsset{kaust}{#1}%
   \hspace{\mlopsLogoGap}%
-  \includegraphics[height=#1]{figures/brand/kaust_academy.png}%
+  \mlopsLogoAsset{kaust_academy}{#1}%
   \hspace{\mlopsLogoGap}%
-  \includegraphics[height=#1]{figures/brand/tahakom.png}%
+  \mlopsLogoAsset{tahakom}{#1}%
 }
+
 % Height reserved for the wordmark on title pages (raise it if a logo is taller).
 \newcommand{\brandwordmarkheight}{8mm}
 

@@ -15,6 +15,8 @@ and passes its own health check.
 from __future__ import annotations
 
 import argparse
+from uuid import uuid4
+from mlopslab.percentiles import nearest_rank
 import asyncio
 import os
 import random
@@ -80,7 +82,7 @@ async def traffic(stable: str, canary: str, weight: int, seconds: float, rps: fl
     for k, rows in res.items():
         lat = sorted(ms for code, ms in rows if code == 200)
         out[k] = {"n": len(rows), "error_rate": round(sum(code != 200 for code, _ in rows) / max(len(rows), 1), 4),
-                  "p95_ms": round(lat[int(0.95 * (len(lat) - 1))], 1) if lat else None}
+                  "p95_ms": nearest_rank(lat, .95)}
     return out
 
 
@@ -137,13 +139,15 @@ def main() -> None:
         else:
             rollback_s, healthy = None, True
             print("canary promoted to 100 %")
-        record("C10.1", "canary", {"fault": a.fault, "golden_metric": a.golden, "steps": steps,
+        context = {"run_id": uuid4().hex, "revision": "local-v2",
+                   "tuple": f"icop-intent/2 {a.fault} golden={a.golden}"}
+        record("C10.1", "canary", {**context, "fault": a.fault, "golden_metric": a.golden, "steps": steps,
                                    "analysis": {"interval_s": a.interval_s, "failure_limit": 1,
                                                 "conditions": ["error_rate < 0.01", "p95_ms < 150"]
                                                 + (["golden_accuracy >= 0.85"] if a.golden else [])},
                                    "aborted": aborted, "rollback_seconds": rollback_s, "stable_healthy_after": healthy},
                route="cpu")
-        record("C10.1", "release_tuple", {"image": "local:mlopslab.serve", "model": "icop-intent/2 (candidate)",
+        record("C10.1", "release_tuple", {**context, "image": "local:mlopslab.serve", "model": "icop-intent/2 (candidate)",
                                           "config": FAULTS[a.fault] or "default", "features": "schema-v1",
                                           "stable": "icop-intent/1", "evidence_label": "demonstrated"}, route="cpu")
     finally:

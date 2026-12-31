@@ -216,7 +216,7 @@ def replay(bus, rate: float, burst: float | None, seconds: float, split: str = "
 \column{0.48\textwidth}{\fontsize{6.45bp}{7.1bp}\selectfont\textbf{1}\enspace Kafka preserves order within a partition. The return value counts enqueued records.\par}
 \column{0.48\textwidth}{\fontsize{6.45bp}{7.1bp}\selectfont\textbf{2}\enspace For the burst test, compare confirmed deliveries per second with the target. Check failed and outstanding counts too.\par}
 \end{columns}
-\source{Updated course lab, Capstone. File and line references are in Code-examples.csv.}
+\source{\file{Code/capstone/services/stream.py}}
 \end{frame}
 % <<< generated code frame
 
@@ -243,6 +243,6 @@ def replay(bus, rate: float, burst: float | None, seconds: float, split: str = "
 \column{0.48\textwidth}{\scriptsize\textbf{1}\enspace This lab uses one partition. With multiple partitions, track the next offset for each partition separately. Commit it only after all earlier records in that partition have durable output.\par}
 \column{0.48\textwidth}{\scriptsize\textbf{2}\enspace In the reference run, the consumer crashed after writing batch 3 but before committing. It replayed 200 events without losing or duplicating any stored events.\par}
 \end{columns}
-\source{Course repository excerpt, C02.1. File and line references are in Code-examples.csv.}
+\source{\file{Code/labs/C02.1-reproducible-pipeline/streaming/ingest.py}}
 \end{frame}
 % <<< generated code frame

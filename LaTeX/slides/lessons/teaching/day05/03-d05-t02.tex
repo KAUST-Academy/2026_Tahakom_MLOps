@@ -293,7 +293,7 @@ dynamic_batching {
 \column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Wait up to 2 ms to form a preferred batch.\par}
 \column{0.48\textwidth}{\scriptsize\textbf{2}\enspace The policy selects model version 1.\par}
 \end{columns}
-\source{Course repository excerpt, C05.1. File and line references are in Code-examples.csv.}
+\source{\file{Code/labs/C05.1-serving-platforms/triton/icop\_intent\_onnx/config.pbtxt}}
 \end{frame}
 % <<< generated code frame
 
@@ -324,6 +324,6 @@ network:                         # declared per run with --network-path; must ma
 \column{0.48\textwidth}{\fontsize{6.45bp}{7.1bp}\selectfont\textbf{1}\enspace Same model digest, CPUs, replicas, batching, sweep, repeats and network path; one platform at a time.\par}
 \column{0.48\textwidth}{\fontsize{6.45bp}{7.1bp}\selectfont\textbf{2}\enspace compare.py rejects runs with a different protocol or model and flags other differences. If the estimated saturation knee ranges overlap, do not rank the platforms.\par}
 \end{columns}
-\source{Course repository excerpt, C05.1. File and line references are in Code-examples.csv.}
+\source{\file{Code/labs/C05.1-serving-platforms/bench/protocol.yaml}}
 \end{frame}
 % <<< generated code frame

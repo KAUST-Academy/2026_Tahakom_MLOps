@@ -28,10 +28,13 @@
 \renewcommand{\mlopscodesize}{\fontsize{6.4bp}{7.6bp}\selectfont}
 \begin{shell}
 cd labs/C01.1-gpu-container-isolation/docker
-docker build --target runtime -t gpu-probe:runtime .   # CPU: -f Dockerfile.cpu
-export IMG=$REG/gpu-probe@sha256:...                  # CPU: REGISTRY=localhost:5001 (local-registry.sh)
+docker build --target runtime -t gpu-probe:runtime .   # CPU: replace --target runtime with -f Dockerfile.cpu
+REG="$REGISTRY/team-a"  # CPU: start local-registry.sh and set REGISTRY=localhost:5001 first
+docker tag gpu-probe:runtime "$REG/gpu-probe:c011" && docker push "$REG/gpu-probe:c011"
+DIGEST=$(docker buildx imagetools inspect "$REG/gpu-probe:c011" --format '{{json .Manifest}}' | jq -er .digest)
+export IMG="$REG/gpu-probe@${DIGEST:?Check the push and digest}"
 docker run --rm --device nvidia.com/gpu=0 $IMG | tee probe.json   # CPU: drop --device
-python ../tools/cuda_compat.py --driver $DRIVER --cuda 13.0     # predict first
+python ../tools/cuda_compat.py --driver "$DRIVER" --cuda 12.8 | tee compat.json  # also test 13.0
 cd .. && kubectl apply -f manifests/00-namespaces.yaml -f manifests/10-quota.yaml \
   -f manifests/20-kueue.yaml -f manifests/30-priority.yaml -f manifests/40-networkpolicy.yaml
 scripts/denial_tests.sh $IMG && python scripts/record_evidence.py denials --results denials.json

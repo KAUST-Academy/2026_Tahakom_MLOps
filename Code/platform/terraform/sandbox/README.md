@@ -10,7 +10,8 @@ prices for your region before the cohort.
 ```bash
 # once: state bucket with versioning + SSE; set its name in backend.tf
 cd platform/terraform/sandbox
-cp team.tfvars.example team.tfvars        # team, region, classroom CIDR; no secrets
+cp -n team.tfvars.example team.tfvars        # team, region, classroom CIDR; no secrets
+$EDITOR team.tfvars  # match TEAM, AWS_REGION and the classroom CIDRs
 terraform init -backend-config="key=sandbox/$TEAM/terraform.tfstate"
 terraform plan -var-file=team.tfvars -out plan.bin && terraform apply plan.bin
 aws eks update-kubeconfig --name mlops-$TEAM --region "$AWS_REGION"
@@ -39,3 +40,13 @@ entry with `AmazonEKSEditPolicy` scoped to the team namespaces) so only the
 instructor holds cluster-admin. C01.1 shows why: quota and admission are
 meaningless if every learner is cluster-admin.
 Air-gapped or on-prem sites: see `../../AIRGAP.md`.
+
+## Day 7 instructor profiles
+
+Keep the Day 1 defaults for the earlier labs. Use a separate sandbox or review
+node replacement, volume zones, instance availability and cost before switching.
+For one L4 use `terraform plan -var-file=team.tfvars -var-file=day7-single.tfvars`.
+For TP2 and DP2 use `terraform plan -var-file=team.tfvars -var-file=day7-multi.tfvars`.
+Use the same variable files for the approved apply. Set gpu_desired to 1.
+The multi profile has four L4s. Reserve two on one node for the exercise.
+Check remaining requests and quota with the C07.1 preflight. Park the pool after use.

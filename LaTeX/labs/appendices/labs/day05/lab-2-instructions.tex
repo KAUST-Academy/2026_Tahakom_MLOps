@@ -30,9 +30,11 @@
 cd labs/C05.2-secure-serving
 python tools/batching_sweep.py --slo-ms 50 --concurrency 16          # CPU route
 model-analyzer profile -f triton/ma.yaml                              # GPU route
+(cd ../.. && MODEL_PATH=artifacts/candidates/baseline/model.onnx MODEL_VERSION=1 uvicorn mlopslab.serve:app --port 8080) &
 python tools/issue_token.py keys
 GATEWAY_PUBLIC_KEY=keys/public.pem GATEWAY_POLICY=gateway/policy.yaml \
   uvicorn gateway.app:app --port 9000 > gateway.log 2>&1 &
+# Confirm both servers are ready before testing
 python tools/security_matrix.py --gateway http://localhost:9000 --audit-log gateway.log
 python tools/overload.py --gateway http://localhost:9000 --seconds 20 \
   --t2-concurrency 120 --t1-concurrency 4

@@ -148,11 +148,11 @@ QUERIES = {
     ),
     "used_gpu_h": (
         'sum by (namespace) (sum_over_time(count by (namespace) '
-        '(DCGM_FI_DEV_FB_USED{pod!=""} > 0)[{r}:1m])) / 60'
+        '(DCGM_FI_DEV_FB_USED{pod!~"|nvidia-dcgm-exporter.*"} > 0)[{r}:1m])) / 60'
     ),
     "busy_gpu_h": (
         'sum by (namespace) (sum_over_time(sum by (namespace) '
-        '(DCGM_FI_PROF_SM_ACTIVE{pod!=""})[{r}:1m])) / 60'
+        '(DCGM_FI_PROF_SM_ACTIVE{pod!~"|nvidia-dcgm-exporter.*"})[{r}:1m])) / 60'
     ),
 }
 \end{code}
@@ -161,6 +161,6 @@ QUERIES = {
 \column{0.48\textwidth}{\scriptsize\textbf{1}\enspace \inlinecode{used\_gpu\_h} counts memory-resident GPU-hours. Map each namespace to its team.\par}
 \column{0.48\textwidth}{\scriptsize\textbf{2}\enspace \inlinecode{busy\_gpu\_h} estimates SM-active GPU-hours. Missing activity or allocation makes efficiency unknown.\par}
 \end{columns}
-\source{Version 3.4 lab files. See lab-updates/ and Code-examples.csv.}
+\source{\file{Code/labs/C01.2-gpu-platform-evidence/tools/showback.py}}
 \end{frame}
 % <<< generated code frame

@@ -34,7 +34,7 @@ kubectl apply -f alerts/slo-alerts.yaml
 incident/inject.sh S3                # instructor: injection plus client traffic; `inject.sh end` removes both
 export INCIDENT_LOG=incident.jsonl
 python incident/timeline.py declare --sev 2 --by IC
-python incident/timeline.py mitigate --action "helm rollback team-a-intent-staging <revision>" --by SME
+python incident/timeline.py mitigate --action "helm rollback team-a-intent-staging ${REVISION:?Set the actual rollback revision}" --by SME
 python incident/timeline.py resolve --by IC && python incident/timeline.py summary --record
 python incident/record_postmortem.py --file postmortem.md
 \end{shell}

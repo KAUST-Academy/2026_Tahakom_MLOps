@@ -131,9 +131,12 @@ PATCH & repackaging, dependency fix, identical weights & CVE bump; runtime image
 mv = mlflow.register_model(f"models:/{meta['model_id']}", MODEL_NAME)
 tags = {"git.sha": meta.get("git.sha", "local"), "ci.run_url": meta.get("ci.run_url", ""),
         "eval.digest": file_digest(a.eval), "eval.macro_f1": str(ev["candidate"]["macro_f1"]),
-        "eval.test_digest": ev["test_digest"], "approved_by": a.approved_by,
+        "eval.test_digest": ev["test_digest"], "initiated_by": a.initiated_by,
+        "approval.run_url": review_url,
         "approval.mode": "manual-no-environment" if a.manual_approval else "github-environment",
         "onnx.digest": ev["candidate"]["model_digest"], "gate": "passed"}
+if a.approved_by and a.manual_approval:
+    tags["approved_by"] = a.approved_by
 for k, v in tags.items():
     client.set_model_version_tag(MODEL_NAME, mv.version, k, v)
 client.set_registered_model_alias(MODEL_NAME, "challenger", mv.version)
@@ -141,8 +144,8 @@ client.set_registered_model_alias(MODEL_NAME, "challenger", mv.version)
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]
 \column{0.48\textwidth}{\scriptsize\textbf{1}\enspace The approval mode distinguishes an offline sign-off from a GitHub environment gate.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace The workflow supplies the run initiator. Capture the actual reviewer separately before promoting the challenger.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace The workflow records who started the run. Only manual approval adds a named reviewer.\par}
 \end{columns}
-\source{Course repository excerpt, C04.1. File and line references are in Code-examples.csv.}
+\source{\file{Code/labs/C04.1-gated-registry-release/ci/register.py}}
 \end{frame}
 % <<< generated code frame

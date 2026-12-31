@@ -89,7 +89,7 @@ C10.2:
 # Capstone records (make -C capstone ...); graders read them through capstone/EVIDENCE.md
 capstone:
   rag_eval: [n_ar, policies, hit@3, hit@3_ar, uncertainty_by_policy, arabic_policies_covered, gate]
-  soak: [slo, soak_minutes, error_ratio, p95_ms, worst_minute_p95_ms, disruption, passed]
+  soak: [slo, soak_minutes, error_ratio, p95_ms, worst_minute_p95_ms, disruption, performance_passed, resilience_passed, passed]
   governance_pack: [files, complete]
   demo: [trace_id, model_version, prompt_version, corpus_snapshot, deck]
 # Extension labs (Saudi delivery context)

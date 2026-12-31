@@ -4,12 +4,13 @@
 
 POST /v1/draft {"message": "...", "adapter": "tone-formal"}  ->
   {"draft", "sources": [doc ids], "corpus_snapshot", "prompt_version", "model", "adapter",
-   "guardrails": {...}, "trace_id"}
+   "adapter_digest", "guardrails": {...}, "trace_id"}
 Headers x-prompt-version, x-corpus-snapshot and x-model carry the same identities,
 so the capstone evidence chain can walk from a served reply to every artifact behind it.
 """
 from __future__ import annotations
 
+import json
 import os
 import re
 import sys
@@ -48,10 +49,12 @@ def arabic_share(s: str) -> float:
 def guardrails(message: str, draft: str) -> dict:
     # Language match by share of letters, not by "contains any Arabic": an English draft that
     # quotes the Arabic question must fail (found by labs/X2-arabic-llm/arabic_llm_eval.py).
-    lang_ok = (arabic_share(message) >= 0.5) == (arabic_share(draft) >= 0.5) or not draft.strip()
+    lang_ok = (arabic_share(message) >= 0.5) == (arabic_share(draft) >= 0.5)
+    nonempty = bool(draft.strip())
     pii_echo = sorted(set(redact(draft)[1]))
     return {"language_matches": lang_ok, "no_credential_request": not UNSAFE.search(draft),
-            "no_pii_echo": not pii_echo, "passed": lang_ok and not UNSAFE.search(draft) and not pii_echo}
+            "no_pii_echo": not pii_echo,
+            "passed": nonempty and lang_ok and not UNSAFE.search(draft) and not pii_echo}
 
 
 @app.get("/healthz")
@@ -64,6 +67,11 @@ async def draft(request: Request):
     body = await request.json()
     message = str(body.get("message", ""))[:2000]
     adapter = body.get("adapter") or LLM_MODEL
+    digest = None
+    if adapter != LLM_MODEL:
+        digest = json.loads(os.environ.get("ADAPTER_DIGESTS", "{}")).get(adapter) if isinstance(adapter, str) else None
+        if not isinstance(digest, str) or not re.fullmatch(r"sha256:[0-9a-f]{64}", digest):
+            return JSONResponse({"error": "adapter has no approved weight digest"}, 422)
     tp = request.headers.get("traceparent", "")
     trace_id = tp.split("-")[1] if tp.count("-") == 3 else uuid.uuid4().hex
     safe_message, _ = redact(message)                       # the LLM never sees raw identifiers
@@ -85,7 +93,7 @@ async def draft(request: Request):
         text = ("سيقوم أحد الموظفين بمراجعة طلبك." if AR.search(message) else
                 "A colleague will review this request and reply shortly.")     # safe fallback, never the bad draft
     out = {"draft": text, "sources": [h["doc"] for h in hits], "corpus_snapshot": index.snapshot,
-           "retriever": index.kind, "prompt_version": PROMPT_VERSION, "model": LLM_MODEL, "adapter": adapter,
+           "retriever": index.kind, "prompt_version": PROMPT_VERSION, "model": LLM_MODEL, "adapter": adapter, "adapter_digest": digest,
            "guardrails": checks, "trace_id": trace_id, "llm_ms": round((time.perf_counter() - t0) * 1000, 1)}
     return JSONResponse(out, headers={"x-prompt-version": PROMPT_VERSION, "x-corpus-snapshot": index.snapshot,
                                       "x-model": f"{LLM_MODEL}+{adapter}", "x-trace-id": trace_id})

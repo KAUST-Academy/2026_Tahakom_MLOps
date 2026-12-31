@@ -8,7 +8,7 @@
 1 & GPU\_UTIL is not utilization & 25 & two Jobs both near 100 \% GPU\_UTIL, only one with high SM\_ACTIVE\\
 \lightrow 2 & From Xid to quarantine & 35 & NPD condition, taint + cordon + drain, reboot, validation, return to service\\
 3 & Data path and checkpoint stall & 30 & read/write bandwidth, stall per save for 66M and 7B parameters\\
-\lightrow 4 & Showback & 15 & allocated, used and busy GPU-hours per namespace\\
+\lightrow 4 & Showback & 15 & allocated, resident and SM-active GPU-hours per namespace. Mark missing metrics unknown.\\
 5 & Evidence and discussion & 15 & \inlinecode{make evidence{-}check LAB=C01.2}\\
 \bottomrule
 \end{tabularx}
@@ -28,13 +28,15 @@
 \renewcommand{\mlopscodesize}{\fontsize{6.4bp}{7.6bp}\selectfont}
 \begin{shell}
 cd labs/C01.2-gpu-platform-evidence
-kubectl apply -f workloads/util-pods.yaml && python tools/util_report.py --live --window 5m
+kubectl -n team-a create configmap gpu-load --from-file=workloads/gpu_load.py --dry-run=client -o yaml | kubectl apply -f -
+kubectl apply -f workloads/util-pods.yaml   # GPU route: collect samples before querying
+python tools/util_report.py --live --window 5m
 python tools/util_report.py --csv fixtures/recorded_dcgm.csv            # CPU route
 kubectl apply -f manifests/npd-gpu-xid.yaml
-python tools/remediate.py --node $NODE [--simulate-xid]
+python tools/remediate.py --node "$NODE" --simulate-xid  # kind drill only, see README for GPU procedure
 python tools/io_bench.py --dir data/work/c012-bench --shards 8 --shard-mb 64 --ckpt-mb 512
 python tools/stall_budget.py --params 7e9 --from-evidence --interval-min 30
-python tools/showback.py --csv fixtures/recorded_dcgm.csv
+python tools/showback.py --csv fixtures/recorded_dcgm.csv  # GPU route: use --range 1d instead
 \end{shell}
 {\scriptsize Every command, expected output and troubleshooting: \file{labs/C01.2-gpu-platform-evidence/README.md}.}
 \end{frame}

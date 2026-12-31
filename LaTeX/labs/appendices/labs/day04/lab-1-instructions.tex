@@ -9,7 +9,7 @@
 \lightrow 2 & Paths filter & 15 & docs change starts nothing; \inlinecode{src/} change runs fast checks\\
 3 & A PR that carries its own evidence & 25 & PR comment: F1, CI, Arabic F1, delta vs champion\\
 \lightrow 4 & Make the gate fail on purpose & 15 & \inlinecode{MIN\_F1=0.95}: red run, \inlinecode{register} never starts\\
-5 & Approval and registration & 25 & environment reviewer, \inlinecode{@challenger}, tags\\
+5 & Approval and registration & 25 & distinguish the run initiator from the environment reviewer, \inlinecode{@challenger}, tags\\
 \lightrow 6 & Evidence and discussion & 25 & checkpoint questions, \inlinecode{record\_ci.py}\\
 \bottomrule
 \end{tabularx}
@@ -23,7 +23,7 @@
 \begin{tabularx}{\linewidth}{@{}lY@{}}\toprule
 \headrow \colhead{Route} & \colhead{What runs}\\ \midrule
 \textbf{Cloud} & GitHub-hosted runners (CPU training is about a minute) and the course MLflow with basic auth.\\
-\lightrow \textbf{Offline} & \inlinecode{act} on the laptop with the same workflow; port-forwarded MLflow or local SQLite; approval recorded as manual.\\
+\lightrow \textbf{Offline} & \inlinecode{act} on the laptop with the same workflow; port-forwarded MLflow or local SQLite; run \inlinecode{ci/register.py} with \inlinecode{--manual-approval --approved-by "\$APPROVER"}.\\
 \bottomrule
 \end{tabularx}
 \renewcommand{\mlopscodesize}{\fontsize{6.4bp}{7.6bp}\selectfont}
@@ -33,7 +33,7 @@ python ci/train_candidate.py --out build/candidate
 python ci/evaluate_vs_champion.py --candidate build/candidate --out build/eval.json \
   --md build/eval.md
 python ci/gate.py --eval build/eval.json --min-f1 0.95 ; echo "exit=$?"     # 1
-cp workflows/model-ci.yml ../../.github/workflows/      # in the team fork
+mkdir -p ../../.github/workflows && cp workflows/model-ci.yml ../../.github/workflows/  # Code is the team fork root
 python ci/record_ci.py --failed-run "$RED_RUN" --passed-run "$GREEN_RUN" \
   --docs-only-run-skipped
 act -C ../.. pull_request -W .github/workflows/model-ci.yml -j fast-checks \

@@ -28,16 +28,18 @@
 \end{tabularx}
 \renewcommand{\mlopscodesize}{\fontsize{6.4bp}{7.6bp}\selectfont}
 \begin{shell}
-cd labs/C05.1-serving-platforms
+cd labs/C05.1-serving-platforms && source ../../platform/versions.env
+LOAD_PIN=(taskset -c 2,3); CPUS=2  # macOS: LOAD_PIN=(); CPUS=unpinned
 python build_repository.py --model ../../artifacts/candidates/baseline/model.onnx \
   --device cpu --out model_repository
 docker run -d --name triton --cpuset-cpus 0,1 -p 8000:8000 -p 8002:8002 \
   -v $PWD/model_repository:/models nvcr.io/nvidia/tritonserver:${TRITON}-py3 \
   tritonserver --model-repository=/models
-taskset -c 2,3 python bench/load.py --target triton --url http://localhost:8000 --cpus 2 \
+"${LOAD_PIN[@]}" python bench/load.py --target triton --url http://localhost:8000 --cpus "$CPUS" \
   --model-file model_repository/icop_intent_onnx/1/model.onnx --out results/triton.json
 kubectl apply -f kserve/inferenceservice-triton.yaml     # then bench from a pod: README Step 3
-python contracts/check_contracts.py --online http://localhost:8080 --online-target ref \
+# README Steps 3-5: finish KServe and Ray runs, batch scoring and server setup on 8081 and 8090
+python contracts/check_contracts.py --online http://localhost:8081 --online-target ref \
   --jobs http://localhost:8090 --batch-meta results/scored.json --out results/contracts.json
 python compare.py --results results/triton.json results/kserve.json results/ray.json \
   --repo model_repository/REPOSITORY.json --contracts results/contracts.json

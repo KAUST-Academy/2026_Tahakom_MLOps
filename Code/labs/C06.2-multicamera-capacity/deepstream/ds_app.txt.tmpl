@@ -16,7 +16,7 @@ cudadec-memtype=0
 [streammux]
 gpu-id=0
 batch-size=${NUM_SOURCES}
-# one frame period at 30 fps
+# 33 ms is about one frame period at 30 fps
 batched-push-timeout=33000
 width=1920
 height=1080
@@ -27,7 +27,7 @@ enable-padding=0
 enable=1
 gpu-id=0
 batch-size=${NUM_SOURCES}
-# 0 = infer every frame, 1 = every 2nd frame (tracker fills the gap)
+# 0 = infer on every batch, 1 = skip one batch between inferences
 interval=${INTERVAL}
 gie-unique-id=1
 config-file=${PRECISION_CONFIG}

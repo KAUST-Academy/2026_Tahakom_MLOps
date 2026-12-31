@@ -131,7 +131,7 @@ variable "instance_types" {
   \item \textbf{Policy as code}: Conftest/OPA on \inlinecode{terraform show -json} for rules the scanner does not know (allowed regions, GPU quota per team).
 \end{itemize}
 \end{columns}
-\source{Version 3.3 lab files. See lab-updates/ and Code-examples.csv.}
+\source{\file{Code/labs/C04.2-gpu-infrastructure-delivery/solution/terraform/modules/gpu-node-pool/variables.tf}}
 \end{frame}
 
 \mlopsFrameContext{v64-d04-tf-workflow}
@@ -323,6 +323,6 @@ resource "aws_eks_node_group" "gpu" {
 \column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{1}\enspace The full module’s GPU taint blocks Pods without a matching toleration. Even CPU-only Pods can tolerate the taint.\par}
 \column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{2}\enspace Labels support node selectors and Kueue flavors. Terraform ignores later changes to \inlinecode{desired\_size} so the autoscaler can adjust it.\par}
 \end{columns}
-\source{Course repository excerpt, C04.2. File and line references are in Code-examples.csv.}
+\source{\file{Code/labs/C04.2-gpu-infrastructure-delivery/solution/terraform/modules/gpu-node-pool/main.tf}}
 \end{frame}
 % <<< generated code frame

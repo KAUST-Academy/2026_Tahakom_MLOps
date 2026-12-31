@@ -1,0 +1,12 @@
+# Temporary Day 7 sandbox quota. Restore the C01.1 quota after the LLM labs.
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: gpu-quota
+  namespace: team-a
+spec:
+  hard:
+    requests.nvidia.com/gpu: "2"
+    requests.cpu: "6"
+    requests.memory: 32Gi
+    pods: "10"

@@ -198,7 +198,7 @@ async def predict(model: str, request: Request):
 \column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{1}\enspace The gateway returns 401 for a missing or invalid token and 403 if the tenant policy or the verified token excludes the model.\par}
 \column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{2}\enspace Logs record the policy version and PII categories but omit raw texts and bearer tokens. Review subject and request IDs for identifying data.\par}
 \end{columns}
-\source{Course repository excerpt, C05.2. File and line references are in Code-examples.csv.}
+\source{\file{Code/labs/C05.2-secure-serving/gateway/app.py}}
 \courseTerms{226.58}{7.6}{Personally identifiable information \textcolor{termKey}{\textbf{(PII)}} is information that can identify a person, alone or in combination with other data.}
 \end{frame}
 % <<< generated code frame

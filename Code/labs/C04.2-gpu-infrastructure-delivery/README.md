@@ -41,6 +41,14 @@ Command time only, without reading:
 
 Not tested there: the plan and apply on AWS, and the keyless signing in GitHub Actions.
 
+## Team configuration before applying resources
+
+In your team fork, set the signer workflow subject and lowercase GHCR image pattern in
+`policies/verify-image-signature.yaml`. Set the same team repository in both Argo CD
+files. In `deploy/serving/values-staging.yaml`, set the image repository, the verified
+SHA-256 digest and the model card URL. Review and push the configuration before sync.
+Wait for the application to be synced and healthy before timing self-healing.
+
 ## Step 1 - Write the GPU pool module (20 min)
 
 ```bash
@@ -50,7 +58,7 @@ terraform init -backend=false && terraform validate
 trivy config . --severity HIGH,CRITICAL
 ```
 
-Compare with `solution/` only after your team has reviewed your version. Why is
+The solution checks GPU family prefixes. Confirm the full instance type and its availability in the target region separately. Compare with `solution/` only after your team has reviewed your version. Why is
 `desired_size` in `ignore_changes`? (After creation the autoscaler, or you
 parking the pool at zero, owns it; otherwise every apply fights it.)
 

@@ -2,12 +2,14 @@
 \begin{frame}[fragile,label=v25-environment-readiness]{Course Repository Quick Start}
 \begingroup
 \overviewstyle
-\overviewlead{Every lab runs from one repository: shared code in \file{src/mlopslab}, one folder per lab, the platform bootstrap, and the capstone.}
+\overviewlead{Start each lab in \file{Code/}. It contains shared code in \file{src/mlopslab}, one folder per lab, the platform bootstrap, and the capstone.}
 \begin{columns}[T,onlytextwidth]
 \column{0.48\textwidth}
 \renewcommand{\mlopscodesize}{\fontsize{6.6bp}{7.8bp}\selectfont}
 \begin{shell}
+cd Code          # from the repository root
 make venv        # CPU route
+source .venv/bin/activate
 make fixtures    # synthetic data
 make check-env   # GPU? tools?
 make test-fast   # self-test, 3 min
@@ -23,7 +25,7 @@ capstone/README.md
 \begin{itemize}
   \item Data is synthetic and deterministic (ICOP, English and Arabic): every team sees the same numbers.
   \item Each lab writes JSON evidence records to \file{evidence/<lab>/}; \inlinecode{make evidence-check LAB=<id>} fails if one is missing.
-  \item Values you supply are shell variables (\inlinecode{\$IMG}, \inlinecode{\$TRACE\_ID}): set them first; each lab README lists them. Every command block is copy-pasteable as printed.
+  \item Values you supply are shell variables (\inlinecode{\$IMG}, \inlinecode{\$TRACE\_ID}): set them first; each lab README lists them. Activate \file{.venv} in each new shell.
   \item Versions are pinned once, in \file{platform/versions.env}; slides say ``the course version matrix''.
   \item CI (\file{.github/workflows/course-selftest.yml}) lints, validates manifests and policies, and runs the self-test weekly.
 \end{itemize}
@@ -41,11 +43,16 @@ capstone/README.md
 \renewcommand{\mlopscodesize}{\fontsize{6.2bp}{7.4bp}\selectfont}
 \begin{shell}
 cd platform/terraform/sandbox
+# Set TEAM and AWS_REGION. Configure the
+# cohort bucket in backend.tf before init.
+cp -n team.tfvars.example team.tfvars
+$EDITOR team.tfvars  # team, region, CIDRs
 terraform init \
-  -backend-config="key=sandbox/$TEAM/tfstate"
+  -backend-config="key=sandbox/$TEAM/terraform.tfstate"
 terraform plan -var-file=team.tfvars -out plan.bin
 terraform apply plan.bin
-aws eks update-kubeconfig --name mlops-$TEAM
+aws eks update-kubeconfig --name mlops-$TEAM \
+  --region "$AWS_REGION"
 ../../bootstrap.sh && ../../verify-platform.sh
 \end{shell}
 \column{0.42\textwidth}
@@ -53,8 +60,8 @@ aws eks update-kubeconfig --name mlops-$TEAM
 \begin{itemize}
   \item \textbf{Add-ons}: GPU Operator (driver from the node image), Kueue, Kyverno, Argo CD and Rollouts, KEDA, KServe, Strimzi, Envoy Gateway, monitoring, MLflow and PostgreSQL.
   \item \textbf{Access}: learners get namespace-scoped roles; only the instructor is cluster-admin.
-  \item \textbf{Cost}: about USD 1.6 per hour per team while running; park the GPU pool at zero between days.
-  \item \textbf{Two-GPU steps} (C03.1, C07.1 step 3): one shared sandbox created with \inlinecode{gpu\_instance\_type=g6.12xlarge} (4 L4s), booked in slots through Kueue.
+  \item \textbf{Day 7}: use \inlinecode{g6.2xlarge} for one L4 and \inlinecode{g6.12xlarge} for TP2 or DP2. Check cost and allocatable capacity first.
+  \item \textbf{Shared GPU pool}: reserve the four-L4 node for two-GPU exercises. Scale down after use.
 \end{itemize}
 \end{columns}
 \endgroup

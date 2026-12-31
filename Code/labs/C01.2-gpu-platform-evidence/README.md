@@ -53,7 +53,7 @@ python tools/util_report.py --csv fixtures/recorded_dcgm.csv
 
 Both Jobs show GPU_UTIL near 100 %. Only `matmul` has high SM_ACTIVE.
 
-GeForce and RTX cards do not report SM_ACTIVE: the live report then compares power draw. There `tiny` can also read far
+When SM_ACTIVE is unavailable, the live report shows power as context and marks the activity assessment as uncertain. Power cannot replace an SM measurement. There `tiny` can also read far
 below 100 %, because the GPU waits between kernels; `python tools/own_gpu_util.py` (2.5 min) adds `onesm`, which does not.
 Measured on an RTX 4090:
 
@@ -132,7 +132,7 @@ python tools/showback.py --csv fixtures/recorded_dcgm.csv # CPU route
 ```
 
 Allocated, used and busy GPU-hours per namespace. The efficiency column is
-busy / allocated (busy needs SM_ACTIVE: `n/a` on GeForce and RTX cards). Who would you send the efficiency ticket to?
+busy / allocated (busy requires SM_ACTIVE. Missing values appear as `unknown`. Coverage counts available metrics out of three and does not certify uninterrupted sampling). Who would you send the efficiency ticket to?
 
 ## Evidence
 

@@ -35,12 +35,13 @@ python gate/make_landing.py --root $W && python gate/run_gate.py --root $W
   && git commit -qm v1 && git tag v1 && dvc push)                    # v1: what consumers see now
 python gate/repair.py --root $W --partition 2026-04-02 --fix rename:message=text
 python gate/repair.py --root $W --partition 2026-04-04 --fix drop-invalid
+python gate/repair.py --root $W --partition 2026-04-05 --fix reject
 python gate/run_gate.py --root $W
 (cd $W && dvc add published && git commit -qam v2 && git tag v2 && dvc push)
 (cd $W && git checkout v1 -- published.dvc && dvc checkout published)   # restore v1
 python gate/dataset_version.py --root $W --record
 (cd $W && git checkout v2 -- published.dvc && dvc checkout published)   # back to v2
-python gate/review.py --root $W --reviewer "$(whoami)" --decision approve --rationale "v2"
+python gate/review.py --root $W --reviewer "$(whoami)" --decision approve --rationale "${RATIONALE:?Explain the repairs and rejection}"
 \end{shell}
 {\scriptsize Every command, expected output and troubleshooting: \file{labs/C02.2-data-quarantine/README.md}.}
 \end{frame}

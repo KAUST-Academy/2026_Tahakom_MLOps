@@ -223,7 +223,7 @@ A CT run that promotes itself is the anti-pattern the package exists to prevent.
   \item \emphk{Goal}: both models behind the gateway with measured latency, throughput and scaling behavior
   \item \emphk{Done}: Triton with fixed 64-token inputs, dynamic batching and warm-up; vLLM with RAG, LoRA and guardrails
   \item \emphk{Done}: results sheet filled from runs of at least five minutes; SLO met or the gap explained
-  \item \emphk{Done}: KEDA scales the consumer on Kafka lag and the classifier on request rate, then back to baseline
+  \item \emphk{Done}: KEDA scales the consumer on Kafka lag and the classifier on in-flight requests, then back to baseline
 \end{itemize}
 \begin{antipattern}[Top pitfall]
 Batching only helps when requests arrive concurrently - a load test at concurrency 1 measures nothing. Multi-LoRA that ``is slow'' almost always has \inlinecode{--max-loras} at its default of 1.
@@ -238,7 +238,7 @@ Batching only helps when requests arrive concurrently - a load test at concurren
   n/.style={font=\sffamily\scriptsize, text width=30mm, minimum height=10mm, inner sep=2pt}]
   % - row 0: event path
   \node[queue, n, minimum height=13mm] (kin) at (0,0)    {Kafka\\support.requests};
-  \node[comp, n] (cons) at (35,0)   {consumer\\micro-batch, DLQ};
+  \node[comp, n] (cons) at (35,0)   {consumer\\retry, DLQ};
   \node[svc, n] (cls) at (70,0)     {intent service\\KServe + Triton\\dynamic batching};
   \node[queue, n, minimum height=13mm] (kout) at (105,0) {Kafka\\support.predictions};
   % - row 1: synchronous path
@@ -246,20 +246,20 @@ Batching only helps when requests arrive concurrently - a load test at concurren
   \node[svc, n] (gw) at (35,-19)   {gateway\\authn, rate limit,\\token budget};
   \node[llm, n] (llm) at (105,-19) {agent-assist LLM\\vLLM + LoRA,\\RAG, guardrails};
   % - row 2: collectors
-  \node[svc, n] (keda) at (35,-38)   {KEDA 2.20\\Kafka lag, QPS,\\vLLM queue depth};
+  \node[svc, n] (keda) at (35,-38)   {KEDA 2.20\\lag, in-flight,\\vLLM queue depth};
   \node[comp, n] (prom) at (70,-38)  {Prometheus 3\\Triton, vLLM, DCGM,\\gateway metrics};
   \node[comp, n] (trace) at (105,-38) {tracing\\Langfuse / MLflow\\tokens, cost};
   \node[comp, n] (evd) at (140,-38)  {drift job\\intent + embedding\\drift (PSI)};
   % - row 3: consumers
   \node[comp, n] (graf) at (35,-56)   {Grafana 13\\RED, GPU, model,\\SLO burn rate};
-  \node[box=amber, n] (am) at (70,-56) {Alertmanager\\burn rate, drift,\\judge score};
-  \node[box=purple, n] (judge) at (105,-56) {LLM eval\\judge on 50 Q/A,\\trend chart};
+  \node[box=amber, n] (am) at (70,-56) {Alertmanager\\burn rate, drift,\\RAG score};
+  \node[box=purple, n] (judge) at (105,-56) {RAG evaluation\\76 Q/A pairs\\37 English, 39 Arabic};
   \node[box=teal, n] (ct) at (140,-56) {CT trigger\\pipeline run};
   % - request flows
   \draw[flow] (kin) -- (cons); \draw[flow] (cons) -- (cls); \draw[flow] (cls) -- (kout);
   \draw[flow] (usr) -- (gw);
   \draw[flow] (gw.north east) -- node[edge label, pos=0.4]{intent} (cls.south west);
-  \draw[flow] (gw) -- node[edge label, pos=0.3]{draft reply} (llm);
+  \draw[flow] (gw.east) -- node[edge label, pos=0.76, above=0.2mm]{draft request} (llm.west);
   % - telemetry flows
   \draw[flow gray, dashed] (cls.south) -- node[edge label, pos=0.78]{metrics} (prom.north);
   \draw[flow gray, dashed] (llm.south) -- node[edge label]{traces} (trace.north);
@@ -269,14 +269,14 @@ Batching only helps when requests arrive concurrently - a load test at concurren
   \draw[flow] (prom.south) -- (am.north);
   \draw[flow] (prom.south) -- ++(0,-2.5) -| (graf.north);
   \draw[flow] (trace) -- (judge);
-  \draw[flow] (judge) -- node[edge label]{score} (am);
+  \draw[flow] (judge) -- (am);
   \draw[flow] (evd.south) -- ++(0,-2.5) -| ([xshift=7mm]am.north);
   \draw[flow amber] (am.south) -- ++(0,-3.5) -| node[edge label, pos=0.3]{drift or quality alert} (ct.south);
   \draw[flow teal, dashed] (keda.north) -- ++(0,2.5) -| node[edge label, pos=0.6, anchor=east, xshift=-1mm]{scale replicas} ([xshift=-6mm]cls.south);
 \end{tikzpicture}
 % --- end figures/capstone/serving-observability.tikz ---
 \end{mlfigurefit}
-\source{Implemented in C08.1, C08.2, C09.1 and \file{capstone/services/stream.py}.}
+\source{Target architecture. See C08.2, C09.1, \file{capstone/services/stream.py} and \file{capstone/eval/rag\_eval.py}.}
 
 \end{frame}
 
@@ -394,7 +394,7 @@ Governance (10) & model card and PRR record, Kyverno and ESO in place & OWASP th
 % Relocated from extensions/topics/capstone/advanced.tex; original capstone frame 31.
 \mlopsFrameContext{v7-capstone-restored-031}
 \begin{frame}[label=v7-capstone-restored-031]{Providing Verifiable Capstone Evidence}
-\begin{mlfigurefit}[0.86]% --- inlined from figures/capstone/traceability-chain.tikz ---
+\begin{mlfigurefit}[0.99]% --- inlined from figures/capstone/traceability-chain.tikz ---
 \begin{tikzpicture}[x=1mm, y=1mm, font=\sffamily\scriptsize,
   n/.style={font=\sffamily\scriptsize, text width=30mm, minimum height=11mm, inner sep=2pt}]
   % - chain from a served prediction back to its inputs
@@ -408,11 +408,11 @@ Governance (10) & model card and PRR record, Kyverno and ESO in place & OWASP th
   \node[box=gray, n] (kb) at (70,-22) {RAG corpus\\snapshot, index id};
   \node[comp, n] (feat) at (105,-22) {feature view\\version (Feast)};
   % - tags: where each link is recorded
-  \node[tag, above=1mm of pred.north] {gateway logs};
-  \node[tag, above=1mm of img.north] {OCI registry + Rekor};
-  \node[tag, above=1mm of mv.north] {model registry};
-  \node[tag, above=1mm of run.north] {tracking server};
-  \node[tag, above=1mm of data.north] {data versioning};
+  \node[tag, font=\sffamily\bfseries\fontsize{7.6bp}{8.6bp}\selectfont, above=2mm of pred.north] {gateway logs};
+  \node[tag, font=\sffamily\bfseries\fontsize{7.6bp}{8.6bp}\selectfont, above=2mm of img.north] {OCI registry + Rekor};
+  \node[tag, font=\sffamily\bfseries\fontsize{7.6bp}{8.6bp}\selectfont, above=2mm of mv.north] {model registry};
+  \node[tag, font=\sffamily\bfseries\fontsize{7.6bp}{8.6bp}\selectfont, above=2mm of run.north] {tracking server};
+  \node[tag, font=\sffamily\bfseries\fontsize{7.6bp}{8.6bp}\selectfont, above=2mm of data.north] {data versioning};
   % - flows
   \draw[flow] (pred) -- (img);
   \draw[flow] (img) -- (mv);
@@ -423,7 +423,7 @@ Governance (10) & model card and PRR record, Kyverno and ESO in place & OWASP th
   \draw[flow purple] (pred.south) -- (prompt.north);
   \draw[flow purple] (bus) -| ([xshift=-6mm]lora.north);
   \draw[flow purple] (bus) -| ([xshift=-6mm]kb.north);
-  \node[lbl] at (70,-31) {every arrow is a recorded identifier: a grader must be able to walk the chain in under five minutes};
+  \node[lbl,font=\sffamily\scriptsize] at (70,-33) {Use the recorded identifiers to trace a prediction back to its dataset in under five minutes.};
 \end{tikzpicture}
 % --- end figures/capstone/traceability-chain.tikz ---
 \end{mlfigurefit}

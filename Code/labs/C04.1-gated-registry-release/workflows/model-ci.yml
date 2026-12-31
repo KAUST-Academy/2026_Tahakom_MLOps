@@ -118,4 +118,6 @@ jobs:
           name: candidate
           path: build/
       - name: register and alias
-        run: .venv/bin/python $CI_DIR/register.py --candidate build/candidate --eval build/eval.json --approved-by "${{ github.actor }}"
+        run: >-
+          .venv/bin/python "$CI_DIR/register.py" --candidate build/candidate
+          --eval build/eval.json --initiated-by "$GITHUB_ACTOR"

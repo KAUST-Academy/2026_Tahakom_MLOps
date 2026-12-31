@@ -62,7 +62,7 @@ spec:
         - alert: GPUIdleAllocated
           expr: |
             sum by (namespace) (kube_pod_container_resource_requests{resource="nvidia_com_gpu"})
-              > 0 and on(namespace) (sum by (namespace) (avg_over_time(DCGM_FI_PROF_SM_ACTIVE{pod!=""}[2h])) < 0.05)
+              > 0 and on(namespace) (sum by (namespace) (avg_over_time(DCGM_FI_PROF_SM_ACTIVE{pod!~"|nvidia-dcgm-exporter.*"}[2h])) < 0.05)
           for: 2h
           labels: {severity: ticket, service: gpu-platform}
           annotations: {summary: "{{ $labels.namespace }} holds GPUs at <5 % SM activity for 2 h (cost)"}

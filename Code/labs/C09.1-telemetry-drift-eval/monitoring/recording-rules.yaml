@@ -36,6 +36,6 @@ spec:
       interval: 30s
       rules:
         - record: gpu:sm_active:avg_by_pod
-          expr: avg by (namespace, pod) (DCGM_FI_PROF_SM_ACTIVE{pod!=""})
+          expr: avg by (namespace, pod) (DCGM_FI_PROF_SM_ACTIVE{pod!~"|nvidia-dcgm-exporter.*"})
         - record: gpu:fb_used_mib:by_namespace
-          expr: sum by (namespace) (DCGM_FI_DEV_FB_USED{pod!=""})
+          expr: sum by (namespace) (DCGM_FI_DEV_FB_USED{pod!~"|nvidia-dcgm-exporter.*"})

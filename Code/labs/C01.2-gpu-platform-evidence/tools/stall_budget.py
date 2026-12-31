@@ -53,7 +53,7 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--params", type=float, required=True)
     ap.add_argument("--kind", choices=list(BYTES_PER_PARAM), default="adam-mixed")
-    ap.add_argument("--write-mbps", type=float)
+    ap.add_argument("--write-mbps", type=float, help="write throughput in decimal MB/s (bytes per second divided by 1e6)")
     ap.add_argument("--from-evidence", action="store_true", help="read ckpt_write_mbps_median from io_benchmark")
     ap.add_argument("--interval-min", type=float, default=30)
     a = ap.parse_args()

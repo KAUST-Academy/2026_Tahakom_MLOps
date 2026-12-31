@@ -165,7 +165,7 @@ def paired_bootstrap_delta(y_true, pred_a, pred_b, metric=macro_f1, n: int = 100
 \column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Draw indices with replacement. Use the same index array $s$ for the labels and both models’ predictions.\par}
 \column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Paired bootstrapping requires predictions for each example from both models. Aggregate scores alone are insufficient.\par}
 \end{columns}
-\source{Course repository excerpt, Src. File and line references are in Code-examples.csv.}
+\source{\file{Code/src/mlopslab/metrics.py}}
 \courseTerms{202.38}{7.6}{To estimate a paired bootstrap confidence interval, repeatedly sample the same example indices with replacement for}
 \courseTerms{211.50}{7.6}{both models and recompute their score difference.}
 \end{frame}
