@@ -27,7 +27,7 @@ python build_repository.py --model ../../artifacts/candidates/baseline/model.onn
 docker run -d --name triton-gpu --gpus device=0 --cpuset-cpus 0,1 -p 8000:8000 -v $PWD/model_repository_gpu:/models nvcr.io/nvidia/tritonserver:${TRITON}-py3 \
   tritonserver --model-repository=/models --strict-model-config=true
 wait_http http://localhost:8000/v2/health/ready 240 || { docker logs --tail 60 triton-gpu; exit 1; }
-taskset -c 2,3 python bench/load.py --target triton --url http://localhost:8000 --model-file model_repository_gpu/icop_intent_onnx/1/model.onnx --cpus 2 --replicas 2 $Q --out results/triton_gpu.json
+taskset -c 2,3 python bench/load.py --target triton --url http://localhost:8000 --model-file model_repository_gpu/icop_intent_onnx/1/model.onnx --gpu "1 x RTX 4090" --cpus 2 --replicas 2 $Q --out results/triton_gpu.json
 nvidia-smi --query-gpu=memory.used --format=csv,noheader
 fact "Triton knee, GPU: $(jq -c .knee results/triton_gpu.json)"; docker rm -f triton-gpu
 X
@@ -45,31 +45,11 @@ kubectl -n team-a wait pod/repo-loader --for=condition=Ready --timeout=120s
 kubectl -n team-a cp model_repository repo-loader:/mnt/models/
 kubectl -n team-a wait isvc/icop-intent-triton --for=condition=Ready --timeout=1200s
 X
-step 3a "KServe bench pod, as in the README" 1500 needs=3 known="team-a enforces Pod Security restricted: a plain kubectl run pod is refused" <<'X'
-D=$(jq -r .onnx_digest model_repository/REPOSITORY.json); mkdir -p results
-kubectl -n team-a run bench --rm -i --restart=Never --image "$COURSE_IMAGE" -- sh -c \
-  "cd /course/labs/C05.1-serving-platforms && python bench/load.py --target kserve \
-   --url http://icop-intent-triton-predictor.team-a --network-path cluster-ip --cpus 2 --replicas 2 $Q \
-   --model-digest $D --out /tmp/k.json >/dev/null && cat /tmp/k.json" > results/kserve.json
-jq .knee results/kserve.json
-X
-step 3b "KServe bench pod, allowed by the namespace" 1500 needs=3 <<'X'
+step 3a "KServe bench pod" 1500 needs=3 <<'X'
 D=$(jq -r .onnx_digest model_repository/REPOSITORY.json); mkdir -p results; kubectl -n team-a delete pod bench --ignore-not-found
-kubectl apply -f - <<Y
-apiVersion: v1
-kind: Pod
-metadata: {name: bench, namespace: team-a}
-spec:
-  restartPolicy: Never
-  securityContext: {runAsNonRoot: true, runAsUser: 10001, seccompProfile: {type: RuntimeDefault}}
-  containers:
-    - name: bench
-      image: $COURSE_IMAGE
-      securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
-      command: ["sh", "-c", "cd /course/labs/C05.1-serving-platforms && python bench/load.py --target kserve --url http://icop-intent-triton-predictor.team-a --network-path cluster-ip --cpus 2 --replicas 2 $Q --model-digest $D --out /tmp/k.json >/dev/null && cat /tmp/k.json"]
-Y
-wait_pod team-a bench 1200; kubectl -n team-a logs bench > results/kserve.json; jq .knee results/kserve.json
-kubectl -n team-a delete isvc icop-intent-triton
+sed -e "s#COURSE_IMAGE#$COURSE_IMAGE#" -e "s#ONNX_DIGEST#$D${Q:+ $Q}#" kserve/bench-pod.yaml | kubectl apply -f -
+wait_pod team-a bench 1200; kubectl -n team-a logs bench > results/kserve.json; fact "KServe knee: $(jq -c .knee results/kserve.json)"
+kubectl -n team-a delete pod bench; kubectl -n team-a delete isvc icop-intent-triton
 X
 step 4 "Ray Serve" 2400 needs=1 <<'X'
 pip install -q "ray[serve]"; pip install -q "protobuf<7"; docker rm -f triton 2> /dev/null || true

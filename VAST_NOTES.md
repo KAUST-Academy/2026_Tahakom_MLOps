@@ -26,6 +26,10 @@ VM: 2 x RTX 4090, modified cards with 48 GB each; the reports say what fits 24 G
 | 31 Dec | C01.2 | `tools/util_report.py`, `tools/showback.py`, README | the exporter's own pod is no longer listed as a workload; note on `tiny` and `onesm` |
 | 31 Dec | C03.1 | README Step 2 | the command that copies the PostgreSQL secret can be repeated |
 | 31 Dec | C01.1 to C03.1 | the five READMEs | requirements, tested machine, time per step; the cluster commands of C03.1 Steps 2 and 3 written out |
+| 31 Dec | C05.1 | `kserve/bench-pod.yaml` (new), README Step 3 | the load generator pod is allowed in team-a and has its own 2 CPUs |
+| 31 Dec | C05.1 | README Step 2, `bench/load.py`, `compare.py` | GPU sweep for Triton; the GPU is declared, so a GPU run is not ranked against a CPU run |
+| 31 Dec | C05.2 | `tools/triton_priority.py` (new), C05.1 `build_repository.py --batching`, README Step 3 | tier 1 and tier 2 priorities inside Triton, REJECT against DELAY |
+| 31 Dec | C05.2 | `envoy-gateway/`, `tools/security_matrix.py --envoy`, README Step 2 | the login keys come from a ConfigMap, the network policy lets Envoy's proxies in, test for the direct call |
 
 The lab PDFs are not rebuilt yet: `LaTeX/build.sh` does that from the sources.
 
