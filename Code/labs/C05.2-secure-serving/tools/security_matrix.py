@@ -3,6 +3,10 @@
 
     python tools/security_matrix.py --gateway http://localhost:9000 --audit-log /tmp/gateway.log \
         [--direct http://<model-service>:80]      # cluster route: also prove direct access is blocked
+    python tools/security_matrix.py --gateway http://localhost:9100 --envoy       # cluster route, Envoy Gateway
+
+--envoy leaves out what only the Python gateway does (size limits, redacted audit log) and
+expects 404 for a model that has no route.
 
 Each row states what must happen and which layer must refuse. A denied request
 must return no model output.
@@ -28,9 +32,12 @@ def token(*args: str) -> str:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--gateway", default="http://localhost:9000")
-    ap.add_argument("--audit-log", required=True, help="file the gateway's stdout is written to")
+    ap.add_argument("--audit-log", help="file the gateway's stdout is written to")
+    ap.add_argument("--envoy", action="store_true", help="the Envoy Gateway route")
     ap.add_argument("--direct", help="model service URL that must NOT be reachable from this client")
     a = ap.parse_args()
+    if not a.envoy and not a.audit_log:
+        ap.error("--audit-log is required without --envoy")
     a_tok = token("--tenant", "tenant-a", "--models", "icop-intent")
     b_tok = token("--tenant", "tenant-b", "--models", "icop-intent", "icop-intent-canary")
     pii = "my iqama 2123456789 and phone 0551234567, card lost"
@@ -52,6 +59,10 @@ def main() -> None:
         ("PII in payload (allowed, must be redacted in audit)", "icop-intent",
          {"Authorization": f"Bearer {a_tok}"}, {"texts": [pii]}, 200),
     ]
+    if a.envoy:
+        cases = [c if c[1] == "icop-intent" else (*c[:4], 404) for c in cases if c[4] != 413 and "PII" not in c[0]]
+        cases.append(("token without this model", "icop-intent", {"Authorization": "Bearer " + token(
+            "--tenant", "tenant-b", "--models", "icop-intent-canary")}, {"texts": ["x y"]}, 403))
     rows = []
     with httpx.Client(timeout=10) as c:
         for name, model, headers, body, expected in cases:
@@ -66,16 +77,17 @@ def main() -> None:
                 d = "blocked"
             rows.append({"test": "direct call to model service bypassing gateway", "expected": "blocked",
                          "status": d, "pass": d == "blocked"})
-    audit = Path(a.audit_log).read_text()
-    leaks = [s for s in ["2123456789", "0551234567", a_tok[:40], b_tok[:40]] if s in audit]
-    rows.append({"test": "audit log has no tokens or raw PII", "expected": "no leaks", "status": leaks or "clean",
-                 "pass": not leaks})
-    rows.append({"test": "audit log names policy version and tenant from claims",
-                 "expected": "present", "status": bool(re.search(r'"policy_version".*"tenant": "tenant-a"', audit)),
-                 "pass": bool(re.search(r'"policy_version".*"tenant": "tenant-a"', audit))})
+    if a.audit_log:
+        audit = Path(a.audit_log).read_text()
+        leaks = [s for s in ["2123456789", "0551234567", a_tok[:40], b_tok[:40]] if s in audit]
+        rows.append({"test": "audit log has no tokens or raw PII", "expected": "no leaks", "status": leaks or "clean",
+                     "pass": not leaks})
+        rows.append({"test": "audit log names policy version and tenant from claims",
+                     "expected": "present", "status": bool(re.search(r'"policy_version".*"tenant": "tenant-a"', audit)),
+                     "pass": bool(re.search(r'"policy_version".*"tenant": "tenant-a"', audit))})
     for x in rows:
         print(f"{'PASS' if x['pass'] else 'FAIL'}  {x['test']:52} expected {x['expected']!s:8} got {x['status']}")
-    record("C05.2", "security_matrix", {"tests": rows, "all_passed": all(x["pass"] for x in rows)})
+    record("C05.2", "security_matrix_envoy" if a.envoy else "security_matrix", {"tests": rows, "all_passed": all(x["pass"] for x in rows)})
 
 
 if __name__ == "__main__":
