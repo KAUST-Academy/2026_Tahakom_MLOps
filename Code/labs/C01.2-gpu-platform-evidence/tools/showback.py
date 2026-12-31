@@ -57,12 +57,15 @@ def main() -> None:
     a = ap.parse_args()
     rows = from_csv(a.csv, a.step_s) if a.csv else from_prom(a.range)
     table = []
+    busy = any("busy_gpu_h" in r for r in rows.values())
+    if not busy:
+        print("no SM_ACTIVE from this GPU: busy hours and efficiency are not measured")
     print(f"{'namespace':14} {'allocated h':>12} {'used h':>8} {'busy h':>8} {'efficiency':>10}")
     for ns, r in sorted(rows.items()):
         eff = r.get("busy_gpu_h", 0) / r["allocated_gpu_h"] if r.get("allocated_gpu_h") else 0
-        table.append({"namespace": ns, **r, "efficiency": round(eff, 3)})
+        table.append({"namespace": ns, **r, "efficiency": round(eff, 3) if busy else None})
         print(f"{ns:14} {r.get('allocated_gpu_h', 0):12.2f} {r.get('used_gpu_h', 0):8.2f} "
-              f"{r.get('busy_gpu_h', 0):8.2f} {eff:10.1%}")
+              + (f"{r.get('busy_gpu_h', 0):8.2f} {eff:10.1%}" if busy else f"{'n/a':>8} {'n/a':>10}"))
     record("C01.2", "showback", {"evidence_label": "analyzed-recorded-trace" if a.csv else "measured",
                                  "query": QUERIES, "range": a.range, "rows": table})
 

@@ -32,6 +32,7 @@ python tools/util_report.py --csv fixtures/recorded_dcgm.csv
 ```
 
 Both Jobs show GPU_UTIL near 100 %. Only `matmul` has high SM_ACTIVE.
+GeForce and RTX cards do not report SM_ACTIVE: the live report then compares power draw.
 Checkpoint: which metric would you put on a capacity dashboard, and which on an
 alert for "a team is holding a GPU it does not use"?
 
@@ -100,7 +101,7 @@ python tools/showback.py --csv fixtures/recorded_dcgm.csv # CPU route
 ```
 
 Allocated, used and busy GPU-hours per namespace. The efficiency column is
-busy / allocated. Who would you send the efficiency ticket to?
+busy / allocated (busy needs SM_ACTIVE: `n/a` on GeForce and RTX cards). Who would you send the efficiency ticket to?
 
 ## Evidence
 
@@ -118,7 +119,7 @@ and CUDA versions from C01.1. M1 is accepted when `platform/verify-platform.sh` 
 
 ## Troubleshooting
 
-- `DCGM_FI_PROF_SM_ACTIVE` missing: profiling metrics need the custom counters ConfigMap (`platform/helm-values/gpu-operator.yaml`) and are unavailable on some vGPU/MIG setups.
+- `DCGM_FI_PROF_SM_ACTIVE` missing: profiling metrics need the custom counters ConfigMap (`platform/helm-values/gpu-operator.yaml`) and are unavailable on GeForce and RTX cards and some vGPU/MIG setups.
 - No `pod` label on DCGM series: the exporter's Kubernetes mapping needs the kubelet pod-resources socket; it is enabled by the GPU Operator.
 - `kubectl debug --profile=sysadmin` denied: your role lacks node debug rights; ask the instructor to inject, or use the CPU route.
 - Remediation stuck at drain: a PodDisruptionBudget is blocking; that is a finding, record it.

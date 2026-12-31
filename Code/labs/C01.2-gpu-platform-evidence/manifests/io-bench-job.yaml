@@ -35,7 +35,7 @@ spec:
             - {name: MLOPS_EVIDENCE_DIR, value: /data/evidence}
           resources:
             requests: {cpu: "2", memory: 2Gi}
-            limits: {memory: 4Gi}
+            limits: {cpu: "2", memory: 4Gi}      # without a CPU limit, team-a's default of 1 applies
           securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
           volumeMounts: [{name: data, mountPath: /data}]
       volumes: [{name: data, persistentVolumeClaim: {claimName: bench-data}}]
