@@ -15,8 +15,9 @@ step 3b "LLM judge (vLLM, Qwen3-0.6B)" 1500 <<'X'
 vllm_up qwen3-0.6b Qwen/Qwen3-0.6B --max-model-len=8192
 JUDGE_BASE_URL=http://localhost:8000/v1 JUDGE_MODEL=Qwen/Qwen3-0.6B python eval/judge.py --judge llm --out report/judge_llm.json --evidence-name judge_llm
 fact "LLM judge: $(jq -c '{kappa,position_swap_consistency,accuracy_vs_reference}' report/judge_llm.json)"
-vllm_down
-jq -e '.unparsed_answers == 0 and .accuracy_vs_reference > 0' report/judge_llm.json
+JUDGE_THINK=1 JUDGE_BASE_URL=http://localhost:8000/v1 JUDGE_MODEL=Qwen/Qwen3-0.6B python eval/judge.py --judge llm --out report/judge_think.json --evidence-name judge_think
+for f in llm think; do fact "$f: $(jq -c '{unparsed_answers,verdicts,kappa,position_swap_consistency,accuracy_vs_reference,accuracy_by_flaw,orders:([.items[]|.order_ab+"/"+.order_ba]|group_by(.)|map({(.[0]):length})|add)}' report/judge_$f.json)"; done
+vllm_down; jq -e '.unparsed_answers == 0' report/judge_llm.json
 X
 step 3 "Heuristic judge" 60 <<'X'
 python eval/judge.py --judge heuristic

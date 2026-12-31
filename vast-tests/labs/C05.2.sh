@@ -10,12 +10,12 @@ X
 step 1a "Triton Model Analyzer" 3600 <<'X'
 export TRITON=$(sed -n 's/^TRITON=\([^ ]*\).*/\1/p' ../../platform/versions.env); rm -rf ma; mkdir -p ma
 python ../C05.1-serving-platforms/build_repository.py --model ../../artifacts/candidates/baseline/model.onnx --device gpu --out ma/models
-sed -i '/preferred_batch_size/d' ma/models/icop_intent_onnx/config.pbtxt
+sed -i -e '/preferred_batch_size/d' -e 's/^    batch_size: 8/    batch_size: 1/' ma/models/icop_intent_onnx/config.pbtxt
 sed -e "s#WORKDIR#$PWD/ma#" -e "s#TRITON_TAG#$TRITON#" triton/ma.yaml > ma/ma.yaml
 docker run --rm --gpus device=0 --network host -v /var/run/docker.sock:/var/run/docker.sock -v $PWD/ma:$PWD/ma -w $PWD/ma \
   nvcr.io/nvidia/tritonserver:${TRITON}-py3-sdk model-analyzer profile -f ma.yaml
 ls ma/results ma/reports/summaries/icop_intent_onnx; cp ma/results/metrics-model-inference.csv "$LOGS/ma.csv"
-fact "Model Analyzer: $(($(wc -l < ma/results/metrics-model-inference.csv) - 1)) measurements"; [ "$(wc -l < ma/results/metrics-model-inference.csv)" -gt 6 ]
+fact "Model Analyzer: $(($(wc -l < ma/results/metrics-model-inference.csv) - 1)) measurements"; [ "$(wc -l < ma/results/metrics-model-inference.csv)" -gt 6 ]; [ "$(cut -d, -f6 ma/results/metrics-model-inference.csv | sort -u | wc -l)" -gt 2 ]
 X
 step 2 "Gateway and security matrix" 200 <<'X'
 python tools/issue_token.py keys
