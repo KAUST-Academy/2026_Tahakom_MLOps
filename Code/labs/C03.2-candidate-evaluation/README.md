@@ -16,6 +16,23 @@ If you skipped C03.1 (about 1 min):
 The LLM judge needs an endpoint you can reach on Day 3: the Day 7 vLLM has not run yet, so
 use your own llama-server/vLLM (GPU route or instructor demo) or stay on `--judge heuristic`.
 
+## Requirements and run times
+
+No GPU, except for the LLM judge: one GPU and driver 580 or newer for vLLM, 21 GB of disk for its image. vLLM reserves
+about 90 % of the GPU's memory, whatever the model needs.
+
+Tested on 31 December 2026: 46 vCPU, 98 GB RAM, Ubuntu 22.04, RTX 4090 with driver 580.95.05 for the judge.
+Command time only, without reading:
+
+| Step | Time |
+|---|---|
+| 1 evaluate | 25 s |
+| 2 rule | 1 s |
+| 3 heuristic judge | 2 s |
+| 3 LLM judge | 2 min, with the start of vLLM; 1 min more with thinking |
+| 4 active learning | 20 s |
+| 5 model card | 1 s |
+
 ## Step 1 - Evaluate both candidates (25 min)
 
 ```bash
@@ -55,15 +72,27 @@ English one. What would you change before trusting a slice-level decision?
 
 ```bash
 python eval/judge.py --judge heuristic                                  # offline mechanics
+# real judge, GPU route: serve it first and wait for "Application startup complete" in `docker logs -f judge`
+source ../../platform/versions.env; pip install huggingface_hub && python ../../scripts/fetch_assets.py --only qwen3-0.6b
+docker run -d --name judge --gpus device=0 --ipc=host -p 8000:8000 -v $PWD/../../assets:/assets:ro \
+  vllm/vllm-openai:${VLLM} --model=/assets/qwen3-0.6b --served-model-name=Qwen/Qwen3-0.6B --max-model-len=8192
 JUDGE_BASE_URL=http://localhost:8000/v1 JUDGE_MODEL=Qwen/Qwen3-0.6B \
-  python eval/judge.py --judge llm                                       # real judge
+  python eval/judge.py --judge llm                                       # JUDGE_THINK=1: let Qwen3 think first
+docker rm -f judge
 ```
 
 Every pair is judged A/B and B/A. Read `position_swap_consistency`, `kappa`
 against the 20 human labels, and `accuracy_by_flaw`. A small model judge
 typically misses the wrong-language and unsafe flaws and flips with position (the heuristic
 stand-in will not show this: its swap consistency and flaw accuracy are 1.0, and only its kappa against the human
-labels (about 0.73) shows a gap, so reason about the LLM case instead).
+labels (about 0.73) shows a gap, so reason about the LLM case instead). On the test machine Qwen3-0.6B did worse than that:
+
+| Qwen3-0.6B | Ties of 50 | Swap consistency | Accuracy | kappa |
+|---|---|---|---|---|
+| answers at once | 50 | 0.86 | 0 % | 0.0 |
+| thinks first | 46 | 0.46 | 8 % | -0.10 |
+
+Why is the swap consistency of the first row high although the judge is useless?
 Write one sentence: is this judge good enough to gate the capstone's LLM
 replies on its own? (Day 9 uses it as a trend signal with human audit, not a gate.)
 
