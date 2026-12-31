@@ -56,8 +56,8 @@ grep -E 'hostPath|containerPath' /etc/cdi/nvidia.yaml | head -20   # device node
 DRIVER=$(nvidia-smi --query-gpu=driver_version --format=csv,noheader | head -1)   # CPU route: use 570.124.06
 python ../tools/cuda_compat.py --driver $DRIVER --cuda 12.8 | tee compat.json
 python ../tools/cuda_compat.py --driver $DRIVER --cuda 13.0      # predict before you run it
-# GPU route only: the toolkit enforces NVIDIA_REQUIRE_CUDA before the container starts.
-docker run --rm --device nvidia.com/gpu=0 -e NVIDIA_REQUIRE_CUDA="cuda>=99.0" $IMG
+# GPU route only: the toolkit enforces NVIDIA_REQUIRE_CUDA with --gpus; the CDI --device of 1.3 skips the check.
+docker run --rm --runtime=runc --gpus all -e NVIDIA_REQUIRE_CUDA="cuda>=99.0" $IMG
 #   -> "requirement error: unsatisfied condition: cuda>=99.0, please update your driver"
 ```
 
@@ -141,16 +141,16 @@ What would a checkpointing training job need from you here?
 
 ```bash
 NODE=$(kubectl get nodes -l course.mlops/pool=gpu -o name | head -1)
-kubectl get $NODE -o jsonpath='{.status.allocatable.nvidia\.com/gpu}'; echo      # 1
+kubectl get $NODE -o jsonpath='{.status.allocatable.nvidia\.com/gpu}'; echo      # 1 per GPU
 kubectl label $NODE nvidia.com/device-plugin.config=time-sliced-4 --overwrite
-sleep 60; kubectl get $NODE -o jsonpath='{.status.allocatable.nvidia\.com/gpu}'; echo  # 4
+sleep 60; kubectl get $NODE -o jsonpath='{.status.allocatable.nvidia\.com/gpu}'; echo  # 4 per GPU
 scripts/render.sh $IMG | yq 'select(.metadata.name == "shared-probe")' | kubectl apply -f -   # 4 pods, 2 at a time (team-a's limit)
 kubectl -n team-a wait --for=condition=Complete job/shared-probe --timeout=180s
-kubectl -n team-a logs -l job-name=shared-probe | jq -r '.gpus[0].uuid' | sort | uniq -c   # 4 x same UUID
+kubectl -n team-a logs -l job-name=shared-probe | jq -r '.gpus[0].uuid' | sort | uniq -c   # 4 pods, one UUID per physical GPU
 kubectl label $NODE nvidia.com/device-plugin.config=exclusive --overwrite
 ```
 
-The node counts four GPUs, and the quota and Kueue count two in use, but there is only one card. What isolation did the tenants lose?
+The node counts four GPUs per card, and the quota and Kueue count two in use, but no card was added. What isolation did the tenants lose?
 (Memory, fault and performance isolation. MIG would keep them; time slicing does not.)
 
 ## Evidence
