@@ -1,3 +1,4 @@
+# Tahakom MLOps course v6.4
 # The admitted, isolated GPU workload. Replace IMAGE_DIGEST with the digest you
 # pushed in step 1 (never a tag): scripts/render.sh does it for you.
 apiVersion: batch/v1

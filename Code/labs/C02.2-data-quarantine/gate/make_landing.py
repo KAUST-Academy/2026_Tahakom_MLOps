@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Tahakom MLOps course v6.4
 """Create six daily landing partitions; three carry injected faults.
 
     python gate/make_landing.py --root data/work/c022

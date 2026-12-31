@@ -1,3 +1,4 @@
+# Tahakom MLOps course v6.4
 # The load generator for Step 3, inside the cluster. team-a enforces Pod Security "restricted" (C01.1), so a plain
 # `kubectl run` is refused. The README fills in the capital words.
 apiVersion: v1

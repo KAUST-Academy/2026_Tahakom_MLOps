@@ -1,3 +1,4 @@
+# Tahakom MLOps course v6.4
 # Required evidence per lab: record name -> keys that must be present and non-empty
 # in its "data". `make evidence-check LAB=<id>` enforces this; graders use the same file.
 C01.1:

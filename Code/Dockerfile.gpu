@@ -1,3 +1,4 @@
+# Tahakom MLOps course v6.4
 # Course GPU image: PyTorch CUDA runtime + course package + GPU extras.
 # Used wherever a lab says COURSE_GPU_IMAGE (C01.2, C03.1 GPU route, C06.1).
 # vLLM is NOT installed here: C07 uses the official vllm/vllm-openai image.

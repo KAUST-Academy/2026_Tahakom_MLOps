@@ -1,3 +1,4 @@
+# Tahakom MLOps course v6.4
 # Two HPO workers on one Optuna study in the course PostgreSQL. Indexed Job: the
 # completion index becomes the worker id (different sampler seed per worker).
 apiVersion: batch/v1

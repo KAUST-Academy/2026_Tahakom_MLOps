@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Tahakom MLOps course v6.4
 # Rehearse the air-gapped pull path on kind: the course-wide local registry (kind-registry,
 # localhost:5001, see local-registry.sh) plus containerd on every node told to resolve
 # upstream registries through it (hosts.toml). Images keep their upstream names and

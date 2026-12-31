@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Tahakom MLOps course v6.4
 """Execution-provider ladder: cold start, warm latency and throughput per EP and batch size.
 
     python opt/ep_ladder.py --model ../../artifacts/candidates/baseline/model.onnx --out results/ladder.json

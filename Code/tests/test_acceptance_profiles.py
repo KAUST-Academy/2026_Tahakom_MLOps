@@ -1,3 +1,4 @@
+# Tahakom MLOps course v6.4
 """Offline checks of the release, benchmark and recovery contracts."""
 import asyncio
 import importlib.util

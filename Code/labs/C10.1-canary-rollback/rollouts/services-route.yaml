@@ -1,3 +1,4 @@
+# Tahakom MLOps course v6.4
 apiVersion: v1
 kind: Service
 metadata: {name: intent-stable, namespace: team-a-staging}

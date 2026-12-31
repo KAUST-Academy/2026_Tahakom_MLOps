@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Tahakom MLOps course v6.4
 """Record the SLI configuration: recording rules, dashboard, owner and SLO window.
 
     python tools/record_slis.py --owner team-a-ml-oncall --slo "99.5% of requests < 300 ms over 28 days"

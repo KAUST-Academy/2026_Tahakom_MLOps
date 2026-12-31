@@ -1,3 +1,4 @@
+# Tahakom MLOps course v6.4
 # Quantized artifact acceptance (CI script: opt/gate.py). Owner: serving team + model owner.
 min_f1_ratio_to_fp32: 0.99        # overall macro F1 >= 99 % of FP32
 max_class_drop: 0.02              # no intent loses more than 2 F1 points

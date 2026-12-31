@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Tahakom MLOps course v6.4
 """Record C04.2 evidence.
 
     python tools/record.py plan       --plan-text plan.txt --trivy trivy.txt [--offline]

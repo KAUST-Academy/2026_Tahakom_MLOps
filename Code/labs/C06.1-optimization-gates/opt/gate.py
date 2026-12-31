@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Tahakom MLOps course v6.4
 """Accept or reject each quantization recipe; record C06.1 evidence.
 
     python opt/gate.py --quant results/quant --ladder results/ladder.json results/ladder_int8.json

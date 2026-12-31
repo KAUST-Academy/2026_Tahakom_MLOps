@@ -1,3 +1,4 @@
+# Tahakom MLOps course v6.4
 # Laptop/VM Airflow for C02.1:  docker compose -f orchestrators/airflow/docker-compose.yaml up --build
 # UI on http://localhost:8080 (user "admin", password printed in the logs by `standalone`).
 services:

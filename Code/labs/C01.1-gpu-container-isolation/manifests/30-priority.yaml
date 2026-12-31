@@ -1,3 +1,4 @@
+# Tahakom MLOps course v6.4
 apiVersion: scheduling.k8s.io/v1
 kind: PriorityClass
 metadata:

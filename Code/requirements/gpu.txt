@@ -1,3 +1,4 @@
+# Tahakom MLOps course v6.4
 # GPU route additions. Install on top of base.txt inside the course GPU image
 # (Dockerfile.gpu at the repo root), not on a laptop.
 onnxruntime-gpu>=1.20      # replaces onnxruntime; CUDA and TensorRT execution providers

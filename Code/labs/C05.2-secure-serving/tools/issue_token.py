@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Tahakom MLOps course v6.4
 """Lab identity provider: create a key pair and issue short-lived tenant tokens.
 
     python tools/issue_token.py keys                         # keys/private.pem, keys/public.pem, keys/jwks.json

@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Tahakom MLOps course v6.4
 """Discrete-time simulation of a model service under an autoscaler, including a metrics outage.
 
     python sim/autoscale_sim.py --policy fallback --out results/sim_fallback.csv

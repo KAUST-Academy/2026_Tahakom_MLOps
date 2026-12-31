@@ -1,3 +1,4 @@
+# Tahakom MLOps course v6.4
 """Tiny intent classifier used on the CPU route.
 
 Masked mean-pooled embeddings plus a two-layer head: trains in about a minute

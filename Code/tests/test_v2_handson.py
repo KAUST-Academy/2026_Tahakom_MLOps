@@ -1,3 +1,4 @@
+# Tahakom MLOps course v6.4
 """Version 2 hands-on steps: streaming landing, dataset versions, active learning, edge node, governance gate."""
 from __future__ import annotations
 

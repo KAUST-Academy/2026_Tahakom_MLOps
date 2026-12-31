@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Tahakom MLOps course v6.4
 """Defend an LLM layout from arithmetic before touching a GPU.
 
     python plan/placement.py                                  # the three worksheet models x three clusters

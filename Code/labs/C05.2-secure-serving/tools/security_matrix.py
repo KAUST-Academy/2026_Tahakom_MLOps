@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Tahakom MLOps course v6.4
 """Run the C05.2 allowed/denied matrix against the gateway and record it.
 
     python tools/security_matrix.py --gateway http://localhost:9000 --audit-log /tmp/gateway.log \

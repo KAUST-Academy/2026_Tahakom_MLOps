@@ -1,3 +1,4 @@
+{{/* Tahakom MLOps course v6.4 */}}
 {{- if eq .Values.mode "deployment" }}
 apiVersion: v1
 kind: Service

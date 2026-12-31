@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Tahakom MLOps course v6.4
 """Arabic tokenizer fertility: why vocabulary matters for cost, context and KV memory.
 
     python fertility.py                               # offline: trains two small BPE tokenizers

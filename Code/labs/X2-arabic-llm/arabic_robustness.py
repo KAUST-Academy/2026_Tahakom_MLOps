@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Tahakom MLOps course v6.4
 """Arabic retrieval robustness: the same questions, written the ways customers write them.
 
     python arabic_robustness.py               # BM25 over the course normalizer (every route)

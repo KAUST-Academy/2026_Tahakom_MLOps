@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Tahakom MLOps course v6.4
 """Generate the deterministic course fixtures under data/fixtures/.
 
     python scripts/make_fixtures.py            # writes parquet + manifest

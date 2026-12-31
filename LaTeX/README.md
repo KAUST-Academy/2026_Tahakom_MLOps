@@ -54,7 +54,7 @@ between them), so each keeps its own.
 ```
 LaTeX/
 ├── build.sh
-├── slides/                       # the teaching deck, v2.1
+├── slides/                       # the teaching deck, v6.4
 │   ├── main.tex                  #   the source's whole-course build: title, roadmap, days 1-10, thank you
 │   ├── main-dayNN.tex            #   the source's one-day builds, for editing on Overleaf
 │   ├── preamble.tex  course-navigation.tex  component-profiles.tex
@@ -65,7 +65,7 @@ LaTeX/
 │   ├── common/  figures/  fonts/ #   theme packages, TikZ figures and logos, fonts
 │   ├── Day_N/NN_<Topic>.tex      #   DECK FILES: one per PDF in Slides/Day_N/
 │   └── Extra/MLOps_Teaching_Deck.tex
-└── labs/                         # the labs and capstone deck, v2.1
+└── labs/                         # the labs and capstone deck, v6.4
     ├── main.tex                  #   the source's build: execution guide, labs appendix, capstone
     ├── LAB_INDEX.csv             #   the twenty required labs, their files and code folders
     ├── appendices/execution-guide.tex, appendices/execution/   # the Hands-On Execution Guide
@@ -125,7 +125,7 @@ decks are exactly what the sources build.
 
 ### Speaker notes
 
-v2.1 is the source's *student edition*: it has no speaker notes. The instructor
+v6.4 is the source's *student edition*: it has no speaker notes. The instructor
 notes and reference answers the lab guide mentions are not in this repository.
 
 ### Optional slides

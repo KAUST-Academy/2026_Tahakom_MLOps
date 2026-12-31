@@ -1,3 +1,4 @@
+# Tahakom MLOps course v6.4
 """Render the selected profile and check one reserved GPU node and team quota."""
 import argparse
 import json

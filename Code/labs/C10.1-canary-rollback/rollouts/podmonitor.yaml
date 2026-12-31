@@ -1,3 +1,4 @@
+# Tahakom MLOps course v6.4
 # Prometheus must scrape the Rollout's pods (label app: intent): the analysis queries read their metrics.
 # The serving chart's ServiceMonitor selects the chart's own pods, not these. Apply it in Step 2 before
 # shipping: the operator needs a few minutes to start scraping a new PodMonitor.

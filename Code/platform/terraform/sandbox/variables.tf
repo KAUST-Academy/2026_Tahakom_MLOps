@@ -1,3 +1,4 @@
+# Tahakom MLOps course v6.4
 variable "team" {
   description = "Short team id, used in names and cost tags (e.g. t01)"
   type        = string

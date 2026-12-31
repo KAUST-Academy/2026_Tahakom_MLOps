@@ -1,3 +1,4 @@
+# Tahakom MLOps course v6.4
 # Course self-test: runs on every change to the repo and weekly, so a broken
 # pin or an upstream API change is caught before a delivery, not during it.
 # CPU only. GPU and cluster paths are checked by the instructor dry run

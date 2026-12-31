@@ -1,3 +1,4 @@
+# Tahakom MLOps course v6.4
 # Step 2 (GPU route): benchmark the storage a training pod on the GPU pool really
 # gets. Run once per storage class you might use (gp3 EBS, EFS/FSx, local NVMe): the README fills STORAGE_CLASS in.
 apiVersion: v1

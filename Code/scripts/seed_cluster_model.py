@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Tahakom MLOps course v6.4
 """Register `icop-intent` versions 1..N in the cluster's MLflow, for the labs that deploy the serving chart.
 
     kubectl -n mlops port-forward svc/mlflow 5000:5000 &
