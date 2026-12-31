@@ -25,6 +25,7 @@ VM: 2 x RTX 4090, modified cards with 48 GB each; the reports say what fits 24 G
 | 31 Dec | C03.1 | `manifests/ddp-single-node.yaml` | CPU limit added: the namespace default of 1 refused the Job |
 | 31 Dec | C01.2 | `tools/util_report.py`, `tools/showback.py`, README | the exporter's own pod is no longer listed as a workload; note on `tiny` and `onesm` |
 | 31 Dec | C03.1 | README Step 2 | the command that copies the PostgreSQL secret can be repeated |
+| 31 Dec | C01.1 to C03.1 | the five READMEs | requirements, tested machine, time per step; the cluster commands of C03.1 Steps 2 and 3 written out |
 
 The lab PDFs are not rebuilt yet: `LaTeX/build.sh` does that from the sources.
 
