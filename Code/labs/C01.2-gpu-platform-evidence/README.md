@@ -17,7 +17,27 @@ Prerequisites: C01.1 done (namespaces `team-a`/`team-b`, LocalQueues, queues). K
 cleaned up, re-apply from the lab folder: `kubectl apply -f ../C01.1-gpu-container-isolation/manifests/00-namespaces.yaml -f ../C01.1-gpu-container-isolation/manifests/10-quota.yaml -f ../C01.1-gpu-container-isolation/manifests/20-kueue.yaml -f ../C01.1-gpu-container-isolation/manifests/30-priority.yaml`.
 GPU route only: `platform/bootstrap.sh` with monitoring and GPU Operator, then
 `kubectl -n monitoring port-forward svc/kps-kube-prometheus-stack-prometheus 9090 &` and `export PROM_URL=http://localhost:9090`
-(stop it afterwards: `kill %1`). The CPU route needs neither.
+(stop it afterwards: `kill %1`). Step 3 runs the course image: `COURSE_IMAGE` from your instructor, or build it as in C02.1 Step 3.
+The CPU route needs none of these.
+
+## GPU route: requirements and run times
+
+| Need | Value |
+|---|---|
+| GPU | 1 (2 run the Step 1 Jobs together), under 1 GB of memory used |
+| Driver | 570.26 or newer; `tools/own_gpu_util.py` needs 580.65.06 (`.venv` has CUDA 13) |
+| Disk | 20 GB for the benchmark volume |
+
+Tested on 31 December 2026: 2 x RTX 4090 (48 GB each), driver 580.95.05 (CUDA 13.0), 46 vCPU, 98 GB RAM,
+Ubuntu 22.04, a kind cluster with the real GPUs (nvkind). Command time only, without reading:
+
+| Step | Time |
+|---|---|
+| 1 both Jobs on 2 GPUs | 5-6 min (one after the other on 1 GPU: about twice that) |
+| 2.1-2.2 detector, fake Xid | 25 s |
+| 2.3 remediation | 50 s |
+| 3 storage Job, stall budget | 1 min |
+| 4 showback | a few seconds |
 
 ## Step 1 - GPU_UTIL is not utilization (25 min)
 
@@ -25,16 +45,24 @@ GPU route only: `platform/bootstrap.sh` with monitoring and GPU Operator, then
 cd labs/C01.2-gpu-platform-evidence
 kubectl -n team-a create configmap gpu-load --from-file=workloads/gpu_load.py --dry-run=client -o yaml | kubectl apply -f -
 kubectl apply -f workloads/util-pods.yaml        # two Jobs: together on 2 GPUs, one after the other on 1
-# wait ~6 min per Job, watch Grafana "NVIDIA DCGM Exporter" dashboard meanwhile
+# wait until both are Complete (~6 min), watch Grafana "NVIDIA DCGM Exporter" dashboard meanwhile
 python tools/util_report.py --live --window 5m
 # CPU route:
 python tools/util_report.py --csv fixtures/recorded_dcgm.csv
 ```
 
 Both Jobs show GPU_UTIL near 100 %. Only `matmul` has high SM_ACTIVE.
-GeForce and RTX cards do not report SM_ACTIVE: the live report then compares power draw. On a fast card `tiny` can read
-far below 100 % (18 % on an RTX 4090), because the GPU waits between kernels: put `onesm` instead of `tiny` in
-`util-pods.yaml` (100 % busy at 95 W; `matmul` draws 449 W).
+
+GeForce and RTX cards do not report SM_ACTIVE: the live report then compares power draw. There `tiny` can also read far
+below 100 %, because the GPU waits between kernels; `python tools/own_gpu_util.py` (2.5 min) adds `onesm`, which does not.
+Measured on an RTX 4090:
+
+| Workload | GPU busy | Power |
+|---|---|---|
+| `matmul` | 100 % | 449 W |
+| `onesm` | 100 % | 95 W |
+| `tiny` | 21 % | 79 W |
+
 Checkpoint: which metric would you put on a capacity dashboard, and which on an
 alert for "a team is holding a GPU it does not use"?
 
@@ -83,7 +111,8 @@ kubectl -n team-a logs -f job/io-bench
 # CPU route (the script bypasses the page cache: F_NOCACHE on macOS, fadvise on Linux):
 python tools/io_bench.py --dir data/work/c012-bench --shards 8 --shard-mb 64 --ckpt-mb 512
 # If it prints "page cache not bypassed", the record is labelled measured-cached: do not
-# read its speeds as storage speeds. A GPU-route PVC typically gives 200-500 MB/s.
+# read its speeds as storage speeds. A GPU-route PVC typically gives 200-500 MB/s
+# (the test VM's local disk: 1536 MB/s read, 1102 MB/s checkpoint write).
 
 # Stall budget for the capstone's 66M DistilBERT and for a 7B model you might train later
 python tools/stall_budget.py --params 66e6 --from-evidence --interval-min 10
@@ -122,6 +151,8 @@ and CUDA versions from C01.1. M1 is accepted when `platform/verify-platform.sh` 
 ## Troubleshooting
 
 - `DCGM_FI_PROF_SM_ACTIVE` missing: profiling metrics need the custom counters ConfigMap (`platform/helm-values/gpu-operator.yaml`) and are unavailable on GeForce and RTX cards and some vGPU/MIG setups.
+- `dcgm-exporter` in `CrashLoopBackOff` with `could not find DCGM field`: a metric name in that ConfigMap does not exist in this DCGM version.
+- `io-bench` creates no pod, `must be less than or equal to cpu limit of 1`: team-a's LimitRange sets that default; keep the CPU limit in the manifest.
 - No `pod` label on DCGM series: the exporter's Kubernetes mapping needs the kubelet pod-resources socket; it is enabled by the GPU Operator.
 - `kubectl debug --profile=sysadmin` denied: your role lacks node debug rights; ask the instructor to inject, or use the CPU route.
 - Remediation stuck at drain: a PodDisruptionBudget is blocking; that is a finding, record it.
