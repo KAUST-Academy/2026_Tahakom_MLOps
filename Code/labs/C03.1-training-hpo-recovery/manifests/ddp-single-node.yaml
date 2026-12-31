@@ -1,9 +1,10 @@
 # GPU route A: one pod, two GPUs on the same node (shared instructor node, e.g. g6.12xlarge).
 # torchrun restarts the worker group once on failure; checkpoints live on the PVC.
+# The requests fit team-a's quota (C01.1: 4 CPU, 16Gi, 2 GPUs); the CPU limit replaces the namespace default of 1. The README fills in the capital words.
 apiVersion: batch/v1
 kind: Job
 metadata:
-  name: c031-train-ddp
+  name: c031-train-STRATEGY
   namespace: team-a
   labels: {kueue.x-k8s.io/queue-name: gpu}
 spec:
@@ -21,14 +22,14 @@ spec:
           command: ["torchrun", "--standalone", "--nproc_per_node", "2", "--max-restarts", "1",
                     "labs/C03.1-training-hpo-recovery/train/train.py",
                     "--strategy", "STRATEGY", "--model", "distilbert", "--model-path", "/assets/distilbert",
-                    "--bf16", "--epochs", "2", "--ckpt-dir", "/ckpt/STRATEGY", "--ckpt-every", "100",
+                    "--bf16", "--epochs", "2", "--ckpt-dir", "/ckpt/STRATEGY", "--ckpt-every", "20",
                     "--kill-at-step", "KILL_AT", "--summary", "/ckpt/STRATEGY/summary.json"]
           env:
             - {name: MLFLOW_TRACKING_URI, value: "http://mlflow.mlops.svc:5000"}
             - {name: NCCL_DEBUG, value: WARN}
           resources:
-            requests: {cpu: "8", memory: 32Gi, nvidia.com/gpu: 2}
-            limits: {memory: 48Gi, nvidia.com/gpu: 2}
+            requests: {cpu: "3", memory: 12Gi, nvidia.com/gpu: 2}
+            limits: {cpu: "3", memory: 24Gi, nvidia.com/gpu: 2}
           securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
           volumeMounts:
             - {name: ckpt, mountPath: /ckpt}

@@ -1,0 +1,22 @@
+# The load generator for Step 3, inside the cluster. team-a enforces Pod Security "restricted" (C01.1), so a plain
+# `kubectl run` is refused. The README fills in the capital words.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: bench
+  namespace: team-a
+spec:
+  restartPolicy: Never
+  securityContext: {runAsNonRoot: true, runAsUser: 10001, seccompProfile: {type: RuntimeDefault}}
+  containers:
+    - name: bench
+      image: COURSE_IMAGE
+      command: ["sh", "-c"]
+      args:
+        - cd labs/C05.1-serving-platforms && python bench/load.py --target kserve
+          --url http://icop-intent-triton-predictor --network-path cluster-ip --cpus 2 --replicas 2
+          --model-digest ONNX_DIGEST --out /tmp/k.json > /dev/null && cat /tmp/k.json
+      resources:                    # its own 2 CPUs: the generator must not saturate before the server
+        requests: {cpu: "1", memory: 512Mi}
+        limits: {cpu: "2", memory: 1Gi}
+      securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}

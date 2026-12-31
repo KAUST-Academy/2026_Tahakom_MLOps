@@ -20,7 +20,7 @@ spec:
           command: ["sh", "-c"]
           args:
             - python labs/C03.1-training-hpo-recovery/train/hpo.py
-              --storage "postgresql://mlops:${PGPASSWORD}@postgres.mlops.svc:5432/optuna"
+              --storage "postgresql+psycopg2://mlops:${PGPASSWORD}@postgres.mlops.svc:5432/optuna"
               search --study team-a-c031 --trials 6 --worker $((JOB_COMPLETION_INDEX + 1))
           env:
             - {name: MLFLOW_TRACKING_URI, value: "http://mlflow.mlops.svc:5000"}

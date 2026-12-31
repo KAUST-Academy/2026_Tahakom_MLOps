@@ -31,6 +31,7 @@ import json
 import os
 import random
 import sys
+import time
 from collections import Counter, defaultdict
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -87,7 +88,7 @@ class KafkaLandingBus:
         self.topic = topic
         self.p = Producer({"bootstrap.servers": bootstrap, "enable.idempotence": True, "acks": "all"})
         self.c = Consumer({"bootstrap.servers": bootstrap, "group.id": group, "enable.auto.commit": False,
-                           "auto.offset.reset": "earliest"})
+                           "auto.offset.reset": "earliest", "session.timeout.ms": 10000})   # a crashed consumer blocks the group this long
         self.c.subscribe([topic])
         self._first = None
 
@@ -101,11 +102,16 @@ class KafkaLandingBus:
     def committed(self) -> int:
         from confluent_kafka import TopicPartition
 
-        offs = self.c.committed([TopicPartition(self.topic, 0)], timeout=10)
+        offs = self.c.committed([TopicPartition(self.topic, 0)], timeout=60)
         return max(offs[0].offset, 0) if offs else 0
 
     def poll(self, max_n: int) -> list[tuple[int, dict]]:
-        msgs = self.c.consume(num_messages=max_n, timeout=5)
+        msgs, deadline = [], time.monotonic() + 60
+        while not msgs:                                # joining the group takes seconds: empty means empty only once assigned
+            assigned = bool(self.c.assignment())
+            msgs = self.c.consume(num_messages=max_n, timeout=5)
+            if assigned or time.monotonic() > deadline:
+                break
         return [(m.offset(), json.loads(m.value())) for m in msgs if not m.error()]
 
     def commit(self, next_offset: int) -> None:

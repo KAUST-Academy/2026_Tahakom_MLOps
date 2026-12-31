@@ -13,7 +13,31 @@ checkpoint, then freeze two candidates for C03.2.
 | CPU | tiny model, 2 processes, gloo (identical code path) | 2 local processes, journal file storage | same, on local disk |
 
 Do not report GPU MFU or tokens/s from the CPU route; label CPU numbers as such.
-Prerequisites: `make venv fixtures`. Cluster runs: `MLFLOW_TRACKING_URI=http://mlflow.mlops.svc:5000`.
+Prerequisites: `make venv fixtures`. Cluster runs: `MLFLOW_TRACKING_URI=http://mlflow.mlops.svc:5000`
+(set in the manifests), C01.1's namespaces and queues, and `COURSE_IMAGE` (C02.1 Step 3) for the HPO Job.
+
+## GPU route: requirements and run times
+
+| Need | Value |
+|---|---|
+| GPU | 2 on one node, 4 GB of memory used on each |
+| Driver | 570.26 or newer for the GPU image (CUDA 12.8); 580.65.06 for `torchrun` from `.venv` (CUDA 13) |
+| Cluster | 3 CPU and 12 GB of memory free on the GPU node |
+| Disk | 11 GB for the GPU image, 60 GB for the two volumes |
+
+Tested on 31 December 2026: 2 x RTX 4090 (48 GB each), driver 580.95.05 (CUDA 13.0), 46 vCPU, 98 GB RAM,
+Ubuntu 22.04, a kind cluster with the real GPUs (nvkind). Command time only, without reading:
+
+| Step | Time |
+|---|---|
+| 1 small model, both strategies | 45 s |
+| 1 GPU image | 12-13 min the first time, with the push |
+| 1 DistilBERT, both strategies | 7-8 min |
+| 2 HPO, local | 2 min |
+| 2 HPO, cluster | 1 min |
+| 3 kill and resume, local | 50 s |
+| 3 kill and resume, cluster | 3-4 min |
+| 4 freeze candidates | 25 s |
 
 ## Step 1 - DDP versus FSDP2 (30 min)
 
@@ -29,8 +53,36 @@ mlflow ui --backend-store-uri sqlite:///../../mlflow.db --port 5055   # open bot
 Use `--port 5055`: on macOS port 5000 is the AirPlay Receiver (the browser gets a 403) and 5001
 is the course's local registry. Open http://127.0.0.1:5055, stop the UI with Ctrl-C.
 
-GPU route: render `manifests/ddp-single-node.yaml` with `STRATEGY=ddp|fsdp2` and
-`KILL_AT=-1`, run both, then `kubectl cp` the two `summary.json` files to `out/`.
+GPU route, DistilBERT in the cluster. Once, the GPU image and the model volume (needs C01.1's namespaces and queues):
+
+```bash
+docker build -f ../../Dockerfile.gpu -t $REGISTRY/mlops-labs-gpu:dev ../.. && docker push $REGISTRY/mlops-labs-gpu:dev
+export COURSE_GPU_IMAGE=$(docker buildx imagetools inspect $REGISTRY/mlops-labs-gpu:dev --format '{{json .Manifest}}' \
+    | jq -r '"'$REGISTRY'/mlops-labs-gpu@" + .digest')
+pip install huggingface_hub && python ../../scripts/fetch_assets.py --only distilbert
+kubectl apply -f manifests/course-assets.yaml
+kubectl -n team-a wait pod/assets-loader --for=condition=Ready --timeout=120s
+kubectl -n team-a cp ../../assets/distilbert assets-loader:/assets/
+kubectl -n team-a delete pod assets-loader
+```
+
+Then both strategies:
+
+```bash
+for S in ddp fsdp2; do
+  sed -e "s#COURSE_GPU_IMAGE#$COURSE_GPU_IMAGE#" -e "s/STRATEGY/$S/g" -e "s/KILL_AT/-1/" manifests/ddp-single-node.yaml | kubectl apply -f -
+  kubectl -n team-a wait --for=condition=Complete job/c031-train-$S --timeout=15m
+  kubectl -n team-a logs job/c031-train-$S | grep '^{"run_id"' > out/$S.json
+done
+MLOPS_ROUTE=gpu python train/record.py compare --runs out/ddp.json out/fsdp2.json
+```
+
+DistilBERT on the test machine:
+
+| Strategy | F1 | Samples/s | Peak memory, rank 0 |
+|---|---|---|---|
+| DDP | 0.9243 | 492 | 2221 MB |
+| FSDP2 | 0.9243 | 316 | 1466 MB |
 
 Same seed and data, so F1 matches. Read the throughput and memory columns:
 FSDP2 shards parameters, gradients and optimizer state, so on a model that fits
@@ -49,9 +101,14 @@ wait
 python train/hpo.py confirm --study c031 --seeds 1 2 3
 ```
 
-GPU/cluster route: copy the PostgreSQL secret into your namespace
-(`kubectl get secret postgres-auth -n mlops -o yaml | sed 's/namespace: mlops/namespace: team-a/' | kubectl apply -f -`)
-and run `manifests/hpo-workers.yaml` with `COURSE_IMAGE` substituted.
+GPU/cluster route: copy the PostgreSQL secret into your namespace, then run two workers as a Job:
+
+```bash
+kubectl get secret postgres-auth -n mlops -o json | jq '.metadata = {name: "postgres-auth", namespace: "team-a"}' | kubectl apply -f -
+sed "s#COURSE_IMAGE#$COURSE_IMAGE#" manifests/hpo-workers.yaml | kubectl apply -f -
+kubectl -n team-a wait --for=condition=Complete job/c031-hpo --timeout=15m
+kubectl -n team-a logs -l job-name=c031-hpo --tail=3
+```
 
 Look at: pruned versus complete trials, the nested runs under each worker in
 MLflow, and `selection_optimism` (best trial minus the mean of three fresh
@@ -70,6 +127,15 @@ torchrun --standalone --nproc_per_node 2 --max-restarts 1 train/train.py --strat
   --ckpt-dir ckpt/run1 --ckpt-every 20 --kill-at-step 70 --summary out/recovered.json
 cat ckpt/run1/latest        # step directory name, relative to --ckpt-dir
 python train/record.py recovery --baseline out/base.json --recovered out/recovered.json --tolerance 0.01
+```
+
+GPU route: start from an empty volume, then the Step 1 Job with a kill at step 70:
+
+```bash
+kubectl -n team-a delete job/c031-train-ddp job/c031-train-fsdp2 pvc/c031-ckpt
+sed -e "s#COURSE_GPU_IMAGE#$COURSE_GPU_IMAGE#" -e "s/STRATEGY/ddp/g" -e "s/KILL_AT/70/" manifests/ddp-single-node.yaml | kubectl apply -f -
+kubectl -n team-a wait --for=condition=Complete job/c031-train-ddp --timeout=15m
+kubectl -n team-a logs job/c031-train-ddp | grep -E 'injected failure|resumed from'
 ```
 
 Read the log: rank 1 dies at step 70, torchrun restarts both ranks, training
@@ -112,7 +178,9 @@ candidate from the pipeline, not a notebook".
 - Every `torchrun` waits 75 s or more with `[c10d] The server socket ... has timed out, will retry`, and the Step 3 restart never resumes: your hostname resolves to a VPN/corporate/Tailscale address. In the dry run the same Mac ran Step 3 in one minute without the VPN and hung for good with Tailscale connected. Disconnect the VPN for this lab, or add `127.0.0.1 $(hostname)` to `/etc/hosts` (needs admin). `--local-addr 127.0.0.1` speeds plain runs but does not fix the restart.
 - The `WARNING mlflow.pytorch` pickle message on every run is expected (see the note after Step 4).
 - `code.git_sha` is tagged `-dirty` as soon as you have uncommitted edits; that is the intended signal.
-- Restart fails with `Gloo connectFullMesh failed`: launch with `--standalone` (c10d rendezvous); the static rendezvous reuses stale store keys after a restart.
+- Restart fails with `Gloo connectFullMesh failed`: the restarted ranks read stale store keys. `setup()` in `train.py` gives every attempt its own prefix; keep it, and launch with `--standalone`.
+- The training Job stays suspended: its CPU request is above its limit (team-a's default limit is 1) or above the queue's quota; see `kubectl -n team-a describe workload`.
+- `operator torchvision::nms does not exist`: pip replaced the image's torch. Build from `Dockerfile.gpu`, which keeps its version.
 - Hang at the first checkpoint: you removed `process_group=ckpt_pg`; async saves and training collectives must not share a group.
 - `UnboundLocalError: loss` after resume: you resumed past a whole epoch; fixed in this code by tracking `last_loss`.
 - MLflow `filesystem tracking backend is in maintenance mode`: use the SQLite default from `mlopslab.tracking`, or the course server.

@@ -32,3 +32,7 @@ Thumbs.db
 
 # Claude Code local settings (machine-specific, never share)
 .claude/
+
+# Lab test scripts and reports: only on the branch online-labs-tested
+/vast-tests/
+/VAST_NOTES.md

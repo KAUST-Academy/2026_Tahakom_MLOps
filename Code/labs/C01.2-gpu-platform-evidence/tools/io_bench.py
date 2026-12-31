@@ -144,6 +144,7 @@ def main() -> None:
     write_mbps = write_shards(d, a.shards, a.shard_mb)
     cold = drop_caches(d)
     seq = seq_read(d)
+    cold = drop_caches(d) and cold   # on Linux the sequential pass just filled the page cache again
     iops = random_read(d, a.random_reads)
     ckpt = checkpoint_write(d, a.ckpt_mb, a.repeats)
     results = {

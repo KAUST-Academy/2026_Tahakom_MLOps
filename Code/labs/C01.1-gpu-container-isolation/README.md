@@ -11,11 +11,36 @@ boundaries, a denied request of each kind, and a restart you can explain.
 | GPU | Team sandbox (`platform/terraform/sandbox`), one L4 node, Docker 25+, NVIDIA Container Toolkit 1.17+ on a build VM | Everything runs for real |
 | CPU | kind cluster with fake GPUs (`platform/kind`), Docker | Steps 1.3 and 4 are read-and-explain; the probe reports `route: cpu`; quota, Kueue, taints and network steps are identical |
 
-Prerequisites: `make venv fixtures`, a working `kubectl` context, `platform/bootstrap.sh --only kueue` done by the instructor.
+**Your own NVIDIA GPU (GeForce or RTX, on Windows with WSL2):** follow [OWN_GPU.md](OWN_GPU.md) instead of the two routes above.
+
+Prerequisites: `make venv fixtures`, a working `kubectl` context, `platform/bootstrap.sh --only kueue` done by the instructor
+(GPU route: also `gpu-operator`, for Step 4).
 CPU route: besides the kind cluster, you need the course-wide local registry (one container,
 `localhost:5001`, used by every lab that pushes an image). If `curl -s localhost:5001/v2/` prints
 nothing, start it once from the repo root: `platform/kind/local-registry.sh`. Then
 `export REGISTRY=localhost:5001` in every shell you use for the labs.
+
+## GPU route: requirements and run times
+
+| Need | Value |
+|---|---|
+| GPU | 1, under 1 GB of memory used; a second one to run both probes of Step 2.3 at once |
+| Driver | 570.26 or newer (the image has CUDA 12.8) |
+| Disk | about 15 GB for the two images (10.4 GB build stage, 4.5 GB runtime) |
+
+Tested on 31 December 2026: 2 x RTX 4090 (48 GB each), driver 580.95.05 (CUDA 13.0), 46 vCPU, 98 GB RAM,
+Ubuntu 22.04, a kind cluster with the real GPUs (nvkind). Command time only, without reading:
+
+| Step | Time |
+|---|---|
+| 1.1 build | 2 min the first time, 10 s cached |
+| 1.2 push | 5 min the first time |
+| 1.3-1.4 | a few seconds |
+| 2.1-2.2 | 10-35 s |
+| 2.3 borrow and reclaim | 45 s |
+| 2.4 refusals | 40 s |
+| 3 restart | 30 s |
+| 4 time slicing | 30 s |
 
 ## Step 1 - Build and validate the runtime (35 min)
 
@@ -54,9 +79,9 @@ grep -E 'hostPath|containerPath' /etc/cdi/nvidia.yaml | head -20   # device node
 DRIVER=$(nvidia-smi --query-gpu=driver_version --format=csv,noheader | head -1)   # CPU route: use 570.124.06
 python ../tools/cuda_compat.py --driver $DRIVER --cuda 12.8 | tee compat.json
 python ../tools/cuda_compat.py --driver $DRIVER --cuda 13.0      # predict before you run it
-# GPU route only: the toolkit enforces NVIDIA_REQUIRE_CUDA before the container starts.
-docker run --rm --device nvidia.com/gpu=0 -e NVIDIA_REQUIRE_CUDA="cuda>=99.0" $IMG
-#   -> "requirement error: unsatisfied condition: cuda>=99.0, please update your driver"
+# GPU route only: the toolkit enforces NVIDIA_REQUIRE_CUDA with --gpus; the CDI --device of 1.3 skips the check.
+docker run --rm --runtime=runc --gpus all -e NVIDIA_REQUIRE_CUDA="cuda>=99.0" $IMG
+#   -> "requirement error: unsatisfied condition: cuda>=99.0, please update your driver to a newer version"
 ```
 
 Record the image sizes, the injected devices and the error text (on the CPU route
@@ -91,7 +116,7 @@ python scripts/record_evidence.py placement --job gpu-probe --namespace team-a
 
 2.3 Borrowing: while team-a's probe runs, submit a second probe in team-a
 (`scripts/render.sh $IMG | yq 'select(.metadata.name == "gpu-probe") | .metadata.name = "gpu-probe-2"' | kubectl apply -f -`).
-It is admitted by borrowing team-b's idle GPU (the namespace quota is 2 for exactly this reason:
+It is admitted by borrowing team-b's idle GPU; on a node with one GPU its pod stays Pending (the namespace quota is 2 for exactly this reason:
 Kueue's nominal quota plus its borrowing limit; the two must agree). Now submit one in team-b and
 watch Kueue reclaim (preempt) the borrowed quota
 (`scripts/render.sh $IMG | yq 'select(.metadata.name == "gpu-probe") | .metadata.name = "gpu-probe-b" | .metadata.namespace = "team-b"' | kubectl apply -f -`).
@@ -139,15 +164,16 @@ What would a checkpointing training job need from you here?
 
 ```bash
 NODE=$(kubectl get nodes -l course.mlops/pool=gpu -o name | head -1)
-kubectl get $NODE -o jsonpath='{.status.allocatable.nvidia\.com/gpu}'; echo      # 1
+kubectl get $NODE -o jsonpath='{.status.allocatable.nvidia\.com/gpu}'; echo      # 1 per GPU
 kubectl label $NODE nvidia.com/device-plugin.config=time-sliced-4 --overwrite
-sleep 60; kubectl get $NODE -o jsonpath='{.status.allocatable.nvidia\.com/gpu}'; echo  # 4
-scripts/render.sh $IMG | yq 'select(.metadata.name == "shared-probe")' | kubectl apply -f -
-kubectl -n team-a logs -l job-name=shared-probe | jq -r '.gpus[0].uuid' | sort | uniq -c   # 4 x same UUID
+sleep 60; kubectl get $NODE -o jsonpath='{.status.allocatable.nvidia\.com/gpu}'; echo  # 4 per GPU
+scripts/render.sh $IMG | yq 'select(.metadata.name == "shared-probe")' | kubectl apply -f -   # 4 pods, 2 at a time (team-a's limit)
+kubectl -n team-a wait --for=condition=Complete job/shared-probe --timeout=180s
+kubectl -n team-a logs -l job-name=shared-probe | jq -r '.gpus[0].uuid' | sort | uniq -c   # 4 pods, one UUID per physical GPU
 kubectl label $NODE nvidia.com/device-plugin.config=exclusive --overwrite
 ```
 
-The quota and Kueue counted four GPUs. What isolation did the tenants lose?
+The node counts four GPUs per card, and the quota and Kueue count two in use, but no card was added. What isolation did the tenants lose?
 (Memory, fault and performance isolation. MIG would keep them; time slicing does not.)
 
 ## Evidence
@@ -172,4 +198,5 @@ team, and commit. Argo CD will own them from Day 4.
 - Job never starts: missing `kueue.x-k8s.io/queue-name` label, or LocalQueue in another namespace.
 - Pod rejected by Pod Security: the namespaces enforce `restricted`; keep the securityContext blocks.
 - D5 returns 200 cross-tenant: the CNI does not enforce NetworkPolicy (EKS: vpc-cni `enableNetworkPolicy`; kind 0.24+ enforces it).
-- `allocatable` stays 1 after relabeling: the device plugin pod restarts per node; check `kubectl -n gpu-operator logs ds/nvidia-device-plugin-daemonset`.
+- `NVIDIA_REQUIRE_CUDA` is ignored and the container starts: Docker used CDI (`--device`, or `nvidia` as the default runtime). Use the Step 1.4 line with `--runtime=runc --gpus all`.
+- `allocatable` does not change after relabeling: the device plugin pod restarts per node; check `kubectl -n gpu-operator logs ds/nvidia-device-plugin-daemonset`.

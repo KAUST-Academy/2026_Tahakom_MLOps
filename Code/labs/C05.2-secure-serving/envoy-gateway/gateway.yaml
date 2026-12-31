@@ -1,6 +1,11 @@
 # Cluster route: the same controls with Envoy Gateway instead of the Python gateway.
 # Field names follow the gateway.envoyproxy.io/v1alpha1 CRDs of the version pinned in
 # platform/versions.env; `kubectl explain securitypolicy.spec.jwt` confirms them.
+# The public keys come from the ConfigMap jwks (README, Step 2); a real IdP serves them over HTTPS (remoteJWKS).
+apiVersion: v1
+kind: Namespace
+metadata: {name: gateway}
+---
 apiVersion: gateway.networking.k8s.io/v1
 kind: Gateway
 metadata:
@@ -40,7 +45,7 @@ spec:
       - name: course-idp
         issuer: https://idp.course.local
         audiences: [icop-inference]
-        remoteJWKS: {uri: "http://jwks.gateway.svc.cluster.local/jwks.json"}
+        localJWKS: {type: ValueRef, valueRef: {group: "", kind: ConfigMap, name: jwks}}
         claimToHeaders: [{claim: tenant, header: x-tenant-id}]
   authorization:
     defaultAction: Deny

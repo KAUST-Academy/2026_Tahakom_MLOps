@@ -5,12 +5,15 @@ FROM pytorch/pytorch:2.7.1-cuda12.8-cudnn9-runtime
 ENV PIP_NO_CACHE_DIR=1 PYTHONUNBUFFERED=1 MLFLOW_DISABLE_AGENT_HINT=1 MLFLOW_DISABLE_TELEMETRY=true
 WORKDIR /course
 COPY requirements/ requirements/
-# Keep the image's CUDA torch; install the rest, then swap ORT for the GPU build.
-RUN grep -v '^torch' requirements/base.txt > /tmp/base.txt \
- && pip install -r /tmp/base.txt \
+# Keep the image's CUDA torch (a newer one breaks its torchvision); install the rest, then swap ORT for the GPU build.
+# onnxruntime-gpu 1.27 and newer need CUDA 13.
+RUN python -c "from importlib.metadata import version as v; print(*[f'{p}=={v(p)}' for p in ('torch', 'torchvision')], 'onnxruntime-gpu<1.27', sep='\n')" > /tmp/keep.txt \
+ && grep -v '^torch' requirements/base.txt > /tmp/base.txt \
+ && pip install -r /tmp/base.txt -c /tmp/keep.txt \
  && pip uninstall -y onnxruntime \
  && grep -v '^vllm' requirements/gpu.txt > /tmp/gpu.txt \
- && pip install -r /tmp/gpu.txt
+ && pip install -r /tmp/gpu.txt -c /tmp/keep.txt \
+ && python -c "import torchvision; from transformers import DistilBertForSequenceClassification"
 COPY . .
 RUN pip install -e . && python scripts/make_fixtures.py \
  && useradd --uid 10001 --create-home course && chown -R 10001 /course

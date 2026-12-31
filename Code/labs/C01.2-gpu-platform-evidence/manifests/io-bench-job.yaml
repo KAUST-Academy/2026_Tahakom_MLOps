@@ -1,5 +1,5 @@
 # Step 2 (GPU route): benchmark the storage a training pod on the GPU pool really
-# gets. Run once per storage class you might use (gp3 EBS, EFS/FSx, local NVMe).
+# gets. Run once per storage class you might use (gp3 EBS, EFS/FSx, local NVMe): the README fills STORAGE_CLASS in.
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
@@ -7,7 +7,7 @@ metadata:
   namespace: team-a
 spec:
   accessModes: [ReadWriteOnce]
-  storageClassName: gp3            # change per run; record it with --storage-class
+  storageClassName: STORAGE_CLASS
   resources:
     requests:
       storage: 20Gi
@@ -30,12 +30,12 @@ spec:
           image: COURSE_IMAGE          # the course tools image: registry/mlops-labs:<digest>
           command: ["python", "labs/C01.2-gpu-platform-evidence/tools/io_bench.py",
                     "--dir", "/data/bench", "--shards", "16", "--shard-mb", "256",
-                    "--ckpt-mb", "2048", "--storage-class", "gp3"]
+                    "--ckpt-mb", "2048", "--storage-class", "STORAGE_CLASS"]
           env:
             - {name: MLOPS_EVIDENCE_DIR, value: /data/evidence}
           resources:
             requests: {cpu: "2", memory: 2Gi}
-            limits: {memory: 4Gi}
+            limits: {cpu: "2", memory: 4Gi}      # without a CPU limit, team-a's default of 1 applies
           securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
           volumeMounts: [{name: data, mountPath: /data}]
       volumes: [{name: data, persistentVolumeClaim: {claimName: bench-data}}]

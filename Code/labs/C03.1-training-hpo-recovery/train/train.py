@@ -58,14 +58,25 @@ def git_sha() -> str:
 
 
 def setup():
+    # One GPU per local process, or the CPU: with 2 processes and 1 GPU, rank 1 would ask for a cuda:1 that does not exist.
+    need = int(os.environ.get("LOCAL_WORLD_SIZE", 1))
+    cuda = torch.cuda.is_available() and torch.cuda.device_count() >= need
+    if torch.cuda.is_available() and not cuda and os.environ.get("RANK") == "0":
+        print(f"{need} processes but {torch.cuda.device_count()} GPU(s): training on the CPU (gloo)", flush=True)
     if "RANK" in os.environ:
-        backend = "nccl" if torch.cuda.is_available() else "gloo"
-        dist.init_process_group(backend)
+        backend = "nccl" if cuda else "gloo"
+        store = None
+        if os.environ.get("TORCHELASTIC_USE_AGENT_STORE") == "True":
+            # torchrun keeps one store across restarts: without a prefix per attempt, the restarted ranks read the
+            # dead attempt's addresses ("Gloo connectFullMesh failed").
+            store = dist.PrefixStore(f"attempt-{os.environ.get('TORCHELASTIC_RESTART_COUNT', '0')}", dist.TCPStore(
+                os.environ["MASTER_ADDR"], int(os.environ["MASTER_PORT"]), is_master=False))
+        dist.init_process_group(backend, store=store, rank=int(os.environ["RANK"]), world_size=int(os.environ["WORLD_SIZE"]))
         rank, world = dist.get_rank(), dist.get_world_size()
         local = int(os.environ.get("LOCAL_RANK", 0))
     else:
         rank, world, local = 0, 1, 0
-    dev = torch.device(f"cuda:{local}") if torch.cuda.is_available() else torch.device("cpu")
+    dev = torch.device(f"cuda:{local}") if cuda else torch.device("cpu")
     if dev.type == "cuda":
         torch.cuda.set_device(dev)
     return rank, world, dev
@@ -230,7 +241,7 @@ def main() -> None:
     if pending:
         pending.result()
     elapsed = time.perf_counter() - t0
-    stats = torch.tensor([samples, tokens, elapsed], dtype=torch.float64)
+    stats = torch.tensor([samples, tokens, elapsed], dtype=torch.float64, device=dev)   # NCCL reduces GPU tensors only
     if world > 1:
         dist.all_reduce(stats[:2])
 
@@ -240,8 +251,11 @@ def main() -> None:
         import mlflow
 
         if is_hf:
-            eval_model = model.module if hasattr(model, "module") else model
-            eval_model.cpu()
+            from transformers import AutoModelForSequenceClassification
+
+            # A fresh copy, like the tiny model: an FSDP2 model evaluated on rank 0 alone waits for rank 1 forever.
+            eval_model = AutoModelForSequenceClassification.from_pretrained(a.model_path, num_labels=len(INTENTS))
+            eval_model.load_state_dict(full)
         else:
             eval_model = TinyIntentModel(dropout=a.dropout)
             eval_model.load_state_dict(full)

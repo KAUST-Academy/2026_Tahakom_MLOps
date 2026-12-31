@@ -1,14 +1,6 @@
 # Step 1.2 (GPU route): run both workloads on the same node type, one at a time
 # (or two GPUs), for 5 minutes each, then compare DCGM metrics per pod.
-apiVersion: v1
-kind: ConfigMap
-metadata:
-  name: gpu-load
-  namespace: team-a
-data:
-  gpu_load.py: |
-    # replaced by: kubectl -n team-a create configmap gpu-load --from-file=workloads/gpu_load.py --dry-run=client -o yaml | kubectl apply -f -
----
+# They run workloads/gpu_load.py from the ConfigMap gpu-load: create it first (README, Step 1).
 apiVersion: batch/v1
 kind: Job
 metadata:
