@@ -74,10 +74,11 @@ export SELF_HEAL_S=$(tail -1 heal.txt | jq .self_heal_seconds); fact "self-heal:
 X
 step 6c "Bad release, then git revert" 1500 needs=6b <<'X'
 P=../../platform/kind/git-server.sh; D="kubectl -n team-a-staging get deploy team-a-intent-staging-intent"
-sed -i 's/version: "1"/version: "999"/' deploy/serving/values-staging.yaml; git commit -qam "bad model version"; $P --push
+refresh() { kubectl -n argocd annotate applications.argoproj.io team-a-intent-staging argocd.argoproj.io/refresh=normal --overwrite; }     # look at git now, not in 3 min
+sed -i 's/version: "1"/version: "999"/' deploy/serving/values-staging.yaml; git commit -qam "bad model version"; $P --push; refresh
 for i in $(seq 1 60); do $D -o yaml | has '"999"' && break; sleep 5; done
 sleep 45; kubectl -n team-a-staging get pods; [ "$($D -o jsonpath='{.status.availableReplicas}')" -ge 2 ]       # the old pods keep serving
-git revert --no-edit HEAD; $P --push
+git revert --no-edit HEAD; $P --push; refresh
 for i in $(seq 1 60); do $D -o yaml | has '"999"' || break; sleep 5; done
 argocd app wait team-a-intent-staging --core --sync --health --timeout 300
 python tools/record.py gitops --app team-a-intent-staging --self-heal-seconds "$SELF_HEAL_S" --rollback-commit $(git rev-parse HEAD)

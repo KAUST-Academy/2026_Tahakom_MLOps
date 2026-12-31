@@ -30,6 +30,12 @@ VM: 2 x RTX 4090, modified cards with 48 GB each; the reports say what fits 24 G
 | 31 Dec | C05.1 | README Step 2, `bench/load.py`, `compare.py` | GPU sweep for Triton; the GPU is declared, so a GPU run is not ranked against a CPU run |
 | 31 Dec | C05.2 | `tools/triton_priority.py` (new), C05.1 `build_repository.py --batching`, README Step 3 | tier 1 and tier 2 priorities inside Triton, REJECT against DELAY |
 | 31 Dec | C05.2 | `envoy-gateway/`, `tools/security_matrix.py --envoy`, README Step 2 | the login keys come from a ConfigMap, the network policy lets Envoy's proxies in, test for the direct call |
+| 31 Dec | C03.2 | `eval/judge.py` | Qwen3 no longer spends its 8 tokens on thinking (every verdict was a tie); answers that cannot be read are counted |
+| 31 Dec | C04.1 | README, act commands | `host.docker.internal` on Linux |
+| 31 Dec | C04.2 | README Step 3 | how to skip Argo CD's 3-minute poll |
+| 31 Dec | C05.1 | `triton/icop_intent_onnx/config.pbtxt` | warm-up with ids inside the vocabulary: on the CPU Triton and KServe did not start |
+| 31 Dec | C05.2 | `triton/ma.yaml`, README Step 1 | Model Analyzer in Docker launch mode, on a repository it can search |
+| 31 Dec | C05.2 | `triton/slow_intent/` (new), `tools/triton_priority.py`, README Step 3 | priorities against a 10 ms model: the real one is too fast for a queue |
 
 The lab PDFs are not rebuilt yet: `LaTeX/build.sh` does that from the sources.
 
@@ -82,6 +88,7 @@ git push
 | C05.1 | 2 | GPU route: `docker run` has no `--gpus`; Ray code is CPU only | confirmed |
 | C05.2 | 1 | Model Analyzer: `ma.yaml` uses local mode, the sdk image needs docker mode | check on VM |
 | C05.2 | 3 | nothing in the lab sends Triton a priority | confirmed |
+| C06.1 | 1 | Triton 26.07's TensorRT provider ignores `precision_mode: FP16` (TensorRT 11, networks are strongly typed) | seen in the C05.1 log |
 | C06.1 | 1 | TensorRT is not in the course GPU image; the ladder does not notice a fallback | check on VM |
 | C06.2 | 2 | `parse_run.py` drops every dcgmi line and halves DEC % with 2 GPUs | confirmed on sample lines |
 | C06.2 | 2 | `int8-calib-file` is in the wrong section | confirmed |

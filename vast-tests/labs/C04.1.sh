@@ -15,14 +15,6 @@ cd ../..; mkdir -p .github/workflows; cp labs/C04.1-gated-registry-release/workf
 git add .github && git commit -qm "model CI" || true
 act -C . pull_request -W .github/workflows/model-ci.yml -j fast-checks -P ubuntu-24.04=catthehacker/ubuntu:act-24.04
 X
-step 5b "act: red run, as in the README" 2400 known="host.docker.internal may not exist in act's container on Linux" <<'X'
-rm -f act-mlflow.db
-bg mlflow mlflow server --backend-store-uri sqlite:///act-mlflow.db --host 0.0.0.0 --port 5000 --allowed-hosts "localhost:*,127.0.0.1:*,host.docker.internal:*"
-wait_http http://localhost:5000/health 90
-act -C ../.. push -W .github/workflows/model-ci.yml -j train-evaluate -P ubuntu-24.04=catthehacker/ubuntu:act-24.04 \
-  -s MLFLOW_TRACKING_URI=http://host.docker.internal:5000 --artifact-server-path /tmp/act-artifacts --var MIN_F1=0.95 --rm > act-red.log 2>&1 && { tail -40 act-red.log; exit 1; }
-tail -40 act-red.log; expect 'quality gate' act-red.log; expect 'Success - Main evaluate' act-red.log
-X
 step 5c "act: red and green, with the host name added" 3600 <<'X'
 curl -sf localhost:5000/health > /dev/null || { bg mlflow mlflow server --backend-store-uri sqlite:///act-mlflow.db --host 0.0.0.0 --port 5000 --allowed-hosts "localhost:*,127.0.0.1:*,host.docker.internal:*"; wait_http http://localhost:5000/health 90; }
 A="act -C ../.. push -W .github/workflows/model-ci.yml -j train-evaluate -P ubuntu-24.04=catthehacker/ubuntu:act-24.04 -s MLFLOW_TRACKING_URI=http://host.docker.internal:5000 --artifact-server-path /tmp/act-artifacts"
