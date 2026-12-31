@@ -163,7 +163,8 @@ tools/selfheal_timer.sh team-a-staging team-a-intent-staging-intent    # a few s
 
 Why seconds for drift, when a new commit below takes up to 3 minutes to deploy? (Argo CD watches the
 objects it manages, so a manual edit triggers a comparison at once. Git is polled every 180 s unless a
-webhook calls Argo CD.)
+webhook calls Argo CD.) To skip a wait below, ask for a comparison after the push:
+`kubectl -n argocd annotate applications.argoproj.io team-a-intent-staging argocd.argoproj.io/refresh=normal --overwrite`.
 
 Now release a "bad" change: bump `model.version` to a version that does not
 exist, commit and push (CPU route: `../../platform/kind/git-server.sh --push`), watch the init container fail
