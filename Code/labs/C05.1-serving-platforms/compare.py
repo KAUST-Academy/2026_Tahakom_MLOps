@@ -5,7 +5,7 @@
         --repo model_repository/REPOSITORY.json --contracts results/contracts.json
 
 Every result must carry the same protocol hash (bench/protocol.yaml) and model
-digest, and declare the same CPUs, replicas and network path. Otherwise the
+digest, and declare the same CPUs, GPU, replicas and network path. Otherwise the
 comparison is refused, or recorded with comparable: false (--allow-incomparable).
 """
 import argparse
@@ -36,10 +36,10 @@ def comparability(results: list[dict]) -> tuple[bool, list[str]]:
         vals = {json.dumps(r.get(key, {}).get("sha256") if key == "protocol" else r.get(key)) for r in results}
         if len(vals) > 1 or "null" in vals:
             problems.append(f"different or missing {what}: {sorted(vals)}")
-    for cond in ("cpus", "replicas", "network_path"):
-        vals = {str(r.get("conditions", {}).get(cond)) for r in results}
-        if len(vals) > 1:
-            problems.append(f"different {cond}: " + ", ".join(f"{r['target']}={r['conditions'][cond]}" for r in results))
+    for cond in ("cpus", "gpu", "replicas", "network_path"):
+        declared = [str(r.get("conditions", {}).get(cond, "none")) for r in results]
+        if len(set(declared)) > 1:
+            problems.append(f"different {cond}: " + ", ".join(f"{r['target']}={v}" for r, v in zip(results, declared)))
     if any(r.get("protocol", {}).get("quick") for r in results):
         problems.append("--quick runs are rehearsals: one repeat, 5 s per level")
     if any(r.get("conditions", {}).get("network_path") == "port-forward" for r in results):

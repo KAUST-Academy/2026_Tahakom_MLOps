@@ -14,7 +14,7 @@ p99 stays within the SLO.
 The measurement settings (levels, seconds, warm-up, repeats, SLO) come from
 bench/protocol.yaml, and every result carries that file's hash, the digest of
 the model the platform serves (--model-file) and the conditions you declare
-(--cpus, --replicas, --network-path). compare.py ranks only like with like.
+(--cpus, --gpu, --replicas, --network-path). compare.py ranks only like with like.
 """
 from __future__ import annotations
 
@@ -111,6 +111,7 @@ def main() -> None:
                     help="the ONNX file this platform serves (Triton: model_repository/icop_intent_onnx/1/model.onnx)")
     ap.add_argument("--model-digest", help="instead of --model-file when the client cannot read the file (in-cluster)")
     ap.add_argument("--cpus", default="2", help="declared CPU limit of the server (docker --cpus, k8s limits, taskset)")
+    ap.add_argument("--gpu", default="none", help='declared GPU of the server, e.g. "1 x L4"')
     ap.add_argument("--replicas", type=int, default=2, help="declared replicas or instances")
     ap.add_argument("--network-path", choices=["localhost", "cluster-ip", "port-forward", "ingress"], default="localhost")
     ap.add_argument("--quick", action="store_true", help="one repeat, 5 s per level: rehearsal only, not comparable")
@@ -127,7 +128,7 @@ def main() -> None:
     res.update({"protocol": {"file": Path(a.protocol).name, "version": proto["version"],
                              "sha256": hashlib.sha256(raw).hexdigest()[:16], "quick": a.quick},
                 "model_digest": a.model_digest or file_digest(a.model_file),
-                "conditions": {"cpus": a.cpus, "replicas": a.replicas, "network_path": a.network_path,
+                "conditions": {"cpus": a.cpus, "gpu": a.gpu, "replicas": a.replicas, "network_path": a.network_path,
                                "batching": proto["batching"], "levels": a.levels, "seconds_per_level": a.seconds,
                                "repeats": a.repeats}})
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)

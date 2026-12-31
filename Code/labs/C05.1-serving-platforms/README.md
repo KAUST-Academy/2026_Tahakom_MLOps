@@ -14,7 +14,7 @@ Days 6, 8 and in the capstone.
 
 | Route | Triton | KServe | Ray Serve |
 |---|---|---|---|
-| GPU | `nvcr.io/nvidia/tritonserver:<TRITON>-py3`, `--device gpu` | InferenceService, GPU request | KubeRay or local, `num_gpus` |
+| GPU | `nvcr.io/nvidia/tritonserver:<TRITON>-py3`, `--device gpu` | InferenceService, GPU request | KubeRay or local, on the CPU (`ray/app.py` has no GPU code) |
 | CPU | same image, `KIND_CPU` | same, CPU | local `serve run` |
 
 `TRITON` comes from `platform/versions.env`. Prerequisites: C03.2 decided a winner (the commands use
@@ -70,6 +70,21 @@ curl -s localhost:8000/v2/models/icop_intent | jq .
 curl -s localhost:8002/metrics | grep -E 'nv_inference_(count|exec_count)\{model="icop_intent_onnx"'
 ```
 
+GPU route: the same sweep with the model on one GPU. Declare it with `--gpu`: `compare.py` does not rank it against the CPU runs.
+
+```bash
+docker stop triton
+python build_repository.py --model ../../artifacts/candidates/baseline/model.onnx --device gpu --out model_repository_gpu
+docker run -d --name triton-gpu --gpus device=0 --cpuset-cpus 0,1 -p 8000:8000 \
+  -v $PWD/model_repository_gpu:/models nvcr.io/nvidia/tritonserver:${TRITON}-py3 \
+  tritonserver --model-repository=/models --strict-model-config=true
+"${LOAD_PIN[@]}" python bench/load.py --target triton --url http://localhost:8000 --gpu "1 GPU" \
+  --model-file model_repository_gpu/icop_intent_onnx/1/model.onnx --cpus "$CPUS" --replicas 2 --out results/triton_gpu.json
+docker rm -f triton-gpu && docker start triton
+```
+
+For a model this small, is the GPU knee higher? Which part of the request does the GPU not speed up?
+
 About 8 minutes: 9 levels x 15 s x 3 repeats plus warm-up (`--quick` for a
 1-repeat rehearsal that `compare.py` will not rank). Average batch size at your knee = `nv_inference_count / nv_inference_exec_count`
 for `icop_intent_onnx`. For gRPC numbers use `perf_analyzer -m icop_intent_onnx
@@ -84,10 +99,10 @@ kubectl -n team-a wait pod/repo-loader --for=condition=Ready --timeout=120s
 kubectl -n team-a cp model_repository repo-loader:/mnt/models/
 kubectl -n team-a get isvc icop-intent-triton -w                 # READY True
 D=$(jq -r .onnx_digest model_repository/REPOSITORY.json)    # the file you copied into the PVC
-kubectl -n team-a run bench --rm -i --restart=Never --image "$COURSE_IMAGE" -- sh -c \
-  "cd /course/labs/C05.1-serving-platforms && python bench/load.py --target kserve \
-   --url http://icop-intent-triton-predictor.team-a --network-path cluster-ip --cpus 2 --replicas 2 \
-   --model-digest $D --out /tmp/k.json >/dev/null && cat /tmp/k.json" > results/kserve.json
+sed -e "s#COURSE_IMAGE#$COURSE_IMAGE#" -e "s#ONNX_DIGEST#$D#" kserve/bench-pod.yaml | kubectl apply -f -
+kubectl -n team-a wait pod/bench --for=jsonpath='{.status.phase}'=Succeeded --timeout=20m      # about 8 minutes
+kubectl -n team-a logs bench > results/kserve.json && jq .knee results/kserve.json
+kubectl -n team-a delete pod bench
 ```
 
 The client runs in a pod and calls the ClusterIP Service: a `kubectl
