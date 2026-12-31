@@ -18,6 +18,27 @@ does not create. If you skipped it:
 `(cd ../C03.1-training-hpo-recovery && python train/hpo.py search --study c031 --trials 6 && python train/hpo.py export --study c031)`.
 Ports 8080 and 9000 must be free (corporate proxies and ssh forwards like 8080).
 
+## Requirements and run times
+
+| Need | Value |
+|---|---|
+| GPU | only for Model Analyzer in Step 1: 1, under 2 GB of memory used |
+| Driver | 580 or newer (the Triton images have CUDA 13) |
+| Cluster route, Step 2 | `platform/bootstrap.sh` with `envoy-gateway`, the C04.2 staging release |
+| Disk | 30 GB for the two Triton images (server and SDK) |
+
+Tested on 31 December 2026: 2 x RTX 4090 (48 GB each), driver 580.95.05 (CUDA 13.0), 46 vCPU, 98 GB RAM,
+Ubuntu 22.04, a kind cluster with the real GPUs (nvkind). Command time only, without reading:
+
+| Step | Time |
+|---|---|
+| 1 batching sweep | 1 min |
+| 1 Model Analyzer | 5 min |
+| 2 security matrix, Python gateway | 5 s |
+| 2 security matrix, Envoy Gateway | 30 s |
+| 3 overload | 25 s |
+| 3 priorities inside Triton | 2 min |
+
 ## Step 1 - Batching under a latency objective (30 min)
 
 ```bash
@@ -39,7 +60,7 @@ ls ma/results ma/reports/summaries/icop_intent_onnx      # the metrics as CSV, t
 ```
 
 If the sweep prints `WARNING: no configuration meets the ... SLO` (likely on a busy or slow
-laptop: 50 ms p99 at concurrency 16 may be out of reach), say so in your notes and rerun with
+laptop: 50 ms p99 at concurrency 16 may be out of reach; the test machine reached 67 ms), say so in your notes and rerun with
 `--slo-ms 100`. The rerun replaces the record, so keep the first one (`slo_met: false`) before you rerun:
 `mkdir -p results && cp ../../evidence/C05.2/batching_sweep.json results/batching_sweep_slo50.json`. Record the top three
 configurations (throughput and p99 from the sweep; memory only from Model Analyzer on the GPU route). Why does a
@@ -151,6 +172,8 @@ capstone target "no static credentials" applies to the private key too.
 
 ## Troubleshooting
 
+- Model Analyzer profiles only `config_default`: the first configuration (`max_batch_size: 1`) did not load. Read its `load failed` line; the `sed` line of Step 1 removes the two usual causes.
+- Envoy answers 503 although the model server runs: its proxies live in `envoy-gateway-system`, which `model-server-netpol.yaml` must allow.
 - Every request 401: clock skew between token issuer and gateway; tokens carry `iat`/`exp`.
 - 502 from the gateway: the upstream URL in `policy.yaml` is wrong or the model server is not ready.
 - `tools/overload.py` itself saturates the laptop: run it from another machine or reduce `--t2-concurrency`.
