@@ -10,7 +10,7 @@ Then:
 
 Storage: a journal file (safe for parallel local workers) by default, or the
 course PostgreSQL in the cluster:
-    --storage postgresql://mlops:$PGPASSWORD@postgres.mlops:5432/optuna
+    --storage postgresql+psycopg2://mlops:$PGPASSWORD@postgres.mlops:5432/optuna
 
 The final test split is never read here: search on validation, test in C03.2.
 """
@@ -21,10 +21,12 @@ import json
 import os
 import statistics
 import sys
+import time
 from pathlib import Path
 
 import optuna
 import torch
+from sqlalchemy.exc import SQLAlchemyError
 
 sys.path.insert(0, str(Path(__file__).parent))
 from core import DEFAULTS, train_tiny  # noqa: E402
@@ -41,7 +43,13 @@ SAMPLER_SEED = 42
 
 def storage(url: str | None):
     if url:
-        return url
+        for attempt in range(5):   # two workers on an empty database race to create its tables: the loser retries
+            try:
+                return optuna.storages.RDBStorage(url)
+            except (SQLAlchemyError, optuna.exceptions.StorageInternalError):
+                if attempt == 4:
+                    raise
+                time.sleep(1 + attempt)
     path = ROOT / "data" / "work" / "optuna-journal.log"
     path.parent.mkdir(parents=True, exist_ok=True)
     return optuna.storages.JournalStorage(optuna.storages.journal.JournalFileBackend(str(path)))

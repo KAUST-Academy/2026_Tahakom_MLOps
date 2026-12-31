@@ -13,6 +13,20 @@ and records who approved what.
 | Cloud | GitHub-hosted runners (CPU training is ~1 min) | course MLflow exposed with basic auth (instructor provides URL and credentials) |
 | Offline / restricted | `act` on your laptop, same workflow file | port-forwarded course MLflow, or local SQLite |
 
+## Requirements and run times
+
+No GPU, no cluster. Offline route: Docker and `act`. Tested on 31 December 2026: 46 vCPU, 98 GB RAM, Ubuntu 22.04.
+Command time only, without reading:
+
+| Step | Time |
+|---|---|
+| 0 local chain | 30 s |
+| `act`, fast checks | 3 min the first time |
+| `act`, red run and green run | 5 min |
+| register and record | 5 s |
+
+Steps 1-4 need your GitHub fork: not timed.
+
 ## Step 0 - Run the chain locally first (15 min)
 
 ```bash
@@ -104,16 +118,19 @@ host name with 403). On macOS port 5000 may be taken by the AirPlay Receiver: us
 
 act runs from the repository root (`-C ../..`), where `.github/` is. `train-evaluate` also runs `fast-checks`,
 which it needs. `--artifact-server-path` gives `actions/upload-artifact` somewhere to write, `--var MIN_F1=0.95` is
-Step 3's red run, and `--rm` removes the failed run's container:
+Step 3's red run, and `--rm` removes the failed run's container. `--container-options` makes the host reachable under
+that name on Linux too; without it the job retries for 20 minutes and then fails:
 
 ```bash
 act -C ../.. pull_request -W .github/workflows/model-ci.yml -j fast-checks \
   -P ubuntu-24.04=catthehacker/ubuntu:act-24.04
 act -C ../.. push -W .github/workflows/model-ci.yml -j train-evaluate -P ubuntu-24.04=catthehacker/ubuntu:act-24.04 \
   -s MLFLOW_TRACKING_URI=http://host.docker.internal:5000 --artifact-server-path /tmp/act-artifacts \
+  --container-options "--add-host=host.docker.internal:host-gateway" \
   --var MIN_F1=0.95 --rm 2>&1 | tee act-red.log                       # the quality gate fails
 act -C ../.. push -W .github/workflows/model-ci.yml -j train-evaluate -P ubuntu-24.04=catthehacker/ubuntu:act-24.04 \
   -s MLFLOW_TRACKING_URI=http://host.docker.internal:5000 --artifact-server-path /tmp/act-artifacts \
+  --container-options "--add-host=host.docker.internal:host-gateway" \
   2>&1 | tee act-green.log
 ```
 

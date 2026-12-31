@@ -1,0 +1,22 @@
+# A pod in team-b that calls the model server directly, past the gateway: the NetworkPolicy must block it.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: direct-call
+  namespace: team-b
+spec:
+  restartPolicy: Never
+  securityContext: {runAsNonRoot: true, runAsUser: 10001, seccompProfile: {type: RuntimeDefault}}
+  containers:
+    - name: call
+      image: COURSE_IMAGE
+      command: ["python", "-c"]
+      args:
+        - |
+          import httpx
+          try:
+              r = httpx.post("http://team-a-intent-staging-intent.team-a-staging/v1/predict", json={"texts": ["x y"]}, timeout=5)
+              raise SystemExit(f"FAIL: reached the model server, status {r.status_code}")
+          except httpx.TimeoutException:
+              print("PASS: direct call blocked")
+      securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}

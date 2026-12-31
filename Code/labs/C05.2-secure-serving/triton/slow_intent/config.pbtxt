@@ -1,0 +1,8 @@
+# A stand-in for a model that needs 10 ms per batch, so that a queue forms at a load one client can make.
+# The README appends triton/priority.pbtxt.
+name: "slow_intent"
+backend: "python"
+max_batch_size: 32
+input [ { name: "x" data_type: TYPE_FP32 dims: [ 1 ] } ]
+output [ { name: "y" data_type: TYPE_FP32 dims: [ 1 ] } ]
+instance_group [ { count: 1, kind: KIND_CPU } ]

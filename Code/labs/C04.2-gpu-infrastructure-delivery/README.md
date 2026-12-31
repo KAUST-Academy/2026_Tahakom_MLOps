@@ -21,6 +21,26 @@ Prerequisites from earlier labs: namespace `team-a` (C01.1 `00-namespaces.yaml`)
 `icop-intent` registered in the *cluster's* MLflow (C04.1; see Step 6). CPU route: `export REGISTRY=localhost:5001`
 after `platform/kind/local-registry.sh`. Run the shell blocks in bash or zsh; `supply-chain/README.md` uses arrays for both.
 
+## Requirements and run times
+
+No GPU. The cluster needs `platform/bootstrap.sh` with `kyverno`, `argocd` and `shared` (MLflow), and `COURSE_IMAGE` (C02.1 Step 3).
+
+Tested on 31 December 2026: 46 vCPU, 98 GB RAM, Ubuntu 22.04, a kind cluster, the CPU / offline route.
+Command time only, without reading:
+
+| Step | Time |
+|---|---|
+| 1 validate and scan | 15 s |
+| 2 offline plan and scan | 15 s |
+| 3 admission rules | 20 s |
+| 4 sign, scan, verify, tamper | 4 min |
+| 5 chart | 30 s |
+| 6 first delivery | 30 s |
+| 6 self-heal | 3-7 s |
+| 6 bad release and revert | 10 min; 1 min with the refresh command of Step 6 |
+
+Not tested there: the plan and apply on AWS, and the keyless signing in GitHub Actions.
+
 ## Step 1 - Write the GPU pool module (20 min)
 
 ```bash
@@ -163,7 +183,8 @@ tools/selfheal_timer.sh team-a-staging team-a-intent-staging-intent    # a few s
 
 Why seconds for drift, when a new commit below takes up to 3 minutes to deploy? (Argo CD watches the
 objects it manages, so a manual edit triggers a comparison at once. Git is polled every 180 s unless a
-webhook calls Argo CD.)
+webhook calls Argo CD.) To skip a wait below, ask for a comparison after the push:
+`kubectl -n argocd annotate applications.argoproj.io team-a-intent-staging argocd.argoproj.io/refresh=normal --overwrite`.
 
 Now release a "bad" change: bump `model.version` to a version that does not
 exist, commit and push (CPU route: `../../platform/kind/git-server.sh --push`), watch the init container fail

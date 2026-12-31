@@ -1,5 +1,5 @@
-# Only the gateway namespace and monitoring reach the model server; the chart in
-# C04.2 renders the same policy. Step 4 tests a direct call from team-b: it must time out.
+# Only the gateway and monitoring reach the model server. The chart in C04.2 renders the same policy without
+# envoy-gateway-system, where Envoy Gateway runs its proxies. Step 2 tests a direct call from team-b: it must time out.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -12,5 +12,6 @@ spec:
   ingress:
     - from:
         - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: gateway}}
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: envoy-gateway-system}}
         - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: monitoring}}
       ports: [{port: 8080}]
