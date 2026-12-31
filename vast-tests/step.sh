@@ -32,6 +32,16 @@ wait_job() {                                   # wait_job NAMESPACE NAME SECONDS
 wait_pod() {                                   # wait_pod NAMESPACE NAME SECONDS : waits for Succeeded
   kubectl -n "$1" wait "pod/$2" --for=jsonpath='{.status.phase}'=Succeeded --timeout="$3s" || { kubectl -n "$1" describe pod "$2" | tail -20; kubectl -n "$1" logs "$2" --tail=30; return 1; }
 }
+pull() {                                       # pull IMAGE : a large image with crane, started again if a connection hangs
+  docker image inspect "$1" > /dev/null 2>&1 && return 0
+  local i t; for i in 1 2 3 4 5; do
+    echo "pull $1 (try $i)"; rm -f "$WORK/pull.tar"
+    if timeout 240 crane pull --platform linux/amd64 "$1" "$WORK/pull.tar"; then
+      t=$(docker load -i "$WORK/pull.tar" | sed -n 's/^Loaded image: //p' | head -1); rm -f "$WORK/pull.tar"
+      [ "$t" = "$1" ] || docker tag "$t" "$1"; return 0
+    fi
+  done; echo "error: cannot pull $1"; return 1
+}
 in_gpu_image() {                               # run a command in the course GPU image, with the lab folder mounted
   docker run --rm --gpus "${GPUS:-all}" --ipc=host --network host -u "$(id -u):$(id -g)" -e HOME=/tmp -e PYTHONPATH="$CODE/src" -e MLFLOW_DISABLE_AGENT_HINT=1 \
     -e MLOPS_ROUTE=gpu -v "$CODE:$CODE" -w "$PWD" "$COURSE_GPU_IMAGE" "$@"

@@ -116,12 +116,18 @@ if ! kind get clusters | has '^mlops$'; then
 fi
 kubectl config use-context kind-mlops
 platform/kind/local-registry.sh
-kubectl wait --for=condition=Ready node --all --timeout=180s
+# kubelet downloads one image at a time by default: one slow image would block all the others.
+for n in $(kind get nodes --name mlops); do
+  docker exec "$n" sh -c 'grep -q "^serializeImagePulls: false" /var/lib/kubelet/config.yaml || { sed -i "/^serializeImagePulls:/d" /var/lib/kubelet/config.yaml; printf "serializeImagePulls: false\nmaxParallelImagePulls: 8\n" >> /var/lib/kubelet/config.yaml; systemctl restart kubelet; }'
+done
+sleep 5; kubectl wait --for=condition=Ready node --all --timeout=180s
+# All kind nodes show the VM's PCI devices, so the GPU Operator takes every node for a GPU node: keep it on the real one.
+kubectl label node -l 'course.mlops/pool!=gpu' nvidia.com/gpu.deploy.operands=false --overwrite
 NODE=$(kubectl get nodes -l course.mlops/pool=gpu -o jsonpath='{.items[0].metadata.name}')
 kubectl taint node "$NODE" nvidia.com/gpu=present:NoSchedule --overwrite
 docker exec "$NODE" nvidia-smi -L
 curl -sf localhost:5001/v2/
-echo "export REGISTRY=localhost:5001" > "$WORK/env.sh"
+grep -qs "REGISTRY=" "$WORK/env.sh" || echo "export REGISTRY=localhost:5001" >> "$WORK/env.sh"
 X
 
 step 7 "Course image (CPU)" 3600 needs=6 <<'X'
@@ -142,7 +148,12 @@ step 9 "Kubernetes sees 2 GPUs, platform check" 3000 needs=8 <<'X'
 cd "$CODE"
 NODE=$(kubectl get nodes -l course.mlops/pool=gpu -o jsonpath='{.items[0].metadata.name}')
 for i in $(seq 1 60); do N=$(kubectl get node "$NODE" -o jsonpath='{.status.allocatable.nvidia\.com/gpu}'); [ "${N:-0}" = 2 ] && break; sleep 10; done
-kubectl -n gpu-operator get pods; echo "allocatable GPUs: ${N:-0}"; [ "${N:-0}" = 2 ]
+kubectl -n gpu-operator get pods -o wide; echo "allocatable GPUs: ${N:-0}"
+for p in $(kubectl -n gpu-operator get pods --no-headers | awk '$3 !~ /^(Running|Completed)$/ {print $1}'); do
+  echo "--- $p"; kubectl -n gpu-operator describe pod "$p" | tail -8
+  kubectl -n gpu-operator logs "$p" --all-containers --prefix --tail=15 || true; kubectl -n gpu-operator logs "$p" --previous --tail=25 || true
+done
+[ "${N:-0}" = 2 ]
 fact "GPU label: $(kubectl get node "$NODE" -o jsonpath='{.metadata.labels.nvidia\.com/gpu\.product}')"
 for n in argocd argo-rollouts keda kserve kubeflow mlops; do kubectl -n $n wait --for=condition=Available deploy --all --timeout=600s || true; done     # still pulling images
 platform/verify-platform.sh
@@ -150,6 +161,7 @@ X
 
 step 10 "Course GPU image" 5400 needs=6 <<'X'
 cd "$CODE"
+pull "$(sed -n 's/^FROM //p' Dockerfile.gpu | tr -d '\r')"
 docker build -f Dockerfile.gpu -t $REGISTRY/mlops-labs-gpu:dev . && docker push -q $REGISTRY/mlops-labs-gpu:dev
 D=$(crane digest --insecure $REGISTRY/mlops-labs-gpu:dev)
 sed -i '/COURSE_GPU_IMAGE=/d' "$WORK/env.sh"; echo "export COURSE_GPU_IMAGE=$REGISTRY/mlops-labs-gpu@$D" >> "$WORK/env.sh"
