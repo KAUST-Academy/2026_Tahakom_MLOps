@@ -24,7 +24,7 @@ GPU route only: `platform/bootstrap.sh` with monitoring and GPU Operator, then
 ```bash
 cd labs/C01.2-gpu-platform-evidence
 kubectl -n team-a create configmap gpu-load --from-file=workloads/gpu_load.py --dry-run=client -o yaml | kubectl apply -f -
-kubectl apply -f workloads/util-pods.yaml        # two Jobs, admitted one after the other by Kueue
+kubectl apply -f workloads/util-pods.yaml        # two Jobs: together on 2 GPUs, one after the other on 1
 # wait ~6 min per Job, watch Grafana "NVIDIA DCGM Exporter" dashboard meanwhile
 python tools/util_report.py --live --window 5m
 # CPU route:
@@ -73,7 +73,9 @@ evicted during the drain and re-admitted by Kueue on another node, or waits.
 
 ```bash
 # GPU route: run on the GPU pool against the PVC class you will train from
-sed "s#COURSE_IMAGE#$COURSE_IMAGE#" manifests/io-bench-job.yaml | kubectl apply -f -
+kubectl get storageclass                          # pick one: gp3 on AWS, standard on kind
+export STORAGE_CLASS=standard
+sed -e "s#COURSE_IMAGE#$COURSE_IMAGE#" -e "s#STORAGE_CLASS#$STORAGE_CLASS#" manifests/io-bench-job.yaml | kubectl apply -f -
 kubectl -n team-a logs -f job/io-bench
 # CPU route (the script bypasses the page cache: F_NOCACHE on macOS, fadvise on Linux):
 python tools/io_bench.py --dir data/work/c012-bench --shards 8 --shard-mb 64 --ckpt-mb 512

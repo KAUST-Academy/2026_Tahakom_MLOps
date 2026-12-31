@@ -28,6 +28,7 @@
 \renewcommand{\mlopscodesize}{\fontsize{6.4bp}{7.6bp}\selectfont}
 \begin{shell}
 cd labs/C01.2-gpu-platform-evidence
+kubectl -n team-a create configmap gpu-load --from-file=workloads/gpu_load.py
 kubectl apply -f workloads/util-pods.yaml && python tools/util_report.py --live --window 5m
 python tools/util_report.py --csv fixtures/recorded_dcgm.csv            # CPU route
 kubectl apply -f manifests/npd-gpu-xid.yaml
