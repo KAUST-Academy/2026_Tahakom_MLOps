@@ -16,6 +16,7 @@ import argparse
 import json
 import os
 import re
+from collections import Counter
 from pathlib import Path
 
 import httpx
@@ -52,7 +53,8 @@ def llm_judge(question: str, r1: str, r2: str) -> str:
             "messages": [{"role": "user", "content": PROMPT.format(
                 facts="\n".join(f"- {f['en']}" for f in FACTS.values()), question=question, r1=r1, r2=r2)}]}
     if "qwen3" in body["model"].lower():      # it thinks before it answers: 8 tokens would end inside <think>
-        body["chat_template_kwargs"] = {"enable_thinking": False}
+        think = os.environ.get("JUDGE_THINK") == "1"
+        body.update(chat_template_kwargs={"enable_thinking": think}, max_tokens=2048 if think else 8)
     headers = {"Authorization": f"Bearer {os.environ.get('JUDGE_API_KEY', 'none')}"}
     try:
         resp = httpx.post(f"{base}/chat/completions", json=body, headers=headers, timeout=60)
@@ -112,7 +114,8 @@ def main() -> None:
         d[0] += r["final"] == r["reference"]
         d[1] += 1
     result = {"judge": a.judge, "prompt_version": PROMPT_VERSION, "judge_model": os.environ.get("JUDGE_MODEL"),
-              "n_items": len(rows), "unparsed_answers": unparsed, "position_swap_consistency": round(consistent / len(rows), 3),
+              "n_items": len(rows), "unparsed_answers": unparsed,
+              "verdicts": dict(Counter(r["final"] for r in rows)), "position_swap_consistency": round(consistent / len(rows), 3),
               "accuracy_vs_reference": round(acc_vs_ref, 3), "kappa": round(kappa, 3), "n_human": len(ids),
               "accuracy_by_flaw": {k: round(v[0] / v[1], 3) for k, v in by_flaw.items()}, "items": rows}
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
