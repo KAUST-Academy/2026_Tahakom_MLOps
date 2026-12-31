@@ -21,6 +21,7 @@ X
 
 step 2 "Packages and system limits" 900 needs=1 <<'X'
 export DEBIAN_FRONTEND=noninteractive
+sudo dpkg --configure -a                       # after an interrupted run
 sudo apt-get update -q
 sudo apt-get install -yq git jq make curl unzip tar sqlite3 kafkacat gettext-base time pciutils build-essential openssl
 # Many pods in kind run out of file watches with the defaults.
@@ -32,29 +33,45 @@ docker info > /dev/null 2>&1 || { sudo usermod -aG docker "$USER"; echo "error: 
 docker --version
 X
 
-step 3 "Command-line tools" 900 needs=2 <<'X'
+step 3 "Command-line tools" 1800 needs=2 <<'X'
 B=$WORK/bin; cd "$(mktemp -d)"; G=https://github.com
-get() { [ -x "$B/$1" ] || { curl -fsSL --retry 3 -o "$B/$1" "$2" && chmod +x "$B/$1"; }; }
-tgz() { [ -x "$B/$1" ] || { curl -fsSL --retry 3 "$2" | tar xz && install "${3:-$1}" "$B/$1"; }; }
+# All downloads at once. One that stalls for 30 s is started again; one that keeps failing is named.
+fetch() {                                      # fetch NAME URL [path inside the archive]
+  local n=$1 u=$2 f=$1.d/file; mkdir -p "$n.d"
+  curl -fsSL --connect-timeout 20 --speed-limit 20000 --speed-time 30 --retry 4 --retry-delay 3 --retry-all-errors -o "$f" "$u" || { echo "error: $n: cannot download $u"; return 1; }
+  case $u in *.tar.gz) tar xzf "$f" -C "$n.d"; f=$n.d/${3:-$n};; *.zip) unzip -oq "$f" -d "$n.d"; f=$n.d/$n;; esac
+  install -m 755 "$f" "$B/$n" && echo "$n: installed"
+}
+get() { [ -x "$B/$1" ] && return 0; touch "$1.run"; { fetch "$@" || true; rm -f "$1.run"; } & }
+build_nvkind() {
+  docker pull golang:1.26-bookworm && docker run --rm -v "$B:/go/bin" golang:1.26-bookworm sh -c "go install github.com/NVIDIA/nvkind/cmd/nvkind@b2a7778f014079daefdd81c13257540cf399fe45 && chown $(id -u):$(id -g) /go/bin/nvkind" && echo "nvkind: installed" || echo "error: nvkind: build failed"
+}
+[ -d ~/.ct ] || rm -f "$B/ct"
 get kind $G/kubernetes-sigs/kind/releases/download/v0.30.0/kind-linux-amd64
 get kubectl https://dl.k8s.io/release/v1.34.0/bin/linux/amd64/kubectl
 get yq $G/mikefarah/yq/releases/download/v4.47.1/yq_linux_amd64
-tgz helm https://get.helm.sh/helm-v3.19.0-linux-amd64.tar.gz linux-amd64/helm
-tgz k6 $G/grafana/k6/releases/download/v1.3.0/k6-v1.3.0-linux-amd64.tar.gz k6-v1.3.0-linux-amd64/k6
+get helm https://get.helm.sh/helm-v3.19.0-linux-amd64.tar.gz linux-amd64/helm
+get k6 $G/grafana/k6/releases/download/v1.3.0/k6-v1.3.0-linux-amd64.tar.gz k6-v1.3.0-linux-amd64/k6
 get argocd $G/argoproj/argo-cd/releases/download/v3.5.0/argocd-linux-amd64
-tgz kyverno $G/kyverno/kyverno/releases/download/v1.18.0/kyverno-cli_v1.18.0_linux_x86_64.tar.gz
+get kyverno $G/kyverno/kyverno/releases/download/v1.18.0/kyverno-cli_v1.18.0_linux_x86_64.tar.gz
 get kubectl-argo-rollouts $G/argoproj/argo-rollouts/releases/download/v1.9.0/kubectl-argo-rollouts-linux-amd64
-tgz crane $G/google/go-containerregistry/releases/download/v0.20.6/go-containerregistry_Linux_x86_64.tar.gz
+get crane $G/google/go-containerregistry/releases/download/v0.20.6/go-containerregistry_Linux_x86_64.tar.gz
 get cosign $G/sigstore/cosign/releases/download/v3.1.1/cosign-linux-amd64
-tgz trivy $G/aquasecurity/trivy/releases/download/v0.76.0/trivy_0.76.0_Linux-64bit.tar.gz
-tgz ct $G/helm/chart-testing/releases/download/v3.15.0/chart-testing_3.15.0_linux_amd64.tar.gz
-[ -d ~/.ct ] || { curl -fsSL $G/helm/chart-testing/releases/download/v3.15.0/chart-testing_3.15.0_linux_amd64.tar.gz | tar xz; mkdir -p ~/.ct; cp etc/chart_schema.yaml etc/lintconf.yaml ~/.ct/; }
-tgz act $G/nektos/act/releases/latest/download/act_Linux_x86_64.tar.gz
+get trivy $G/aquasecurity/trivy/releases/download/v0.76.0/trivy_0.76.0_Linux-64bit.tar.gz
+get ct $G/helm/chart-testing/releases/download/v3.15.0/chart-testing_3.15.0_linux_amd64.tar.gz
+get act $G/nektos/act/releases/latest/download/act_Linux_x86_64.tar.gz
+get terraform https://releases.hashicorp.com/terraform/1.13.0/terraform_1.13.0_linux_amd64.zip
+get uv $G/astral-sh/uv/releases/latest/download/uv-x86_64-unknown-linux-gnu.tar.gz uv-x86_64-unknown-linux-gnu/uv
+[ -x "$B/nvkind" ] || { touch nvkind.run; { build_nvkind; rm -f nvkind.run; } & }
+while ls ./*.run > /dev/null 2>&1; do
+  L=; for r in ./*.run; do n=$(basename "$r" .run); [ -f "$r" ] && L+=" $n($(du -sm "$n.d/file" 2> /dev/null | cut -f1 || true) MB)"; done
+  echo "still running:${L//( MB)/}"; sleep 3
+done
+wait
+[ -d ~/.ct ] || { mkdir -p ~/.ct; cp ct.d/etc/chart_schema.yaml ct.d/etc/lintconf.yaml ~/.ct/; }
 mkdir -p ~/.config/act; [ -f ~/.config/act/actrc ] || echo "-P ubuntu-24.04=catthehacker/ubuntu:act-24.04" > ~/.config/act/actrc     # no first-run question
-[ -x "$B/terraform" ] || { curl -fsSLO https://releases.hashicorp.com/terraform/1.13.0/terraform_1.13.0_linux_amd64.zip && unzip -oq terraform_*.zip terraform -d "$B"; }
-tgz uv $G/astral-sh/uv/releases/latest/download/uv-x86_64-unknown-linux-gnu.tar.gz uv-x86_64-unknown-linux-gnu/uv
-[ -x "$B/nvkind" ] || docker run --rm -v "$B:/go/bin" golang:1.26-bookworm sh -c "go install github.com/NVIDIA/nvkind/cmd/nvkind@b2a7778f014079daefdd81c13257540cf399fe45 && chown $(id -u):$(id -g) /go/bin/nvkind"
-for t in kind kubectl yq helm k6 argocd kyverno kubectl-argo-rollouts crane cosign trivy ct act terraform uv nvkind; do [ -x "$B/$t" ] || { echo "error: $t is missing"; exit 1; }; done
+M=; for t in kind kubectl yq helm k6 argocd kyverno kubectl-argo-rollouts crane cosign trivy ct act terraform uv nvkind; do [ -x "$B/$t" ] || M+=" $t"; done
+[ -z "$M" ] || { echo "error: missing:$M"; exit 1; }
 kind version; helm version --short; terraform version | head -1
 X
 

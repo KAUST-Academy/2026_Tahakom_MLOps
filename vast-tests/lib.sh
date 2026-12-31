@@ -37,15 +37,30 @@ lab_begin() {                                  # lab_begin C01.1 "Title" folder-
   [ "$LAB" = SETUP ] || sync_code
   echo; echo "== $LAB $TITLE"
   trap lab_end EXIT
-  trap 'echo "interrupted"; exit 130' INT TERM
+  trap 'interrupt' INT TERM
 }
 
 status_of() { awk -F'\t' -v i="$1" '$1==i {s=$3} END {print s}' "$ROWS"; }
 row() { printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$1" "$2" "$3" "$4" "${VRAM:--}" "$5" >> "$ROWS"; printf '  %-8s %-58s %-7s %5ss  %-14s %s\n' "$1" "${2:0:58}" "$3" "$4" "${VRAM:--}" "${5:0:60}"; }
 
 # GPU memory during a step, read every second. Prints the peak of each GPU in GB, like "3.1 / 3.0".
-vram_watch() { while :; do nvidia-smi --query-gpu=index,memory.used --format=csv,noheader,nounits >> "$1" 2> /dev/null; sleep 1; done; }
+vram_watch() { while kill -0 $$ 2> /dev/null; do nvidia-smi --query-gpu=index,memory.used --format=csv,noheader,nounits >> "$1" 2> /dev/null; sleep 1; done; }
 vram_peak() { awk -F', *' 'NF==2 {if (!($1 in m) || $2 > m[$1]) m[$1] = $2 + 0; if ($1 + 0 > n) n = $1 + 0} END {if (length(m)) for (i = 0; i <= n; i++) printf "%s%.1f", (i ? " / " : ""), m[i] / 1024; else printf "-"}' "$@" 2> /dev/null; }
+
+# The last lines of the running step, on the screen only. They disappear when the step ends.
+live() {                                       # live LOGFILE ID TITLE
+  local t=$(date +%s) n=0 w l buf lines
+  while [ -f "$1.live" ] && kill -0 $$ 2> /dev/null; do
+    w=$(stty size < /dev/tty 2> /dev/null | cut -d' ' -f2); [ "${w:-0}" -gt 30 ] || w=100
+    mapfile -t lines < <(tail -c 6000 "$1" 2> /dev/null | redact | grep -v '^[[:space:]]*$' | tail -n 6 | expand | cut -c1-$((w - 14)))
+    printf -v l '  %-8s %s ... %ss' "$2" "$3" $(($(date +%s) - t)); buf=${l:0:$((w - 1))}$'\n'
+    for l in "${lines[@]}"; do buf+=$'\e[2m'"           $l"$'\e[0m\n'; done
+    [ $n -gt 0 ] && buf=$'\e['"${n}A"$'\r\e[J'"$buf"
+    printf '%s' "$buf"; n=$((${#lines[@]} + 1)); sleep 0.5
+  done
+  [ $n -gt 0 ] && printf '\e[%dA\r\e[J' $n
+}
+interrupt() { rm -f "$LOGS"/*.live; [ -n "${RUNNING:-}" ] && kill "$RUNNING" 2> /dev/null; sleep 1; [ -n "${RUNNING:-}" ] && : > "$LOGS/$id.diag" && row "$id" "$title" FAIL 0 "stopped with Ctrl+C"; echo "interrupted"; exit 130; }
 
 require() {                                    # require "what" "made by" 'test command' : blocks the lab if it is missing
   [ -n "$BLOCKED" ] && return 0
@@ -62,16 +77,16 @@ step() {                                       # step ID "Title" SECONDS [needs=
   body=$(cat)
   [ -n "$BLOCKED" ] && return 0
   if [ -n "${STEPS:-}" ] && ! [[ " $STEPS " == *" $id "* ]]; then return 0; fi
-  if [ -z "${STEPS:-}" ]; then
-    for n in ${needs//,/ }; do
-      s=$(status_of "$n"); [ "$s" = PASS ] || { row "$id" "$title" SKIP 0 "step $n did not pass"; return 0; }
-    done
-  fi
+  for n in ${needs//,/ }; do                   # with STEPS, only the steps of this run count
+      s=$(status_of "$n"); [ "$s" = PASS ] || [ -n "${STEPS:-}" -a -z "$s" ] || { row "$id" "$title" SKIP 0 "step $n did not pass"; return 0; }
+  done
   { echo '. "$TESTS/step.sh"'; echo "$body"; } > "$LOGS/$id.sh"
-  [ -t 1 ] && printf '  %-8s %s ...\r' "$id" "$title"
   t=$(date +%s)
   local watch=; if command -v nvidia-smi > /dev/null; then vram_watch "$LOGS/$id.vram" & watch=$!; fi
-  timeout -k 20 "$tmo" bash "$LOGS/$id.sh" > "$LOGS/$id.log" 2>&1 < /dev/null; rc=$?
+  local view=; : > "$LOGS/$id.log"; [ -t 1 ] && { touch "$LOGS/$id.log.live"; live "$LOGS/$id.log" "$id" "$title" & view=$!; }
+  timeout -k 20 "$tmo" bash "$LOGS/$id.sh" > "$LOGS/$id.log" 2>&1 < /dev/null & RUNNING=$!     # in the background, so Ctrl+C works at once
+  wait $RUNNING; rc=$?; RUNNING=
+  [ -z "$view" ] || { rm -f "$LOGS/$id.log.live"; wait "$view"; }
   [ -z "$watch" ] || { kill "$watch"; wait "$watch"; } 2> /dev/null
   t=$(( $(date +%s) - t ))
   case $rc in 0) s=PASS;; 124|137) s=TIMEOUT; echo "[timeout] still running after $tmo s" >> "$LOGS/$id.log";; *) s=FAIL;; esac
