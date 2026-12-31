@@ -1,3 +1,4 @@
+# Tahakom MLOps course v6.4
 # X1 rehearsal, option B: a second, one-node kind cluster "mlops-airgap" that can live next to the course cluster.
 #   kind create cluster --config platform/kind/airgap-cluster.yaml
 #   platform/kind/airgap-registry.sh mlops-airgap          # mirrors through the shared kind-registry

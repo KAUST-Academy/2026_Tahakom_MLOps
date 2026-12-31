@@ -1,3 +1,4 @@
+# Tahakom MLOps course v6.4
 # The only file a release changes. A PR that bumps model.version (or image.digest)
 # is the release; reverting the PR is the rollback.
 image:

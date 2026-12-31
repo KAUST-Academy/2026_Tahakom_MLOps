@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Tahakom MLOps course v6.4
 """Compare the record of processing activities with what is actually deployed.
 
     python pdpl_check.py                                   # RoPA vs Kafka retention vs sandbox region

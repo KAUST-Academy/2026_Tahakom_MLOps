@@ -1,6 +1,6 @@
 % Day/topic navigation for the classroom deck.
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{common/mlops-navigation}[2026/12/30 v4.0 MLOps classroom slides]
+\ProvidesPackage{common/mlops-navigation}[2026/12/30 MLOps teaching style (package revision 4.0)]
 \RequirePackage{mlops-settings}
 \newcommand{\mlopsFooterDay}{0}
 \newcommand{\mlopsFooterDayTitle}{}
@@ -22,11 +22,19 @@
 \newcommand{\mlopsOptionalTag}{%
   \raisebox{0pt}[0pt][0pt]{\tikz[baseline=(tag.base)]\node[inner xsep=3.5pt,inner ysep=1.8pt,
     rounded corners=2pt,fill=mlSky!14,text=mlBlue,font=\sffamily\bfseries](tag){Optional};}}
+% Plain frames omit the Beamer footline. Add the edition on those pages too.
+\newcommand{\mlopsEditionMark}{\usebeamerfont{footline}\color{mlGray}v\mlopsDeckVersion}
+\AddToHook{shipout/foreground}{%
+  \ifbeamer@plainframe
+    \put(\dimexpr\paperwidth-\mlopsMargin\relax,\dimexpr-\paperheight+\mlopsFooterDepth\relax){%
+      \makebox[0pt][r]{\sffamily\mlopsEditionMark}}%
+  \fi
+  }
 \setbeamertemplate{footline}{%
   \leavevmode\hbox{\begin{beamercolorbox}[wd=\paperwidth,
       ht=\mlopsFooterHeight,dp=\mlopsFooterDepth,
       leftskip=\mlopsMargin,rightskip=\mlopsMargin]{footline}%
     \usebeamerfont{footline}\usebeamercolor[fg]{footline}%
-    \mlopsFittedFooter\hfill\ifmlopsOptional\mlopsOptionalTag\hspace{0.7em}\fi\insertframenumber
+    \mlopsFittedFooter\hfill{\mlopsEditionMark}\hspace{1em}\ifmlopsOptional\mlopsOptionalTag\hspace{0.7em}\fi\insertframenumber
   \end{beamercolorbox}}}
 \endinput

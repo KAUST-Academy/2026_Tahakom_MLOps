@@ -1,3 +1,4 @@
+# Tahakom MLOps course v6.4
 # For a KubeRay RayService (cluster route): spec.serveConfigV2 takes this document.
 applications:
   - name: icop-intent

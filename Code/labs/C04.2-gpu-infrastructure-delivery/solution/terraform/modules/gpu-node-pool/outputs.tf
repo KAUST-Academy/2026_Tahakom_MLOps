@@ -1,3 +1,4 @@
+# Tahakom MLOps course v6.4
 output "node_group_name" {
   value = aws_eks_node_group.gpu.node_group_name
 }

@@ -1,3 +1,4 @@
+# Tahakom MLOps course v6.4
 """Regression tests for the cluster-lab fixes (C09.2 timeline, C10.1 gate, X1 bundle)."""
 import importlib.util
 from pathlib import Path

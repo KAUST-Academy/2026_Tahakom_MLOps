@@ -1,3 +1,4 @@
+# Tahakom MLOps course v6.4
 # ONNX intent classifier. Token ids in, logits out (same contract as DistilBERT).
 name: "icop_intent_onnx"
 backend: "onnxruntime"

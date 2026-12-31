@@ -1,3 +1,4 @@
+# Tahakom MLOps course v6.4
 """Tool gateway between agents and business systems (the MCP-gateway role).
 
     CRM_URL=http://localhost:9101 uvicorn services.tool_gateway:app --port 9102

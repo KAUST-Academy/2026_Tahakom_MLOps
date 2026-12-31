@@ -1,3 +1,4 @@
+# Tahakom MLOps course v6.4
 """Deterministic support-message fixtures (English and Arabic).
 
 The course runs offline-first: every lab can use this synthetic dataset, which

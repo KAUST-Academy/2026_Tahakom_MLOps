@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Tahakom MLOps course v6.4
 """Verify an offline bundle and load it into the internal registry (air-gapped side).
 
     python platform/airgap/load.py --bundle /media/transfer/mlops-bundle --verify-only

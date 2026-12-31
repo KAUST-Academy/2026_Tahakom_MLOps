@@ -1,3 +1,4 @@
+# Tahakom MLOps course v6.4
 # Tenant-boundary probe for step 2.5: a web server in team-a, and one client pod
 # in each team. All pods meet the "restricted" Pod Security Standard.
 apiVersion: v1

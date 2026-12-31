@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Tahakom MLOps course v6.4
 """Arabic quality of the agent-assist path, per model or adapter.
 
     python arabic_llm_eval.py --assist http://localhost:8200 --adapters Qwen/Qwen3-0.6B tone-arabic

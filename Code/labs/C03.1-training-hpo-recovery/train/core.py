@@ -1,3 +1,4 @@
+# Tahakom MLOps course v6.4
 """Single-process training used by the HPO study and candidate export.
 
 Kept separate from train.py (distributed) so a trial is cheap and deterministic.

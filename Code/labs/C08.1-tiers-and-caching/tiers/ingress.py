@@ -1,3 +1,4 @@
+# Tahakom MLOps course v6.4
 """Ingress tier: validate, look up the cache, call the prediction tier, hand off results.
 
     PREDICTOR_URL=http://localhost:8080 RESULTS_URL=http://localhost:9301 \

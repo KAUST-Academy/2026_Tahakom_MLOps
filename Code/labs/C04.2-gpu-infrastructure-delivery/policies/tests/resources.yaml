@@ -1,3 +1,4 @@
+# Tahakom MLOps course v6.4
 # Test objects for `kyverno test` AND for `kubectl apply`: they carry a restricted-level securityContext
 # because team-a enforces Pod Security `restricted` (C01.1); without it Pod Security refuses them
 # before Kyverno ever sees them.

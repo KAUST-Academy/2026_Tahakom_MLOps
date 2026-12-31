@@ -1,3 +1,4 @@
+{{/* Tahakom MLOps course v6.4 */}}
 {{- if and .Values.serviceMonitor.enabled (eq .Values.mode "deployment") }}
 apiVersion: monitoring.coreos.com/v1
 kind: ServiceMonitor

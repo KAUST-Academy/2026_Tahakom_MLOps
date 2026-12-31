@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Tahakom MLOps course v6.4
 """Build the daily customer activity table Feast reads (deterministic).
 
     python capstone/features/make_customer_features.py

@@ -1,3 +1,4 @@
+# Tahakom MLOps course v6.4
 # Copy to .github/workflows/image.yml in the team fork.
 # Build the course image once, scan it, describe it, sign it, and hand the
 # *digest* to the deploy repository. Nothing downstream ever uses the tag.

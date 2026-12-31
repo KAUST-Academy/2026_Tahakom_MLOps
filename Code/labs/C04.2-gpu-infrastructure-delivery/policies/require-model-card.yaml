@@ -1,3 +1,4 @@
+# Tahakom MLOps course v6.4
 # Admission rule 2: a served model must name its registry version and its card,
 # and must not use a mutable "latest" reference.
 apiVersion: kyverno.io/v1

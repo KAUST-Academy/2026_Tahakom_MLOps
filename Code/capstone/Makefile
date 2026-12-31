@@ -1,3 +1,4 @@
+# Tahakom MLOps course v6.4
 # Capstone entry points (run from the repository root: make -C capstone <target>).
 # M1 asks that `make up` and `make verify-platform` pass in under 15 minutes on a fresh checkout.
 ROOT := $(abspath ..)

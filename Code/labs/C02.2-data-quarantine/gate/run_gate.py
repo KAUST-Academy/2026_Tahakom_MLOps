@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Tahakom MLOps course v6.4
 """Validate every landing partition; publish the good ones, quarantine the rest.
 
     python gate/run_gate.py --root data/work/c022

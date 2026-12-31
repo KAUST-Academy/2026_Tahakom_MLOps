@@ -1,3 +1,4 @@
+// Tahakom MLOps course v6.4
 // 50 rps against the gateway route while the rollout steps through its weights. Every analysis reads this
 // traffic, so it runs through Steps 2-4 (60 min; -e DURATION=20m for less).
 //   k6 run -e URL=http://<gateway>/v1/predict k6/canary.js

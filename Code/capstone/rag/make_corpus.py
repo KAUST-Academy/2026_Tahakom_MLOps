@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Tahakom MLOps course v6.4
 """Generate the ICOP policy corpus (about 50 Markdown documents, English and Arabic) and the RAG Q/A set.
 
     python capstone/rag/make_corpus.py            # writes capstone/rag/corpus/*.md, CORPUS.json, ../eval/rag_qa.jsonl

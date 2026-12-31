@@ -1,3 +1,4 @@
+# Tahakom MLOps course v6.4
 # Two tenants share the GPU pool. Labels drive NetworkPolicy and Kueue selection.
 apiVersion: v1
 kind: Namespace

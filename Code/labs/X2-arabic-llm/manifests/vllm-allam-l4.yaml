@@ -1,3 +1,4 @@
+# Tahakom MLOps course v6.4
 # ALLaM-7B-Instruct (Arabic/English, Llama-2 architecture without grouped-query attention)
 # on one L4. From the C07.1 placement arithmetic:
 #   bf16 weights ~13 GiB leave ~6 GiB of KV = ~12k tokens = 3 full 4k sequences (too few)

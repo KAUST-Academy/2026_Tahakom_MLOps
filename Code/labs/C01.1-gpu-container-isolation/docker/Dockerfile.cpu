@@ -1,3 +1,4 @@
+# Tahakom MLOps course v6.4
 # CPU route probe image: same entrypoint and JSON contract, no CUDA layers.
 FROM python:3.12-slim
 RUN useradd --uid 10001 --create-home probe

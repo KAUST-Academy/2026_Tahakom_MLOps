@@ -1,3 +1,4 @@
+# Tahakom MLOps course v6.4
 """10 ms per batch, whatever its size: the queue, not the model, decides the latency (C05.2 Step 3)."""
 import time
 

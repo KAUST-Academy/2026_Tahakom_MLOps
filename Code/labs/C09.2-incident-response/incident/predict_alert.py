@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Tahakom MLOps course v6.4
 """Predict, before injecting a failure, whether and when each SLO alert will fire.
 
     python incident/predict_alert.py --error-rate 0.10 --duration-min 20

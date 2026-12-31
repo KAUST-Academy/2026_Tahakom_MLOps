@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Tahakom MLOps course v6.4
 # Acceptance check for a team cluster (capstone M1 "make verify-platform").
 # Prints PASS/FAIL per check and exits non-zero if any required check fails.
 set -uo pipefail

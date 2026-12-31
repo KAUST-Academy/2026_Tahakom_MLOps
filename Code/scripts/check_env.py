@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Tahakom MLOps course v6.4
 """Pre-flight check run at the start of Day 1 and before every lab.
 
 Prints which route this machine supports (cpu / gpu) and which cluster tools

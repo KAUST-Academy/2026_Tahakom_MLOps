@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Tahakom MLOps course v6.4
 """Build EVIDENCE.md: every evidence record, its key identities, and rubric coverage.
 
     python capstone/tools/evidence_index.py               # writes capstone/EVIDENCE.md

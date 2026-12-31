@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Tahakom MLOps course v6.4
 """GPU workloads that look identical to nvidia-smi and very different to DCGM.
 
     python gpu_load.py matmul --seconds 300   # large GEMMs: GPU_UTIL ~100 %, SM_ACTIVE high

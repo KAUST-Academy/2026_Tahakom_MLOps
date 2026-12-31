@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Tahakom MLOps course v6.4
 """CI job 3 (behind the protected `model-registry` environment): register and alias.
 
     python ci/register.py --candidate build/candidate --eval build/eval.json --initiated-by "$GITHUB_ACTOR"

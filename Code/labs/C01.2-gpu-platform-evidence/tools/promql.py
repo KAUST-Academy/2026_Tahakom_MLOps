@@ -1,3 +1,4 @@
+# Tahakom MLOps course v6.4
 """Tiny Prometheus HTTP API client shared by the C01.2 tools (no extra deps)."""
 from __future__ import annotations
 
