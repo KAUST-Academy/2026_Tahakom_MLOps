@@ -30,7 +30,8 @@ GPU route, Triton Model Analyzer. It starts one Triton container per configurati
 ```bash
 source ../../platform/versions.env; mkdir -p ma
 python ../C05.1-serving-platforms/build_repository.py --model ../../artifacts/candidates/baseline/model.onnx --device gpu --out ma/models
-sed -i '/preferred_batch_size/d' ma/models/icop_intent_onnx/config.pbtxt     # it rules out every smaller max_batch_size
+# the search starts at max_batch_size 1: a larger preferred size or warm-up batch would stop it there
+sed -i -e '/preferred_batch_size/d' -e 's/^    batch_size: 8/    batch_size: 1/' ma/models/icop_intent_onnx/config.pbtxt
 sed -e "s#WORKDIR#$PWD/ma#" -e "s#TRITON_TAG#$TRITON#" triton/ma.yaml > ma/ma.yaml
 docker run --rm --gpus device=0 --network host -v /var/run/docker.sock:/var/run/docker.sock -v $PWD/ma:$PWD/ma -w $PWD/ma \
   nvcr.io/nvidia/tritonserver:${TRITON}-py3-sdk model-analyzer profile -f ma.yaml
@@ -118,7 +119,16 @@ python tools/triton_priority.py --label DELAY       # tier 1 first, tier 2 waits
 docker rm -f triton-prio
 ```
 
-Compare tier 1's p99 and success rate in the three runs, and what REJECT and DELAY do to tier 2.
+On the test machine (tier 1 alone: p99 about 20 ms):
+
+| Policy | Tier 1 success | Tier 1 p99 | Tier 2 success |
+|---|---|---|---|
+| NONE | 87 % | 64 ms | 63 % |
+| REJECT | 100 % | 25 ms | 39 % |
+| DELAY | 100 % | 512 ms | 6 % |
+
+Why does tier 1's p99 grow with DELAY, although it still goes first? Which policy would you choose, and what must
+tier 2's clients do?
 
 What did tier 1 pay for its protection? Where does the 50 ms queue timeout sit
 in the Day 5 latency budget? What is the Ray Serve equivalent, and what is

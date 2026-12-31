@@ -7,7 +7,7 @@ dynamic_batching {
   priority_levels: 2
   default_priority_level: 2
   default_queue_policy {
-    timeout_action: REJECT          # Step 3 switches this to DELAY
+    timeout_action: REJECT          # Step 3 switches this to DELAY: tier 1's p99 then follows the queue
     default_timeout_microseconds: 50000
     allow_timeout_override: true
     max_queue_size: 64
