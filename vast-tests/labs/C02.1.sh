@@ -2,7 +2,7 @@
 . "$(dirname "$0")/../lib.sh"
 lab_begin C02.1 "Reproducible pipeline" labs/C02.1-reproducible-pipeline
 require "the Python environment" "setup.sh step 5" '[ -x .venv/bin/python ] && [ -f data/fixtures/train.parquet ]'
-cleanup() { . "$TESTS/step.sh"; docker compose -f orchestrators/airflow/docker-compose.yaml down; docker rm -f kafka-test; }
+cleanup() { . "$TESTS/step.sh"; docker compose -f orchestrators/airflow/docker-compose.yaml down; docker rm -f kafka-test; kubectl -n kafka delete pod stream; kubectl delete -f streaming/topic.yaml; kubectl delete -f streaming/kafka-cluster.yaml; }
 
 step 1 "Local run with one injected failure" 300 <<'X'
 rm -rf ../../data/work/c021
@@ -37,7 +37,8 @@ stop kfp
 X
 step 3b "Airflow" 2400 <<'X'
 D="docker compose -f orchestrators/airflow/docker-compose.yaml"
-$D down -v || true; $D up --build -d
+$D down -v || true; $D build || $D build      # again if PyPI does not answer
+$D up -d
 for i in $(seq 1 60); do $D exec -T airflow airflow dags list 2> /dev/null | has c021_intent_pipeline && break; sleep 5; done
 $D exec -T airflow airflow dags trigger c021_intent_pipeline --run-id c021-retry --conf '{"fail_once": "transform"}'
 for i in $(seq 1 60); do $D exec -T airflow airflow tasks states-for-dag-run c021_intent_pipeline c021-retry 2> /dev/null > a.log || true
@@ -66,9 +67,17 @@ python streaming/ingest.py consume $R $K --crash-after 3 || true
 python streaming/ingest.py consume $R $K
 python streaming/ingest.py verify $R | tee v.log; expect PASS v.log
 X
-step 4c "Kafka topic in the cluster, as in the README" 120 known="the repo has no Kafka cluster named course, only topics for it" <<'X'
-kubectl apply -f streaming/topic.yaml
-kubectl -n kafka wait kafkatopic/support.raw --for=condition=Ready --timeout=60s
+step 4c "The same on the cluster, as in the README" 1500 <<'X'
+kubectl -n kafka delete pod stream --ignore-not-found; kubectl apply -f streaming/kafka-cluster.yaml
+kubectl -n kafka wait kafka/course-kafka --for=condition=Ready --timeout=10m || { kubectl -n kafka get pods; kubectl -n kafka describe kafka course-kafka | tail -20; exit 1; }
+kubectl apply -f streaming/topic.yaml; kubectl -n kafka wait kafkatopic/support.raw --for=condition=Ready --timeout=60s
+kubectl -n kafka run stream --image=$COURSE_IMAGE --env=KAFKA_BOOTSTRAP=course-kafka-kafka-bootstrap.kafka:9092 --command -- sleep 7200
+kubectl -n kafka wait pod/stream --for=condition=Ready --timeout=5m
+in_pod() { kubectl -n kafka exec stream -- sh -c "cd labs/C02.1-reproducible-pipeline && python streaming/ingest.py $*"; }
+in_pod reset; in_pod produce; in_pod consume --crash-after 3 || true
+in_pod consume; in_pod verify --record | tee v.log; expect PASS v.log
+kubectl -n kafka cp stream:evidence/C02.1/stream_ingest.json ../../evidence/C02.1/stream_ingest.json
+jq -e '.. | .bus? | select(. == "kafka")' ../../evidence/C02.1/stream_ingest.json
 X
 step 5 "Feast parity" 900 <<'X'
 cd ../..; [ -x .venv-feast/bin/python ] || make venv-feast PY="$(uv python find 3.12)"

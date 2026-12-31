@@ -58,7 +58,7 @@ kubectl -n team-a delete job --all
 sed "s#COURSE_IMAGE#$COURSE_IMAGE#" manifests/hpo-workers.yaml | kubectl apply -f -
 wait_job team-a c031-hpo 1000; kubectl -n team-a logs -l job-name=c031-hpo --tail=3
 X
-step 3 "Kill a worker, resume" 600 known="failed in a sandbox with torch 2.16: Gloo connectFullMesh failed after the restart" <<'X'
+step 3 "Kill a worker, resume" 600 <<'X'
 rm -rf ckpt/run1
 torchrun --standalone --nproc_per_node 2 train/train.py --strategy ddp --epochs 3 --summary out/base.json
 torchrun --standalone --nproc_per_node 2 --max-restarts 1 train/train.py --strategy ddp --epochs 3 \

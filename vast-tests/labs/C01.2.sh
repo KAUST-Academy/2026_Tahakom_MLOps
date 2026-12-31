@@ -15,10 +15,10 @@ kubectl apply -f workloads/util-pods.yaml
 wait_job team-a load-matmul 1200; wait_job team-a load-tiny 600
 kubectl -n team-a logs job/load-matmul | tee m.log; kubectl -n team-a logs job/load-tiny | tee -a m.log; [ "$(grep -c iterations m.log)" = 2 ]
 X
-step 1c "Live report from DCGM" 120 needs=0,1 known="SM_ACTIVE is documented for data center GPUs only" <<'X'
+step 1c "Live report from DCGM" 120 needs=0,1 <<'X'
 for m in DCGM_FI_DEV_GPU_UTIL DCGM_FI_DEV_POWER_USAGE DCGM_FI_PROF_SM_ACTIVE; do
   fact "$m series in Prometheus: $(curl -s "$PROM_URL/api/v1/query" --data-urlencode "query=count(last_over_time($m[15m]))" | jq -r '.data.result[0].value[1] // 0')"; done
-python tools/util_report.py --live --window 5m
+python tools/util_report.py --live --window 5m | tee u.log; expect "load-tiny.*starved" u.log; expect "load-matmul.*compute-bound" u.log
 X
 step 1d "Power draw instead of SM_ACTIVE" 400 <<'X'
 CUDA_VISIBLE_DEVICES=0 python tools/own_gpu_util.py
@@ -57,7 +57,7 @@ python tools/io_bench.py --dir ../../data/work/c012-bench --shards 8 --shard-mb 
 python tools/stall_budget.py --params 66e6 --from-evidence --interval-min 10
 python tools/stall_budget.py --params 7e9  --from-evidence --interval-min 30
 X
-step 4 "Showback, live" 120 needs=0 known="busy GPU hours need SM_ACTIVE" <<'X'
+step 4 "Showback, live" 120 needs=0 <<'X'
 python tools/showback.py --range 1d | tee s.log; expect team-a s.log
 X
 step 4b "Showback, recorded trace" 60 <<'X'

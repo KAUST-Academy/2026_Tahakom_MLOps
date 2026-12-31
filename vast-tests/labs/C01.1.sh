@@ -32,11 +32,8 @@ DRIVER=$(nvidia-smi --query-gpu=driver_version --format=csv,noheader | head -1)
 python ../tools/cuda_compat.py --driver $DRIVER --cuda 12.8 | tee compat.json
 python ../tools/cuda_compat.py --driver $DRIVER --cuda 13.0 || true
 X
-step 1.4b "Controlled failure, as in the README (--device)" 120 needs=1.3 known="With --device the NVIDIA_REQUIRE_CUDA check may be skipped: the README would need --gpus all" <<'X'
-must_fail "unsatisfied condition" docker run --rm --device nvidia.com/gpu=0 -e NVIDIA_REQUIRE_CUDA="cuda>=99.0" $IMG
-X
-step 1.4c "Controlled failure with --gpus all" 120 needs=1.2 <<'X'
-must_fail "unsatisfied condition" docker run --rm --gpus all -e NVIDIA_REQUIRE_CUDA="cuda>=99.0" $IMG
+step 1.4b "Controlled failure" 120 needs=1.2 <<'X'
+must_fail "unsatisfied condition" docker run --rm --runtime=runc --gpus all -e NVIDIA_REQUIRE_CUDA="cuda>=99.0" $IMG
 X
 step 1.5 "Record the runtime evidence" 60 needs=1.3,1.4 <<'X'
 cd docker
@@ -82,7 +79,7 @@ kubectl -n team-a logs $POD | tail -1 > after.json
 expect '"restart_marker": true' after.json
 python scripts/record_evidence.py restart --before before.json --after after.json
 X
-step 4 "Time slicing: 4 shares of each GPU" 900 needs=1.2,2.1 known="Written for one GPU: with two, allocatable goes 2 -> 8 and the pods may show two UUIDs" <<'X'
+step 4 "Time slicing: 4 shares of each GPU" 900 needs=1.2,2.1 <<'X'
 kubectl -n team-a delete job --all; kubectl -n team-b delete job --all
 NODE=$(kubectl get nodes -l course.mlops/pool=gpu -o name | head -1)
 alloc() { kubectl get $NODE -o jsonpath='{.status.allocatable.nvidia\.com/gpu}'; }

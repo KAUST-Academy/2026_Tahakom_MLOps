@@ -14,8 +14,22 @@ VM: 2 x RTX 4090, modified cards with 48 GB each; the reports say what fits 24 G
 | 31 Dec | C03.1 | `manifests/ddp-single-node.yaml` | 3 CPU / 12Gi (fits the quota), checkpoint every 20 steps, one Job name per strategy |
 | 31 Dec | C03.1 | `manifests/course-assets.yaml` (new), README | how to build the GPU image, fill the model volume and run both strategies |
 | 31 Dec | platform | `helm-values/gpu-operator.yaml` | metric `DCGM_FI_DEV_CLOCK_THROTTLE_REASONS` renamed to `DCGM_FI_DEV_CLOCKS_EVENT_REASONS`: the old name stops dcgm-exporter 4.8 |
+| 31 Dec | image | `Dockerfile.gpu` | torch and torchvision stay at the base image's version (pip had installed torch 2.16 and broken torchvision), `onnxruntime-gpu<1.27` |
+| 31 Dec | C01.1 | README Step 1.4, 4 | the `NVIDIA_REQUIRE_CUDA` check needs `--gpus`, not the CDI `--device`; time slicing counts per GPU |
+| 31 Dec | C01.2 | `manifests/io-bench-job.yaml` | CPU limit added: the namespace default of 1 refused the Job |
+| 31 Dec | C01.2 | `tools/util_report.py`, `tools/showback.py`, README | without `SM_ACTIVE` (GeForce, RTX): power draw instead, busy hours `n/a` |
+| 31 Dec | C02.1 | `streaming/kafka-cluster.yaml` (new), `topic.yaml`, README, `capstone/deploy/platform/kafka-topics.yaml` | the Kafka cluster `course-kafka` exists, the topics belong to it |
+| 31 Dec | C02.1 | `streaming/ingest.py` | the Kafka consumer waits until it has joined its group |
+| 31 Dec | C03.1 | `train/train.py` | throughput numbers are reduced on the GPU (NCCL refuses CPU tensors); a restart no longer reads the dead attempt's addresses |
+| 31 Dec | C03.1 | `train/hpo.py`, `manifests/hpo-workers.yaml` | `postgresql+psycopg2://` (SQLAlchemy 2.1 changed its default driver), the workers retry when both create the tables |
+| 31 Dec | C03.1 | `manifests/ddp-single-node.yaml` | CPU limit added: the namespace default of 1 refused the Job |
 
 The lab PDFs are not rebuilt yet: `LaTeX/build.sh` does that from the sources.
+
+## To write when a lab is clean
+
+In the README of each lab, from its report: what it needs (GPUs, memory, driver and CUDA, disk), how long each step takes,
+and the machine it was tested on. Only measured numbers.
 
 ## Tag, after each part
 
