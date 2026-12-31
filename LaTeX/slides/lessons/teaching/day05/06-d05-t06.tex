@@ -96,7 +96,7 @@
 \begingroup
 \overviewstyle
 \overviewlead{Stateful inference must keep each sequence’s requests together and release its state when the sequence ends.}
-\small
+\small\def\mlopsConceptCardHeight{55bp}\vspace{-7bp}
 \begin{columns}[T,onlytextwidth]
 \column{0.317\textwidth}
 \begin{conceptcard}
@@ -117,6 +117,33 @@
 \source{NVIDIA Triton ``Batchers'' documentation (26.07).}
 
 \endgroup
+%
+% Teaching diagram 345 | local coordinates in bp, increasing downwards
+\begin{tikzpicture}[remember picture,overlay]
+\begin{scope}[shift={([xshift=20bp,yshift=-182bp]current page.north west)},x=1bp,y=-1bp,
+ every node/.style={font=\refSmall,text=dgInk,inner sep=0pt,align=center},
+ tile/.style={rounded corners=2pt,line width=.5pt,inner sep=1pt},
+ alert/.style={draw=refRose,fill=refRosePale},
+ path arrow/.style={draw=dgPlum,line width=.72pt,-{Stealth[length=3.6bp,width=3bp]}},
+ signal/.style={path arrow,draw=dgControl,dash pattern=on 2.5bp off 1.6bp}]
+\node[] at (23,0) {\textbf{ID A}};
+\node[tile,dg input,minimum width=76bp,minimum height=14bp] at (87,0) {A START};
+\node[tile,dg input,minimum width=76bp,minimum height=14bp] at (181,0) {A Continue};
+\draw[path arrow] (125, 0) -- (143, 0);
+\node[tile,dg input,minimum width=76bp,minimum height=14bp] at (275,0) {A END};
+\draw[path arrow] (219, 0) -- (237, 0);
+\node[tile,dg component,minimum width=76bp,minimum height=14bp] at (369,0) {Release state};
+\draw[path arrow] (313, 0) -- (331, 0);
+\node[] at (23,19) {\textbf{ID B}};
+\node[tile,dg logic,minimum width=76bp,minimum height=14bp] at (87,19) {B START};
+\node[tile,dg logic,minimum width=76bp,minimum height=14bp] at (181,19) {B Continue};
+\draw[path arrow] (125, 19) -- (143, 19);
+\node[tile,dg logic,minimum width=76bp,minimum height=14bp] at (275,19) {B END};
+\draw[path arrow] (219, 19) -- (237, 19);
+\node[tile,dg component,minimum width=76bp,minimum height=14bp] at (369,19) {Release state};
+\draw[path arrow] (313, 19) -- (331, 19);
+\end{scope}
+\end{tikzpicture}
 \end{frame}
 
 \mlopsFrameContext{v7-day05-restored-070}
@@ -167,6 +194,8 @@
 \source{Triton \cmd{perf\_analyzer} and Model Analyzer documentation; AIPerf (ai-dynamo/aiperf), Aug 2026.}
 
 \endgroup
+\courseTerms{211.52}{7.6}{A closed-loop client waits for a response before sending its next request. An open-loop generator schedules arrivals}
+\courseTerms{220.64}{7.6}{independently of responses.}
 \end{frame}
 
 % >>> generated code frame (gen_codeframes.py)

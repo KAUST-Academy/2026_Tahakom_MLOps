@@ -34,6 +34,10 @@
 \begin{antipattern}[Leaderboard-driven procurement]
 Ranking models by aggregate score, then discovering the license forbids your use, MHA needs 4$\times$ the KV memory of a GQA peer, or no FP8 checkpoint exists. The leaderboard shortlists; it does not decide.
 \end{antipattern}
+\courseTerms{193.38}{7.35}{Multi-head attention \textcolor{termKey}{\textbf{(MHA)}} uses separate keys and values per head. In grouped-query attention \textcolor{termKey}{\textbf{(GQA),}} the query heads}
+\courseTerms{202.20}{7.35}{within each group share one key head and one value head. Multi-head latent attention \textcolor{termKey}{\textbf{(MLA)}} caches a compressed}
+\courseTerms{211.02}{7.35}{representation. A mixture of experts (MoE) routes tokens to selected experts. Active parameters affect compute cost, but the}
+\courseTerms{219.84}{7.35}{deployment must store all the experts.}
 \end{frame}
 
 \mlopsFrameContext{v19-tool-bridge-30}
@@ -63,19 +67,20 @@ Ranking models by aggregate score, then discovering the license forbids your use
 \begin{frame}[label=v30-intro-vllm]{vLLM Inference Serving}
 \begin{referencecanvas}
 \toolLead{vLLM combines a token scheduler with paged KV-cache management to serve variable-length LLM requests efficiently.}
-\toolNode{n0}{0}{1.2}{4.1}{1.1}{refSkyPale}{Waiting requests}{Prompts and generation limits enter the serving queue}
-\toolNode{n1}{5.0}{1.2}{4.2}{1.1}{refPurplePale}{Continuous batching}{Active sequences share execution iterations}
-\toolNode{n3}{10.1}{1.2}{4.5}{1.1}{refGreenPale}{Token stream}{Completed sequences free capacity for new work}
-\toolNode{n2}{5.0}{2.9}{9.6}{0.95}{refPale}{Paged KV blocks}{Attention state grows without one large contiguous reservation}
+\toolNode{n0}{0}{1.2}{4.1}{1.1}{dgMint}{Waiting requests}{Prompts and generation limits enter the serving queue}
+\toolNode{n1}{5.0}{1.2}{4.2}{1.1}{dgMint}{Continuous batching}{Active sequences share execution iterations}
+\toolNode{n3}{10.1}{1.2}{4.5}{1.1}{dgMint}{Token stream}{Completed sequences free capacity for new work}
+\toolNode{n2}{5.0}{2.9}{9.6}{0.95}{dgCloud}{Paged KV blocks}{Attention state grows without one large contiguous reservation}
 \draw[tool arrow] (n0.east) -- (n1.west);
 \draw[tool arrow] (n1.east) -- (n3.west);
 \draw[tool exchange] (n1.south) -- ([xshift=-2.7cm]n2.north);
-\toolNote{0}{3.9}{7.0}{Execution tier}{The engine runs behind application gateways and owns model execution, batching and attention-state allocation.}
-\toolNote{7.6}{3.9}{7.0}{Serving objective}{Benchmark time to first token, inter-token latency and throughput across realistic prompt and output lengths.}
+\toolNote{0}{4.09}{7.0}{Execution tier}{The engine runs behind application gateways and owns model execution, batching and attention-state allocation.}
+\toolNote{7.6}{4.09}{7.0}{Serving objective}{Benchmark time to first token, inter-token latency and throughput across realistic prompt and output lengths.}
 \toolTakeaway{Choose vLLM for a supported self-hosted model when tests show that batching and caching meet the latency budget.}
 \canvasSource{Source: \href{https://docs.vllm.ai/en/latest/}{official vLLM Inference Serving documentation}}
 \end{referencecanvas}
 
+\courseTerms{227.08}{7.6}{\textcolor{termKey}{\textbf{PagedAttention}} stores attention state in reusable blocks so a request can grow without contiguous memory.}
 \end{frame}
 
 \mlopsFrameContext{v7-day07-restored-011}

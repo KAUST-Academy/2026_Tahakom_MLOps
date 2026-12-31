@@ -73,9 +73,11 @@ Fixed: $6\times24$ & 144 & 216 & 20.8\,\% & 0.01010\\
 \courseIntro{Define the unit of useful work before comparing infrastructure costs across workloads.}
 \begingroup
 \begin{coursevisual}[standard]{3}
+\visualrow{%
 \visualnode{r1}{(0,0)}{1 Measure resources}{Measure the resources consumed by a completed workload.}
 \visualnode{r2}{(4.95,0)}{2 Choose the denominator}{Choose a useful denominator: successful predictions, completed runs, or processed records.}
 \visualnode{r3}{(9.9,0)}{3 Define cost scope}{Include idle reservations and shared platform overhead in the stated scope.}
+}
 \visualanchor{inputrow}{(r1)(r2)(r3)}
 \visualbar{r4}{([yshift=-\mlopsVisualRowGap]inputrow.south west)}{4 Compare equal objectives}{Compare alternatives at the same quality and service objective.}
 \coordinate (verificationjoin) at ([yshift=-0.14cm]inputrow.south);
@@ -93,17 +95,17 @@ Fixed: $6\times24$ & 144 & 216 & 20.8\,\% & 0.01010\\
 \begin{frame}[label=v30-intro-opencost]{OpenCost Kubernetes Cost Allocation}
 \begin{referencecanvas}
 
-\canvasIntro{refPaper}{\refLead}{14.4}{0.04}{Compare each team’s allocations with measured usage and account for shared and idle costs.}
+\canvasIntro{white}{\refLead}{14.4}{0.04}{Compare each team’s allocations with measured usage and account for shared and idle costs.}
 \evidenceIntro{OpenCost uses Kubernetes resource measurements and prices to allocate costs to workloads and their owners according to its open specification.}
 \evidenceBand{2.15}{.70}{\textbf{Allocation cost component}\par Capacity x duration x unit rate}
 \evidenceRow{3.15}{Allocation}{Costs accumulate while capacity is provisioned}{refPurplePale}
 \evidenceRow{3.93}{Usage}{Costs follow metered consumption}{refGreenPale}
 \evidenceText{0}{4.78}{5.80}{Allocation policy}{Validate GPU prices, owner labels and idle/shared allocation rules.}
-\obsPanel{COST ATTRIBUTION PIPELINE}
-\obsNode{8.47}{2.24}{3.55}{0.98}{refPurplePale}{Allocation and Usage}{Pod CPU/GPU metrics\\Requested capacity\\Ownership labels}
-\obsNode{12.27}{2.24}{3.55}{0.98}{refSkyPale}{Price Information}{Provider or configured prices\\On-premises resource costs}
-\obsNode{10.36}{3.72}{6.80}{0.86}{refGreenPale}{OpenCost Allocation Engine}{Apply allocation logic and validated idle/shared-cost policy}
-\obsNode{10.36}{4.98}{6.80}{0.86}{refPale}{Namespace and Team Cost Views}{Showback, chargeback and capacity-accountability reports}
+\obsPanel{Cost attribution pipeline}
+\obsNode{8.47}{2.24}{3.55}{1.55}{dgCloud}{Allocation and Usage}{Pod CPU/GPU metrics\\Requested capacity\\Ownership labels}
+\obsNode{12.27}{2.24}{3.55}{1.55}{dgLilac}{Price Information}{Provider or configured prices\\On-premises resource costs}
+\obsNode{10.36}{3.72}{6.80}{0.86}{dgLilac}{OpenCost Allocation Engine}{Apply allocation logic and validated idle/shared-cost policy}
+\obsNode{10.36}{4.98}{6.80}{0.86}{dgCloud}{Namespace and Team Cost Views}{Showback, chargeback and capacity-accountability reports}
 \draw[ref arrow] (obs-847-224.south) -- (obs-847-224.south |- obs-1036-372.north);
 \draw[ref arrow] (obs-1227-224.south) -- (obs-1227-224.south |- obs-1036-372.north);
 \obsEdge{10.36}{3.72}{south}{10.36}{4.98}{north}
@@ -112,6 +114,7 @@ Fixed: $6\times24$ & 144 & 216 & 20.8\,\% & 0.01010\\
 \end{referencecanvas}
 
 
+\courseTerms{227.83}{7.6}{Showback reports what each team’s usage costs. Chargeback assigns those costs to the team’s budget.}
 \end{frame}
 
 \mlopsFrameContext{v29-gpu-telemetry-cost-attribution}
@@ -119,9 +122,9 @@ Fixed: $6\times24$ & 144 & 216 & 20.8\,\% & 0.01010\\
 \begin{frame}[label=v29-gpu-telemetry-cost-attribution]{GPU Cost Attribution Example}
 \begin{referencecanvas}
 \refineLead{Assign GPU costs using the allocation policy, then compare activity with useful work to assess how well teams use their allocations.}
-\refineBox{window}{0}{1.08}{4.3}{1.7}{refSkyPale}{Illustrative hour}{Eight GPUs at USD 2 per GPU-hour cost USD 16. Team A reserves four GPUs, B two and two remain unallocated.}
-\refineBox{policy}{5.15}{1.08}{4.3}{1.7}{refPurplePale}{Explicit idle policy}{Direct allocation: A = USD 8, B = USD 4. Allocate the USD 4 idle pool in the same 4:2 reservation ratio.}
-\refineBox{bill}{10.3}{1.08}{4.3}{1.7}{refGreenPale}{Reconciled owner totals}{A = USD 10.67, B = USD 5.33 after rounding. The total remains USD 16 for the same hour.}
+\refineBox{window}{0}{1.08}{4.3}{1.7}{dgCloud}{Illustrative hour}{Eight GPUs at USD 2 per GPU-hour cost USD 16. Team A reserves four GPUs, B two and two remain unallocated.}
+\refineBox{policy}{5.15}{1.08}{4.3}{1.7}{dgLilac}{Explicit idle policy}{Direct allocation: A = USD 8, B = USD 4. Allocate the USD 4 idle pool in the same 4:2 reservation ratio.}
+\refineBox{bill}{10.3}{1.08}{4.3}{1.7}{dgMint}{Reconciled owner totals}{A = USD 10.67, B = USD 5.33 after rounding. The total remains USD 16 for the same hour.}
 \draw[refine arrow] (window.east)--(policy.west);\draw[refine arrow] (policy.east)--(bill.west);
 \refineText{0}{3.3}{7.0}{Measurement join}{DCGM/exporter and Prometheus supply GPU signals. Join pod, namespace, requests and owner metadata to allocation intervals and prices in OpenCost.}
 \refineText{7.6}{3.3}{7.0}{Investigation evidence}{Thanos retains and queries metric history. OTel Collectors route telemetry and Loki supplies logs. Low GPU activity can reveal wasted capacity, but the reserved GPUs still incur costs.}
@@ -129,6 +132,7 @@ Fixed: $6\times24$ & 144 & 216 & 20.8\,\% & 0.01010\\
 \canvasSource{Source: OpenCost allocation specification; DCGM exporter; Thanos; OpenTelemetry and Loki.}
 \end{referencecanvas}
 
+\courseTerms{226.58}{7.6}{Compare \textcolor{termKey}{\textbf{OpenTelemetry}} \textcolor{termKey}{\textbf{(OTel)}} service data with device activity from \textcolor{termKey}{\textbf{NVIDIA}} Data Center \textcolor{termKey}{\textbf{GPU}} Manager \textcolor{termKey}{\textbf{(DCGM).}}}
 \end{frame}
 
 % >>> generated code frame (gen_codeframes.py)

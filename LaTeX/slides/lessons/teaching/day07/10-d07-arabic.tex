@@ -20,6 +20,8 @@
 \trainingcard[\mlopsCardGridHeight]{Data rules}{The PDPL covers messages that identify someone directly or indirectly. Check where they are processed.}
 \end{traininggrid}
 \endgroup
+\courseTerms{225.77}{7.6}{Saudi Arabia’s Personal Data Protection Law \textcolor{termKey}{\textbf{(PDPL)}} governs the processing of personal data, including any in prompts}
+\courseTerms{234.89}{7.6}{or logs.}
 \end{frame}
 
 \mlopsFrameContext{v65-ar-landscape}
@@ -66,6 +68,8 @@ trained on English only & 1.15 & 9.65\\
 \vspace{\mlopsGapBlock}
 \trainingband{How tokens per word affect serving}{For messages of the same length in words, more tokens per word increase billed tokens and KV-cache use per message. Fewer messages fit in a fixed context window.}
 \source{Course repository, Lab X2 (\file{fertility.py}); ALLaM technical report (arXiv 2407.15390).}
+\courseTerms{220.52}{7.6}{Byte-pair encoding \textcolor{termKey}{\textbf{(BPE)}} builds tokens by merging frequent pairs of units. Different vocabularies can split the same}
+\courseTerms{229.64}{7.6}{Arabic word into different numbers of tokens.}
 \end{frame}
 
 \mlopsFrameContext{v65-ar-serving}
@@ -112,6 +116,8 @@ with tatweel & 0.87 & 0.23\\
 \end{itemize}
 \end{columns}
 \source{Course repository: \file{src/mlopslab/text.py}, \file{labs/X2-arabic-llm/arabic\_robustness.py}.}
+\courseTerms{183.38}{7.6}{\textcolor{termKey}{\textbf{BM25}} ranks documents using matching query terms, their frequency and document length. Apply consistent}
+\courseTerms{192.50}{7.6}{normalization to both documents and queries.}
 \end{frame}
 
 \mlopsFrameContext{v65-ar-eval}

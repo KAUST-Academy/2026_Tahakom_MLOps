@@ -26,14 +26,13 @@
 \begin{frame}[label=v39-observability-stack-overview]{Observability and Telemetry Stack}
 \begin{referencecanvas}
 
-\fill[refPaper] (-0.08,-0.10) rectangle (14.68,6.02);
+\fill[white] (-0.08,-0.10) rectangle (14.68,6.02);
 \fill[refSkyPale,rounded corners=4pt] (0,0.10) rectangle (14.60,4.02);
-\node[ref text,font=\sffamily\bfseries\fontsize{17bp}{20bp}\selectfont,text=refInk,text width=12.7cm] at (0.45,0.66) {Unified Signals for AI Infrastructure};
-\node[ref text,font=\fontsize{10bp}{13bp}\selectfont,text=refMuted,text width=12.2cm] at (0.45,1.76) {Connect GPU health, node conditions, metrics, logs, traces, and cost allocation across Kubernetes training and serving workloads.};
-\node[ref text,font=\refBody,text=refPurpleInk,text width=12.5cm] at (0.45,3.00) {Store GPU health data, metrics, logs and traces in their respective backends and link them to the workload and its owner.};
-\obsNode{2.34}{4.87}{4.40}{1.08}{refPurplePale}{Health and Runtime Evidence}{DCGM and Node Problem Detector}
-\obsNode{7.30}{4.87}{4.40}{1.08}{refSkyPale}{Operational Diagnosis}{Prometheus, Thanos, Loki and OpenTelemetry}
-\obsNode{12.25}{4.87}{4.40}{1.08}{refGreenPale}{Financial Accountability}{OpenCost allocation and ownership views}
+\node[ref text,font=\bfseries\fontsize{10bp}{13bp}\selectfont,text=refInk,text width=12.2cm] at (0.45,0.68) {Connect GPU health, node conditions, metrics, logs, traces, and cost allocation across Kubernetes training and serving workloads.};
+\node[ref text,font=\refBody,text=refMuted,text width=12.5cm] at (0.45,2.55) {Store GPU health data, metrics, logs and traces in their respective backends and link them to the workload and its owner.};
+\obsNode{2.34}{4.87}{4.40}{1.08}{dgCloud}{Health and Runtime Evidence}{DCGM and Node Problem Detector}
+\obsNode{7.30}{4.87}{4.40}{1.08}{dgLilac}{Operational Diagnosis}{Prometheus, Thanos, Loki and OpenTelemetry}
+\obsNode{12.25}{4.87}{4.40}{1.08}{dgMint}{Financial Accountability}{OpenCost allocation and ownership views}
 \canvasSource{Architecture preview: detection, storage, remediation, and cost policy remain distinct responsibilities.}
 
 \end{referencecanvas}

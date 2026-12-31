@@ -41,6 +41,12 @@ Failure stance & checkpoint + restart & replicas + spread\\
 \begin{keypoint}
 A shared cluster needs explicit interference and capacity controls. Options include isolated node pools with reserved headroom, queue quotas, or approved priority/preemption policies. Preempted jobs must be able to resume from a checkpoint or restart safely. Separate clusters are another way to isolate workloads.
 \end{keypoint}
+\courseTerms{187.28}{7.6}{Pod disruption budgets \textcolor{termKey}{\textbf{(PDBs)}} limit how many replicas can be unavailable during voluntary disruptions such as a node}
+\courseTerms{196.40}{7.6}{drain.}
+\courseTerms{205.52}{7.6}{East–west traffic moves between services or workers inside the platform, such as gradient exchanges between training}
+\courseTerms{214.64}{7.6}{nodes.}
+\courseTerms{223.76}{7.6}{The Horizontal Pod Autoscaler \textcolor{termKey}{\textbf{(HPA)}} adjusts replica counts. Kubernetes Event-driven Autoscaling \textcolor{termKey}{\textbf{(KEDA)}} can use}
+\courseTerms{232.88}{7.6}{events such as a growing message backlog to trigger scaling.}
 \end{frame}
 
 \mlopsFrameContext{v7-day08-core-285}
@@ -90,6 +96,8 @@ LLM serving is the exception: the KV cache is \emph{soft} state that is expensiv
 }
 \endgroup
 \source{Little\textquotesingle s law; illustrative steady-state batch and utilization assumptions.}
+\courseTerms{200.38}{7.6}{Requests per second \textcolor{termKey}{\textbf{(RPS)}} measures request rate. Specify whether the calculation counts incoming requests,}
+\courseTerms{209.50}{7.6}{completed requests or successful ones.}
 \end{frame}
 
 % >>> generated code frame (gen_codeframes.py)

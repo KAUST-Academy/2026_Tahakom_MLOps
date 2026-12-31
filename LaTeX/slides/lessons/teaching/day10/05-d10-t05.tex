@@ -22,6 +22,8 @@
 \endgroup
 \source{SDAIA PDPL/transfer regulation; applicable NCA ECC/CCC; EU AI Act; GDPR; Federal Reserve SR26-2.}
 
+\courseTerms{194.88}{7.6}{The \textcolor{termKey}{\textbf{EU}} General Data Protection Regulation \textcolor{termKey}{\textbf{(GDPR)}} and Saudi Arabia’s Personal Data Protection Law \textcolor{termKey}{\textbf{(PDPL)}} cover}
+\courseTerms{204.00}{7.6}{different jurisdictions.}
 \end{frame}
 
 \mlopsFrameContext{v7-day10-restored-052}
@@ -31,44 +33,53 @@
 \overviewstyle
 \overviewlead{Review the AI system's risk category and the general-purpose model requirements separately. Identify the obligations that apply to each role.}
 \begin{coursevisual}[compact]{2}
+\visualrow{%
 \visualnode{risk0}{(0,0)}{Prohibited}{Art.\ 5 examples: social scoring and manipulation meeting statutory conditions; untargeted facial scraping; criminal-risk prediction based solely on profiling or personality. Exception: AI supporting human assessment already grounded in objective criminal-activity facts. Workplace/education emotion inference is prohibited except for medical or safety reasons}
 \visualnode{risk1}{([xshift=\mlopsVisualTwoStep]risk0.north west)}{High risk}{Art.\ 6: qualifying Annex I products/safety components or specified Annex III uses, subject to classification tests. Areas include biometrics, critical infrastructure, education, employment, essential services, creditworthiness, life/health insurance risk and pricing, law enforcement, migration, justice}
+}
 \visualanchor{riskrow1}{(risk0)(risk1)}
+\visualrow{%
 \visualnode{risk2}{([yshift=-\mlopsVisualRowGap]riskrow1.south west)}{Transparency}{Art.\ 50 duties follow specified activities and actors: provider interaction notices/synthetic-output marking; deployer emotion/biometric notices and deepfake/public-interest text disclosure. Check each duty\textquotesingle s exceptions}
 \visualnode{risk3}{([xshift=\mlopsVisualTwoStep]risk2.north west)}{Minimal risk}{Other systems remain inventoried and owned. Applicable transparency, privacy and sector duties still apply; Article 50 does not follow automatically from a high-risk label}
+}
 \visualanchor{riskrow2}{(risk2)(risk3)}
 \visualanchor{riskall}{(risk0)(risk1)(risk2)(risk3)}
 \visualbar{gpai}{([yshift=-\mlopsVisualRowGap]riskall.south west)}{GPAI models}{\emphk{Separate GPAI model track} (Arts.\ 53-55), with systemic risk presumed above \(10^{25}\) training FLOPs (Art.\ 51)}
 \end{coursevisual}
 \endgroup
 \source{European Commission AI Act Service Desk: \href{https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-5}{Arts.\ 5}, \href{https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-6}{6}, \href{https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-50}{50}, \href{https://ai-act-service-desk.ec.europa.eu/en/ai-act/annex-3}{Annex III}; consolidated text, 27 July 2026.}
+\courseTerms{228.08}{7.6}{General-purpose \textcolor{termKey}{\textbf{AI}} \textcolor{termKey}{\textbf{(GPAI)}} models support many tasks. Assess the model and its application separately.}
 \end{frame}
 
 \mlopsFrameContext{v7-day10-restored-053}
 
 \begin{frame}[label=v7-day10-restored-053]{Classifying AI Risk at Intake}
-\vspace*{-2bp}\courseIntro{Check each applicable category separately because a system can have several obligations at the same time.}
+\vspace*{-2bp}\courseIntro{Check each category separately. SMEs are small and medium-sized enterprises, including qualifying start-ups.}
 % --- inlined from figures/day10/risk-tiering.tikz ---
 % Cumulative intake checks; branches do not erase independent obligations.
-\begingroup\renewcommand{\mlopsVisualCompactRowGap}{.12cm}\tikzset{every picture/.append style={scale=.955,transform shape}}\begin{coursevisual}[compact]{3}
+\begingroup\renewcommand{\mlopsVisualCompactRowGap}{.12cm}\tikzset{every picture/.append style={scale=.955,transform shape}}\vspace{.5bp}\begin{coursevisual}[compact]{3}
+\visualrow{%
 \visualnode{q1}{(0,0)}{1 Prohibited practices}{Check Art. 5 and its exceptions. If prohibited, \emphk{stop}. Art. 99 caps fines at \texteuro35M. For undertakings, compare this with 7\% of prior-year worldwide turnover. Use the higher cap, or the lower for SMEs including start-ups.}
 \visualnode{q2}{([xshift=\mlopsVisualThreeStep]q1.north west)}{2 High-risk classification}{Annex I: product/safety component plus required third-party assessment. Annex III: specified use; exception requires no significant harm and an eligible Art.\ 6(3) task, documented. Profiling remains high-risk. Qualifying high-risk uses need the provider/deployer program (internal tier 1).}
 \visualnode{q3}{([xshift=\mlopsVisualThreeStep]q2.north west)}{3 Transparency triggers}{Art.\ 50: check the actor and activity. Providers: direct interaction or synthetic outputs. Deployers: emotion/biometrics, deepfakes or public-interest text. Apply each duty's exceptions, at any risk tier.}
+}
 \visualanchor{row1}{(q1)(q2)(q3)}
 \def\mlopsVisualWidth{\mlopsVisualTwoWidth}
-\visualnode{q4}{([yshift=-\mlopsGapBlock]row1.south west)}{4 General-purpose model track}{Check the separate GPAI track (Arts.\ 53-55). Systemic risk is presumed above \(10^{25}\) training FLOPs. This check can coexist with system-risk and transparency duties.}
-\visualnode{q5}{([xshift=\mlopsVisualTwoStep]q4.north west)}{5 Inventory and sector duties}{Other systems still need an owner, card, and monitoring. Apply all relevant duties together. Sector rules add separate controls: SR 26-2, HIPAA/FDA, NYC LL 144, and Colorado SB 26-189 (ADMT notices).}
+\visualrow{%
+\visualnode{q4}{([yshift=-.43cm]row1.south west)}{4 General-purpose model track}{Check the separate GPAI track (Arts.\ 53-55). Systemic risk is presumed above \(10^{25}\) training FLOPs. This check can coexist with system-risk and transparency duties.}
+\visualnode{q5}{([xshift=\mlopsVisualTwoStep]q4.north west)}{5 Inventory and sector duties}{Keep an owner, card and monitoring. Check US banking model risk, health privacy and medical devices, NYC hiring tools and Colorado automated decision-making technology (ADMT) rules.}
+}
 \visualanchor{row2}{(q4)(q5)}
 \visualbar{dates}{([yshift=-\mlopsVisualRowGap]row2.south west)}{High-risk application dates}{Annex III: 2 December 2027. Annex I product-related systems: 2 August 2028. Continue all applicable intake checks.}
 \draw[course flow] (q1.east) -- (q2.west |- q1.east);
 \draw[course flow] (q2.east) -- (q3.west |- q2.east);
-\coordinate (rowturn) at ([yshift=-0.12cm]row1.south);
+\coordinate (rowturn) at ([yshift=-.215cm]row1.south);
 \draw[course flow] (q3.south) -- (q3.south |- rowturn) -| (q4.north);
 \draw[course flow] (q4.east) -- (q5.west |- q4.east);
 \end{coursevisual}\endgroup
 % --- end figures/day10/risk-tiering.tikz ---
 
-\source{European Commission AI Act Service Desk: \href{https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-6}{Art.\ 6}, \href{https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-50}{Art.\ 50}, \href{https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-113}{Art.\ 113}, \href{https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-99}{Art.\ 99}.}
+\source{EU AI Act: \href{https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-6}{Art.\ 6}, \href{https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-50}{Art.\ 50}, \href{https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-113}{Art.\ 113}, \href{https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-99}{Art.\ 99}. US: SR 26-2, HIPAA/FDA, NYC LL 144, Colorado SB 26-189.}
 
 \end{frame}
 
@@ -87,6 +98,9 @@ GPAI provider (Art.\ 53; Art.\ 55 if systemic risk) & documentation, downstream 
 \end{tabularx}
 \source{European Commission AI Act Service Desk: Arts.\ 16, \href{https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-26}{26}, \href{https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-27}{27}, \href{https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-50}{50}, 53-55; actor/activity scope and exceptions apply.}
 
+\courseTerms{207.96}{7.6}{A quality management system \textcolor{termKey}{\textbf{(QMS)}} defines how an organization documents, applies and checks its quality procedures.}
+\courseTerms{217.08}{7.6}{A fundamental rights impact assessment \textcolor{termKey}{\textbf{(FRIA)}} examines effects on people’s rights. A data protection impact}
+\courseTerms{226.20}{7.6}{assessment \textcolor{termKey}{\textbf{(DPIA)}} focuses on risks from processing personal data. Check which assessments apply.}
 \end{frame}
 
 \mlopsFrameContext{v7-day10-restored-058}

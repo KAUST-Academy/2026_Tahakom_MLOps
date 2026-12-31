@@ -31,7 +31,7 @@
   \visualnode{vllm}{(0,-1.37)}{vLLM runtime}{High-throughput LLM execution with continuous batching, PagedAttention and concurrent streaming.}
   \visualnode{triton}{(7.35,-1.37)}{Triton server}{Multi-framework serving; optional OpenAI frontend over a supported vLLM or TensorRT-LLM backend.}
   \visualanchor{backends}{(vllm)(triton)}
-  \visualbar{resources}{(0,-3.02)}{Execution resources}{Supported weights, KV cache, kernels and CPU/GPU memory.}
+  \visualbar{resources}{(0,-3.02)}{Execution resources}{Weights, kernels, CPU/GPU memory and the key–value (KV) cache for past tokens.}
   \foreach \b in {vllm,triton}{
     \draw[course flow] (gateway.south -| \b.north) -- (\b.north);
     \draw[course flow] (\b.south) -- (\b.south |- resources.north);

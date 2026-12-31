@@ -43,15 +43,17 @@
 }
 \endgroup
 \source{EDPB Opinion 28/2024; Nasr, Carlini et al., ``Scalable Extraction of Training Data'' (2023).}
+\courseTerms{192.38}{7.6}{The European Data Protection Board \textcolor{termKey}{\textbf{(EDPB)}} provides guidance on applying \textcolor{termKey}{\textbf{EU}} data protection rules. Identify the}
+\courseTerms{201.50}{7.6}{specific opinion used for the model assessment.}
 \end{frame}
 
 \mlopsFrameContext{v7-day10-restored-065}
 
 \begin{frame}[label=v7-day10-restored-065]{Matching Privacy Techniques to Threats}
-\courseIntro{Start with what could be disclosed and to whom before choosing a privacy technique.}
+\courseIntro{Differentially private stochastic gradient descent (DP-SGD) clips gradients and adds noise for privacy.}
 \begin{mlfigurefit}[0.66]% --- inlined from figures/day10/privacy-map.tikz ---
 \begin{tikzpicture}[node distance=4mm and 14mm, font=\sffamily\scriptsize]
-  \node[box=teal, wide] (c1) {redaction (Presidio, SDP);\\pseudonymization with\\KMS-held keys};
+  \node[box=teal, wide] (c1) {redaction (e.g. Presidio);\\pseudonymization with\\KMS-held keys};
   \node[box=teal, wide, below=of c1] (c2) {DP-SGD (Opacus)\\state privacy unit, $\varepsilon$, $\delta$,\\adjacency and composition};
   \node[box=teal, wide, below=of c2] (c3) {federated learning +\\secure aggregation + DP};
   \node[box=teal, wide, below=of c3] (c4) {confidential computing:\\TDX / SEV-SNP + H100 CC,\\attest before key release};
@@ -63,12 +65,15 @@
   \node[box=red, wide, left=of c5] (th5) {protect specified plaintext\\under the chosen threat model};
   \node[note,font=\sffamily\small, right=8mm of c3, align=left] {tenant isolation, retention\\timers and region pinning\\apply at every layer};
   \foreach \i in {1,...,5} {\draw[flow] (th\i) -- (c\i);}
-  \node[lbl, above=2mm of th1] {threat}; \node[lbl, above=2mm of c1] {control};
+  \node[lbl,font=\sffamily\bfseries\fontsize{12bp}{13bp}\selectfont,above=2mm of th1] {Threat}; \node[lbl,font=\sffamily\bfseries\fontsize{12bp}{13bp}\selectfont,above=2mm of c1] {Control};
 \end{tikzpicture}
 % --- end figures/day10/privacy-map.tikz ---
 \end{mlfigurefit}
 
 
+\courseTerms{218.39}{7.1}{A membership inference attack \textcolor{termKey}{\textbf{(MIA)}} tests whether a record was in training. Homomorphic encryption \textcolor{termKey}{\textbf{(HE)}} enables computation}
+\courseTerms{226.91}{7.1}{on ciphertext. Secure multiparty computation \textcolor{termKey}{\textbf{(SMPC)}} lets parties compute jointly while protecting inputs under agreed}
+\courseTerms{235.43}{7.1}{assumptions. In confidential computing \textcolor{termKey}{\textbf{(CC),}} attestation provides evidence about the protected environment before key release.}
 \end{frame}
 
 \mlopsFrameContext{v7-day10-restored-066}
@@ -92,10 +97,10 @@ Confidential computing & cloud operator or co-tenant reading data or weights & P
 
 \begin{frame}[label=v7-day10-restored-068,optional]{Budgeting Differential Privacy Guarantees}
 \begin{referencecanvas}
-\refineLead{A differential-privacy claim must identify the protected unit, neighboring datasets, mechanism and composed privacy budget.}
+\refineLead{Define the protected unit. Epsilon (ε) limits how much output probabilities can change between neighboring datasets, with an additive allowance delta (δ).}
 \node[ref text,font=\refineHeadFont,text width=14.6cm] at (0,1.02) {$\Pr[M(D)\in S]\leq e^{\varepsilon}\Pr[M(D^{\prime})\in S]+\delta$ for every allowed neighboring pair $D,D^{\prime}$ and measurable output set $S$.};
-\refineBox{unit}{0}{1.72}{7.05}{1.61}{refPurplePale}{Privacy unit and adjacency}{State record-level or user-level protection and add/remove versus replace adjacency. Ten records from one person need user-level contribution control for a user-level claim.}
-\refineBox{mechanism}{7.55}{1.72}{7.05}{1.61}{refSkyPale}{Training mechanism}{Clip contributions at the declared unit and add calibrated noise. Per-example DP-SGD normally protects individual records. User-level protection requires a design that accounts for each user's contributions.}
+\refineBox{unit}{0}{1.72}{7.05}{1.61}{dgLilac}{Privacy unit and adjacency}{State record-level or user-level protection and add/remove versus replace adjacency. Ten records from one person need user-level contribution control for a user-level claim.}
+\refineBox{mechanism}{7.55}{1.72}{7.05}{1.61}{dgLilac}{Training mechanism}{Clip contributions at the declared unit and add calibrated noise. Per-example DP-SGD normally protects individual records. User-level protection requires a design that accounts for each user's contributions.}
 \refineText{0}{3.70}{7.05}{Budget and composition}{Epsilon sets the multiplicative factor exp($\epsilon$) in the bound on output probabilities for neighboring datasets. Delta is the additive allowance in the probability bound. Account for sampled steps, tuning and repeated model releases.}
 \refineText{7.55}{3.70}{7.05}{Utility and evidence}{Report the accountant, clipping/noise, unit, adjacency, epsilon/delta and task utility. Attack measurements illustrate risk but do not establish the formal DP guarantee.}
 \refineBand{5.55}{Smaller epsilon strengthens privacy only under comparable definitions and assumptions. A record-level guarantee does not automatically become a user-level guarantee.}
@@ -129,6 +134,39 @@ Complete the DPIA and map the data before training. Minimize and redact data at 
 PromptArmor showed that a message planted in a public channel could steer Slack AI into exfiltrating data from private channels the attacker could not read - the retrieval layer, not the model, decided what the model saw.
 \end{casestudy}
 \source{PromptArmor disclosure (August 2024)}
+%
+% Teaching diagram 750 | local coordinates in bp, increasing downwards
+\begin{tikzpicture}[remember picture,overlay]
+\begin{scope}[shift={([xshift=20bp,yshift=-181bp]current page.north west)},x=1bp,y=-1bp,
+ every node/.style={font=\refSmall,text=dgInk,inner sep=0pt,align=center},
+ tile/.style={rounded corners=2pt,line width=.5pt,inner sep=1pt},
+ alert/.style={draw=refRose,fill=refRosePale},
+ path arrow/.style={draw=dgPlum,line width=.72pt,-{Stealth[length=3.6bp,width=3bp]}},
+ signal/.style={path arrow,draw=dgControl,dash pattern=on 2.5bp off 1.6bp}]
+\node[tile,dg input,minimum width=58bp,minimum height=18bp] at (30,0) {Tenant A};
+\draw[path arrow] (59, 0) -- (72, 0);
+\node[tile,dg infra,minimum width=96bp,minimum height=18bp] at (120,0) {Check user access};
+\draw[path arrow] (168, 0) -- (190, 0);
+\path[draw=dgGold,fill=dgSand] (190.0,-8.5) -- (190.0,8.5) .. controls (190.0,11.2) and (290.0,11.2) .. (290.0,8.5) -- (290.0,-8.5) -- cycle;
+\draw[dgGold,fill=dgSand] (240,-8.5) ellipse[x radius=50.0bp,y radius=2bp];
+\node[] at (240,1) {Index A / ACLs};
+\draw[path arrow] (290, 0) -- (302, 0);
+\node[tile,dg component,minimum width=110bp,minimum height=18bp] at (358,0) {Cache A / user scope\\Return permitted results};
+\node[tile,dg logic,minimum width=58bp,minimum height=18bp] at (30,38) {Tenant B};
+\draw[path arrow] (59, 38) -- (72, 38);
+\node[tile,dg infra,minimum width=96bp,minimum height=18bp] at (120,38) {Check user access};
+\draw[path arrow] (168, 38) -- (190, 38);
+\path[draw=dgGold,fill=dgSand] (190.0,29.5) -- (190.0,46.5) .. controls (190.0,49.2) and (290.0,49.2) .. (290.0,46.5) -- (290.0,29.5) -- cycle;
+\draw[dgGold,fill=dgSand] (240,29.5) ellipse[x radius=50.0bp,y radius=2bp];
+\node[] at (240,39) {Index B / ACLs};
+\draw[path arrow] (290, 38) -- (302, 38);
+\node[tile,dg component,minimum width=110bp,minimum height=18bp] at (358,38) {Cache B / user scope\\Return permitted results};
+\draw[refRose,dashed,line width=.8pt] (120, 9) -- (120, 19) -- (236, 19);
+\node[fill=white,inner sep=1.5bp,text=refRose] at (178,19) {A requests B’s documents};
+\draw[refRose,line width=1.6bp] (236, 14) -- (236, 24);
+\node[anchor=west,text=refRose] at (243,19) {\textbf{Denied by access policy}};
+\end{scope}
+\end{tikzpicture}
 \end{frame}
 
 % >>> generated code frame (gen_codeframes.py)

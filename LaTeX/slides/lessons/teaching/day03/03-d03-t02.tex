@@ -11,10 +11,10 @@
 \begin{frame}[label=v30-intro-optuna]{Optuna Hyperparameter Search}
 \begin{referencecanvas}
 \toolLead{Optuna uses trial results to guide parameter search and prune unpromising runs.}
-\toolNode{n0}{0}{1.15}{3.95}{1.35}{refSkyPale}{Study and objective}{Define the metric, input space and evaluation protocol}
-\toolNode{n1}{4.8}{1.15}{3.95}{1.35}{refPurplePale}{Sampler}{Suggest the next parameter configuration}
-\toolNode{n2}{4.8}{3.35}{3.95}{1.35}{refGreenPale}{Trial execution}{Train and report intermediate and final metrics}
-\toolNode{n3}{0}{3.35}{3.95}{1.35}{refPale}{Pruner and history}{Stop weak trials and record results for later suggestions}
+\toolNode{n0}{0}{1.15}{3.95}{1.35}{dgIce}{Study and objective}{Define the metric, input space and evaluation protocol}
+\toolNode{n1}{4.8}{1.15}{3.95}{1.35}{dgLilac}{Sampler}{Suggest the next parameter configuration}
+\toolNode{n2}{4.8}{3.35}{3.95}{1.35}{dgMint}{Trial execution}{Train and report intermediate and final metrics}
+\toolNode{n3}{0}{3.35}{3.95}{1.35}{dgCloud}{Pruner and history}{Stop weak trials and record results for later suggestions}
 \draw[tool arrow] (n0.east) -- (n1.west);
 \draw[tool arrow] (n1.south) -- (n2.north);
 \draw[tool arrow] (n2.west) -- (n3.east);
@@ -40,6 +40,10 @@
 \begin{tradeoff}
 A short run on a data subset costs less, but the ranking can change at full scale. Interactions between batch size and learning rate are especially hard to predict. Keep 2-3 full-scale confirmation runs in the budget.
 \end{tradeoff}
+\courseTerms{195.38}{7.6}{The learning rate \textcolor{termKey}{\textbf{(LR)}} controls the size of parameter updates. In low-rank adaptation \textcolor{termKey}{\textbf{(LoRA),}} rank controls the size of}
+\courseTerms{204.50}{7.6}{the trainable update and alpha affects its scale.}
+\courseTerms{213.62}{7.6}{Use \textcolor{termKey}{\textbf{PED-ANOVA}} to estimate which hyperparameters are most associated with membership in the best-performing}
+\courseTerms{222.74}{7.6}{group of trials.}
 \end{frame}
 
 \mlopsFrameContext{v7-day03-core-085}
@@ -60,17 +64,23 @@ PBT / PB2 & population & inherent & schedules, not fixed values\\
 \end{tabular}
 \end{center}
 \begin{itemize}
-  \item Random beats grid in high dimensions: few hyperparameters matter (Bergstra \& Bengio 2012)
+  \item Random search can beat grid search when few parameters matter (Bergstra \& Bengio 2012)
   \item Li et al. report order-of-magnitude speedups for multi-fidelity search over sequential BO.
 \end{itemize}
 \source{Bergstra \& Bengio, JMLR 2012; Li et al., MLSys 2020 (ASHA); Optuna 5.0 release notes.}
+\courseTerms{183.04}{6.95}{Bayesian optimization \textcolor{termKey}{\textbf{(BO)}} learns from past trials. A tree-structured Parzen estimator \textcolor{termKey}{\textbf{(TPE)}} compares promising settings with}
+\courseTerms{191.38}{6.95}{others. A Gaussian process \textcolor{termKey}{\textbf{(GP)}} predicts scores and uncertainty. Batch log expected improvement \textcolor{termKey}{\textbf{(qLogEI)}} rates trial sets by their}
+\courseTerms{199.72}{6.95}{potential to beat the best score. Constant liar assigns pending trials a fixed value. Kriging believer uses predictions.}
+\courseTerms{208.06}{6.95}{Asynchronous successive halving \textcolor{termKey}{\textbf{(ASHA)}} stops weak trials. Population-based training \textcolor{termKey}{\textbf{(PBT)}} adjusts settings during training.}
+\courseTerms{216.40}{6.95}{Population Based Bandits \textcolor{termKey}{\textbf{(PB2)}} uses earlier results to guide updates.}
+\courseTerms{224.74}{6.95}{Non-dominated Sorting Genetic Algorithm \textcolor{termKey}{\textbf{II}} \textcolor{termKey}{\textbf{(NSGA-II)}} and multi-objective \textcolor{termKey}{\textbf{TPE}} \textcolor{termKey}{\textbf{(MOTPE)}} seek Pareto trade-offs.}
 \end{frame}
 
 \mlopsFrameContext{v7-day03-core-086}
 
 \begin{frame}[label=v7-day03-core-086]{Pruning and Promoting ASHA Trials}
 \begingroup
-\overviewstyle
+\overviewstyle\def\mlopsOverviewFlowHeight{1.17cm}\def\mlopsOverviewFlowRow{-1.74}
 \overviewlead{ASHA compares trials at common resource milestones. Promising trials can continue without waiting for the others to reach the same milestone.}
 \begin{tikzpicture}
 \trainingflownode{v1}{0,0}{Compare milestones}{Compare trial quality at stated resource milestones.}
@@ -79,12 +89,47 @@ PBT / PB2 & population & inherent & schedules, not fixed values\\
 \trainingflownode{v4}{\mlopsFlowColumn,\mlopsFlowRowPosition}{Preserve trial policy}{Keep the metric, resource definition, and stopping policy consistent across trials.}
 \end{tikzpicture}
 \endgroup
+%
+% Teaching diagram 184 | local coordinates in bp, increasing downwards
+\begin{tikzpicture}[remember picture,overlay]
+\begin{scope}[shift={([xshift=20bp,yshift=-179bp]current page.north west)},x=1bp,y=-1bp,
+ every node/.style={font=\refSmall,text=dgInk,inner sep=0pt,align=center},
+ tile/.style={rounded corners=2pt,line width=.5pt,inner sep=1pt},
+ alert/.style={draw=refRose,fill=refRosePale},
+ path arrow/.style={draw=dgPlum,line width=.72pt,-{Stealth[length=3.6bp,width=3bp]}},
+ signal/.style={path arrow,draw=dgControl,dash pattern=on 2.5bp off 1.6bp}]
+\node[anchor=west] at (0,0) {\textbf{Example validation accuracy (higher is better)}};
+\node[anchor=west] at (190,0) {Elapsed time};
+\draw[path arrow] (236, 0) -- (410, 0);
+\node[anchor=west] at (0,15) {\textbf{Trial A}};
+\node[tile,dg input,minimum width=74bp,minimum height=13bp] at (75,15) {1 epoch  /  82\%};
+\node[tile,dg logic,minimum width=74bp,minimum height=13bp] at (169,15) {3 epochs  /  90\%};
+\draw[path arrow,draw=dgTeal] (112, 15) -- (132, 15);
+\node[tile,dg object,minimum width=74bp,minimum height=13bp] at (277,15) {9 epochs  /  94\%};
+\draw[path arrow,draw=dgTeal] (206, 15) -- (240, 15);
+\draw[path arrow,draw=dgTeal] (314, 15) -- (328, 15);
+\node[anchor=west,text=dgTeal] at (332,15) {Finish};
+\node[anchor=west] at (0,32) {\textbf{Trial B}};
+\node[tile,dg input,minimum width=74bp,minimum height=13bp] at (117,32) {1 epoch  /  83\%};
+\node[tile,dg logic,minimum width=74bp,minimum height=13bp] at (227,32) {3 epochs  /  85\%};
+\draw[path arrow,draw=dgTeal] (154, 32) -- (190, 32);
+\draw[dgPlum,line width=.72pt] (264, 32) -- (276, 32);
+\draw[refRose,line width=1.6bp] (276, 27) -- (276, 37);
+\node[anchor=west,text=refRose] at (281,32) {Stop};
+\node[anchor=west] at (0,49) {\textbf{Trial C}};
+\node[tile,dg input,minimum width=74bp,minimum height=13bp] at (206,49) {1 epoch  /  56\%};
+\draw[dgPlum,line width=.72pt] (243, 49) -- (255, 49);
+\draw[refRose,line width=1.6bp] (255, 44) -- (255, 54);
+\node[anchor=west,text=refRose] at (260,49) {Stop};
+\node[text=dgTeal] at (362,40) {A reaches epoch 3\\before C finishes epoch 1.};
+\end{scope}
+\end{tikzpicture}
 \end{frame}
 
 \mlopsFrameContext{v7-day03-core-087}
 
 \begin{frame}[label=v7-day03-core-087]{Distributing Hyperparameter Search Studies}
-\courseIntro{Parallel workers need a shared study record so they can coordinate trials and recover progress after a failure.}
+\courseIntro{Workers share a trial record, often in a relational database (RDB), to coordinate the search and recover after failures.}
 \begin{mlfigure}
 \begin{tikzpicture}[node distance=4mm and 12mm, font=\sffamily\scriptsize]
   \node[db, minimum width=26mm] (db) {study store\\Postgres / Journal};
@@ -113,10 +158,10 @@ PBT / PB2 & population & inherent & schedules, not fixed values\\
 \lefthyphenmin=3\relax\righthyphenmin=3\relax\uchyph=0\relax
 \begin{referencecanvas}
 \toolLead{Ray Tune manages many trials while separating configuration search from trial scheduling and resource allocation.}
-\toolNode{n3}{0}{1.05}{4.3}{1.15}{refSkyPale}{Search algorithm}{Propose parameter configurations, including Optuna integration}
-\toolNode{n4}{0}{2.55}{4.3}{1.15}{refPurplePale}{Trial scheduler}{Use reported metrics to continue, pause or stop trials}
-\toolNode{n1}{5.2}{1.75}{4.0}{1.3}{refGreenPale}{Tuner configuration}{Search space, objective and trial resource requests}
-\toolNode{n2}{10.1}{1.75}{4.5}{1.3}{refPale}{Ray trial execution}{Run isolated trainables on available cluster workers}
+\toolNode{n3}{0}{1.05}{4.3}{1.15}{dgIce}{Search algorithm}{Propose parameter configurations, including Optuna integration}
+\toolNode{n4}{0}{2.55}{4.3}{1.15}{dgLilac}{Trial scheduler}{Use reported metrics to continue, pause or stop trials}
+\toolNode{n1}{5.2}{1.75}{4.0}{1.3}{dgSand}{Tuner configuration}{Search space, objective and trial resource requests}
+\toolNode{n2}{10.1}{1.75}{4.5}{1.3}{dgMint}{Ray trial execution}{Run isolated trainables on available cluster workers}
 \draw[tool arrow] (n3.east) -- ++(.43,0) |- ([yshift=3mm]n1.west);
 \draw[tool arrow] (n4.east) -- ++(.43,0) |- ([yshift=-3mm]n1.west);
 \draw[tool arrow] (n1.east) -- (n2.west |- n1.east);
@@ -131,7 +176,7 @@ PBT / PB2 & population & inherent & schedules, not fixed values\\
 \mlopsFrameContext{v7-day03-core-089}
 
 \begin{frame}[label=v7-day03-core-089]{Governing Hyperparameter Search Experiments}
-\twocol[0.5]{%
+\pairedcards[0.5]{%
 \begin{bestpractice}
 \begin{itemize}
   \item Optimize on validation, never on test

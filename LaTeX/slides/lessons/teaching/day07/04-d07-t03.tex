@@ -12,9 +12,9 @@
 \lefthyphenmin=3\relax\righthyphenmin=3\relax\uchyph=0\relax
 \begin{referencecanvas}
 \toolLead{TensorRT-LLM optimizes inference for supported model architectures on NVIDIA hardware.}
-\toolNode{n0}{0}{1.18}{8.6}{0.98}{refSkyPale}{Serving interface}{Accept generation requests behind the application or gateway}
-\toolNode{n1}{0}{2.41}{8.6}{0.98}{refPurplePale}{LLM execution runtime}{Schedule supported batching, cache and distributed execution paths}
-\toolNode{n2}{0}{3.6399999999999997}{8.6}{0.98}{refGreenPale}{NVIDIA kernels and precision}{Execute hardware-aware attention and matrix operations}
+\toolNode{n0}{0}{1.18}{8.6}{0.98}{dgMint}{Serving interface}{Accept generation requests behind the application or gateway}
+\toolNode{n1}{0}{2.41}{8.6}{0.98}{dgLilac}{LLM execution runtime}{Schedule supported batching, cache and distributed execution paths}
+\toolNode{n2}{0}{3.6399999999999997}{8.6}{0.98}{dgCloud}{NVIDIA kernels and precision}{Execute hardware-aware attention and matrix operations}
 \draw[tool arrow] (n0.south) -- (n1.north);
 \draw[tool arrow] (n1.south) -- (n2.north);
 \toolNote{9.25}{1.2}{5.25}{Optimization choices}{Select supported precision and parallelism for the model, hardware and workload. Deployment paths vary by backend and release.}
@@ -70,8 +70,8 @@
     {Launcher\\starts and configures};
   \draw[flow both] (gateway) -- node[edge label, above=1mm]{HTTP / SSE} (router);
   \draw[flow both] (router) -- node[edge label, above=1mm]{gRPC} (model);
-  \draw[flow dashed] (launcher.south west) -- (router.north);
-  \draw[flow dashed] (launcher.south east) -- (model.north);
+  \draw[flow dashed] ([xshift=-7mm]launcher.south) -- ++(0,-3mm) -| (router.north);
+  \draw[flow dashed] ([xshift=7mm]launcher.south) -- ++(0,-3mm) -| (model.north);
 \end{tikzpicture}
 \end{mlfigure}
 {\small \textbf{APIs:} \inlinecode{/generate}, \inlinecode{/generate\_stream}; chat: \inlinecode{/v1/chat/completions}.\par}
@@ -79,6 +79,7 @@
 {\small \textbf{Scope:} TGI is archived. Retain a validated service with a migration plan; evaluate vLLM or SGLang for new deployments. Prometheus metrics and tracing support operations.}
 \source{\href{https://huggingface.co/docs/text-generation-inference/en/architecture}{Hugging Face TGI architecture}; \href{https://huggingface.co/docs/text-generation-inference/en/reference/api_reference}{HTTP API}; \href{https://github.com/huggingface/text-generation-inference}{repository status}.}
 
+\courseTerms{220.83}{7.6}{The router streams tokens to clients using server-sent events \textcolor{termKey}{\textbf{(SSE).}} It calls model workers through \textcolor{termKey}{\textbf{gRPC.}}}
 \end{frame}
 
 \mlopsFrameContext{v7-day07-restored-030}
@@ -99,6 +100,12 @@ Hardware & NVIDIA, AMD, Intel, TPU, CPU & NVIDIA, AMD & NVIDIA only\\
 \end{tabularx}
 \end{center}
 \source{Engine release notes and documentation, August 2026.}
+\courseTerms{173.78}{7.6}{Prefill/decode (P/D) disaggregation runs prompt processing and token generation on different workers. The workers}
+\courseTerms{182.90}{7.6}{transfer the request’s attention state between them.}
+\courseTerms{192.02}{7.6}{\textcolor{termKey}{\textbf{NVIDIA}} Inference Xfer Library \textcolor{termKey}{\textbf{(NIXL)}} provides data transfers between inference components, including transfers of}
+\courseTerms{201.14}{7.6}{cached attention state.}
+\courseTerms{210.26}{7.6}{Expert parallelism \textcolor{termKey}{\textbf{(EP)}} distributes experts across devices. Expert parallel load balancing \textcolor{termKey}{\textbf{(EPLB)}} helps prevent heavily}
+\courseTerms{219.38}{7.6}{selected experts from overloading a few devices.}
 \end{frame}
 
 \mlopsFrameContext{v30-intro-llm-d}
@@ -106,9 +113,9 @@ Hardware & NVIDIA, AMD, Intel, TPU, CPU & NVIDIA, AMD & NVIDIA only\\
 \begin{frame}[label=v30-intro-llm-d]{Distributed LLM Serving Foundations}
 \begin{referencecanvas}
 \toolLead{llm-d groups Kubernetes model servers into inference pools and routes requests to suitable endpoints based on the model, load and cache state.}
-\toolNode{n0}{0}{1.18}{8.6}{0.98}{refSkyPale}{Router and endpoint picker}{Score eligible endpoints using load, cache and policy signals}
-\toolNode{n1}{0}{2.41}{8.6}{0.98}{refPurplePale}{InferencePool}{Discover related model-server Pods and configured variants}
-\toolNode{n2}{0}{3.6399999999999997}{8.6}{0.98}{refGreenPale}{Model servers}{Engines such as vLLM or SGLang execute generation}
+\toolNode{n0}{0}{1.18}{8.6}{0.98}{dgLilac}{Router and endpoint picker}{Score eligible endpoints using load, cache and policy signals}
+\toolNode{n1}{0}{2.41}{8.6}{0.98}{dgIce}{InferencePool}{Discover related model-server Pods and configured variants}
+\toolNode{n2}{0}{3.6399999999999997}{8.6}{0.98}{dgMint}{Model servers}{Engines such as vLLM or SGLang execute generation}
 \draw[tool arrow] (n0.south) -- (n1.north);
 \draw[tool arrow] (n1.south) -- (n2.north);
 \toolNote{9.25}{1.2}{5.25}{Optional scale-out}{Add prefix-cache-aware routing or prefill/decode disaggregation when a measured bottleneck warrants it.}
@@ -125,10 +132,10 @@ Hardware & NVIDIA, AMD, Intel, TPU, CPU & NVIDIA, AMD & NVIDIA only\\
 \hyphenpenalty=10000\relax\exhyphenpenalty=10000\relax
 \begin{referencecanvas}
 \toolLead{NVIDIA Dynamo coordinates requests across workers running supported inference engines. It can use separate worker pools for prefill and decoding.}
-\toolNode{n1}{0}{1.12}{4.2}{1.15}{refSkyPale}{Frontend and router}{Accept the request and place work using available serving signals}
-\toolNode{n2}{0}{2.65}{4.2}{1.15}{refPurplePale}{Prefill workers}{Process prompt tokens and create KV state}
-\toolNode{n4}{5.15}{2.65}{4.3}{1.15}{refGreenPale}{Cache and transfer layer}{Move or reuse compatible attention state across workers}
-\toolNode{n3}{10.4}{2.65}{4.2}{1.15}{refPale}{Decode workers}{Consume KV state and generate output tokens}
+\toolNode{n1}{0}{1.12}{4.2}{1.15}{dgMint}{Frontend and router}{Accept the request and place work using available serving signals}
+\toolNode{n2}{0}{2.65}{4.2}{1.15}{dgMint}{Prefill workers}{Process prompt tokens and create KV state}
+\toolNode{n4}{5.15}{2.65}{4.3}{1.15}{dgSand}{Cache and transfer layer}{Move or reuse compatible attention state across workers}
+\toolNode{n3}{10.4}{2.65}{4.2}{1.15}{dgMint}{Decode workers}{Consume KV state and generate output tokens}
 \draw[tool arrow] (n1.south) -- (n2.north);
 \draw[tool arrow] (n2.east) -- (n4.west);
 \draw[tool arrow] (n4.east) -- (n3.west);
@@ -146,13 +153,13 @@ Hardware & NVIDIA, AMD, Intel, TPU, CPU & NVIDIA, AMD & NVIDIA only\\
 \begin{frame}[label=v30-intro-inference-extension,optional]{Gateway API Inference Extension}
 \begin{referencecanvas}
 \toolLead{Gateway API Inference Extension defines a standard way for gateways to select inference endpoints using serving metrics and policies.}
-\toolNode{n0}{0}{1.65}{3.65}{1.4}{refSkyPale}{Compatible gateway}{Accept a routed inference request}
-\toolNode{n1}{4.5}{1.65}{4.35}{1.4}{refPurplePale}{Endpoint picker}{Use serving metrics and policy to score pool members}
-\toolNode{n2}{9.75}{1.05}{4.85}{1.15}{refGreenPale}{Selected model server}{Receive the request on the eligible engine endpoint}
+\toolNode{n0}{0}{1.65}{3.65}{1.4}{dgIce}{Compatible gateway}{Accept a routed inference request}
+\toolNode{n1}{4.5}{1.65}{4.35}{1.4}{dgLilac}{Endpoint picker}{Use serving metrics and policy to score pool members}
+\toolNode{n2}{9.75}{1.05}{4.85}{1.15}{dgMint}{Selected model server}{Receive the request on the eligible engine endpoint}
 \toolNode{n3}{9.75}{2.55}{4.85}{1.15}{refRosePale}{Failure policy}{Apply configured behavior if endpoint selection is unavailable}
 \draw[tool arrow] (n0.east) -- (n1.west);
-\draw[tool arrow] (n1.east) -- (n2.west);
-\draw[tool arrow] (n1.east) -- (n3.west);
+\draw[tool arrow] (n1.east) -- ++(.4,0) |- (n2.west);
+\draw[tool arrow] ([xshift=4mm]n1.east) |- (n3.west);
 \toolNote{0}{3.9}{7.0}{Resource model}{InferencePool identifies serving endpoints. The gateway implementation integrates the picker into request placement.}
 \toolNote{7.6}{3.9}{7.0}{Engine boundary}{The picker chooses a server. The selected model server still batches tokens, allocates KV-cache memory and runs the model.}
 \toolTakeaway{Choose the extension when a compatible gateway needs model-aware routing across an inference pool.}
@@ -167,15 +174,15 @@ Hardware & NVIDIA, AMD, Intel, TPU, CPU & NVIDIA, AMD & NVIDIA only\\
 \begin{referencecanvas}
 \hyphenpenalty=10000\relax
 \toolLead{LMCache reuses compatible KV state to avoid repeated prefill and extend attention-cache capacity beyond GPU memory.}
-\toolNode{n0}{0}{1.2}{4.1}{1.1}{refSkyPale}{Inference engine}{Request or produce attention-state blocks}
-\toolNode{n1}{5.0}{1.2}{4.2}{1.1}{refPurplePale}{GPU KV working set}{Keep immediately needed state close to execution}
-\toolNode{n3}{10.1}{1.2}{4.5}{1.1}{refGreenPale}{Reuse or recompute}{Use a compatible cache hit or execute prefill again}
-\toolNode{n2}{5.0}{2.9}{9.6}{0.95}{refPale}{CPU or storage tiers}{Store and retrieve eligible blocks through supported backends}
+\toolNode{n0}{0}{1.2}{4.1}{1.1}{dgIce}{Inference engine}{Request or produce attention-state blocks}
+\toolNode{n1}{5.0}{1.2}{4.2}{1.1}{dgCloud}{GPU KV working set}{Keep immediately needed state close to execution}
+\toolNode{n3}{10.1}{1.2}{4.5}{1.1}{dgMint}{Reuse or recompute}{Use a compatible cache hit or execute prefill again}
+\toolNode{n2}{5.0}{2.9}{9.6}{0.95}{dgSand}{CPU or storage tiers}{Store and retrieve eligible blocks through supported backends}
 \draw[tool arrow] (n0.east) -- (n1.west);
 \draw[tool arrow] (n1.east) -- (n3.west);
 \draw[tool exchange] (n1.south) -- ([xshift=-2.7cm]n2.north);
-\toolNote{0}{3.9}{7.0}{Reuse boundary}{KV cache stores model execution state, rather than a completed answer. Reuse KV state only when the model, tokenization, and cache format are compatible.}
-\toolNote{7.6}{3.9}{7.0}{Economic test}{Compare saved prefill computation against transfer time, storage cost and cache-management overhead.}
+\toolNote{0}{4.09}{7.0}{Reuse boundary}{KV cache stores model execution state, rather than a completed answer. Reuse KV state only when the model, tokenization, and cache format are compatible.}
+\toolNote{7.6}{4.09}{7.0}{Economic test}{Compare saved prefill computation against transfer time, storage cost and cache-management overhead.}
 \toolTakeaway{Use tiered KV caching when measurements show a benefit for repeated prefixes or long contexts. Keep cache access isolated across tenants.}
 \canvasSource{Source: \href{https://docs.lmcache.ai/}{official LMCache Attention State Management documentation}}
 \end{referencecanvas}
@@ -189,13 +196,13 @@ Hardware & NVIDIA, AMD, Intel, TPU, CPU & NVIDIA, AMD & NVIDIA only\\
 \toolLead{LeaderWorkerSet treats a cooperating set of serving Pods as one logical replica.}
 \path[fill=refSkyPale,rounded corners=3pt] (0.0,1.15) rectangle (7.0,3.20);
 \node[ref text,font=\toolHeadFont,text=brandprimary] at (0.25,1.35) {Group A};
-\toolNode{n0l}{0.25}{1.93}{2.1}{1.05}{white}{Leader}{Coordinates the replica}
-\toolNode{n0w}{3.1}{1.93}{3.65}{1.05}{white}{Worker Pods}{Participate in one distributed replica}
+\toolNode{n0l}{0.25}{1.93}{2.1}{1.05}{dgLilac}{Leader}{Coordinates the replica}
+\toolNode{n0w}{3.1}{1.93}{3.65}{1.05}{dgMint}{Worker Pods}{Participate in one distributed replica}
 \draw[tool arrow] (n0l.east) -- (n0w.west);
 \path[fill=refPurplePale,rounded corners=3pt] (7.6,1.15) rectangle (14.6,3.20);
 \node[ref text,font=\toolHeadFont,text=brandprimary] at (7.85,1.35) {Group B};
-\toolNode{n1l}{7.85}{1.93}{2.1}{1.05}{white}{Leader}{Coordinates the replica}
-\toolNode{n1w}{10.7}{1.93}{3.65}{1.05}{white}{Worker Pods}{Participate in one distributed replica}
+\toolNode{n1l}{7.85}{1.93}{2.1}{1.05}{dgLilac}{Leader}{Coordinates the replica}
+\toolNode{n1w}{10.7}{1.93}{3.65}{1.05}{dgMint}{Worker Pods}{Participate in one distributed replica}
 \draw[tool arrow] (n1l.east) -- (n1w.west);
 \node[ref text,font=\toolBodyFont,text=brandaccent,text width=14.5cm] at (0,3.35) {\textbf{Group lifecycle}\quad Scale, update and recover according to group policy};
 \toolNote{0}{3.9}{7.0}{Kubernetes boundary}{The controller manages related Pods around a distributed engine. The engine still owns model parallelism and communication.}
@@ -211,22 +218,23 @@ Hardware & NVIDIA, AMD, Intel, TPU, CPU & NVIDIA, AMD & NVIDIA only\\
 \begin{frame}[label=v7-day07-restored-031]{Assembling the Kubernetes LLM Stack}
 \begin{referencecanvas}
 \refineLead{The gateway asks the Endpoint Picker which engine should serve a request, then sends the request directly to that engine.}
-\refineBox{client}{0}{1.1}{2.6}{1.12}{refPale}{Client}{Sends an inference request.}
-\refineBox{gateway}{3.35}{1.1}{4.45}{1.12}{refSkyPale}{Gateway and HTTPRoute}{Authenticate and route to the selected engine endpoint.}
-\refineBox{engine}{10.1}{1.1}{4.5}{1.12}{refGreenPale}{Serving engine pool}{vLLM replicas. Use LWS groups for supported multi-node execution.}
+\refineBox{client}{0}{1.1}{2.6}{1.12}{dgIce}{Client}{Sends an inference request.}
+\refineBox{gateway}{3.35}{1.1}{4.45}{1.12}{dgLilac}{Gateway and HTTPRoute}{Authenticate and route to the selected engine endpoint.}
+\refineBox{engine}{10.1}{1.1}{4.5}{1.12}{dgCloud}{Serving engine pool}{vLLM replicas. Use LWS groups for supported multi-node execution.}
 \draw[refine arrow] (client.east) -- (gateway.west);
 \draw[refine arrow] (gateway.east) -- (engine.west);
-\refineBox{pool}{0}{2.95}{2.6}{1.5}{refPale}{InferencePool}{Configures membership and picker.}
-\refineBox{epp}{3.35}{2.95}{4.45}{1.5}{refPurplePale}{Endpoint Picker}{Scores queue depth, prefix-cache ownership and LoRA affinity. Returns a selected endpoint.}
-\refineBox{prefill}{10.1}{2.95}{4.5}{1.5}{refSkyPale}{Optional prefill pool}{A configured P/D design moves KV to the decode worker, for example through NIXL.}
+\refineBox{pool}{0}{2.95}{2.6}{1.5}{dgCloud}{InferencePool}{Configures membership and picker.}
+\refineBox{epp}{3.35}{2.95}{4.45}{1.5}{dgIce}{Endpoint Picker}{Scores queue depth, prefix-cache ownership and LoRA affinity. Returns a selected endpoint.}
+\refineBox{prefill}{10.1}{2.95}{4.5}{1.5}{dgMist}{Optional prefill pool}{A configured P/D design moves KV to the decode worker, for example through NIXL.}
 \draw[refine control] (pool.east) -- (epp.west);
 \draw[refine control] ([xshift=-.9cm]gateway.south) -- node[left,font=\refineSmallFont] {selection call} ([xshift=-.9cm]epp.north);
 \draw[refine control] ([xshift=.9cm]epp.north) -- node[right,font=\refineSmallFont] {endpoint reply} ([xshift=.9cm]gateway.south);
-\draw[refine arrow,draw=mlPurple] (prefill.north) -- node[right,font=\refineSmallFont] {KV transfer} (engine.south);
+\draw[refine arrow] (prefill.north) -- node[right,font=\refineSmallFont] {KV transfer} (engine.south);
 \refineText{0}{4.85}{7.8}{Reconciliation and scaling}{KServe LLMInferenceService, llm-d or Dynamo configure supported components. KEDA or another controller scales ready groups from validated metrics.}
 \refineText{10.1}{4.85}{4.5}{Separate storage roles}{KV tier: LMCache / KVBM / HiCache. Model cache: PVC / FSx. Neither is the HTTP proxy.}
 \node[ref text,font=\toolSmallFont,text=refSlate,text width=14.6cm] at (0,6.4) {\href{https://gateway-api-inference-extension.sigs.k8s.io/guides/implementers/}{Gateway API Inference Extension}};
 \end{referencecanvas}
+\courseTerms{72.08}{7.6}{\textcolor{termKey}{\textbf{LeaderWorkerSet}} \textcolor{termKey}{\textbf{(LWS)}} manages a group of Pods as a serving replica when a model spans workers.}
 \end{frame}
 
 % >>> generated code frame (gen_codeframes.py)

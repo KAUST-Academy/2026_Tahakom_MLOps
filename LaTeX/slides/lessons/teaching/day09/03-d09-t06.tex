@@ -10,19 +10,19 @@
 
 \begin{frame}[label=v7-day09-restored-064]{Connecting Telemetry to Remediation}
 \courseIntro{Follow a GPU signal from collection to the person or controller responsible for acting on it.}
-\begin{mlfigure}\begin{adjustbox}{max totalheight=0.66\textheight}%
+\begin{mlfigure}\begin{adjustbox}{max totalheight=0.70\textheight}%
 % --- inlined from figures/day09/gpu-stack.tikz ---
-\begin{tikzpicture}[font=\sffamily\scriptsize]
+\renewcommand{\scriptsize}{\fontsize{8.1bp}{9.2bp}\selectfont}\begin{tikzpicture}[font=\sffamily\scriptsize]
   \node[gpu, minimum width=22mm, minimum height=9mm] (g) at (0,0) {GPU\\NVML counters};
-  \node[comp, small, minimum width=30mm] (dcgm) at (3.1,0) {DCGM host engine\\health checks, profiling\\module, dcgmi diag};
-  \node[comp, small, minimum width=34mm] (exp) at (7.1,0) {dcgm-exporter (DaemonSet)\\:9400/metrics, pod / namespace\\labels, CSV or YAML counters};
-  \node[db, font=\sffamily\scriptsize] (prom) at (10.8,0) {Prometheus\\15 s scrape};
-  \node[box=navy, small, minimum width=32mm] (graf) at (14.6,0) {Grafana dashboard 12239\\+ per-team showback};
-  \node[note, align=center] (n) at (10.8,1.6) {Compare GPU activity with available queue\\and batch metrics in Prometheus. For vLLM,\\include KV-cache use and MFU when enabled.};
-  \node[bad, small, minimum width=32mm] (rules) at (10.8,-2.45) {PrometheusRule definitions\\urgent impact: page; recoverable\\fault: automation; throttling:\\ticket; idle GPUs: cost};
-  \node[bad, small, minimum width=26mm] (am) at (14.6,-2.45) {Alertmanager\\gpu-platform on-call};
-  \node[comp, small, minimum width=34mm] (npd) at (2.95,-2.3) {Node Problem Detector /\\cloud node agent\\NodeCondition from DCGM health};
-  \node[svc, small, minimum width=32mm] (rem) at (7.03,-2.3) {remediation controller\\scoped approved playbook\\contain, diagnose, verify};
+  \node[comp, small, minimum width=30mm] (dcgm) at (3.55,0) {DCGM host engine\\health checks, profiling\\module, dcgmi diag};
+  \node[comp, small, minimum width=34mm] (exp) at (8.22,0) {dcgm-exporter (DaemonSet)\\:9400/metrics, pod / namespace\\labels, CSV or YAML counters};
+  \node[db, font=\sffamily\scriptsize] (prom) at (12.94,0) {Prometheus\\15 s scrape};
+  \node[box=navy, small, minimum width=32mm] (graf) at (17.36,0) {Grafana dashboard 12239\\+ per-team showback};
+  \node[note, align=center] (n) at (12.94,1.6) {Compare GPU activity with available queue\\and batch metrics in Prometheus. For vLLM,\\include KV-cache use and MFU when enabled.};
+  \node[bad, small, minimum width=32mm] (rules) at (12.94,-2.45) {PrometheusRule definitions\\urgent impact: page; recoverable\\fault: automation; throttling:\\ticket; idle GPUs: cost};
+  \node[bad, small, minimum width=26mm] (am) at (17.36,-2.45) {Alertmanager\\gpu-platform on-call};
+  \node[comp, small, minimum width=34mm] (npd) at (2.32,-2.3) {Node Problem Detector /\\cloud node agent\\NodeCondition from DCGM health};
+  \node[svc, small, minimum width=32mm] (rem) at (7.58,-2.3) {remediation controller\\scoped approved playbook\\contain, diagnose, verify};
   \draw[flow] (g) -- (dcgm);
   \draw[flow] (dcgm) -- (exp);
   \draw[flow] (prom.west) -- (exp.east);
@@ -38,6 +38,8 @@
 \end{adjustbox}\end{mlfigure}
 \source{NVIDIA DCGM and dcgm-exporter 4.6.0-4.8.3 (July 2026); Grafana dashboard 12239.}
 
+\courseTerms{197.88}{7.6}{\textcolor{termKey}{\textbf{NVIDIA}} Management Library \textcolor{termKey}{\textbf{(NVML)}} exposes \textcolor{termKey}{\textbf{GPU}} information to software. Data Center \textcolor{termKey}{\textbf{GPU}} Manager \textcolor{termKey}{\textbf{(DCGM)}} uses}
+\courseTerms{207.00}{7.6}{device data for monitoring and diagnostics.}
 \end{frame}
 
 \mlopsFrameContext{v7-day09-restored-065}
@@ -53,6 +55,8 @@
 \end{coursevisual}
 \endgroup
 \source{NVIDIA DCGM profiling metrics documentation; vLLM \inlinecode{--enable-mfu-metrics} (August 2026).}
+\courseTerms{209.77}{7.6}{Streaming multiprocessors \textcolor{termKey}{\textbf{(SMs)}} execute \textcolor{termKey}{\textbf{GPU}} work. A kernel running on one \textcolor{termKey}{\textbf{SM}} can make the \textcolor{termKey}{\textbf{GPU}} appear busy even}
+\courseTerms{218.89}{7.6}{when other \textcolor{termKey}{\textbf{SMs}} are idle.}
 \end{frame}
 
 \mlopsFrameContext{v7-day09-restored-066}
@@ -113,6 +117,8 @@ How much does each team spend? & DCGM: power and energy. Kubernetes: Pod and nam
 \bottomrule
 \end{tabularx}
 \source{NVIDIA DCGM profiling fields, vLLM production metrics and Kubernetes resource metrics.}
+\courseTerms{207.88}{7.6}{A double-bit error detected by error-correcting code \textcolor{termKey}{\textbf{(ECC)}} can indicate a memory integrity problem. Check the device’s}
+\courseTerms{217.00}{7.6}{health reports before returning it to service.}
 \end{frame}
 
 \mlopsFrameContext{v7-day09-restored-068}
@@ -121,9 +127,9 @@ How much does each team spend? & DCGM: power and energy. Kubernetes: Pod and nam
 \lefthyphenmin=3\relax\righthyphenmin=3\relax\uchyph=0\relax
 \begin{referencecanvas}
 \toolLead{After an Xid event, preserve the first failure records, contain the fault according to its impact, and verify recovery before returning the GPU to service.}
-\toolNode{xidobserve}{0}{1.05}{4.35}{1.9}{refSkyPale}{Evidence capture}{Record first Xid, recovery action, UUID and time. Correlate app/rank, driver/firmware, ECC/remap, PCIe and fabric evidence. Preserve data before reset.}
-\toolNode{xidcontain}{5.1}{1.05}{4.35}{1.9}{refPurplePale}{Scoped containment}{Follow the platform-specific recovery action. Cordon blocks new placement. Drain/restart/reset depends on workload impact and disruption policy.}
-\toolNode{xidverify}{10.2}{1.05}{4.35}{1.9}{refGreenPale}{Verified recovery}{Run the supported diagnostic and workload checks. Confirm health and service SLIs before reuse. Escalate recurrence with the evidence bundle.}
+\toolNode{xidobserve}{0}{1.05}{4.35}{1.9}{dgCloud}{Evidence capture}{Record first Xid, recovery action, UUID and time. Correlate app/rank, driver/firmware, ECC/remap, PCIe and fabric evidence. Preserve data before reset.}
+\toolNode{xidcontain}{5.1}{1.05}{4.35}{1.9}{dgLilac}{Scoped containment}{Follow the platform-specific recovery action. Cordon blocks new placement. Drain/restart/reset depends on workload impact and disruption policy.}
+\toolNode{xidverify}{10.2}{1.05}{4.35}{1.9}{dgMint}{Verified recovery}{Run the supported diagnostic and workload checks. Confirm health and service SLIs before reuse. Escalate recurrence with the evidence bundle.}
 \draw[tool arrow] (xidobserve.east)--(xidcontain.west);
 \draw[tool arrow] (xidcontain.east)--(xidverify.west);
 \toolNote{0}{3.3}{7}{Applied incident example}{09:00 serving errors rise. First event is Xid 79 on GPU A. Preserve rank logs, UUID, PCIe/power events and driver context before reset. Use Day 1\textquotesingle s catalog to interpret the event.}
@@ -131,6 +137,7 @@ How much does each team spend? & DCGM: power and energy. Kubernetes: Pod and nam
 \toolTakeaway{An Xid is an error observation. An Xid alone cannot tell you what caused the fault, whether to replace the GPU or whether to drain the node.}
 \end{referencecanvas}
 
+\courseTerms{230.33}{7.6}{Use the \textcolor{termKey}{\textbf{GPU’s}} universally unique identifier \textcolor{termKey}{\textbf{(UUID)}} to match an Xid driver error with the same physical \textcolor{termKey}{\textbf{GPU}} across logs.}
 \end{frame}
 
 \mlopsFrameContext{v7-day09-restored-069}

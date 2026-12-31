@@ -1,15 +1,15 @@
 \mlopsFrameContext{v54-day03-architecture}
 \begin{frame}[label=v54-day03-architecture]{Training and Model Lifecycle}
 \begin{referencecanvas}
-\dayMapLead{Training produces a candidate model. Evaluation checks whether it meets release requirements, and production feedback guides the next experiment.}
+\dayMapLead{Training produces a candidate. Evaluation includes red-teaming, where testers try to provoke unsafe behavior. Production feedback guides the next run.}
 \dayMapKey
 
-\dayMapBox{train}{0}{1.35}{4.3}{1.85}{refSkyPale}{Training and search}{Distributed strategies and checkpointing run reproducible trials. Optuna / Ray Tune explore a bounded search space.}
-\dayMapBox{evaluate}{5.15}{1.35}{4.3}{1.85}{refGreenPale}{Evaluation evidence}{Compare benchmarks, critical slices, calibration and uncertainty. Synthetic data and red-teaming extend risk coverage.}
-\dayMapBox{registry}{10.3}{1.35}{4.3}{1.85}{refPurplePale}{Model registry}{Version the candidate, artifacts and lifecycle state. Attach evaluation evidence and release requirements.}
-\dayMapBox{lineage}{0}{4.05}{4.3}{1.95}{refPale}{Experiment lineage}{MLflow connects data, code, configuration, metrics and checkpoints to each run and candidate.}
-\dayMapBox{feedback}{5.15}{4.05}{4.3}{1.95}{refGreenPale}{Active learning feedback}{Select valuable cases, obtain labels and retain an independent evaluation cohort for the next candidate.}
-\dayMapBox{promote}{10.3}{4.05}{4.3}{1.95}{refSkyPale}{Reviewed promotion}{Approve a pinned candidate and hand it to delivery. Use production results to decide what to test in the next experiment.}
+\dayMapBox{train}{0}{1.35}{4.3}{1.85}{dgIce}{Training and search}{Distributed strategies and checkpointing run reproducible trials. Optuna / Ray Tune explore a bounded search space.}
+\dayMapBox{evaluate}{5.15}{1.35}{4.3}{1.85}{dgLilac}{Evaluation evidence}{Compare benchmarks, critical slices, calibration and uncertainty. Use synthetic data to test additional risks.}
+\dayMapBox{registry}{10.3}{1.35}{4.3}{1.85}{dgSand}{Model registry}{Version the candidate, artifacts and lifecycle state. Attach evaluation evidence and release requirements.}
+\dayMapBox{lineage}{0}{4.05}{4.3}{1.95}{dgSand}{Experiment lineage}{MLflow connects data, code, configuration, metrics and checkpoints to each run and candidate.}
+\dayMapBox{feedback}{5.15}{4.05}{4.3}{1.95}{dgMint}{Active learning feedback}{Select valuable cases, obtain labels and retain an independent evaluation cohort for the next candidate.}
+\dayMapBox{promote}{10.3}{4.05}{4.3}{1.95}{dgLilac}{Reviewed promotion}{Approve a pinned candidate and hand it to delivery. Use production results to decide what to test in the next experiment.}
 \draw[day map data] (train.east)--(evaluate.west);
 \draw[day map data] (evaluate.east)--(registry.west);
 \draw[day map data] (train.south)--(lineage.north);

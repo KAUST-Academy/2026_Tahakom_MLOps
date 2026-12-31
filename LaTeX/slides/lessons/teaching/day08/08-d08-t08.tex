@@ -13,8 +13,10 @@
 \overviewstyle
 \overviewlead{Reuse a prediction or route to a cheaper model only when the result remains valid for the caller and task.}
 \begin{coursevisual}[standard]{2}
+\visualrow{%
 \visualnode{a1}{(0,0)}{Cache identity}{A cache key must identify the model, relevant data, and request semantics.\par\medskip\emphk{Cache behavior} Measure hit rate and invalidation behavior under the real workload.}
 \visualnode{a2}{(\mlopsVisualTwoStep,0)}{Cascade routing}{A cascade routes difficult cases to a more expensive stage.\par\medskip\emphk{Complete path evaluation} Evaluate the complete cascade rather than only its cheapest stage.}
+}
 \end{coursevisual}
 \endgroup
 \end{frame}
@@ -44,6 +46,34 @@
   \item \textbf{Degrade}: return a partial answer with a flag rather than wait (C08.1 degraded mode).
 \end{itemize}
 \end{columns}
+\courseTerms{163.38}{7.6}{When one request needs responses from several services, each additional call creates another opportunity for a slow}
+\courseTerms{172.50}{7.6}{response to delay the whole request.}
+%
+% Teaching diagram 603 | local coordinates in bp, increasing downwards
+\begin{tikzpicture}[remember picture,overlay]
+\begin{scope}[shift={([xshift=20bp,yshift=-186bp]current page.north west)},x=1bp,y=-1bp,
+ every node/.style={font=\refSmall,text=dgInk,inner sep=0pt,align=center},
+ tile/.style={rounded corners=2pt,line width=.5pt,inner sep=1pt},
+ alert/.style={draw=refRose,fill=refRosePale},
+ path arrow/.style={draw=dgPlum,line width=.72pt,-{Stealth[length=3.6bp,width=3bp]}},
+ signal/.style={path arrow,draw=dgControl,dash pattern=on 2.5bp off 1.6bp}]
+\node[tile,dg input,minimum width=78bp,minimum height=30bp] at (40,21) {Send three\\parallel calls};
+\draw[dgPlum,line width=.72pt] (79, 21) -- (92, 21);
+\draw[dgPlum,line width=.72pt] (92, 3) -- (92, 39);
+\draw[path arrow] (92, 3) -- (105, 3);
+\node[tile,dg input,minimum width=70bp,minimum height=13bp] at (140.0,3) {A   70 ms};
+\draw[signal] (175, 3) -- (321, 3);
+\draw[path arrow] (92, 21) -- (105, 21);
+\node[tile,dg logic,minimum width=116bp,minimum height=13bp] at (163.0,21) {B   116 ms};
+\draw[signal] (221, 21) -- (321, 21);
+\draw[path arrow] (92, 39) -- (105, 39);
+\node[tile,dg object,minimum width=203bp,minimum height=13bp] at (206.5,39) {C   203 ms};
+\draw[signal] (308, 39) -- (321, 39);
+\draw[dgControl,line width=1bp] (321, 0) -- (321, 42);
+\draw[path arrow] (321, 21) -- (336, 21);
+\node[tile,dg component,minimum width=76bp,minimum height=30bp] at (375,21) {Wait for all\\Finish at 203 ms};
+\end{scope}
+\end{tikzpicture}
 \end{frame}
 
 \mlopsFrameContext{v64-d08-routing}
@@ -74,6 +104,8 @@ Power of two choices & large fleets; cheap, nearly as good as global least-loade
 \trainingcard[\mlopsCardGridHeight]{Measure fragmentation}{Track free GPUs per node, not only total free GPUs; alert when total is high but no node has two.}
 \end{traininggrid}
 \endgroup
+\courseTerms{225.77}{7.6}{Multi-Instance \textcolor{termKey}{\textbf{GPU}} \textcolor{termKey}{\textbf{(MIG)}} partitions a supported \textcolor{termKey}{\textbf{GPU}} into hardware instances. Free capacity can be unusable if no}
+\courseTerms{234.89}{7.6}{available instance fits the request.}
 \end{frame}
 
 \mlopsFrameContext{v64-d08-noisy}
@@ -89,6 +121,8 @@ Model server queue & one tenant's burst queues everyone & per-tenant concurrency
 Shared dependency & a feature store or cache saturates & per-client rate limits; bulkheads (separate pools per caller)\\
 \bottomrule
 \end{tabularx}
+\courseTerms{184.38}{7.6}{Linux \textcolor{termKey}{\textbf{CPU}} bandwidth controls can throttle a container after it uses its \textcolor{termKey}{\textbf{CPU}} quota. \textcolor{termKey}{\textbf{CFS}} refers to the Completely Fair}
+\courseTerms{193.50}{7.6}{Scheduler.}
 \end{frame}
 
 \mlopsFrameContext{v64-d08-bottleneck}

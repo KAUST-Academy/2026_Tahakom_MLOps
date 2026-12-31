@@ -50,15 +50,17 @@
     before skip=0pt,after skip=0pt,fontupper=\trainingfont\raggedright]
     \trainingheading{#1}\quad #2
   \end{tcolorbox}}
+\tikzset{dg role/v1/.style={dg input},dg role/v2/.style={dg logic},
+  dg role/v3/.style={dg component},dg role/v4/.style={dg infra}}
 \newcommand{\trainingflownode}[4]{%
   \mlopsChooseCardPalette{#3}%
-  \node[mlops unified node,anchor=north west,draw=none,fill=\mlopsActiveCardFill,rounded corners=\mlopsCardRadius,
-    line width=\mlopsCardBorder,inner sep=\mlopsFlowPadding] (#1) at (#2) {%
+  \node[dg panel,dg role=#1,anchor=north west,
+    inner sep=\mlopsFlowPadding] (#1) at (#2) {%
     \begin{minipage}[t][\mlopsFlowNodeHeight][t]{\mlopsFlowWidth}
       \trainingfont\raggedright\hyphenpenalty=500\exhyphenpenalty=50
-      \trainingheading{#3}\mlopsCardBreak#4\vfill
+      \diagramStepColors\trainingheading{#3}\mlopsCardBreak#4\vfill
     \end{minipage}};}
-\newcommand{\trainingarrow}{\draw[-{Stealth[length=1.8mm,width=1.3mm]},mlBlue,line width=0.8pt]}
+\newcommand{\trainingarrow}{\draw[-{Stealth[length=1.8mm,width=1.3mm]},dgPlum,line width=0.8pt]}
 % Four-card processes keep their complete text and read from left to right.
 \newcount\mlopsFlowIndex
 
@@ -67,7 +69,7 @@
   \let\mlopsFlowUnderscore\_\renewcommand{\_}{\mlopsFlowUnderscore\allowbreak}%
   \texttt{#1}}}
 \NewDocumentEnvironment{trainingflowrow}{O{standard}}{%
-  \par\begingroup\centering\mlopsFlowIndex=0
+  \par\begingroup\centering\diagramStepColors\mlopsFlowIndex=0
   \let\inlinecode\mlopsFlowInlineCode
   \def\mlopsRowFlowHeight{\mlopsFourFlowHeight}%
   \def\mlopsRowFlowBody{\mlopsfont{visual-body}}%
@@ -84,12 +86,12 @@
   \advance\mlopsFlowIndex by1
   \edef\mlopsFlowName{flow\the\mlopsFlowIndex}%
   \pgfmathsetlengthmacro{\mlopsFlowX}{(\the\mlopsFlowIndex-1)*\mlopsVisualFourStep}%
-  \node[mlops unified node,anchor=north west,draw=none,fill=\mlopsActiveCardFill,
+  \dgChoose{\the\mlopsFlowIndex}\node[dg panel,dg step,anchor=north west,
     rounded corners=\mlopsCardRadius,inner sep=\mlopsVisualPadding]
     (\mlopsFlowName) at (\mlopsFlowX,0) {%
       \begin{minipage}[t][\mlopsRowFlowHeight][t]{\mlopsVisualFourWidth}%
         \raggedright\hyphenpenalty=700\exhyphenpenalty=50
-        {\mlopsRowFlowHeading\bfseries\color{refPurpleInk}\mlopsStyledHeading{#1}}\mlopsCardBreak%
+        {\mlopsRowFlowHeading\bfseries\color{dgInk}\mlopsStyledHeading{#1}}\mlopsCardBreak%
         {\mlopsRowFlowBody #2\par}\vfill
       \end{minipage}};%
   \ifnum\mlopsFlowIndex>1

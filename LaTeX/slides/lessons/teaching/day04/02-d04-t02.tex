@@ -12,9 +12,9 @@
 \lefthyphenmin=3\relax\righthyphenmin=3\relax\uchyph=0\relax
 \begin{referencecanvas}
 \toolLead{Terraform calls provider APIs to apply reviewed infrastructure changes and records the resources it manages in shared state.}
-\toolNode{n0}{0.0}{1.35}{4.467}{1.65}{refSkyPale}{Declare resources}{Modules describe network, identity, storage and compute}
-\toolNode{n1}{5.067}{1.35}{4.467}{1.65}{refPurplePale}{Review the plan}{Review planned resource creations, updates, and deletions in dependency order}
-\toolNode{n2}{10.133}{1.35}{4.467}{1.65}{refGreenPale}{Apply approved changes}{Providers call infrastructure APIs and update state}
+\toolNode{n0}{0.0}{1.35}{4.467}{1.65}{dgCloud}{Declare resources}{Modules describe network, identity, storage and compute}
+\toolNode{n1}{5.067}{1.35}{4.467}{1.65}{dgLilac}{Review the plan}{Review planned resource creations, updates, and deletions in dependency order}
+\toolNode{n2}{10.133}{1.35}{4.467}{1.65}{dgCloud}{Apply approved changes}{Providers call infrastructure APIs and update state}
 \draw[tool arrow] (n0.east) -- (n1.west);
 \draw[tool arrow] (n1.east) -- (n2.west);
 \toolNote{0}{3.8}{7.0}{Platform layer}{Provision the foundation beneath Kubernetes and ML services. Application rollout remains a separate delivery concern.}
@@ -28,19 +28,19 @@
 \mlopsFrameContext{v7-day04-restored-021}
 
 \begin{frame}[label=v7-day04-restored-021]{Infrastructure Plan Validation and Application}
-\courseIntro{Trace the infrastructure change from pull request to apply. Check that the saved plan matches the approved commit.}
+\courseIntro{Terraform reads HashiCorp Configuration Language (HCL). Open Policy Agent (OPA) checks the plan before approval. Apply the reviewed plan from the approved commit.}
 \begin{mlfigure}% --- inlined from figures/day04/iac-loop.tikz ---
 \begin{tikzpicture}[font=\sffamily\scriptsize]
   \node[comp, small] (pr) at (0mm,0mm) {pull request\\(HCL change)};
-  \node[comp, small] (plan) at (38mm,0mm) {terraform plan\\-out=plan.bin};
-  \node[box=purple, small] (pol) at (76mm,0mm) {policy on plan JSON\\Trivy / Checkov / OPA};
-  \node[box=sky, small] (comment) at (114mm,0mm) {redacted plan summary\\+ policy verdicts};
-  \node[box=teal, small] (merge) at (152mm,0mm) {review final commit\\and saved plan};
-  \node[svc, font=\sffamily\scriptsize, minimum width=26mm] (apply) at (152mm,-24mm) {apply reviewed plan\\env gate, OIDC role};
-  \node[db, font=\sffamily\scriptsize] (state) at (114mm,-24mm) {remote state\\S3 lock, read, write};
-  \node[shape=cloud, cloud puffs=13, cloud ignores aspect, draw=mlGray, fill=mlBg, minimum width=26mm, minimum height=13mm, align=center, font=\sffamily\scriptsize] (cloud) at (76mm,-24mm) {GPU pools,\\buckets, registries};
-  \node[box=amber, small] (drift) at (38mm,-24mm) {nightly plan\\-detailed-exitcode};
-  \node[bad, small] (alert) at (0mm,-24mm) {drift: exit code 2\\ticket / page};
+  \node[comp, small] (plan) at (35mm,0mm) {terraform plan\\-out=plan.bin};
+  \node[box=purple, small] (pol) at (70mm,0mm) {policy on plan JSON\\Trivy / Checkov / OPA};
+  \node[box=sky, small] (comment) at (105mm,0mm) {redacted plan summary\\+ policy verdicts};
+  \node[box=teal, small] (merge) at (140mm,0mm) {review final commit\\and saved plan};
+  \node[svc, font=\sffamily\scriptsize, minimum width=26mm] (apply) at (140mm,-24mm) {apply reviewed plan\\env gate, OIDC role};
+  \node[db, font=\sffamily\scriptsize] (state) at (105mm,-24mm) {remote state\\S3 lock, read, write};
+  \node[shape=cloud, cloud puffs=13, cloud ignores aspect, draw=mlGray, fill=mlBg, minimum width=26mm, minimum height=13mm, align=center, font=\sffamily\scriptsize] (cloud) at (70mm,-24mm) {GPU pools,\\buckets, registries};
+  \node[box=amber, small] (drift) at (35mm,-24mm) {nightly plan\\-detailed-exitcode};
+  \node[bad, small] (alert) at (0mm,-24mm) {changes: exit code 2\\ticket / page};
   \draw[flow] (pr) -- (plan); \draw[flow] (plan) -- (pol); \draw[flow] (pol) -- (comment); \draw[flow] (comment) -- (merge);
   \draw[flow] (merge) -- (apply);
   \draw[flow both] (apply) -- (state);
@@ -53,8 +53,8 @@
 \end{mlfigure}
 \begin{itemize}
   \item Apply calls provider APIs to change resources. State maps resource addresses to remote objects.
-  \item Enable state locking and encrypt state with KMS. Protect saved plans and redact sensitive output.
-  \item Bind approval to the final commit and exact saved plan; re-plan/re-approve after changes. Drift exit code 2 means changes
+  \item Enable state locking and encrypt state with a key management service (KMS). Protect saved plans and redact sensitive output.
+  \item Approve the exact saved plan and commit. Reapprove changes. Exit code 2 means changes. Check for configuration edits, drift or other causes.
 \end{itemize}
 \source{Terraform and OpenTofu docs; HCP Terraform health assessments (Standard/Premium tiers), 2026.}
 
@@ -63,19 +63,42 @@
 % >>> phase2 content
 \mlopsFrameContext{v64-d04-tf-state}
 \begin{frame}[label=v64-d04-tf-state]{Terraform State, Locking and Isolation}
-\courseIntro{When multiple engineers manage infrastructure, shared state must stay accessible without allowing conflicting updates.}
-\slidetablesmall
+\compactIntro{When multiple engineers manage infrastructure, shared state must stay accessible without allowing conflicting updates.}
+\slidetablesmall\fontsize{7bp}{8bp}\selectfont\renewcommand{\arraystretch}{1.0}
 \begin{tabularx}{\linewidth}{@{}lYY@{}}\toprule
 \headrow \colhead{Decision} & \colhead{Course default} & \colhead{Why}\\ \midrule
 Where state lives & S3 bucket, versioned and encrypted, one key per team & state is the source of truth for what Terraform owns; a laptop copy diverges\\
 \lightrow Locking & \inlinecode{use\_lockfile = true} (S3-native lock, Terraform 1.10+) & concurrent writes risk corruption; the lock makes the second one wait or fail\\
 Blast radius & separate state per environment and per team, not one big state & Separate state files keep resource records apart. Scope IAM roles and provider credentials to restrict changes\\
-\lightrow Secrets in state & Plan and apply read state. Only apply writes state. & Restrict sensitive state. Grant lock users separate read, write and delete access to the lock file.\\
-Workspaces & avoid for environments; use separate directories or keys & workspaces share code and backend, so prod and dev differ only by a variable\\
+\lightrow Secrets in state & Plan and apply read state. Apply and commands such as \inlinecode{state mv} can write it. & Restrict state writes. Grant separate read, write and delete access to the lock file.\\
+Workspaces & Use separate configurations and access controls for stronger isolation. & CLI workspaces keep separate state in a shared backend.\\
 \bottomrule
 \end{tabularx}
-\vspace{\mlopsGapBlock}
-\trainingband{Lab C04.2}{\file{platform/terraform/sandbox/backend.tf}: one bucket per cohort, \inlinecode{key = sandbox/<team>/terraform.tfstate}, native locking, no local state.}
+\vspace{2bp}
+\def\trainingfont{\refSmall}\def\mlopsBandVerticalPadding{2pt}\trainingband{Lab C04.2}{\file{platform/terraform/sandbox/backend.tf}: one bucket per cohort, \inlinecode{key = sandbox/<team>/terraform.tfstate}, native locking, no local state.}
+\courseTerms{234.83}{7.6}{Identity and access management \textcolor{termKey}{\textbf{(IAM)}} policies control which users and services can read or modify the state.}
+%
+% Teaching diagram 239 | local coordinates in bp, increasing downwards
+\begin{tikzpicture}[remember picture,overlay]
+\begin{scope}[shift={([xshift=20bp,yshift=-208bp]current page.north west)},x=1bp,y=-1bp,
+ every node/.style={font=\refSmall,text=dgInk,inner sep=0pt,align=center},
+ tile/.style={rounded corners=2pt,line width=.5pt,inner sep=1pt},
+ alert/.style={draw=refRose,fill=refRosePale},
+ path arrow/.style={draw=dgPlum,line width=.72pt,-{Stealth[length=3.6bp,width=3bp]}},
+ signal/.style={path arrow,draw=dgControl,dash pattern=on 2.5bp off 1.6bp}]
+\path[draw=dgGold,fill=dgSand] (1,-3) -- (1,14) .. controls (1,17) and (73,17) .. (73,14) -- (73,-3) -- cycle;
+\draw[dgGold,fill=dgSand] (37,-3) ellipse[x radius=36bp,y radius=2bp];
+\node at (37,7) {S3 state\\\texttt{terraform.tfstate}};
+\node[tile,dg input,minimum width=46bp,minimum height=21bp] at (152,6) {Engineer A};
+\draw[path arrow] (129,9) -- (73,9);
+\node at (101,3) {Read/write state};
+\node[tile,dg logic,minimum width=96bp,minimum height=21bp] at (272,6) {S3 lock file\\\texttt{terraform.tfstate.tflock}};
+\draw[signal] (175,9) -- (224,9);
+\node at (199.5,3) {Acquire lock};
+\node[tile,alert,minimum width=79bp,minimum height=24bp] at (373,6) {Engineer B\\Lock held by A\\Wait or fail};
+\draw[signal] (333.5,6) -- (320,6);
+\end{scope}
+\end{tikzpicture}
 \end{frame}
 
 \mlopsFrameContext{v64-d04-tf-modules}
@@ -113,18 +136,18 @@ variable "instance_types" {
 
 \mlopsFrameContext{v64-d04-tf-workflow}
 \begin{frame}[label=v64-d04-tf-workflow]{Plan in Review, Apply from Main}
-\compactIntro{Review the plan in the pull request. Reserve permission to apply changes for the trusted branch.}
+\compactIntro{The lab approves the environment. If approval must cover exact changes, review and approve the final saved plan before applying it.}
 \begingroup
 \begin{trainingflowrow}[standard]
 \trainingflowcard{1 Pull request}{Validate and scan. The planning role reads resources and state, locks state and posts a summary.}
 \trainingflowcard{2 Review}{Review the code and plan together. Check additions, replacements and deletions.}
-\trainingflowcard{3 Apply on main}{After the infra environment approval, use the apply role to generate and apply a fresh plan.}
+\trainingflowcard{3 Apply on main}{After environment approval, the apply role generates and applies a fresh plan.}
 \trainingflowcard{4 Nightly drift}{With \cmd{-detailed-exitcode}, 2 means a successful plan with changes. Investigate the cause.}
 \end{trainingflowrow}
 \vspace{3pt}
 \begin{traininggrid}{2}
-\trainingcard[2.0cm]{Never apply from a PR}{Keep apply credentials away from pull requests. Limit plan credentials to trusted workflows.}
-\trainingcard[2.0cm]{GPU specifics}{Ignore autoscaled \inlinecode{desired\_size}; roll new GPU AMIs with \inlinecode{update\_config.max\_unavailable = 1} and Kueue draining.}
+\trainingcard[2.15cm]{Never apply from a PR}{Keep apply credentials away from pull requests. Limit plan credentials to trusted workflows.}
+\trainingcard[2.15cm]{GPU specifics}{Pin the reviewed Amazon Machine Image (AMI) ID for the OS and software. Ignore autoscaled \inlinecode{desired\_size}. Drain via Kueue. Use \inlinecode{update\_config.max\_unavailable = 1}.}
 \end{traininggrid}
 \endgroup
 \source{Course repository: \file{labs/C04.2-gpu-infrastructure-delivery/workflows/iac.yml} (plan, drift, apply jobs).}
@@ -170,15 +193,16 @@ variable "instance_types" {
 \begin{frame}[label=v7-day04-core-130]{Packaging Serving Infrastructure with Helm}
 \begin{referencecanvas}
 \refineLead{Helm packages Kubernetes resources into a chart. Use reviewed values and pinned image and model versions to install and test the same release consistently.}
-\refineBox{flow0}{0.0}{1.2}{4.45}{2.55}{refPurplePale}{\inlineStepTitle{1}{Package the service}}{Chart.yaml, values.yaml and templates define the resources. Include required CRDs and test hooks where applicable.}
-\refineBox{flow1}{5.075}{1.2}{4.45}{2.55}{refSkyPale}{\inlineStepTitle{2}{Resolve environment values}}{Apply reviewed environment settings. Validate values.schema.json and pin model/image identities with resource and routing policy.}
-\refineBox{flow2}{10.15}{1.2}{4.45}{2.55}{refGreenPale}{\inlineStepTitle{3}{Test the installed contract}}{Lint and render the chart, then install it in an isolated target environment. Send a golden test request and check the prediction against the expected response.}
+\refineBox{flow0}{0.0}{1.2}{4.45}{2.55}{dgIce}{\inlineStepTitle{1}{Package the service}}{Chart.yaml, values.yaml and templates define the resources. Include required CRDs and test hooks where applicable.}
+\refineBox{flow1}{5.075}{1.2}{4.45}{2.55}{dgLilac}{\inlineStepTitle{2}{Resolve environment values}}{Apply reviewed environment settings. Validate values.schema.json and pin model/image identities with resource and routing policy.}
+\refineBox{flow2}{10.15}{1.2}{4.45}{2.55}{dgMint}{\inlineStepTitle{3}{Test the installed contract}}{Lint and render the chart, then install it in an isolated target environment. Send a golden test request and check the prediction against the expected response.}
 \draw[refine arrow] (flow0.east) -- (flow1.west);
 \draw[refine arrow] (flow1.east) -- (flow2.west);
 \refineText{0}{4.18}{7.0}{Delivery integration}{GitOps controllers can render Helm charts and reconcile approved intent. Packaging and production traffic control are different responsibilities.}
 \refineText{7.55}{4.18}{7.05}{Failure example}{A chart can pass YAML linting while the runtime cannot load the model or produces an incompatible response.}
 \refineBand{5.65}{Promote the reviewed values and artifact tuple. Helm test hooks can send a request to the installed service and check its response after static checks pass.}
 \end{referencecanvas}
+\courseTerms{234.33}{7.6}{Custom resource definitions \textcolor{termKey}{\textbf{(CRDs)}} register the Kubernetes resource types that the serving controllers manage.}
 \end{frame}
 
 \mlopsFrameContext{v30-intro-argo-cd}
@@ -186,10 +210,10 @@ variable "instance_types" {
 \begin{frame}[label=v30-intro-argo-cd]{Argo CD Application Delivery}
 \begin{referencecanvas}\hyphenpenalty=10000\relax
 \toolLead{Argo CD compares the approved Git configuration with live Kubernetes resources.}
-\toolNode{n0}{0}{1.15}{3.95}{1.35}{refSkyPale}{Git revision}{Reviewed YAML, Helm values or Kustomize files}
-\toolNode{n1}{4.8}{1.15}{3.95}{1.35}{refPurplePale}{Render and compare}{Check rendered objects against live state}
-\toolNode{n2}{4.8}{3.35}{3.95}{1.35}{refGreenPale}{Synchronize}{Use manual or automatic sync}
-\toolNode{n3}{0}{3.35}{3.95}{1.35}{refPale}{Observe health}{Track sync status and health}
+\toolNode{n0}{0}{1.15}{3.95}{1.35}{dgLilac}{Git revision}{Reviewed YAML, Helm values or Kustomize files}
+\toolNode{n1}{4.8}{1.15}{3.95}{1.35}{dgLilac}{Render and compare}{Check rendered objects against live state}
+\toolNode{n2}{4.8}{3.35}{3.95}{1.35}{dgMint}{Synchronize}{Use manual or automatic sync}
+\toolNode{n3}{0}{3.35}{3.95}{1.35}{dgCloud}{Observe health}{Track sync status and health}
 \draw[tool arrow] (n0.east) -- (n1.west);
 \draw[tool arrow] (n1.south) -- (n2.north);
 \draw[tool arrow] (n2.west) -- (n3.east);
@@ -207,10 +231,10 @@ variable "instance_types" {
 \begin{frame}[label=v30-intro-flux]{Flux GitOps Reconciliation}
 \begin{referencecanvas}
 \toolLead{Flux controllers pull declared configuration from a source and reconcile Kubernetes resources with it.}
-\toolNode{n0}{0}{1.65}{3.6}{1.45}{refSkyPale}{Source controller}{Fetch Git, OCI or chart sources}
-\toolNode{n1}{4.55}{1.05}{4.3}{1.15}{refPurplePale}{Kustomize controller}{Build and reconcile declared manifests}
-\toolNode{n2}{4.55}{2.55}{4.3}{1.15}{refGreenPale}{Helm controller}{Reconcile HelmRelease resources}
-\toolNode{n3}{9.8}{1.65}{4.8}{1.45}{refPale}{Cluster resources}{Controllers converge workloads toward the declared state}
+\toolNode{n0}{0}{1.65}{3.6}{1.45}{dgIce}{Source controller}{Fetch Git, OCI or chart sources}
+\toolNode{n1}{4.55}{1.05}{4.3}{1.15}{dgLilac}{Kustomize controller}{Build and reconcile declared manifests}
+\toolNode{n2}{4.55}{2.55}{4.3}{1.15}{dgLilac}{Helm controller}{Reconcile HelmRelease resources}
+\toolNode{n3}{9.8}{1.65}{4.8}{1.45}{dgMint}{Cluster resources}{Controllers converge workloads toward the declared state}
 \draw[tool arrow] ([yshift=3mm]n0.east) -- ++(.45,0) |- (n1.west);
 \draw[tool arrow] ([yshift=-3mm]n0.east) -- ++(.45,0) |- (n2.west);
 \draw[tool arrow] (n1.east) -- ++(.43,0) |- ([yshift=3mm]n3.west);
@@ -221,6 +245,7 @@ variable "instance_types" {
 \canvasSource{Source: \href{https://fluxcd.io/flux/}{official Flux GitOps Reconciliation documentation}}
 \end{referencecanvas}
 
+\courseTerms{227.08}{7.6}{Flux can fetch artifacts from an Open Container Initiative \textcolor{termKey}{\textbf{(OCI)}} registry as well as from Git.}
 \end{frame}
 
 \mlopsFrameContext{v7-day04-core-133}
@@ -228,11 +253,11 @@ variable "instance_types" {
 \begin{frame}[label=v7-day04-core-133]{GitOps Synchronization Policy}
 \begin{referencecanvas}
 \refineLead{Identify what triggers a comparison, a Git sync or a repair of manual cluster changes.}
-\refineBox{argo}{0}{1.0}{7.0}{1.62}{refSkyPale}{Argo CD reference}{v3.5.1: ApplicationSets, sync waves, Helm 4 and commit-signature verification. Source Hydrator beta exposes rendered manifests for review.}
-\refineBox{flux}{7.6}{1.0}{7.0}{1.62}{refPurplePale}{Flux reference}{v2.9.4: GitRepository / OCIRepository feed Kustomization and HelmRelease controllers. Review each controller's dependency and reconciliation policy.}
-\refineBox{poll}{0}{3.0}{4.3}{1.7}{refPale}{Detect revisions}{Default reconciliation polling is 120 s plus up to 60 s jitter. Webhooks can notify changes.}
-\refineBox{sync}{5.15}{3.0}{4.3}{1.7}{refSkyPale}{Apply approved state}{Auto-sync evaluates the commit SHA and application parameters. Configure retry policy explicitly.}
-\refineBox{heal}{10.3}{3.0}{4.3}{1.7}{refGreenPale}{Repair live drift}{Enabled selfHeal can sync the same revision again. Its default timeout is 5 s, separately configured.}
+\refineBox{argo}{0}{1.0}{7.0}{1.62}{dgLilac}{Argo CD reference}{v3.5.1: ApplicationSets, sync waves, Helm 4 and commit-signature verification. Source Hydrator beta exposes rendered manifests for review.}
+\refineBox{flux}{7.6}{1.0}{7.0}{1.62}{dgLilac}{Flux reference}{v2.9.4: GitRepository / OCIRepository feed Kustomization and HelmRelease controllers. Review each controller's dependency and reconciliation policy.}
+\refineBox{poll}{0}{3.0}{4.3}{1.7}{dgMint}{Detect revisions}{Default reconciliation polling is 120 s plus up to 60 s jitter. Webhooks can notify changes.}
+\refineBox{sync}{5.15}{3.0}{4.3}{1.7}{dgLilac}{Apply approved state}{Auto-sync evaluates the commit SHA and application parameters. Configure retry policy explicitly.}
+\refineBox{heal}{10.3}{3.0}{4.3}{1.7}{dgIce}{Repair live drift}{Enabled selfHeal can sync the same revision again. Its default timeout is 5 s, separately configured.}
 \draw[refine arrow] (poll.east)--(sync.west);\draw[refine arrow] (sync.east)--(heal.west);
 \refineBand{5.2}{Keep secrets in an external authority or reviewed encrypted bootstrap. Use workload identity. Record a live hotfix in Git for reconciliation, or audit the pause and subsequent resumption of reconciliation.}
 \canvasSource{Source: Argo CD automated sync semantics; Flux sources and reconciliation. Version references retained from the course baseline.}
@@ -260,7 +285,7 @@ variable "instance_types" {
 \stacknode{deny}{8.2}{.87}{6.35}{.65}{3}{deny}
 \draw[stack edge] (request.east) -- (policy.west);
 \coordinate (policyfork) at ([xshift=.5cm]policy.east);
-\draw[draw=mlBlue,line width=.7pt] (policy.east) -- (policyfork);
+\draw[draw=dgPlum,line width=.7pt] (policy.east) -- (policyfork);
 \draw[stack edge] (policyfork) |- (accept.west);
 \draw[stack edge] (policyfork) |- (deny.west);
 \end{stackplacementcanvas}
@@ -295,8 +320,8 @@ resource "aws_eks_node_group" "gpu" {
 \end{code}
 \vspace{5.5pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{1}\enspace The taint keeps CPU work off GPU nodes; labels feed node selectors and Kueue flavors.\par}
-\column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{2}\enspace After creation, Terraform ignores changes to \inlinecode{desired\_size} so the autoscaler or parking process can manage it.\par}
+\column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{1}\enspace The full module’s GPU taint blocks Pods without a matching toleration. Even CPU-only Pods can tolerate the taint.\par}
+\column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{2}\enspace Labels support node selectors and Kueue flavors. Terraform ignores later changes to \inlinecode{desired\_size} so the autoscaler can adjust it.\par}
 \end{columns}
 \source{Course repository excerpt, C04.2. File and line references are in Code-examples.csv.}
 \end{frame}

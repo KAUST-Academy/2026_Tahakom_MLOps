@@ -12,9 +12,9 @@
 \hyphenpenalty=10000\relax\exhyphenpenalty=10000\relax
 \begin{referencecanvas}
 \toolLead{GStreamer connects media-processing elements into a pipeline that negotiates formats and manages buffer flow.}
-\toolNode{n0}{0.0}{1.35}{4.467}{1.65}{refSkyPale}{Source and decode}{Read the camera or file and produce decoded frames}
-\toolNode{n1}{5.067}{1.35}{4.467}{1.65}{refPurplePale}{Convert and process}{Connect compatible pads and negotiated media formats}
-\toolNode{n2}{10.133}{1.35}{4.467}{1.65}{refGreenPale}{Sink}{Render, encode or deliver the processed output}
+\toolNode{n0}{0.0}{1.35}{4.467}{1.65}{dgIce}{Source and decode}{Read the camera or file and produce decoded frames}
+\toolNode{n1}{5.067}{1.35}{4.467}{1.65}{dgLilac}{Convert and process}{Connect compatible pads and negotiated media formats}
+\toolNode{n2}{10.133}{1.35}{4.467}{1.65}{dgMint}{Sink}{Render, encode or deliver the processed output}
 \draw[tool arrow] (n0.east) -- (n1.west);
 \draw[tool arrow] (n1.east) -- (n2.west);
 \toolNote{0}{3.8}{7.0}{Flow control}{Queues decouple stages. Buffer limits and frame-dropping policies affect backpressure and how old frames are when processed.}
@@ -52,9 +52,9 @@
 \lefthyphenmin=3\relax\righthyphenmin=3\relax\uchyph=0\relax
 \begin{referencecanvas}
 \toolLead{DeepStream adds accelerated GStreamer components that decode video, batch frames, run inference and track objects on NVIDIA platforms.}
-\toolNode{n0}{0.0}{1.35}{4.467}{1.65}{refSkyPale}{Ingest and decode}{Normalize frames from supported video sources}
-\toolNode{n1}{5.067}{1.35}{4.467}{1.65}{refPurplePale}{Batch and infer}{Streammux combines inputs for supported inference plugins}
-\toolNode{n2}{10.133}{1.35}{4.467}{1.65}{refGreenPale}{Track and publish}{Attach object metadata and emit downstream events}
+\toolNode{n0}{0.0}{1.35}{4.467}{1.65}{dgIce}{Ingest and decode}{Normalize frames from supported video sources}
+\toolNode{n1}{5.067}{1.35}{4.467}{1.65}{dgLilac}{Batch and infer}{Streammux combines inputs for supported inference plugins}
+\toolNode{n2}{10.133}{1.35}{4.467}{1.65}{dgMint}{Track and publish}{Attach object metadata and emit downstream events}
 \draw[tool arrow] (n0.east) -- (n1.west);
 \draw[tool arrow] (n1.east) -- (n2.west);
 \toolNote{0}{3.8}{7.0}{Application scope}{The pipeline includes decoding, memory handling and tracking around model execution.}
@@ -68,26 +68,26 @@
 \mlopsFrameContext{v7-day06-restored-043}
 
 \begin{frame}[label=v7-day06-restored-043]{Keeping Video Frames in GPU Memory}
-\courseIntro{Follow a frame from decoding to inference to see where the pipeline can avoid copying pixels back to host memory.}
+\courseIntro{Real Time Streaming Protocol (RTSP) controls video. NVDEC writes to NVIDIA-managed buffers (NVMM).}
 \begin{mlfigure}[1.0]% --- inlined from figures/day06/deepstream-pipeline.tikz ---
 \begin{tikzpicture}[x=1mm,y=-1mm,
-  cell/.style={inner sep=2pt,minimum height=9mm,font=\sffamily\fontsize{8bp}{9.12bp}\selectfont,align=center},
+  cell/.style={inner sep=2pt,minimum height=8mm,font=\sffamily\fontsize{8bp}{9.12bp}\selectfont,align=center},
   flow/.append style={-{Stealth[length=1.75mm,width=1.25mm]},line width=.67pt}]
   \node[external,cell,minimum width=30mm] (cam) at (0,0) {RTSP cameras\\Streams 1 to N};
   \node[box=teal,cell,minimum width=30mm] (dec) at (39,0) {nvurisrcbin\\NVDEC to NVMM};
   \node[box=blue,cell,minimum width=30mm] (mux) at (78,0) {nvstreammux\\Batch N, 33 ms limit};
   \node[gpu,cell,minimum width=30mm] (pg) at (117,0) {nvinfer PGIE\\TensorRT engine};
   \node[box=purple,cell,minimum width=30mm] (ctl) at (0,19) {Service Maker\\REST source control};
-  \node[llm,cell,minimum width=30mm] (vl) at (117,38) {Optional VLM\\nvvllmvlm};
+  \node[llm,cell,minimum width=30mm] (vl) at (117,36) {Optional VLM\\nvvllmvlm};
   \node[box=blue,cell,minimum width=30mm] (trk) at (78,19) {nvtracker\\NvDCF / MV3DT};
-  \node[box=blue,cell,minimum width=30mm] (sg) at (39,19) {Async SGIE\\nvdsanalytics};
-  \node[box=gray,cell,minimum width=30mm] (osd) at (0,38) {Tiler and nvdsosd\\Encode or display};
-  \node[svc,cell,minimum width=30mm] (msg) at (39,38) {nvmsgconv\\nvmsgbroker};
-  \node[queue,inner ysep=3.5pt,path picture={\foreach \i in {1,...,4}{\draw[mlAmber!85!black,line width=.5pt] ([xshift=\i*3.2mm-8mm]path picture bounding box.south) -- ++(0,.7mm);}},cell,inner ysep=3.5pt,minimum width=30mm] (bus) at (78,38) {Kafka / MQTT\\Event consumers};
+  \node[box=blue,cell,minimum width=30mm] (sg) at (39,19) {Classifier: nvinfer (SGIE)\\Rules: nvdsanalytics};
+  \node[box=gray,cell,minimum width=30mm] (osd) at (0,36) {Tiler and nvdsosd\\Encode or display};
+  \node[svc,cell,minimum width=30mm] (msg) at (39,36) {nvmsgconv\\nvmsgbroker};
+  \node[queue,inner ysep=3.5pt,path picture={\foreach \i in {1,...,4}{\draw[mlAmber!85!black,line width=.5pt] ([xshift=\i*3.2mm-8mm]path picture bounding box.south) -- ++(0,.7mm);}},cell,inner ysep=3.5pt,minimum width=30mm] (bus) at (78,36) {Kafka / MQTT\\Event consumers};
   \begin{scope}[on background layer]
     \node[group filled,fit=(dec)(mux)(pg)(sg)(trk),inner sep=3mm,label={[group label]north west:DeepStream GPU pipeline}] {};
   \end{scope}
-  \coordinate (fork) at (39,28);
+  \coordinate (fork) at (39,27);
   \draw[flow] (cam) -- (dec);
   \draw[flow] (dec) -- (mux);
   \draw[flow] (mux) -- (pg);
@@ -100,11 +100,14 @@
   \draw[flow] (msg) -- (bus);
 \draw[link] (sg.south) -- (fork);
 \fill[mlNavy] (fork) circle (1.4pt);
-\node[lbl] at (59,50) {Check each link for buffer copies. The tee separates the display and event paths.};
+
 \end{tikzpicture}
 % --- end figures/day06/deepstream-pipeline.tikz ---
 \end{mlfigure}
 \source{DeepStream 9.1 release notes and plugin documentation (Aug 2026).}
+\courseTerms{212.0}{6.2}{The primary \textcolor{termKey}{\textbf{GPU}} inference engine \textcolor{termKey}{\textbf{(PGIE)}} detects objects in frames. The secondary engine \textcolor{termKey}{\textbf{(SGIE)}} can return classifications later.}
+\courseTerms{219.44}{6.2}{An \textcolor{termKey}{\textbf{MQTT}} broker relays published events to subscribers. A vision-language model \textcolor{termKey}{\textbf{(VLM)}} interprets images and text.}
+\courseTerms{226.88}{6.2}{Check each link for buffer copies. The tee separates the display and event paths.}
 \end{frame}
 
 \mlopsFrameContext{v7-day06-restored-044}
@@ -130,14 +133,20 @@
 \slidetablesmall
 \begin{coursevisual}[dense]{2}
 \visualcaption{(0,0)}{Element / Role / Knobs - illustrative primary-inference path}
+\visualrow{%
 \visualnode{a1}{(0.0,-0.38)}{\inlinecode{nvurisrcbin}}{\emphk{Role} RTSP/file ingest, NVDEC decode\par\emphk{Knobs} \inlinecode{rtsp-reconnect-interval}, \inlinecode{latency}, \inlinecode{drop-frame-interval}}
 \visualnode{a2}{(7.35,-0.38)}{\inlinecode{nvstreammux}}{\emphk{Role} batch across sources, scale\par\emphk{Knobs} \inlinecode{batch-size}, \inlinecode{batched-push-timeout}, \inlinecode{live-source}}
+}
 \visualanchor{r1}{(a1)(a2)}
+\visualrow{%
 \visualnode{a3}{([xshift=7.35cm,yshift=-\mlopsVisualRowGap]r1.south west)}{\inlinecode{nvinfer}}{\emphk{Role} TensorRT inference, primary or secondary\par\emphk{Knobs} \inlinecode{model-engine-file}, \inlinecode{network-mode}, \inlinecode{interval}}
 \visualnode{a4}{([xshift=0.0cm,yshift=-\mlopsVisualRowGap]r1.south west)}{\inlinecode{nvtracker}}{\emphk{Role} multi-object tracking\par\emphk{Knobs} \inlinecode{ll-config-file}, \inlinecode{tracker-width}, \inlinecode{sub-batches}}
+}
 \visualanchor{r2}{(a3)(a4)}
+\visualrow{%
 \visualnode{a5}{([xshift=0.0cm,yshift=-\mlopsVisualRowGap]r2.south west)}{\inlinecode{nvdsanalytics}}{\emphk{Role} ROI, line crossing, direction\par\emphk{Knobs} per-stream ROI; REST \inlinecode{/roi/update}}
 \visualnode{a6}{([xshift=7.35cm,yshift=-\mlopsVisualRowGap]r2.south west)}{\inlinecode{nvmsgconv} + \inlinecode{nvmsgbroker}}{\emphk{Role} payload and delivery to Kafka, MQTT, Redis\par\emphk{Knobs} \inlinecode{payload-type}, \inlinecode{conn-str}, \inlinecode{topic}, \inlinecode{sync=0}}
+}
 \visualanchor{r3}{(a5)(a6)}
 \visualedge{a1.east}{a2.west}{}
 \visualedge{a2.south}{a3.north}{}
@@ -186,7 +195,7 @@
 [streammux]
 gpu-id=0
 batch-size=${NUM_SOURCES}
-# one frame period at 30 fps
+# 33 ms is about one frame period at 30 fps
 batched-push-timeout=33000
 width=1920
 height=1080
@@ -197,16 +206,16 @@ enable-padding=0
 enable=1
 gpu-id=0
 batch-size=${NUM_SOURCES}
-# 0 = infer every frame, 1 = every 2nd frame (tracker fills the gap)
+# 0 = infer on every batch, 1 = skip one batch between inferences
 interval=${INTERVAL}
 gie-unique-id=1
 config-file=${PRECISION_CONFIG}
 \end{code}
 \vspace{5.5pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{1}\enspace Batch size equals the number of sources; the push timeout is one frame period.\par}
-\column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{2}\enspace The interval setting skips detection on some frames. The tracker updates bounding boxes between detections.\par}
+\column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{1}\enspace The batch limit equals the source count. The muxer waits up to 33 ms after the first buffer arrives, then sends even a partial batch. At 30 fps, this is about one frame period.\par}
+\column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{2}\enspace With \inlinecode{interval=1}, inference runs on alternate batches. The tracker updates bounding boxes between detections.\par}
 \end{columns}
-\source{Course repository excerpt, C06.2. File and line references are in Code-examples.csv.}
+\source{Updated course lab, C06.2. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

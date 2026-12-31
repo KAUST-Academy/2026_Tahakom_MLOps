@@ -20,6 +20,8 @@
 When human approval is required, record the approver's identity and decision in the pipeline. A separate Slack thread is insufficient.
 \end{keypoint}
 \source{Google MLOps Level 1; TFX Evaluator; Databricks MLOps workflow; SageMaker Pipelines steps (2026).}
+\courseTerms{167.88}{7.6}{\textcolor{termKey}{\textbf{TensorFlow}} Extended \textcolor{termKey}{\textbf{(TFX)}} can record a model’s evaluation decision in a \textcolor{termKey}{\textbf{ModelBlessing}} artifact that downstream}
+\courseTerms{177.00}{7.6}{steps check.}
 \end{frame}
 
 \mlopsFrameContext{v7-day04-core-145}
@@ -48,9 +50,9 @@ When human approval is required, record the approver's identity and decision in 
   \node[note, text width=28mm] (kill) at (0mm,-50mm) {Kill switch stops\\all auto-releases.\\Log and alert on\\each promotion.};
   \draw[flow] (trig.south) -- ++(0,-3mm) -| (val.north);
   \draw[flow] (val) -- (train); \draw[flow] (train) -- (eval); \draw[flow] (eval) -- (gate);
-  \draw[flow teal] (gate) -- node[edge label,above]{pass} (auto);
-  \draw[flow] (gate) -- (human);
-  \draw[flow red] (gate.south west) -- node[edge label, pos=0.45]{fail} (rej.north east);
+  \draw[flow teal] (gate) -- node[edge label,above,align=center]{Auto-\\approve} (auto);
+  \draw[flow] (gate) -- node[edge label,right=1mm]{Review required} (human);
+  \draw[flow red] ([yshift=-2mm]gate.west) -- ++(-4mm,0) |- node[edge label,pos=.75,above=1mm]{Failed checks} (rej.east);
 \end{tikzpicture}
 % --- end figures/day04/ct-triggers.tikz ---
 \end{mlfigurefit}
@@ -83,10 +85,10 @@ When human approval is required, record the approver's identity and decision in 
 \begin{frame}[label=v7-day04-restored-017]{Automating GPU Training and Registration}
 \begin{referencecanvas}
 \refineLead{Run inexpensive checks before allocating GPUs to training. Record the candidate, approve it for production, and route traffic to it in separate controlled steps.}
-\refineBox{f0}{0.000}{1.1}{4.45}{2.5}{refPurplePale}{\inlineStepTitle{1}{Pass inexpensive checks}}{Run unit, data and policy checks before the GPU training job becomes eligible.}
-\refineBox{f1}{5.075}{1.1}{4.45}{2.5}{refSkyPale}{\inlineStepTitle{2}{Capture and evaluate}}{Persist candidate c42, run/data identity and reports even when it fails. Compare with the named champion.}
+\refineBox{f0}{0.000}{1.1}{4.45}{2.5}{dgIce}{\inlineStepTitle{1}{Pass inexpensive checks}}{Run unit, data and policy checks before the GPU training job becomes eligible.}
+\refineBox{f1}{5.075}{1.1}{4.45}{2.5}{dgLilac}{\inlineStepTitle{2}{Capture and evaluate}}{Persist candidate c42, run/data identity and reports even when it fails. Compare with the named champion.}
 \draw[refine arrow] (f0.east) -- (f1.west);
-\refineBox{f2}{10.150}{1.1}{4.45}{2.5}{refGreenPale}{\inlineStepTitle{3}{Authorize promotion}}{Apply versioned gates and approval. Deploy and route traffic only to the approved combination of release components.}
+\refineBox{f2}{10.150}{1.1}{4.45}{2.5}{dgMint}{\inlineStepTitle{3}{Authorize promotion}}{Apply versioned gates and approval. Deploy and route traffic only to the approved combination of release components.}
 \draw[refine arrow] (f1.east) -- (f2.west);
 \def\refineBodyFont{\sffamily\fontsize{6.85bp}{7.85bp}\selectfont}
 \refineText{0}{4.08}{7.0}{Two valid registry policies}{A registry may record an unapproved candidate before gates, or accept only gated candidates. State whether checks must pass before the registry can record the candidate or only before it can be promoted.}

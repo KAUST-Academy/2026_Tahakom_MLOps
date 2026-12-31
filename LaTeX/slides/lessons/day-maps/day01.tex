@@ -4,12 +4,12 @@
 
 \dayMapLead{Follow a workload from submission to GPU execution to see where platform teams enforce policy and monitor health.}
 \begin{scope}[shift={(0,-.36)}]
-\dayMapLayer{work}{0}{1.20}{10.2}{.85}{refPurplePale}{AI workloads}{Notebooks, distributed training and model-serving services.}
-\dayMapLayer{k8s}{0}{2.20}{10.2}{.85}{refSkyPale}{Kubernetes}{Control plane, controllers, node capabilities and network services.}
-\dayMapLayer{place}{0}{3.20}{10.2}{.85}{refGreenPale}{Admission}{Admission considers queues, quotas, topology, and GPU sharing. The selected scheduler places Pods.}
-\dayMapLayer{runtime}{0}{4.20}{10.2}{.85}{refSkyPale}{GPU runtime}{containerd, NVIDIA Container Toolkit, compatible host drivers and container images.}
-\dayMapLayer{fabric}{0}{5.20}{10.2}{.85}{refPale}{GPU and data plane}{GPU nodes, NCCL fabric, AI storage and high-performance networking.}
-\dayMapBox{ops}{10.85}{1.20}{3.75}{4.85}{refPurplePale}{Platform operations}{GitOps reconciliation, node maintenance and recovery.\par\smallskip DCGM health data, telemetry, and cost records.\par\smallskip Identity, admission policy, signing and confidential-computing boundaries.}
+\dayMapLayer{work}{0}{1.20}{10.2}{.85}{dgIce}{AI workloads}{Notebooks, distributed training and model-serving services.}
+\dayMapLayer{k8s}{0}{2.20}{10.2}{.85}{dgLilac}{Kubernetes}{Control plane, controllers, node capabilities and network services.}
+\dayMapLayer{place}{0}{3.20}{10.2}{.85}{dgLilac}{Admission}{Admission considers queues, quotas, topology, and GPU sharing. The selected scheduler places Pods.}
+\dayMapLayer{runtime}{0}{4.20}{10.2}{.85}{dgCloud}{GPU runtime}{containerd, NVIDIA Container Toolkit, compatible host drivers and container images.}
+\dayMapLayer{fabric}{0}{5.20}{10.2}{.85}{dgCloud}{GPU and data plane}{GPU nodes, AI storage and high-speed networks carrying NCCL traffic.}
+\dayMapBox{ops}{10.85}{1.20}{3.75}{4.85}{dgMist}{Platform operations}{GitOps keeps the cluster aligned with Git. Operators maintain and recover nodes.\par\smallskip NVIDIA Data Center GPU Manager (DCGM) reports GPU health and activity. Track costs alongside it.\par\smallskip Identity, admission policy, signing and confidential-computing boundaries.}
 \foreach \a/\b in {work/k8s,k8s/place,place/runtime,runtime/fabric}{\draw[day map data] (\a.south)--(\b.north);}
 \draw[day map control] (ops.west |- k8s.east)--(k8s.east);
 \draw[day map feedback] (fabric.east)--(ops.west |- fabric.east);
@@ -17,4 +17,5 @@
 \dayMapHandoff{Model workload and service requirements}{A GPU platform with clear resource limits and assigned owners}
 \end{scope}
 \end{referencecanvas}
+\courseTerms{234.83}{7.6}{\textcolor{termKey}{\textbf{NVIDIA}} Collective Communications Library \textcolor{termKey}{\textbf{(NCCL)}} lets \textcolor{termKey}{\textbf{GPUs}} exchange data during training.}
 \end{frame}

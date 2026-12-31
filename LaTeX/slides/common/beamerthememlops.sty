@@ -189,11 +189,20 @@
   \end{tikzpicture}}
 % Two-column helper: \twocol[ratio]{left}{right}
 % NOTE: arguments are ordinary macro arguments, so verbatim material (code/shell/
+\newcounter{mlopsCardRow}
+\newcommand{\mlopsMatchRow}{%
+  \stepcounter{mlopsCardRow}%
+  \tcbset{mlcallout/.append style={equal height group=callout-\arabic{mlopsCardRow},valign=top},
+    mlpanel/.append style={equal height group=panel-\arabic{mlopsCardRow},valign=top}}}
+\newif\ifmlopsPairedCards
+\newcommand{\pairedcards}[3][0.5]{%
+  \begingroup\mlopsPairedCardstrue\twocol[#1]{#2}{#3}\endgroup}
 \newcommand{\twocol}[3][0.5]{%
+  \begingroup\ifmlopsPairedCards\mlopsMatchRow\else\stepcounter{mlopsCardRow}\fi
   \begin{columns}[T,onlytextwidth]
     \column{#1\textwidth}#2
     \column{\dimexpr0.98\textwidth-#1\textwidth\relax}#3
-  \end{columns}}
+  \end{columns}\endgroup}
 % Compact table font on slides
 \newcommand{\slidetablesmall}{\footnotesize\renewcommand{\arraystretch}{\mlopsTableStretch}}
 % - misc

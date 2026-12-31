@@ -26,15 +26,16 @@
 \begin{frame}[label=v7-day02-core-057]{Joining Features Without Future Leakage}
 \begin{referencecanvas}
 \toolLead{For each historical training example, use only features available to the production system at prediction time.}
-\toolNode{event}{0}{1.05}{4.25}{1.5}{refSkyPale}{Feature event}{Event time 09:55\\Value exists in the source system.}
-\toolNode{decision}{5.15}{1.05}{4.25}{1.5}{refPurplePale}{Prediction cutoff}{Decision time 10:00\\This is the historical prediction time, not label-arrival time.}
-\toolNode{available}{10.3}{1.05}{4.25}{1.5}{refGreenPale}{Feature availability}{Available time 10:05\\The 09:55 event is ineligible for the 10:00 prediction.}
+\toolNode{event}{0}{1.05}{4.25}{1.5}{dgIce}{Feature event}{Event time 09:55\\Value exists in the source system.}
+\toolNode{decision}{5.15}{1.05}{4.25}{1.5}{dgLilac}{Prediction cutoff}{Decision time 10:00\\This is the historical prediction time, not label-arrival time.}
+\toolNode{available}{10.3}{1.05}{4.25}{1.5}{dgMint}{Feature availability}{Available time 10:05\\The 09:55 event is ineligible for the 10:00 prediction.}
 \draw[tool arrow] (event.east) -- (decision.west);
 \draw[tool arrow] (decision.east) -- (available.west);
 \toolNote{0}{3.0}{7.0}{Eligibility rule}{Require availability time at or before the prediction cutoff, then apply the feature\textquotesingle s event-time lookback and version-selection rules.}
 \toolNote{7.55}{3.0}{7.0}{Late updates}{Retain availability history for late arrivals and corrections. Actual availability already includes pipeline lag, so do not subtract that lag again.}
 \toolTakeaway{An event-time as-of join alone can leak future knowledge. Validate what the feature store\textquotesingle s timestamps and deduplication fields actually enforce.}
 \end{referencecanvas}
+\courseTerms{230.33}{7.6}{An as-of join selects the latest eligible feature value that was available at the prediction time.}
 \end{frame}
 
 \mlopsFrameContext{v7-day02-core-058}
@@ -95,6 +96,7 @@
 \begin{frame}[label=v10-day02-feature-scale-3]{Publishing Feature Backfills Safely}
 \courseIntro{Recomputing historical features must preserve what was known at prediction time and protect newer online values.}\vspace{6bp}
 \begin{columns}[T,onlytextwidth]
+\mlopsMatchRow
 \column{0.49\textwidth}
 \begin{panel}[1. Bound and pin]
 \strut Fix the date range, input snapshot and feature code version for the backfill.
@@ -106,6 +108,7 @@
 \end{panel}
 \end{columns}
 \begin{columns}[T,onlytextwidth]
+\mlopsMatchRow
 \column{0.49\textwidth}
 \begin{panel}[3. Validate and publish]
 \strut Validate output; atomically\newline
@@ -120,6 +123,26 @@
 \medskip
 \emphk{Keep availability history:} corrected values were not always known at prediction time.
 \source{\href{https://spark.apache.org/docs/latest/api/python/reference/pyspark.sql/api/pyspark.sql.functions.window.html}{Apache Spark: window boundaries}; \href{https://spark.apache.org/docs/latest/streaming/apis-on-dataframes-and-datasets.html}{Structured Streaming: recovery semantics}.}
+%
+% Teaching diagram 125 | local coordinates in bp, increasing downwards
+\begin{tikzpicture}[remember picture,overlay]
+\begin{scope}[shift={([xshift=20bp,yshift=-207bp]current page.north west)},x=1bp,y=-1bp,
+ every node/.style={font=\refSmall,text=dgInk,inner sep=0pt,align=center},
+ tile/.style={rounded corners=2pt,line width=.5pt,inner sep=1pt},
+ alert/.style={draw=refRose,fill=refRosePale},
+ path arrow/.style={draw=dgPlum,line width=.72pt,-{Stealth[length=3.6bp,width=3bp]}},
+ signal/.style={path arrow,draw=dgControl,dash pattern=on 2.5bp off 1.6bp}]
+\node[tile,dg input,minimum width=84bp,minimum height=24bp] at (43,0) {Pinned inputs\\Recompute windows};
+\draw[path arrow] (85, 0) -- (99, 0);
+\node[tile,dg logic,minimum width=68bp,minimum height=24bp] at (133,0) {Validate and\\publish};
+\draw[path arrow] (167, 0) -- (181, 0);
+\path[draw=dgGold,fill=dgSand] (181.0,-11.0) -- (181.0,11.0) .. controls (181.0,13.7) and (255.0,13.7) .. (255.0,11.0) -- (255.0,-11.0) -- cycle;
+\draw[dgGold,fill=dgSand] (218,-11.0) ellipse[x radius=37.0bp,y radius=2bp];
+\node[] at (218,1) {Historical\\snapshot};
+\draw[path arrow] (255, 0) -- (270, 0);
+\node[tile,dg component,minimum width=142bp,minimum height=24bp] at (341,0) {Online store already has 10:15\\Reject the older 10:00 window};
+\end{scope}
+\end{tikzpicture}
 \end{frame}
 
 \mlopsFrameContext{v19-tool-bridge-10}
@@ -147,7 +170,7 @@
 
 \begin{frame}[label=v7-day02-core-062]{Managing Feature Freshness and Identity}
 \courseIntro{Feature parity checks need to compare the same entity at the same time using the same definition.}\vspace{6bp}
-\twocol[0.5]{%
+\pairedcards[0.5]{%
 \begin{bestpractice}
 \begin{itemize}
   \item One definition \(\rightarrow\) both paths; if paths are separate code, \emph{test} parity on samples and alert on divergence
@@ -197,5 +220,6 @@ customer_activity = FeatureView(
 \column{0.48\textwidth}{\scriptsize\textbf{2}\enspace The parity test reads the same view through the offline and online paths.\par}
 \end{columns}
 \source{Course repository excerpt, Capstone. File and line references are in Code-examples.csv.}
+\courseTerms{218.83}{7.6}{Time to live \textcolor{termKey}{\textbf{(TTL)}} limits how far back Feast looks for a matching feature value when building historical training data.}
 \end{frame}
 % <<< generated code frame

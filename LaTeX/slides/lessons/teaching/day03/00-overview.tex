@@ -53,7 +53,7 @@
 \mlopsFrameContext{v7-day03-restored-004}
 
 \begin{frame}[label=v7-day03-restored-004]{Distributing Training Across Parallelism Axes}
-\courseIntro{A training job can split data, model state and computation across GPUs to overcome different memory or throughput limits.}
+\courseIntro{DistributedDataParallel (DDP) replicates models. Zero Redundancy Optimizer (ZeRO) and Fully Sharded Data Parallel (FSDP) split training state to save memory.}
 \lefthyphenmin=3\relax\righthyphenmin=3\relax\uchyph=0\relax
 \begin{mlfigure}
 \begin{tikzpicture}[node distance=3mm and 10mm, font=\sffamily\scriptsize]
@@ -61,11 +61,11 @@
   \node[comp, below=3mm of t1, text width=32mm] (dp) {DDP / ZeRO / FSDP\\replicas see different batches};
   \node[lbl, below=2mm of dp, text width=32mm] (l1) {all-reduce grads, or\\all-gather + reduce-scatter};
   \node[tag teal, right=38mm of t1] (t2) {MODEL};
-  \node[comp, below=3mm of t2, text width=32mm] (tp) {TP + SP: split weight matrices\\PP: layer stages\\EP: MoE experts};
+  \node[comp, below=3mm of t2, text width=32mm] (tp) {TP splits layer operations\\SP splits activations\\PP stages layers, EP splits experts};
   \node[lbl, below=2mm of tp, text width=32mm] (l2) {all-reduce per layer;\\point-to-point; all-to-all};
   \node[tag amber, right=38mm of t2] (t3) {SEQUENCE};
   \node[comp, below=3mm of t3, text width=32mm] (cp) {CP: shard long contexts\\across GPUs for attention};
-  \node[lbl, below=2mm of cp, text width=32mm] (l3) {ring attention /\\all-gather KV / Ulysses};
+  \node[lbl, below=2mm of cp, text width=32mm] (l3) {ring attention /\\gather keys and values\\(KV) / Ulysses};
   \node[note, below=13mm of tp, text width=68mm] (n) {every axis trades compute for communication - add one at a time, profile between};
 \end{tikzpicture}
 \end{mlfigure}
@@ -73,5 +73,8 @@
   \item Three reasons to distribute: \emphk{memory}, \emphk{throughput} (tokens/s), \emphk{time-to-result}
 \end{itemize}
 \source{Parallelism taxonomy per Megatron-LM and PyTorch documentation.}
+\courseTerms{215.42}{6.2}{Tensor parallelism \textcolor{termKey}{\textbf{(TP)}} divides layer operations. Pipeline parallelism \textcolor{termKey}{\textbf{(PP)}} groups layers into stages on different workers.}
+\courseTerms{222.86}{6.2}{Sequence parallelism \textcolor{termKey}{\textbf{(SP)}} splits selected activations along the sequence. Context parallelism \textcolor{termKey}{\textbf{(CP)}} divides long inputs. Expert parallelism \textcolor{termKey}{\textbf{(EP)}} splits}
+\courseTerms{230.30}{6.2}{mixture-of-experts (MoE) models by expert. All-gather shares all pieces. Reduce-scatter combines values and returns one part per worker.}
 \end{frame}
 

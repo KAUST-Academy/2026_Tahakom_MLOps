@@ -18,6 +18,8 @@
 \begin{tradeoff}
 Fits enrichment, document and vision pipelines, batch scoring, and agent workflows. Does not fit a checkout decision with a 150\,ms budget - that stays synchronous.
 \end{tradeoff}
+\courseTerms{188.88}{7.6}{A dead-letter destination collects events that failed processing so the consumer can continue and the team can}
+\courseTerms{198.00}{7.6}{investigate them separately.}
 \end{frame}
 
 \mlopsFrameContext{v19-tool-bridge-35}
@@ -40,6 +42,8 @@ Fits enrichment, document and vision pipelines, batch scoring, and agent workflo
 \end{stackplacementcanvas}
 \par
 \endgroup
+\courseTerms{227.52}{7.6}{Kafka’s Raft-based metadata mode \textcolor{termKey}{\textbf{(KRaft)}} uses a controller quorum to agree on cluster metadata. Brokers store and}
+\courseTerms{236.64}{7.6}{serve the event records.}
 \end{frame}
 
 \mlopsFrameContext{v7-day08-core-289}
@@ -48,15 +52,17 @@ Fits enrichment, document and vision pipelines, batch scoring, and agent workflo
 \begin{referencecanvas}
 \hyphenpenalty=10000\relax
 \toolLead{With acks=all and min.insync.replicas=2, how many replicas must stay in sync for Kafka to accept a write?}
-\toolNode{k3}{0}{1.05}{4.3}{1.6}{refGreenPale}{Three replicas in ISR}{Replication factor 3\\All three replicas are in sync and acknowledge the write.}
-\toolNode{k2}{5.15}{1.05}{4.3}{1.6}{refSkyPale}{Two replicas in ISR}{One replica falls behind.\\With min.insync.replicas=2, writes continue after both ISR replicas acknowledge.}
-\toolNode{k1}{10.3}{1.05}{4.3}{1.6}{refRosePale}{One replica in ISR}{The minimum is unmet.\\Kafka rejects the write because too few replicas are in sync.}
+\toolNode{k3}{0}{1.05}{4.3}{1.91}{dgIce}{Three replicas in ISR}{Replication factor 3\\All three replicas are in sync and acknowledge the write.}
+\toolNode{k2}{5.15}{1.05}{4.3}{1.91}{dgLilac}{Two replicas in ISR}{One replica falls behind.\\With min.insync.replicas=2, writes continue after both ISR replicas acknowledge.}
+\toolNode{k1}{10.3}{1.05}{4.3}{1.91}{refRosePale}{One replica in ISR}{The minimum is unmet.\\Kafka rejects the write because too few replicas are in sync.}
 \draw[tool arrow] (k3.east)--(k2.west);
 \draw[tool arrow] (k2.east)--(k1.west);
 \toolNote{0}{3.15}{6.95}{Inference workers}{For consumer recovery, specify how to coordinate processing results with offset commits. Design replay, deduplication and failed-record handling explicitly.}
 \toolNote{7.6}{3.15}{6.95}{Control plane}{KRaft quorum health governs metadata decisions. Partition ISR and acks govern the user-record durability example shown above.}
 \toolTakeaway{At least two replicas must be in sync. With acks=all, every current in-sync replica must acknowledge the write, even when there are more than two.}
 \end{referencecanvas}
+\courseTerms{225.77}{7.6}{The in-sync replica set \textcolor{termKey}{\textbf{(ISR)}} contains replicas Kafka considers caught up with the leader, including the leader itself. The}
+\courseTerms{234.89}{7.6}{write depends on the current set and minimum size.}
 \end{frame}
 
 \mlopsFrameContext{v7-day08-core-290}
@@ -93,31 +99,33 @@ Fits enrichment, document and vision pipelines, batch scoring, and agent workflo
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-02-d08-t02}
 \begin{frame}[fragile,label=v64-code-02-d08-t02]{In Code: At-Least-Once with a DLQ}
-\courseIntro{When a consumer retries a failed record, it must avoid losing work or letting one bad record stall the queue.}
-\mlopsCodeProfile{size6p2on7p6}
+\courseIntro{Confirm every prediction, retry and dead-letter delivery before committing input offsets.}
+\mlopsCodeProfile{size6p55on7p2tight}
 \begin{code}[title={\file{capstone/services/stream.py}}]{python}
-good = [(k, v) for k, v in batch if isinstance(v.get("text"), str) and 0 < len(v["text"]) <= 512]
-for k, v in batch:
-    if (k, v) not in good:
-        bus.produce(DLQ, k, {**v, "error": "invalid event (text missing or too long)", "attempts": 1})
-# ...
-try:
-    r = client.post(f"{model_url}/v1/predict", json={"texts": [v["text"] for _, v in good]},
-                    headers={"x-request-deadline-ms": "2000"})
-    r.raise_for_status()
+try:  # ...
+    preds = body.get("predictions") if isinstance(body, dict) else None
+    if not isinstance(preds, list) or len(preds) != len(good):
+        raise ValueError("Incomplete or oversized prediction batch")
     # ...
-except httpx.HTTPError as exc:
+except (httpx.HTTPError, ValueError) as exc:
     for k, v in good:
-        n = attempts.get(v["message_id"], 0) + 1
-        attempts[v["message_id"]] = n
+        n = v.get("attempts", 0) + 1
         if n >= 3:
-            bus.produce(DLQ, k, {**v, "error": f"model call failed: {exc.__class__.__name__}", "attempts": n})
+            outputs.append((DLQ, k, {**v, "attempts": n, "error": type(exc).__name__}))
+        else:
+            outputs.append((REQUESTS, k, {**v, "attempts": n}))
+# ...
+bus.flush()  # raises on failed or outstanding deliveries
+# In consume():
+s = process_batch(bus, batch, model_url, client)
+bus.commit()  # only after process_batch confirms all deliveries
 \end{code}
-\vspace{3pt}
+\vspace{6pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Invalid text goes directly to the dead-letter topic.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace After repeated model failures, route affected events to the same topic for investigation.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Check one prediction per input in request order. Retry the entire valid batch if the response is incomplete.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Retries carry their attempt count. Invalid text goes directly to the DLQ. A third failed attempt also goes there.\par}
 \end{columns}
-\source{Course repository excerpt, Capstone. File and line references are in Code-examples.csv.}
+\source{Updated course lab, Capstone. File and line references are in Code-examples.csv.}
+\courseTerms{226.83}{7.6}{A dead-letter queue \textcolor{termKey}{\textbf{(DLQ)}} holds failed messages for investigation. Deduplicate replayed outputs by \inlinecode{message\_id}.}
 \end{frame}
 % <<< generated code frame

@@ -1,17 +1,17 @@
 \mlopsFrameContext{v54-day08-architecture}
 \begin{frame}[label=v54-day08-architecture]{Scalable AI Reference Architecture}
 \begin{referencecanvas}
-\dayMapLead{Durable queues hold requests during traffic bursts while the autoscaler brings additional workers online. Plan recovery around the failure domains that may lose capacity.}
+\dayMapLead{Queues absorb bursts as workers scale. The recovery point objective (RPO) sets how much recent data loss is acceptable, measured in time. The recovery time objective (RTO) sets the restoration deadline.}
 \dayMapKey
 
-\dayMapBox{ingress}{0}{1.35}{3.35}{2.10}{refSkyPale}{Deployment paths}{Edge, cloud and hybrid callers use synchronous entry or an asynchronous processing path.}
-\dayMapBox{queue}{4.0}{1.35}{3.35}{2.10}{refPurplePale}{Durable event path}{Kafka buffers async work. Partition progress, replay and deduplication define recovery.}
-\dayMapGroup{pool}{8.0}{1.35}{6.6}{2.10}{refPale}{Serving across failure domains}
-\dayMapBox{zonea}{8.20}{1.95}{2.95}{1.30}{refGreenPale}{Zone A}{Ready replicas and local routing.}
-\dayMapBox{zoneb}{11.45}{1.95}{2.95}{1.30}{refSkyPale}{Zone B}{Ready replicas and local routing.}
-\dayMapBox{autoscale}{0}{4.05}{4.3}{1.95}{refGreenPale}{Autoscaling signals}{Queue depth, concurrency, latency, utilization and custom metrics drive capacity adjustments.}
-\dayMapBox{capacity}{5.15}{4.05}{4.3}{1.95}{refSkyPale}{Capacity and cost}{Forecast peaks, burst duration and startup time. Reserve measured capacity for the chosen failure scenario.}
-\dayMapBox{recovery}{10.3}{4.05}{4.3}{1.95}{refPurplePale}{Failure recovery}{Replay, restore and verify service against RPO/RTO. Retention defines available history.}
+\dayMapBox{ingress}{0}{1.35}{3.35}{2.10}{dgMint}{Deployment paths}{Edge, cloud and hybrid callers use synchronous entry or an asynchronous processing path.}
+\dayMapBox{queue}{4.0}{1.35}{3.35}{2.10}{dgSand}{Durable event path}{Kafka buffers async work. Partition progress, replay and deduplication define recovery.}
+\dayMapGroup{pool}{8.0}{1.35}{6.6}{2.10}{dgMist}{Serving across failure domains}
+\dayMapBox{zonea}{8.20}{1.95}{2.95}{1.30}{dgMint}{Zone A}{Ready replicas and local routing.}
+\dayMapBox{zoneb}{11.45}{1.95}{2.95}{1.30}{dgMint}{Zone B}{Ready replicas and local routing.}
+\dayMapBox{autoscale}{0}{4.05}{4.3}{1.95}{dgCloud}{Autoscaling signals}{Queue depth, concurrency, latency, utilization and custom metrics drive capacity adjustments.}
+\dayMapBox{capacity}{5.15}{4.05}{4.3}{1.95}{dgIce}{Capacity and cost}{Forecast peaks, burst duration and startup time. Reserve measured capacity for the chosen failure scenario.}
+\dayMapBox{recovery}{10.3}{4.05}{4.3}{1.95}{dgMint}{Failure recovery}{Replay, restore and verify service against RPO/RTO. Retention defines available history.}
 \draw[day map data] (ingress.east)--(queue.west);
 \draw[day map data] (queue.east)--(pool.west);
 \draw[day map data] (ingress.north)--(1.675,1.05)--(11.3,1.05)--(pool.north);

@@ -12,8 +12,8 @@
 \courseIntro{Start with inexpensive checks and reserve live traffic for questions that offline evaluation cannot answer.}
 \begin{mlfigure}
 \begin{tikzpicture}[node distance=1.4mm, font=\sffamily\scriptsize]
-  \node[layer, minimum height=8mm, minimum width=30mm, fill=mlPurple!12] (l5) {online: shadow, canary, A/B};
-  \node[layer, minimum height=8mm, minimum width=52mm, below=of l5, fill=mlBlue!10] (l4) {LLM-as-judge + human evals};
+  \node[layer, minimum height=8mm, minimum width=30mm, dg component] (l5) {online: shadow, canary, A/B};
+  \node[layer, minimum height=8mm, minimum width=52mm, below=of l5, dg component] (l4) {LLM-as-judge + human evals};
   \node[layer, minimum height=8mm, minimum width=72mm, below=of l4] (l3) {slices, fairness, calibration, robustness};
   \node[layer, minimum height=8mm, minimum width=92mm, below=of l3] (l2) {offline metrics with confidence intervals};
   \node[layer, minimum height=8mm, minimum width=110mm, below=of l2] (l1) {unit tests on data, schema, and pipelines};
@@ -56,6 +56,8 @@ Changing the eval set silently between candidates - the comparison becomes meani
 \trainingcard[\mlopsCardGridHeight]{Probability calibration}{Check calibration when a probability score supports a downstream decision.}
 \end{traininggrid}
 \endgroup
+\courseTerms{225.77}{7.6}{A well-calibrated model assigns a probability near 0.8 to groups of examples where the event occurs about 80\% of the}
+\courseTerms{234.89}{7.6}{time.}
 \end{frame}
 
 \mlopsFrameContext{v53-evaluation-release-decisions}
@@ -67,7 +69,7 @@ Changing the eval set silently between candidates - the comparison becomes meani
 \begin{tabularx}{\linewidth}{@{}YYYY@{}}\toprule
 \headrow \colhead{Illustrative fraud evidence} & \colhead{Baseline / candidate} & \colhead{Predefined gate} & \colhead{Verdict}\\ \midrule
 Overall recall & 0.900 /0.908; delta CI[0.004,0.012] & Practical gain at least 0.003 & Pass\\
-\lightrow Critical-slice recall & 0.880 /0.860; delta CI[-0.030,-0.012] & Noninferiority margin-0.010 & Reject\\
+\lightrow Critical-slice recall & 0.880 /0.860; delta CI[-0.030,-0.012] & Noninferiority margin −0.010 & Reject\\
 Calibration ECE & 0.025 /0.021 & ECE at most 0.030 on stated bins & Pass\\
 \lightrow Service p 95 & 110 /116 ms & At most 120 ms at the same offered load & Pass\\
 \bottomrule
@@ -75,6 +77,9 @@ Calibration ECE & 0.025 /0.021 & ECE at most 0.030 on stated bins & Pass\\
 \begin{keypoint}Delay the release decision if the estimate is too uncertain or the test lacks statistical power. Reject this candidate because the critical slice fails, despite improved overall recall.\end{keypoint}
 \endgroup
 \source{All values and confidence intervals are hypothetical teaching examples.}
+\courseTerms{209.46}{6.9}{The candidate minus baseline confidence interval \textcolor{termKey}{\textbf{(CI)}} is −0.030 to −0.012. The upper bound is below −0.010. The slice fails.}
+\courseTerms{217.74}{6.9}{Expected calibration error \textcolor{termKey}{\textbf{(ECE)}} summarizes gaps between confidence and accuracy across bins.}
+\courseTerms{226.02}{6.9}{At the 95th percentile (p95), 95\% of measured requests finished within the reported time.}
 \end{frame}
 
 \mlopsFrameContext{v7-day03-core-099}
@@ -97,6 +102,8 @@ Self-preference & favors own model family & different judge family; human audit\
   \item MLflow 3.9+ ships judge tooling: MemAlign optimizer, Judge Builder; 3.15 adds multimodal judges
 \end{itemize}
 \source{arXiv 2306.05685; MLflow 3.9/3.15 release notes.}
+\courseTerms{187.38}{7.6}{An \textcolor{termKey}{\textbf{LLM}} judge scores another model’s output against a rubric. Calibrate its scores against independent human ratings}
+\courseTerms{196.50}{7.6}{before relying on them.}
 \end{frame}
 
 \mlopsFrameContext{v19-tool-bridge-16}
@@ -159,5 +166,7 @@ def paired_bootstrap_delta(y_true, pred_a, pred_b, metric=macro_f1, n: int = 100
 \column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Paired bootstrapping requires predictions for each example from both models. Aggregate scores alone are insufficient.\par}
 \end{columns}
 \source{Course repository excerpt, Src. File and line references are in Code-examples.csv.}
+\courseTerms{202.38}{7.6}{To estimate a paired bootstrap confidence interval, repeatedly sample the same example indices with replacement for}
+\courseTerms{211.50}{7.6}{both models and recompute their score difference.}
 \end{frame}
 % <<< generated code frame

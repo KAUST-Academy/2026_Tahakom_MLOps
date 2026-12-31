@@ -4,12 +4,12 @@
 \dayMapLead{Keep the client API stable as the runtime executes model stages, the autoscaler adjusts capacity and the control plane manages deployments.}
 \dayMapKey
 
-\dayMapBox{patterns}{0}{1.35}{4.3}{1.85}{refSkyPale}{Inference patterns}{Define how each serving pattern accepts inputs and delivers results for batch jobs, online requests, asynchronous work and streams.}
-\dayMapBox{api}{5.15}{1.35}{4.3}{1.85}{refPurplePale}{API and access boundary}{REST, gRPC or events carry validated inputs, identity, deadlines and request IDs through a secured gateway.}
-\dayMapBox{compose}{10.3}{1.35}{4.3}{1.85}{refGreenPale}{Execution composition}{Pre/postprocessing, multiple models and ensembles share explicit batching, priority and queue-time budgets.}
-\dayMapBox{scale}{0}{4.05}{4.3}{1.95}{refGreenPale}{Capacity feedback}{HPA / KEDA / Knative use appropriate demand and service metrics to adjust ready capacity.}
-\dayMapBox{runtime}{5.15}{4.05}{4.3}{1.95}{refSkyPale}{Runtime choices}{Triton serves optimized models. Ray Serve composes Python applications. Select the runtime that fits the service.}
-\dayMapBox{control}{10.3}{4.05}{4.3}{1.95}{refPale}{Service control plane}{KServe manages selected Kubernetes model services. Loading and request execution remain runtime responsibilities.}
+\dayMapBox{patterns}{0}{1.35}{4.3}{1.85}{dgMint}{Inference patterns}{Define how each serving pattern accepts inputs and delivers results for batch jobs, online requests, asynchronous work and streams.}
+\dayMapBox{api}{5.15}{1.35}{4.3}{1.85}{dgIce}{API and access boundary}{REST exposes HTTP resources. gRPC calls service methods. The gateway checks inputs, identity, deadlines and request IDs.}
+\dayMapBox{compose}{10.3}{1.35}{4.3}{1.85}{dgMint}{Execution composition}{Pre/postprocessing, multiple models and ensembles share explicit batching, priority and queue-time budgets.}
+\dayMapBox{scale}{0}{4.05}{4.3}{1.95}{dgMint}{Capacity feedback}{Horizontal Pod Autoscaler (HPA) and Knative scale replicas. Kubernetes Event-driven Autoscaling (KEDA) adds triggers.}
+\dayMapBox{runtime}{5.15}{4.05}{4.3}{1.95}{dgCloud}{Runtime choices}{Triton serves optimized models. Ray Serve composes Python applications. Select the runtime that fits the service.}
+\dayMapBox{control}{10.3}{4.05}{4.3}{1.95}{dgMist}{Service control plane}{KServe manages selected Kubernetes model services. Loading and request execution remain runtime responsibilities.}
 \draw[day map data] (patterns.east)--(api.west);
 \draw[day map data] (api.east)--(compose.west);
 \draw[day map data] (compose.south)--(12.45,3.60)--(7.3,3.60)--(runtime.north);

@@ -32,10 +32,10 @@
 \begin{frame}[label=v30-intro-external-secrets]{External Secrets Operator Synchronization}
 \lefthyphenmin=3\relax\righthyphenmin=3\relax\uchyph=0\relax
 \begin{referencecanvas}
-\toolLead{External Secrets Operator keeps Kubernetes Secrets in sync with credentials held in an external secret store.}
-\toolNode{n0}{0.0}{1.35}{4.467}{1.65}{refSkyPale}{External provider}{Retain the authoritative credential in a supported secret manager}
-\toolNode{n1}{5.067}{1.35}{4.467}{1.65}{refPurplePale}{ESO reconciliation}{Use SecretStore and ExternalSecret configuration to retrieve values}
-\toolNode{n2}{10.133}{1.35}{4.467}{1.65}{refGreenPale}{Kubernetes consumer}{Read the synchronized Secret through the configured delivery path}
+\toolLead{External Secrets Operator (ESO) refreshes Kubernetes Secrets from an external store according to policy.}
+\toolNode{n0}{0.0}{1.35}{4.467}{1.65}{dgMist}{External provider}{Retain the authoritative credential in a supported secret manager}
+\toolNode{n1}{5.067}{1.35}{4.467}{1.65}{dgIce}{ESO reconciliation}{Use SecretStore and ExternalSecret configuration to retrieve values}
+\toolNode{n2}{10.133}{1.35}{4.467}{1.65}{dgLilac}{Kubernetes consumer}{Read the synchronized Secret through the configured delivery path}
 \draw[tool arrow] (n0.east) -- (n1.west);
 \draw[tool arrow] (n1.east) -- (n2.west);
 \toolNote{0}{3.8}{7.0}{Synchronization contract}{Refresh policy controls when values update. Applications must detect a changed value or restart through a managed process.}
@@ -52,10 +52,10 @@
 \begin{referencecanvas}
 \hyphenpenalty=10000\relax
 \toolLead{Vault policies determine which secrets a workload can access. Vault can also use leases to manage supported dynamic credentials.}
-\toolNode{n0}{0}{1.15}{3.95}{1.35}{refSkyPale}{Authenticate}{A workload proves its identity using a configured auth method}
-\toolNode{n1}{4.8}{1.15}{3.95}{1.35}{refPurplePale}{Authorize}{Policies constrain paths and permitted operations}
-\toolNode{n2}{4.8}{3.35}{3.95}{1.35}{refGreenPale}{Issue credentials}{A supported secrets engine returns a value or leased credential}
-\toolNode{n3}{0}{3.35}{3.95}{1.35}{refPale}{Renew or revoke}{Control lifetime and invalidate supported access when required}
+\toolNode{n0}{0}{1.15}{3.95}{1.35}{dgIce}{Authenticate}{A workload proves its identity using a configured auth method}
+\toolNode{n1}{4.8}{1.15}{3.95}{1.35}{dgLilac}{Authorize}{Policies constrain paths and permitted operations}
+\toolNode{n2}{4.8}{3.35}{3.95}{1.35}{dgMint}{Issue credentials}{A supported secrets engine returns a value or leased credential}
+\toolNode{n3}{0}{3.35}{3.95}{1.35}{dgLilac}{Renew or revoke}{Control lifetime and invalidate supported access when required}
 \draw[tool arrow] (n0.east) -- (n1.west);
 \draw[tool arrow] (n1.south) -- (n2.north);
 \draw[tool arrow] (n2.west) -- (n3.east);
@@ -73,9 +73,9 @@
 \begin{frame}[label=v30-intro-openbao,optional]{OpenBao Secrets Lifecycle Management}
 \begin{referencecanvas}
 \toolLead{OpenBao is an open-source service that manages secrets, controls access by identity and provides supported cryptographic operations.}
-\toolNode{n0}{0}{1.18}{8.6}{0.98}{refSkyPale}{Workload authentication}{Validate the client through a configured auth method}
-\toolNode{n1}{0}{2.41}{8.6}{0.98}{refPurplePale}{Policy and secrets engines}{Authorize access to paths, issue secrets, and perform supported cryptographic operations}
-\toolNode{n2}{0}{3.6399999999999997}{8.6}{0.98}{refGreenPale}{Authorized runtime consumer}{Use scoped access and respect credential lifetime}
+\toolNode{n0}{0}{1.18}{8.6}{0.98}{dgIce}{Workload authentication}{Validate the client through a configured auth method}
+\toolNode{n1}{0}{2.41}{8.6}{0.98}{dgLilac}{Policy and secrets engines}{Authorize access to paths, issue secrets, and perform supported cryptographic operations}
+\toolNode{n2}{0}{3.6399999999999997}{8.6}{0.98}{dgLilac}{Authorized runtime consumer}{Use scoped access and respect credential lifetime}
 \draw[tool control] (n0.south) -- (n1.north);
 \draw[tool control] (n1.south) -- (n2.north);
 \toolNote{9.25}{1.2}{5.25}{Platform choice}{Evaluate community governance, supported engines and integrations against the organization's secrets requirements.}
@@ -121,6 +121,7 @@
 \end{tikzpicture}
 % --- end figures/day10/secrets-flow.tikz ---
 \end{mlfigurefit}
+\courseTerms{234.26}{6.65}{Public key infrastructure \textcolor{termKey}{\textbf{(PKI)}} manages certificates. A key management service \textcolor{termKey}{\textbf{(KMS)}} manages keys. Time to live \textcolor{termKey}{\textbf{(TTL)}} limits validity.}
 \end{frame}
 
 \mlopsFrameContext{v7-day10-restored-091}
@@ -128,8 +129,8 @@
 \begin{frame}[fragile,label=v7-day10-restored-091,optional]{Synchronizing and Issuing Workload Secrets}
 \begingroup
 \overviewstyle
-\overviewlead{Trace how a renewed credential reaches the running application and how the team verifies that the application uses it.}
-\small
+\overviewlead{Trace how a rotated credential reaches the application and how the team verifies that the application uses it.}
+\small\def\mlopsConceptCardHeight{68bp}\vspace{-7bp}
 \begin{columns}[T,onlytextwidth]
 \column{0.317\textwidth}
 \begin{conceptcard}
@@ -137,7 +138,7 @@
 \end{conceptcard}
 \column{0.317\textwidth}
 \begin{conceptcard}
-\conceptheading{Prefer scoped leases}Prefer short-lived, scoped credentials where the integration can issue them.
+\conceptheading{Prefer scoped leases}Use short-lived, scoped credentials when supported. Renewing a lease may keep the same credential.
 \end{conceptcard}
 \column{0.317\textwidth}
 \begin{conceptcard}
@@ -150,6 +151,32 @@
 \source{External Secrets Operator v2.9.0 (7 Aug 2026); HashiCorp Vault 2.0 (14 Apr 2026); OpenBao v2.6.1.}
 
 \endgroup
+%
+% Teaching diagram 766 | local coordinates in bp, increasing downwards
+\begin{tikzpicture}[remember picture,overlay]
+\begin{scope}[shift={([xshift=20bp,yshift=-200bp]current page.north west)},x=1bp,y=-1bp,
+ every node/.style={font=\refSmall,text=dgInk,inner sep=0pt,align=center},
+ tile/.style={rounded corners=2pt,line width=.5pt,inner sep=1pt},
+ alert/.style={draw=refRose,fill=refRosePale},
+ path arrow/.style={draw=dgPlum,line width=.72pt,-{Stealth[length=3.6bp,width=3bp]}},
+ signal/.style={path arrow,draw=dgControl,dash pattern=on 2.5bp off 1.6bp}]
+\node[tile,dg input,minimum width=60bp,minimum height=31bp] at (31,0) {Select how to\\deliver the\\credential};
+\draw[dgPlum,line width=.72pt] (61, 0) -- (70, 0);
+\draw[dgPlum,line width=.72pt] (70, -13) -- (70, 13);
+\node[circle,fill=white,draw=dgPlum,line width=.6pt,minimum size=14bp] at (70,0) {\textbf{OR}};
+\draw[path arrow] (70, -13) -- (81, -13);
+\node[tile,dg object,minimum width=102bp,minimum height=21bp] at (132,-13) {\textbf{Stored secret}\\Sync the Kubernetes Secret};
+\draw[dgPlum,line width=.72pt] (183, -13) -- (194, -13);
+\draw[path arrow] (70, 13) -- (81, 13);
+\node[tile,dg logic,minimum width=102bp,minimum height=21bp] at (132,13) {\textbf{Dynamic credential}\\Issue a leased credential};
+\draw[dgPlum,line width=.72pt] (183, 13) -- (194, 13);
+\draw[dgPlum,line width=.72pt] (194, -13) -- (194, 13);
+\draw[path arrow] (194, 0) -- (205, 0);
+\node[tile,dg infra,minimum width=112bp,minimum height=31bp] at (261,0) {Use a configured reload,\\agent refresh or\\controlled restart};
+\draw[path arrow] (317, 0) -- (329, 0);
+\node[tile,dg component,minimum width=84bp,minimum height=31bp] at (371,0) {Verify use of the\\new credential and\\log the outcome};
+\end{scope}
+\end{tikzpicture}
 \end{frame}
 
 \mlopsFrameContext{v7-day10-restored-094}
@@ -170,8 +197,8 @@
   \node[box=teal, wide, below=of stg] (eso) {secrets by reference:\\resolved by ESO / Vault\\in the target cluster};
   \draw[flow] (base) -- (ov); \draw[flow] (ov) -- (pr);
   \draw[flow] (pr) -- node[edge label, above=1.5mm]{merge} (dev);
-  \draw[flow] (dev) -- node[edge label, above=1.5mm]{promote PR} (stg);
-  \draw[flow] (stg) -- node[edge label, above=1.5mm]{promote PR} (prod);
+  \draw[flow] (dev) -- node[edge label, above=4mm]{promote PR} (stg);
+  \draw[flow] (stg) -- node[edge label, above=4mm]{promote PR} (prod);
   \draw[flow purple] (art.east) -| node[edge label,pos=.25,above=1mm]{same path} (pr.south);
   \draw[flow teal, dashed] (eso) -- (stg);
   \draw[flow teal, dashed] (eso.east) -| (prod.south);

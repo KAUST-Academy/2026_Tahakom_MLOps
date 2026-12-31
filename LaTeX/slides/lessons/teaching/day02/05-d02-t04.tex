@@ -13,9 +13,11 @@
 \overviewstyle
 \overviewlead{Check inputs against the data contract at each pipeline boundary so invalid data does not reach feature generation, training or release.}
 \begin{coursevisual}[standard]{3}
+\visualrow{%
 \visualnode{r1}{(0,0)}{1 Incoming data}{Check incoming schema and data-quality rules before transformation.}
 \visualnode{r2}{(4.95,0)}{2 Transformed features}{Verify transformed features before training or publication.}
 \visualnode{r3}{(9.9,0)}{3 Online checks}{Check freshness and training-serving consistency before online use.}
+}
 \visualanchor{stages}{(r1)(r2)(r3)}
 \visualbar{r4}{([yshift=-\mlopsVisualRowGap]stages.south west)}{4 Failure actions}{For each failed check, specify whether to log the failure, issue a warning, quarantine the data, or block processing.}
 \draw[course flow] (r1.east) -- (r2.west |- r1.east);
@@ -41,6 +43,10 @@
 \begin{keypoint}
 Every row can pass validation even when the dataset as a whole is unusable. Dataset-level checks (volume, distributions, reconciliation) catch what row checks cannot.
 \end{keypoint}
+\courseTerms{182.88}{7.6}{The population stability index \textcolor{termKey}{\textbf{(PSI)}} compares proportions in matching bins. The Kolmogorov–Smirnov \textcolor{termKey}{\textbf{(KS)}} statistic}
+\courseTerms{192.00}{7.6}{measures the largest gap between two cumulative distributions.}
+\courseTerms{201.12}{7.6}{Here, σ is the standard deviation of recent counts. N sets how many standard deviations above or below the average}
+\courseTerms{210.24}{7.6}{trigger an alert.}
 \end{frame}
 
 \mlopsFrameContext{v19-tool-bridge-11}
@@ -67,7 +73,7 @@ Every row can pass validation even when the dataset as a whole is unusable. Data
 \draw[stack edge] (input.east) -- (suite.west);
 \draw[stack edge] (suite.east) -- (verdict.west);
 \coordinate (verdictfork) at ([xshift=.45cm]verdict.east);
-\draw[draw=mlBlue,line width=.7pt] (verdict.east) -- (verdictfork);
+\draw[draw=dgPlum,line width=.7pt] (verdict.east) -- (verdictfork);
 \draw[stack edge] (verdictfork) |- (proceed.west);
 \draw[stack edge] (verdictfork) |- (quarantine.west);
 \draw[stack edge] (verdictfork) |- (stop.west);
@@ -126,8 +132,10 @@ An upstream team changed a currency column from ISO code to symbol. The values w
 \overviewlead{Keep rejected data and the reasons for rejection in quarantine. Reconcile corrected records before returning them to the pipeline.}
 \begin{coursevisual}[standard]{2}
 \visualbar{r1}{(0,0)}{1 Version rules}{Version validation rules with the pipeline.}
+\visualrow{%
 \visualnode{r2}{([yshift=-\mlopsVisualRowGap]r1.south west)}{2 Quarantine failures}{Isolate the failed partition and record its input identifier and the reason it failed.}
 \visualnode{r3}{([xshift=\mlopsVisualTwoStep,yshift=-\mlopsVisualRowGap]r1.south west)}{3 Block consumers}{Keep consumers from seeing unvalidated outputs.}
+}
 \visualanchor{process}{(r2)(r3)}
 \visualbar{r4}{([yshift=-\mlopsVisualRowGap]process.south west)}{4 Reconcile and publish}{Reconcile record counts and publish only after the required checks pass.}
 \draw[course flow] (r1.south -| r2.north) -- (r2.north);

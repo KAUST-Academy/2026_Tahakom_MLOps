@@ -29,8 +29,10 @@
 \overviewlead{Before a workload starts, admission policies check whether its request meets the applicable rules. Configure auditing to retain decision details.}
 \begin{coursevisual}[standard]{2}
 \visualbar{r1}{(0,0)}{1 Check admission}{Evaluate each request against the policies that apply to its namespace and resource type.}
+\visualrow{%
 \visualnode{r2}{([yshift=-\mlopsVisualRowGap]r1.south west)}{2 Require reviewed artifacts}{Require approved image sources and reviewed artifact identities.}
 \visualnode{r3}{([xshift=\mlopsVisualTwoStep,yshift=-\mlopsVisualRowGap]r1.south west)}{3 Reject unsafe workloads}{Reject workloads that omit resource requests or request forbidden privileges.}
+}
 \visualanchor{checks}{(r2)(r3)}
 \visualbar{r4}{([yshift=-\mlopsVisualRowGap]checks.south west)}{4 Retain decisions}{Keep policy versions and decision records available for audit.}
 \draw[course flow] (r1.south -| r2.north) -- (r2.north);
@@ -46,7 +48,7 @@
 \begin{frame}[label=v34-day01-enterprise-confidential-computing,optional]{Enterprise AI Confidential Computing}
 \begingroup
 \toolcontextstyle
-\overviewlead{Storage and network encryption protect data at rest and in transit. Confidential computing uses attested isolation to protect weights, data and prompts during processing.}
+\overviewlead{Encryption protects data at rest and in transit. Confidential computing protects data during processing.}
 \begin{traininggrid}{3}
 \trainingcard[1.0cm]{At rest}{Stored weights and datasets.}
 \trainingcard[1.0cm]{In transit}{Authenticated network encryption.}
@@ -55,7 +57,7 @@
 \vspace{\mlopsGapSmall}
 {\centering
 \begin{tikzpicture}[x=1cm,y=1cm,font=\sffamily\mlopsfont{visual-body-dense},
-    ccnode/.style={draw=none,fill=mlBg,rounded corners=\mlopsCardRadius,
+    ccnode/.style={dg panel,rounded corners=\mlopsCardRadius,
       inner sep=\mlopsVisualPadding,align=center,text=mlInk},
     cclabel/.style={draw=none,align=center,text=mlGray,font=\sffamily\mlopsfont{visual-body-dense}}]
   \node[cclabel,text width=2.3cm] (inputs) at (1.15,-0.3) {Encrypted weights\\+ authorized\\data/prompts};
@@ -64,8 +66,8 @@
   \node[group,draw=mlTeal!75!black,inner xsep=2mm,inner ysep=1.6mm,fit=(vm)(gpu)] (boundary) {};
   \node[cclabel,anchor=south,font=\sffamily\mlopsfont{visual-heading-dense}\bfseries,
     text=mlNavy] at ([yshift=0.04cm]boundary.north) {Attested confidential workload};
-  \node[cclabel,draw=mlTeal!70,fill=mlBg,rounded corners=2pt,inner sep=1.2pt,text width=8.6cm] (verify) at (7.55,0.99) {Verifier checks fresh evidence before authorizing key release};
-  \draw[flow both,draw=mlTeal!75!black] (verify.south -| gpu.north) -- (gpu.north);
+  \node[cclabel,dg outside,rounded corners=2pt,inner sep=1.2pt,text width=8.6cm] (verify) at (7.55,0.99) {Verifier checks fresh evidence before authorizing key release};
+  \draw[flow both,draw=dgControl] (verify.south -| gpu.north) -- (gpu.north);
   \draw[course flow] (inputs.east) -- (boundary.west);
   \draw[course flow] ([yshift=-2.8mm]vm.east) -- node[course label,above=0.6mm,inner sep=0pt,align=center] {protected\\CPU--GPU path} ([yshift=-2.8mm]gpu.west);
   \node[cclabel] (host) at (7.55,-1.09) {Host / hypervisor outside the workload trust boundary};
@@ -75,6 +77,7 @@
 \endgroup
 \source{\href{https://docs.nvidia.com/enterprise-reference-architectures/deploying-proprietary-models-confidential-compute-self-hosted-kubernetes/latest/trust-and-threat-model.html}{NVIDIA threat model}; \href{https://www.amd.com/en/developer/sev.html}{AMD SEV}; \href{https://www.intel.com/content/www/us/en/developer/articles/technical/software-security-guidance/best-practices/trusted-domain-security-guidance-for-developers.html}{Intel TDX}}
 
+\courseTerms{228.01}{6.3}{\textcolor{termKey}{\textbf{AMD}} Secure Encrypted Virtualization–Secure Nested Paging \textcolor{termKey}{\textbf{(SEV-SNP)}} and Intel Trust Domain Extensions \textcolor{termKey}{\textbf{(TDX)}} protect virtual machines.}
 \end{frame}
 
 \mlopsFrameContext{v19-tool-bridge-5}
@@ -104,13 +107,16 @@
 \begin{referencecanvas}
 \refineLead{To keep an emergency fix after reconciliation, follow the incident policy and commit the approved fix to Git.}
 \def\refineBodyFont{\sffamily\fontsize{6.55bp}{7.5bp}\selectfont}
-\refineBox{desired}{0}{1.12}{4.3}{1.55}{refSkyPale}{Reviewed revision A}{Git declares the GPU operator configuration. Argo CD or Flux reconciles the cluster.}
-\refineBox{drift}{5.15}{1.12}{4.3}{1.55}{refRosePale}{Unrecorded live edit}{A manual change creates drift. Enabled self-healing can restore revision A.}
-\refineBox{incident}{10.3}{1.12}{4.3}{1.55}{refPurplePale}{Incident decision}{Prefer a reviewed hotfix in Git. Pause reconciliation only when the runbook requires it. Record which resources the pause affects and when it expires.}
+\refineBox{desired}{0}{.70}{4.3}{1.55}{dgLilac}{Reviewed revision A}{Git declares the GPU operator configuration. Argo CD or Flux reconciles the cluster.}
+\refineBox{drift}{5.15}{.70}{4.3}{1.55}{refRosePale}{Unrecorded live edit}{A manual change creates drift. Enabled self-healing can restore revision A.}
+\refineBox{incident}{10.3}{.70}{4.3}{1.55}{dgLilac}{Incident decision}{Prefer a reviewed hotfix in Git. Pause reconciliation only when the runbook requires it. Record which resources the pause affects and when it expires.}
 \draw[refine arrow] (desired.east)--(drift.west);\draw[refine arrow] (drift.east)--(incident.west);
-\refineBox{repair}{0}{3.25}{7.0}{1.6}{refGreenPale}{Persist the authorized repair}{Record the incident owner, scope and expiry. Commit the corrected configuration and review the final revision.}
-\refineBox{restore}{7.6}{3.25}{7.0}{1.6}{refSkyPale}{Restore normal control}{Resume the selected controller, reconcile the reviewed revision, verify health and retain the audit record.}
-\draw[refine arrow] (incident.south)--(12.45,2.95)--(3.5,2.95)--(repair.north);\draw[refine arrow] (repair.east)--(restore.west);
+\refineBox{repair}{0}{3.25}{7.0}{1.6}{dgLilac}{Persist the authorized repair}{Record the incident owner, scope and expiry. Commit the corrected configuration and review the final revision.}
+\refineBox{restore}{7.6}{3.25}{7.0}{1.6}{dgLilac}{Restore normal control}{Resume the selected controller, reconcile the reviewed revision, verify health and retain the audit record.}
+% Center the connector in the gap between the actual card boundaries.
+\coordinate (repairLane) at ($(incident.south)!0.5!(repair.north)$);
+\draw[refine arrow] (incident.south) |- (repairLane) -| (repair.north);
+\draw[refine arrow] (repair.east)--(restore.west);
 \refineBand{5.28}{Emergency access changes the operating procedure. Record who authorized the emergency change, review the Git revision and verify recovery.}
 \canvasSource{Source: Argo CD automated sync policy; Flux reconciliation documentation.}
 \end{referencecanvas}
@@ -122,10 +128,10 @@
 \lefthyphenmin=3\relax\righthyphenmin=3\relax\uchyph=0\relax
 \begin{referencecanvas}
 \toolLead{cert-manager keeps workload TLS certificates current through an automated issuance and renewal loop.}
-\toolNode{n0}{0}{1.15}{3.95}{1.35}{refSkyPale}{Declare}{Certificate names the DNS identity and issuer}
-\toolNode{n1}{4.8}{1.15}{3.95}{1.35}{refPurplePale}{Issue}{Issuer or ClusterIssuer contacts the certificate authority}
-\toolNode{n2}{4.8}{3.35}{3.95}{1.35}{refGreenPale}{Deliver}{A Secret supplies the key and certificate to TLS consumers}
-\toolNode{n3}{0}{3.35}{3.95}{1.35}{refPale}{Renew}{The controller requests replacement before expiry}
+\toolNode{n0}{0}{1.15}{3.95}{1.35}{dgIce}{Declare}{Certificate names the DNS identity and issuer}
+\toolNode{n1}{4.8}{1.15}{3.95}{1.35}{dgLilac}{Issue}{Issuer or ClusterIssuer contacts the certificate authority}
+\toolNode{n2}{4.8}{3.35}{3.95}{1.35}{dgMint}{Deliver}{A Secret supplies the key and certificate to TLS consumers}
+\toolNode{n3}{0}{3.35}{3.95}{1.35}{dgLilac}{Renew}{The controller requests replacement before expiry}
 \draw[tool arrow] (n0.east) -- (n1.west);
 \draw[tool arrow] (n1.south) -- (n2.north);
 \draw[tool arrow] (n2.west) -- (n3.east);
@@ -136,6 +142,7 @@
 \canvasSource{Source: \href{https://cert-manager.io/docs/}{official Certificate Lifecycle with Cert Manager documentation}}
 \end{referencecanvas}
 
+\courseTerms{227.08}{7.6}{Transport Layer Security \textcolor{termKey}{\textbf{(TLS)}} protects data in transit. A certificate lets a client verify the identity of the endpoint.}
 \end{frame}
 
 \mlopsFrameContext{v29-platform-identity-admission}
@@ -145,11 +152,11 @@
 \toolcontextstyle
 \overviewlead{A shared GPU platform must authenticate users, secure endpoints with TLS, and enforce rules for Pod specifications.}
 \begin{traininggrid}{3}
-\trainingcard[\mlopsBridgeCardHeight]{Authenticate identities}{An identity provider (IdP) authenticates users. OpenID Connect (OIDC) conveys identity claims to a relying application; authorization separately determines permitted platform actions.}
+\trainingcard[\mlopsBridgeCardHeight]{Authenticate identities}{An identity provider (IdP) signs users in. OpenID Connect (OIDC) tells the application who signed in. Authorization rules decide what that user can do.}
 \trainingcard[\mlopsBridgeCardHeight]{Maintain endpoint certificates}{cert-manager obtains and renews X.509 certificates through a configured issuer. Workloads and gateways use those certificates for TLS; the controller does not grant application permissions.}
-\trainingcard[\mlopsBridgeCardHeight]{Constrain Pod specifications}{Pod Security Admission (PSA) applies namespace-selected Pod Security Standards. enforce rejects violations; audit records them; warn reports them while allowing the request.}
+\trainingcard[\mlopsBridgeCardHeight]{Constrain Pod specifications}{Pod Security Admission (PSA) checks Pods against namespace security rules. For violations, \textbf{enforce} blocks the Pod, \textbf{audit} marks the audit log and \textbf{warn} alerts the user.}
 \end{traininggrid}
-\par\vspace{\mlopsBridgeGap}\noindent
+\par\vspace{\dimexpr\mlopsBridgeGap-1pt\relax}\noindent
 % --- inlined stack diagram v29-platform-identity-admission ---
 % Editable stack placement; all original concepts retained.
 \begin{stackplacementcanvas}

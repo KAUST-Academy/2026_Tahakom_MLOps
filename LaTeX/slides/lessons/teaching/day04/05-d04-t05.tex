@@ -32,13 +32,13 @@
 \begin{frame}[label=v30-intro-argo-rollouts]{Argo Rollouts Progressive Delivery}
 \begin{referencecanvas}
 \toolLead{Argo Rollouts starts with a small share of replicas or traffic and uses measured results to decide whether to increase that share.}
-\toolNode{n0}{0}{1.65}{3.65}{1.4}{refSkyPale}{Canary candidate}{Start with a bounded replica or traffic share}
-\toolNode{n1}{4.5}{1.65}{4.35}{1.4}{refPurplePale}{Analysis gate}{Evaluate latency, errors and task-specific release signals}
-\toolNode{n2}{9.75}{1.05}{4.85}{1.15}{refGreenPale}{Promote}{Increase exposure after the acceptance criteria pass}
+\toolNode{n0}{0}{1.65}{3.65}{1.4}{dgIce}{Canary candidate}{Start with a bounded replica or traffic share}
+\toolNode{n1}{4.5}{1.65}{4.35}{1.4}{dgMint}{Analysis gate}{Evaluate latency, errors and task-specific release signals}
+\toolNode{n2}{9.75}{1.05}{4.85}{1.15}{dgMint}{Promote}{Increase exposure after the acceptance criteria pass}
 \toolNode{n3}{9.75}{2.55}{4.85}{1.15}{refRosePale}{Pause or abort}{Stop progression and restore stable traffic on failure}
 \draw[tool arrow] (n0.east) -- (n1.west);
-\draw[tool arrow] (n1.east) -- (n2.west);
-\draw[tool arrow] (n1.east) -- (n3.west);
+\draw[tool arrow] (n1.east) -- ++(.4,0) |- (n2.west);
+\draw[tool arrow] ([xshift=4mm]n1.east) |- (n3.west);
 \toolNote{0}{3.9}{7.0}{Control-plane role}{A Rollout manages ReplicaSets and supported routing integrations after the desired configuration is delivered.}
 \toolNote{7.6}{3.9}{7.0}{Release discipline}{Canary and blue-green strategies need trustworthy measurements and an explicit stable target.}
 \toolTakeaway{Choose progressive delivery when bounded exposure and measurable gates justify the routing integration.}
@@ -50,8 +50,8 @@
 \mlopsFrameContext{v7-day04-core-148}
 
 \begin{frame}[label=v7-day04-core-148]{Promoting Model Releases Through Git}
-\courseIntro{Follow the approved artifact from CI to a Git change and then to the cluster to see where release evidence is recorded.}
-\begin{mlfigurefit}[0.70]% --- inlined from figures/day04/gitops-promotion.tikz ---
+\courseIntro{Track the approved artifact from Git to the cluster. Each rollout wave updates a group of targets, here one region at a time.}
+\begin{mlfigurefit}[0.78]% --- inlined from figures/day04/gitops-promotion.tikz ---
 \begin{tikzpicture}[font=\sffamily\scriptsize]
   \node[comp, small, text width=24mm] (ci) at (0mm,0mm) {CI: build image,\\scan, attest, sign};
   \node[box=sky, small, text width=26mm] (pr1) at (32mm,0mm) {bot PR: bump digest\\+ model version\\in envs/staging};
@@ -59,15 +59,15 @@
   \node[box=purple, small, text width=26mm] (canary) at (96mm,0mm) {staging canary:\\Rollout + Analysis};
   \node[box=teal, small, text width=26mm] (pr2) at (96mm,-26mm) {promotion PR to\\envs/prod;\\CODEOWNERS approve};
   \node[svc, font=\sffamily\scriptsize, text width=22mm] (argo2) at (64mm,-26mm) {Argo CD\\ApplicationSet};
-  \node[knode] (eu) at (32mm,-17mm) {eu-west, wave 1};
-  \node[knode] (us) at (32mm,-26mm) {us-east, wave 2};
-  \node[knode] (ap) at (32mm,-35mm) {ap-south, wave 3};
+  \node[knode] (eu) at (24mm,-17mm) {eu-west, wave 1};
+  \node[knode] (us) at (24mm,-26mm) {us-east, wave 2};
+  \node[knode] (ap) at (24mm,-35mm) {ap-south, wave 3};
   \node[note, text width=50mm, anchor=north] at (80mm,-40mm)
     {Kargo: Warehouse -> Freight -> Stages with verification; Source Hydrator: rendered manifests on a review branch; rollback = git revert of the promotion commit};
   \draw[flow] (ci) -- (pr1); \draw[flow] (pr1) -- (argo1); \draw[flow] (argo1) -- (canary);
   \draw[flow] (canary) -- node[edge label, align=center]{evidence:\\AnalysisRun} (pr2);
   \draw[flow] (pr2) -- (argo2);
-  \draw[flow] (argo2.west) -- (eu.east); \draw[flow] (argo2.west) -- (us.east); \draw[flow] (argo2.west) -- (ap.east);
+  \draw[flow] (argo2.west) -- ++(-6mm,0) |- (eu.east); \draw[flow] (argo2.west) -- ++(-6mm,0) |- (us.east); \draw[flow] (argo2.west) -- ++(-6mm,0) |- (ap.east);
 \end{tikzpicture}
 % --- end figures/day04/gitops-promotion.tikz ---
 \end{mlfigurefit}
@@ -81,14 +81,18 @@
 \toolcontextstyle
 \overviewlead{Kargo manages promotion across environments. Argo CD reconciles each cluster with its environment's desired state in Git.}
 \begin{coursevisual}[compact]{3}
+\visualrow{%
 \visualnode{warehouse}{(0,0)}{Warehouse}{Discovers image/Git/chart revisions}
 \visualnode{freight}{(5.05,0)}{Freight}{References pinned artifact versions}
-\visualnode{dev}{(0,-1.7)}{Dev Stage}{Git config \(\rightarrow\) Argo CD sync}
-\visualnode{staging}{(5.05,-1.7)}{Staging Stage}{Git config \(\rightarrow\) Argo CD sync}
-\visualnode{production}{(10.1,-1.7)}{Production Stage}{Git config \(\rightarrow\) Argo CD sync}
+}
+\visualrow{%
+\def\mlopsVisualWidth{4.03cm}\visualnode{dev}{(0,-2.22)}{Dev Stage}{Git config \(\rightarrow\) Argo CD sync}
+\visualnode{staging}{(5.27,-2.22)}{Staging Stage}{Git config \(\rightarrow\) Argo CD sync}
+\visualnode{production}{(10.55,-2.22)}{Production Stage}{Git config \(\rightarrow\) Argo CD sync}
+}
 \draw[course flow] (warehouse.east) -- (freight.west);
-\draw[course flow] (freight.south) -- ++(0,-0.25) -| node[course label,pos=0.35,above]{Kargo promotion target} (dev.north);
-\draw[course flow] (dev.east) -- node[course label,above]{verify} (staging.west);
+\draw[course flow] (freight.south) -- ++(0,-0.55) -| node[course label,pos=0.35,above]{Kargo promotion target} (dev.north);
+\draw[course flow] (dev.east) -- node[course label,above=1mm,inner sep=.3pt]{verify} (staging.west);
 \draw[course flow] (staging.east) -- node[course label,above=1mm,inner sep=.3pt]{approve} (production.west);
 \end{coursevisual}
 \vspace{\mlopsGapSmall}
@@ -106,9 +110,9 @@
 \begin{frame}[label=v7-day04-core-149]{GitOps Promotion Evidence}
 \begin{referencecanvas}
 \refineLead{Check how the production artifact and configuration differ from those approved in staging.}
-\refineBox{staging}{0}{1.2}{4.3}{1.85}{refSkyPale}{Staging evidence}{Record the Git revision, image/model digests, tests, service health and compatible configuration.}
-\refineBox{pr}{5.15}{1.2}{4.3}{1.85}{refPurplePale}{Promotion request}{A reviewed PR pins those identities in production values. Record owners and environment-specific differences.}
-\refineBox{sync}{10.3}{1.2}{4.3}{1.85}{refGreenPale}{Production reconciliation}{The controller applies the approved state under the permitted sync, pruning and self-heal policies.}
+\refineBox{staging}{0}{1.2}{4.3}{1.85}{dgMint}{Staging evidence}{Record the Git revision, image/model digests, tests, service health and compatible configuration.}
+\refineBox{pr}{5.15}{1.2}{4.3}{1.85}{dgLilac}{Promotion request}{A reviewed PR pins those identities in production values. Record owners and environment-specific differences.}
+\refineBox{sync}{10.3}{1.2}{4.3}{1.85}{dgLilac}{Production reconciliation}{The controller applies the approved state under the permitted sync, pruning and self-heal policies.}
 \draw[refine arrow] (staging.east)--(pr.west);\draw[refine arrow] (pr.east)--(sync.west);
 \refineText{0}{3.6}{7.0}{Identity mismatch}{Changing the digest or configuration values invalidates the previous approval. Rerun the required checks before routing traffic to the changed release.}
 \refineText{7.6}{3.6}{7.0}{Health verdict}{A successful sync records configuration delivery. Readiness, smoke tests and rollout analysis verify the service.}
@@ -122,8 +126,8 @@
 \begin{frame}[label=v7-day04-core-150]{Canary Analysis Decision Example}
 \begin{referencecanvas}
 \refineLead{Advance a candidate only if it passes every required check during an observation period that meets the sampling rules.}
-\refineBox{sample}{0}{1.05}{4.3}{2.1}{refSkyPale}{Illustrative observation}{Route 5\% of traffic to the candidate and observe 500 eligible requests during the agreed window. Keep a compatible stable target warm.}
-\refineBox{verdicts}{5.15}{1.05}{4.3}{2.1}{refPurplePale}{Independent verdicts}{Error rate: 1/500 = 0.2\%, within 0.5\%.\par p95: 110 ms, within 120 ms.\par Shadow agreement: 97\%, below the illustrative 98\% guardrail.}
+\refineBox{sample}{0}{1.05}{4.3}{2.1}{dgIce}{Illustrative observation}{Route 5\% of traffic to the candidate and observe 500 eligible requests during the agreed window. Keep a compatible stable target warm.}
+\refineBox{verdicts}{5.15}{1.05}{4.3}{2.1}{dgLilac}{Independent verdicts}{Error rate: 1/500 = 0.2\%, within 0.5\%.\par p95: 110 ms, within 120 ms.\par Shadow agreement: 97\%, below the illustrative 98\% guardrail.}
 \refineBox{decision}{10.3}{1.05}{4.3}{2.1}{refRosePale}{Abort exposure}{The hard guardrail fails despite acceptable service metrics. Restore stable traffic, retain the analysis and investigate the disagreement.}
 \draw[refine arrow] (sample.east)--(verdicts.west);\draw[refine arrow] (verdicts.east)--(decision.west);
 \refineText{0}{3.7}{7.0}{Decision policy}{Promote after all required evidence passes. Pause the rollout if the evidence is inconclusive. Abort the rollout under the reviewed policy if it causes harm or fails a hard gate.}

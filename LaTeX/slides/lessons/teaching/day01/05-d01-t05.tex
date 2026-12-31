@@ -17,7 +17,7 @@
   \node[storage,cell,minimum width=26mm] (disk) at (0,0) {Local NVMe\\storage};
   \node[cpu,cell,minimum width=29mm] (host) at (35,0) {Host CPUs\\PCIe Gen5 root ports};
   \node[box=sky,cell,minimum width=43mm] (net) at (77,0) {8 ConnectX-7 rail NICs\\400 Gb/s each, 3.2 Tb/s total};
-  \node[box=purple,cell,minimum width=31mm] (dpu) at (122,0) {Optional BlueField DPU\\Storage and external I/O};
+  \node[external,cell,minimum width=31mm] (dpu) at (122,0) {Optional BlueField DPU\\Storage and external I/O};
   \node[box=blue,cell,minimum height=6mm,minimum width=154mm] (sw) at (63,14) {PCIe switch groups (logical view, wiring varies by server)};
   \node[box=navy,cell,minimum height=6mm,minimum width=154mm] (fabric) at (63,39) {NVLink via NVSwitch \quad up to 900 GB/s bidirectional per H100 SXM GPU};
   
@@ -34,6 +34,8 @@
   \item B200/B300 NVLink reaches 1.8 TB/s per GPU. Eight 800 Gb/s ConnectX-8 NICs provide 6.4 Tb/s on B300.
 \end{itemize}
 \source{NVIDIA DGX H100/H200 User Guide and HGX B300 reference architecture.}
+\courseTerms{221.34}{7.35}{\textcolor{termKey}{\textbf{PCI}} Express \textcolor{termKey}{\textbf{(PCIe)}} connects devices. Network interface cards \textcolor{termKey}{\textbf{(NICs)}} carry traffic. A data processing unit \textcolor{termKey}{\textbf{(DPU)}} can offload}
+\courseTerms{230.16}{7.35}{I/O. Non-Volatile Memory Express \textcolor{termKey}{\textbf{(NVMe)}} is a protocol for accessing storage such as local solid-state drives.}
 \end{frame}
 
 \mlopsFrameContext{v29-network-storage-integration}
@@ -75,12 +77,17 @@ RoCEv2 Ethernet & scale-out & 400/800G & PFC/ECN/DCQCN; Spectrum-X\\
 \end{tabular}
 \end{center}
 \begin{itemize}
-  \item UEC spec 1.0: packet spraying, modern congestion control, in-network collectives
+  \item Ultra Ethernet Consortium (UEC) packet spraying sends packets from one flow over multiple paths.
 \end{itemize}
 \begin{antipattern}
-RoCE without lossless config (PFC/ECN) or default MTU; training and storage on one fabric without QoS.
+Untested loss, congestion or MTU settings. Sharing a fabric without QoS.
 \end{antipattern}
 \source{NVIDIA networking documentation; DGX SuperPOD RA; Ultra Ethernet Consortium.}
+\courseTerms{189.59}{7.0}{\textcolor{termKey}{\textbf{RDMA}} over Converged Ethernet v2 \textcolor{termKey}{\textbf{(RoCEv2)}} carries remote direct memory access \textcolor{termKey}{\textbf{(RDMA)}} over \textcolor{termKey}{\textbf{IP.}}}
+\courseTerms{197.99}{7.0}{Test end-to-end \textcolor{termKey}{\textbf{MTU}} (maximum transmission unit). For lossless designs, check priority-based flow control \textcolor{termKey}{\textbf{(PFC)}} separately from}
+\courseTerms{206.39}{7.0}{explicit congestion notification \textcolor{termKey}{\textbf{(ECN).}} Data Center Quantized Congestion Notification \textcolor{termKey}{\textbf{(DCQCN)}} adjusts sender rates.}
+\courseTerms{214.79}{7.0}{Quality of service (QoS) governs bandwidth sharing. \textcolor{termKey}{\textbf{NDR}} and \textcolor{termKey}{\textbf{XDR}} are \textcolor{termKey}{\textbf{InfiniBand}} generations at 400 and 800 Gb/s here.}
+\courseTerms{223.19}{7.0}{\textcolor{termKey}{\textbf{NVIDIA}} \textcolor{termKey}{\textbf{SHARP}} lets switches combine values during collective operations.}
 \end{frame}
 
 \mlopsFrameContext{v7-day01-restored-040}
@@ -89,10 +96,10 @@ RoCE without lossless config (PFC/ECN) or default MTU; training and storage on o
 \overviewlead{Within a unit, NIC \(k\) on every node connects to leaf \(k\). Spines connect leaf groups.}
 \begin{mlfigure}
 \begin{tikzpicture}[font=\sffamily\scriptsize]
-  \tikzset{rail/.style={draw=refSlate,line width=.65pt,{Stealth[length=1.55mm,width=1.15mm]}-{Stealth[length=1.55mm,width=1.15mm]}}}
+  \tikzset{rail/.style={draw=dgPlum,line width=.65pt,{Stealth[length=1.55mm,width=1.15mm]}-{Stealth[length=1.55mm,width=1.15mm]}}}
   \node[box=navy,text width=132mm,minimum height=6mm] (spine) at (6.5,1.13) {spine layer};
   \foreach \k/\x in {1/0,2/4.7,8/9.4}{
-    \node[comp,text width=35mm,minimum height=7mm] (leaf\k) at (\x+1.8,0) {leaf \k\ (rail \k)};
+    \node[comp,dg logic,text width=35mm,minimum height=7mm] (leaf\k) at (\x+1.8,0) {leaf \k\ (rail \k)};
     \draw[rail] (leaf\k.north) -- (leaf\k.north |- spine.south);
     \foreach \n/\y/\off in {1/-.98/.78,2/-1.77/.46,32/-2.78/.14}{
       \node[knode,text width=25mm,minimum height=6mm,inner sep=2pt] (n\n-r\k) at (\x+2.48,\y) {node \n\\GPU/NIC \k};
@@ -105,7 +112,7 @@ RoCE without lossless config (PFC/ECN) or default MTU; training and storage on o
 \end{mlfigure}
 \begin{itemize}
   \item Same-rail traffic within a unit stays on one leaf switch.
-  \item B200 example: 127 nodes (4 $\times$ 32 less 1 for UFM), 1{,}016 GPUs, 32 leaves, 16 spines.
+  \item B200 example: 127 nodes, 1{,}016 GPUs, 32 leaves, 16 spines. Unified Fabric Manager (UFM) takes slot 128.
 \end{itemize}
 \source{NVIDIA DGX SuperPOD B200 reference architecture.}
 \end{frame}
@@ -118,10 +125,10 @@ RoCE without lossless config (PFC/ECN) or default MTU; training and storage on o
 \hyphenpenalty=10000\relax
 \canvasIntro{white}{\refLead}{14.45}{0.04}{The NVIDIA Network Operator manages networking software on Kubernetes nodes while network teams manage the physical fabric.}
 \infraPanel{0}{1.00}{7.05}{4.80}{refPale}
-\node[ref text,font=\refLabel,text=refSlate] at (0.25,1.28) {SOFTWARE STACK ISOLATION};
-\infraNode{net-control}{3.525}{2.18}{6.45}{0.85}{white}{Kubernetes Control Plane}{Orchestrates Pods, workloads and policies}
-\infraNode{net-operator}{3.525}{3.48}{6.45}{0.95}{refPurplePale}{NVIDIA Network Operator}{Reconciles configured drivers, CNI and device plugins}
-\infraNode{net-fabric}{3.525}{4.88}{6.45}{1.05}{white}{Physical Network Fabric}{ConnectX host adapters, switches and cables\par Separate fabric configuration and validation}
+\node[ref text,font=\refLabel,text=mlCodeKeyword] at (0.25,1.28) {Software and physical fabric};
+\infraNode{net-control}{3.525}{2.18}{6.45}{0.85}{dgLilac}{Kubernetes Control Plane}{Orchestrates Pods, workloads and policies}
+\infraNode{net-operator}{3.525}{3.48}{6.45}{0.95}{dgCloud}{NVIDIA Network Operator}{Reconciles configured drivers, CNI and device plugins}
+\infraNode{net-fabric}{3.525}{4.88}{6.45}{1.05}{dgCloud}{Physical Network Fabric}{ConnectX host adapters, switches and cables\par Separate fabric configuration and validation}
 \infraEdge{net-control}{south}{net-operator}{north}
 \infraEdge{net-operator}{south}{net-fabric}{north}
 \infraCard{7.40}{1.00}{7.20}{2.20}{refPale}{What It Solves}{Network Operator is a Kubernetes operator for node network software. The operator keeps drivers and plugins aligned with the configuration and enables RDMA and GPUDirect where configured.}
@@ -133,30 +140,92 @@ RoCE without lossless config (PFC/ECN) or default MTU; training and storage on o
 
 \mlopsFrameContext{v7-day01-restored-043}
 
-\begin{frame}[label=v7-day01-restored-043]{Accelerating Transfers with GPUDirect RDMA}
-\courseIntro{Compare the transfer paths to see when data can move directly to GPU memory without first passing through host RAM.}
-\begin{mlfigure}
-\begin{tikzpicture}[node distance=3mm and 10mm, font=\sffamily\scriptsize]
-  \node[tag red] (t1) {WITHOUT};
-  \node[comp, below=2mm of t1] (nic1) {NIC};
-  \node[box=gray, below=of nic1] (ram) {host RAM bounce};
-  \node[gpu, below=of ram, minimum width=18mm] (g1) {GPU HBM};
-  \draw[flow] (nic1) -- (ram); \draw[flow] (ram) -- (g1);
-  \node[tag teal, right=38mm of t1] (t2) {GPUDIRECT RDMA};
-  \node[comp, below=2mm of t2] (nic2) {NIC};
-  \node[gpu, below=14mm of nic2, minimum width=18mm] (g2) {GPU HBM};
-  \draw[flow teal] (nic2) -- node[edge label, right=1mm]{direct DMA} (g2);
-  \node[tag amber, right=36mm of t2] (t3) {GPUDIRECT STORAGE};
-  \node[storage, below=2mm of t3] (st) {NVMe / NFS / Lustre /\\WEKA / VAST};
-  \node[gpu, below=9mm of st, minimum width=18mm] (g3) {GPU HBM};
-  \draw[flow amber] (st) -- node[edge label, right=1mm]{cuFile} (g3);
-\end{tikzpicture}
-\end{mlfigure}
-\begin{itemize}
-  \item GPUDirect RDMA needs \inlinecode{nvidia-peermem} or DMA-BUF and PCIe locality between the NIC and GPU.
-  \item GDS: no \inlinecode{nvidia-fs.ko} for local NVMe with CUDA \(\geq\) 12.8; ``\(\geq\) 2\(\times\) peak bandwidth'' is a vendor claim
-\end{itemize}
-\source{NVIDIA GPUDirect Storage overview guide.}
+\begin{frame}[label=v7-day01-restored-043]{\texorpdfstring{\fontsize{12.6bp}{13.6bp}\selectfont}{}GPUDirect RDMA and Storage Transfers}
+\begingroup
+\trainingintrostyle
+\begin{referencecanvas}
+\node[ref text,text=refInk,font=\refLead] at (0,.01) {Direct memory access (DMA) moves data without CPU copying. The CPU sets up the transfer.};
+% Local, editable vector symbols and path styles.
+\tikzset{
+  device/.style={rounded corners=2.5pt,line width=.57pt,draw=pathink,fill=pathfill},
+  io title/.style={anchor=west,inner sep=0pt,font=\refBody\bfseries,text=refInk},
+  io sub/.style={anchor=west,inner sep=0pt,font=\refSmall,text=refMuted},
+  io label/.style={inner sep=0pt,font=\refSmall,align=center,text=refInk},
+  io flow/.style={draw=dgPlum,line width=.8pt,-{Stealth[length=1.65mm,width=1.5mm]}},
+  symbol/.style={draw=pathink,line width=.53pt,line join=round,line cap=round},
+  pics/port/.style={code={
+    \draw[symbol,rounded corners=.7pt] (-.26,-.20) rectangle (.26,.20);
+    \draw[symbol] (-.19,-.13)--(.19,-.13)--(.19,.065)--(.085,.065)--(.085,.13)--(-.085,.13)--(-.085,.065)--(-.19,.065)--cycle;
+    \foreach \x in {-.12,-.06,0,.06,.12} \draw[symbol] (\x,-.13)--(\x,-.045);}},
+  pics/hbm/.style={code={
+    \draw[symbol,fill=pathink!12] (-.20,-.20) rectangle (.20,.20);
+    \draw[symbol] (-.13,-.13) rectangle (.13,.13);
+    \foreach \x in {-.14,-.07,0,.07,.14}
+      \foreach \a in {-1,1} \draw[symbol] (\x,\a*.20)--(\x,\a*.26) (\a*.20,\x)--(\a*.26,\x);}},
+  pics/dimm/.style={code={
+    \draw[symbol] (-.29,-.15) rectangle (.29,.11);
+    \foreach \x in {-.23,-.11,.01,.13} \draw[symbol,fill=pathink!15] (\x,-.09) rectangle ++(.08,.14);
+    \foreach \x in {-.23,-.16,-.09,-.02,.05,.12,.19} \draw[symbol] (\x,.11)--(\x,.18);}},
+  pics/disk/.style={code={
+    \draw[symbol,fill=pathink!12] (-.22,-.18)--(-.22,.18) .. controls (-.22,.285) and (.22,.285) .. (.22,.18) --(.22,-.18)--cycle;
+    \draw[symbol,fill=pathink!20] (0,-.18) ellipse[x radius=.22cm,y radius=.076cm];
+    \foreach \y in {-.06,.06}\draw[symbol] (-.22,\y) .. controls (-.22,\y+.105) and (.22,\y+.105) .. (.22,\y);}}
+}
+\foreach \x in {4.80,9.76}\draw[refSlate!40,line width=.4pt] (\x,.52)--(\x,5.42);
+\foreach \idx/\dx/\ink/\shade/\badge/\heading in {
+  1/0/dgBlue/dgIce/dgIce/Host staging,
+  2/4.96/dgTeal/dgMint/dgMint/GPUDirect RDMA,
+  3/9.92/dgGold/dgSand/dgSand/GPUDirect Storage (GDS)}{
+  \begin{scope}[shift={(\dx,0)}]
+  \colorlet{pathink}{\ink}\colorlet{pathfill}{\shade}
+  \path[rounded corners=2pt,fill=\badge] (0,.47) rectangle (4.64,.94);
+  \node[io label,font=\refBody\bfseries] at (2.32,.705) {\idx.\ \heading};
+  \path[device] (0,1.08) rectangle (4.64,2.04);
+  \ifnum\idx=3
+    \pic at (.44,1.56) {disk};
+    \node[io title] at (.88,1.29) {Supported storage setups};
+    \node[io sub] at (.88,1.57) {NVMe, NFS, Lustre,};
+    \node[io sub] at (.88,1.86) {WEKA or VAST};
+  \else
+    \pic at (.44,1.56) {port};
+    \node[io title] at (.88,1.39) {Network interface card};
+    \node[io sub] at (.88,1.72) {NIC receives network data};
+  \fi
+  \colorlet{pathink}{dgViolet}\path[device,dg logic] (0,3.68) rectangle (4.64,4.44);
+  \pic at (.44,4.06) {hbm};
+  \node[io title] at (.88,3.91) {GPU HBM};
+  \node[io sub] at (.88,4.22) {High-bandwidth memory};
+  \ifnum\idx=1
+    \colorlet{pathink}{dgGold}\path[device,dg object] (0,2.43) rectangle (4.64,3.15);
+    \pic at (.44,2.79) {dimm};
+    \node[io title] at (.88,2.64) {Host RAM};
+    \node[io sub] at (.88,2.95) {Temporary staging (bounce) buffer};
+    \draw[io flow] (2.32,2.04)--(2.32,2.43);
+    \draw[io flow] (2.32,3.15)--(2.32,3.68);
+    \node[io label,anchor=west] at (2.49,2.22) {DMA to host};
+    \node[io label,anchor=west] at (2.49,3.41) {PCIe copy};
+  \else
+    \draw[io flow,line width=.8pt] (2.20,2.04)--(2.20,3.68);
+    \path[dg outside,rounded corners=2pt] (2.45,2.28) rectangle (4.60,3.30);
+    \ifnum\idx=2
+      \node[io label] at (1.00,2.79) {\textbf{Peer-to-peer}\\DMA over PCIe};
+      \node[io label] at (3.525,2.79) {No host RAM\\bounce buffer};
+    \else
+      \node[io label] at (1.00,2.79) {\textbf{cuFile direct I/O}\\DMA by NVMe\\controller or\\storage NIC};
+      \node[io label] at (3.525,2.79) {Direct reads\\bypass host RAM\\and page cache};
+    \fi
+  \fi
+  \end{scope}}
+\node[ref text,text width=4.60cm,text=refInk] at (.02,4.59) {Staging adds a transfer, uses host memory bandwidth and can increase latency.};
+\node[ref text,text width=4.60cm,text=refInk] at (4.98,4.59) {Direct NIC writes can reduce latency for multi-node training collectives such as all-reduce.};
+\node[ref text,text width=4.60cm,text=refInk] at (9.94,4.59) {Direct reads can speed up data loads and checkpoint recovery. Fallback may use host RAM.};
+\path[rounded corners=2pt,fill=refPale!60] (0,5.52) rectangle (14.56,6.51);
+\node[io sub,text=refInk] at (.14,5.69) {\textbf{RDMA}\hspace{.31cm} Prefer \inlinecode{DMA-BUF} where supported, or use legacy \inlinecode{nvidia-peermem}. Check the NIC--GPU PCIe path.};
+\node[io sub,text=refInk] at (.14,6.02) {\textbf{GDS}\hspace{.46cm} CUDA 12.8+ supports local NVMe without \inlinecode{nvidia-fs.ko}.};
+\node[io sub,text=refInk] at (.14,6.35) {\textbf{Peak I/O}\hspace{.10cm} NVIDIA reports twice the theoretical bandwidth of host staging for a NIC--PCIe switch--GPU path.};
+\end{referencecanvas}
+\endgroup
+\source{\href{https://docs.nvidia.com/datacenter/cloud-native/gpu-operator/26.3/gpu-operator-rdma.html}{NVIDIA GPUDirect RDMA and GPUDirect Storage}; \href{https://docs.nvidia.com/gpudirect-storage/overview-guide/functional-overview.html}{GPUDirect Storage Overview Guide}; \href{https://developer.nvidia.com/blog/?p=39968}{NVIDIA bandwidth analysis}}
 \end{frame}
 
 \mlopsFrameContext{v30-intro-nccl}
@@ -166,9 +235,9 @@ RoCE without lossless config (PFC/ECN) or default MTU; training and storage on o
 \begin{referencecanvas}\hyphenpenalty=10000\relax
 \canvasIntro{white}{\refLead}{14.45}{0.04}{NCCL uses the available GPU and network links to exchange tensors among distributed training processes.}
 \infraPanel{0}{1.00}{14.60}{1.75}{refPurplePale}
-\infraNode{nccl-framework}{2.35}{1.88}{4.10}{1.00}{refPurplePale}{Distributed Framework}{PyTorch / Megatron}
-\infraNode{nccl-primitives}{7.30}{1.88}{3.95}{1.10}{white}{NCCL Primitives}{All-Reduce / All-Gather\par Collective and point-to-point operations}
-\infraNode{nccl-hardware}{12.25}{1.88}{4.10}{1.00}{refPurplePale}{Physical Hardware}{NVLink / RoCE / InfiniBand}
+\infraNode{nccl-framework}{2.35}{1.88}{4.10}{1.72}{dgIce}{Distributed Framework}{PyTorch / Megatron}
+\infraNode{nccl-primitives}{7.30}{1.88}{3.95}{1.72}{dgLilac}{NCCL Primitives}{All-Reduce / All-Gather\par Collective and point-to-point operations}
+\infraNode{nccl-hardware}{12.25}{1.88}{4.10}{1.72}{dgCloud}{Physical Hardware}{NVLink / RoCE / InfiniBand}
 \infraEdge{nccl-framework}{east}{nccl-primitives}{west}
 \infraEdge{nccl-primitives}{east}{nccl-hardware}{west}
 \infraCard{0}{3.10}{4.66}{2.65}{refPale}{Purpose}{PyTorch can use the NVIDIA Collective Communications Library (NCCL) to share gradients and other tensors across GPUs.}
@@ -177,18 +246,20 @@ RoCE without lossless config (PFC/ECN) or default MTU; training and storage on o
 \canvasSource{Source: NVIDIA NCCL user guide}
 \end{referencecanvas}
 
+\courseTerms{219.02}{7.6}{All-reduce combines values from every worker and returns the result to each one. All-gather gives every worker a copy of}
+\courseTerms{228.14}{7.6}{all the pieces.}
 \end{frame}
 
 \mlopsFrameContext{v7-day01-restored-050}
 
 \begin{frame}[label=v7-day01-restored-050]{Tiering Storage for Training Workloads}
-\overviewlead{Move datasets toward GPU memory and write checkpoints to durable storage. Each tier offers a different balance of capacity, bandwidth, and cost.}
+\overviewlead{NVMe over Fabrics (NVMe-oF) connects hosts to remote drives. Compare capacity, bandwidth and cost when staging data and saving checkpoints.}
 \begin{mlfigure}
 \begin{tikzpicture}[node distance=1.2mm, font=\sffamily\scriptsize, layer/.append style={minimum height=7.5mm}]
   \node[layer, minimum width=30mm] (hbm) {GPU HBM: 80-288 GB/GPU, TB/s};
   \node[layer, minimum width=48mm, below=of hbm] (ram) {host RAM + pinned buffers: 2 TB+};
   \node[layer, minimum width=66mm, below=of ram] (nvme) {local NVMe: 10s of TB; 10-14 GB/s per Gen5 drive};
-  \node[layer, minimum width=84mm, below=of nvme] (pfs) {parallel FS / NVMe-oF: 100s of GB/s-TB/s aggregate};
+  \node[layer, minimum width=84mm, below=of nvme] (pfs) {Parallel file system (FS) / NVMe-oF: 100s of GB/s-TB/s aggregate};
   \node[layer, minimum width=102mm, below=of pfs] (obj) {object storage: exabytes; GB/s per client; system of record};
   \node[layer, minimum width=114mm, below=of obj] (arc) {archive / lifecycle tiers};
   \coordinate (stage) at ([xshift=-3mm]obj.west);
@@ -228,6 +299,7 @@ RoCE without lossless config (PFC/ECN) or default MTU; training and storage on o
 \end{referencecanvas}
 
 
+\courseTerms{234.25}{7.35}{A \textcolor{termKey}{\textbf{POSIX-style}} file system lets applications use familiar file operations such as opening a path, reading it and renaming it.}
 \end{frame}
 
 \mlopsFrameContext{v7-day01-core-026}
@@ -235,9 +307,9 @@ RoCE without lossless config (PFC/ECN) or default MTU; training and storage on o
 \begin{frame}[label=v7-day01-core-026]{Budgeting Training Checkpoint Stalls}
 \begin{referencecanvas}
 \refineLead{Decide what state to save, how long training can pause, and when the checkpoint counts as durable.}
-\refineBox{flow0}{0.0}{1.2}{4.45}{2.55}{refPurplePale}{\inlineStepTitle{1}{Estimate write demand}}{Add up the bytes needed to save the model, optimizer, and any other checkpoint state. Divide bytes by effective shared write throughput.}
-\refineBox{flow1}{5.075}{1.2}{4.45}{2.55}{refSkyPale}{\inlineStepTitle{2}{Compare pause budget}}{0.98 TB / 20 GB/s takes 49 s. For 1,800 s of work, a 2\% wall-time cap allows 36.7 s of pause.}
-\refineBox{flow2}{10.15}{1.2}{4.45}{2.55}{refGreenPale}{\inlineStepTitle{3}{Measure the whole path}}{Include serialization, synchronization and contention. Before staging or sharding asynchronously, test completion checks and restores.}
+\refineBox{flow0}{0.0}{1.2}{4.45}{2.55}{dgIce}{\inlineStepTitle{1}{Estimate write demand}}{Add up the bytes needed to save the model, optimizer, and any other checkpoint state. Divide bytes by effective shared write throughput.}
+\refineBox{flow1}{5.075}{1.2}{4.45}{2.55}{dgLilac}{\inlineStepTitle{2}{Compare pause budget}}{0.98 TB / 20 GB/s takes 49 s. For 1,800 s of work, a 2\% wall-time cap allows 36.7 s of pause.}
+\refineBox{flow2}{10.15}{1.2}{4.45}{2.55}{dgMint}{\inlineStepTitle{3}{Measure the whole path}}{Include serialization, synchronization and contention. Before staging or sharding asynchronously, test completion checks and restores.}
 \draw[refine arrow] (flow0.east) -- (flow1.west);
 \draw[refine arrow] (flow1.east) -- (flow2.west);
 \def\refineBodyFont{\sffamily\fontsize{6.85bp}{7.85bp}\selectfont}
@@ -245,6 +317,8 @@ RoCE without lossless config (PFC/ECN) or default MTU; training and storage on o
 \refineText{7.55}{4.18}{7.05}{Acceptance evidence}{Measure how long training pauses separately from how long the checkpoint takes to finish writing. Test whether you can restore the checkpoint after the failures it is meant to withstand.}
 \refineBand{5.82}{Saved state: 14 B/param = 2 BF16 weights + 4 FP32 master + 8 Adam moments; gradients are not saved. In GPU memory they add 2 B: the 16 B/param of Day 3 ZeRO.}
 \end{referencecanvas}
+\courseTerms{64.27}{6.65}{Bfloat16 \textcolor{termKey}{\textbf{(BF16)}} uses two bytes per value. Single-precision floating point \textcolor{termKey}{\textbf{(FP32)}} uses four. Count each saved tensor using its own format.}
+\courseTerms{72.25}{6.65}{Zero Redundancy Optimizer \textcolor{termKey}{\textbf{(ZeRO)}} distributes training state across workers. The stage determines which parts each worker holds.}
 \end{frame}
 
 \mlopsFrameContext{v7-day01-core-027}
@@ -265,7 +339,7 @@ RoCE without lossless config (PFC/ECN) or default MTU; training and storage on o
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-05-d01-t05}
 \begin{frame}[fragile,label=v64-code-05-d01-t05]{In Code: The Checkpoint Stall Budget}
-\vspace*{-2bp}\courseIntro{Compare the time training pauses during a checkpoint with the useful work completed between checkpoints.}
+\vspace*{-2bp}\courseIntro{Estimate checkpoint stalls using \inlinecode{write\_mbps} in MB/s and \inlinecode{host\_copy\_gbps} in GB/s. Divide bit rates by eight to get byte rates.}
 \mlopsCodeProfile{size6p55on7p2tight}
 \begin{code}[title={\file{labs/C01.2-gpu-platform-evidence/tools/stall\_budget.py}}]{python}
 def budget(params: float, write_mbps: float, interval_min: float, kind: str = "adam-mixed",
@@ -288,7 +362,7 @@ def budget(params: float, write_mbps: float, interval_min: float, kind: str = "a
 \vspace{5.5pt}
 \begin{columns}[T,onlytextwidth]
 \column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{1}\enspace Each checkpoint saves 14 B per parameter (2 B BF16 weight, 4 B FP32 master weight, 8 B Adam moments). Gradients add 2 B in memory (Day 3).\par}
-\column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{2}\enspace Stall share = pause / (useful interval + pause). A 49 s pause after 1,800 s of work costs 2.65\%.\par}
+\column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{2}\enspace Stall share = pause / (useful interval + pause). At 20 GB/s (20,000 MB/s), a 49 s pause after 1,800 s of work costs 2.65\%.\par}
 \end{columns}
 \vspace*{0bp}
 \source{Course repository excerpt, C01.2. File and line references are in Code-examples.csv.}

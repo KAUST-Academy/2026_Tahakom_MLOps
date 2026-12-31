@@ -11,19 +11,20 @@
 \begin{frame}[label=v30-intro-kafka]{Apache Kafka Event Streaming}
 \begin{referencecanvas}
 \toolLead{Apache Kafka decouples event producers from consumers through durable, replayable partition logs.}
-\toolNode{n0}{0}{1.65}{3.8}{1.45}{refSkyPale}{Producers}{Append keyed events to a topic}
-\toolNode{n1}{4.65}{1.65}{4.5}{1.45}{refPurplePale}{Partitioned log}{Records retain an order within each partition}
-\toolNode{n2}{10}{1.05}{4.6}{1.18}{refGreenPale}{Feature consumers}{Maintain their own group offsets}
-\toolNode{n3}{10}{2.55}{4.6}{1.18}{refPale}{Inference workers}{Read independently in another consumer group}
+\toolNode{n0}{0}{1.65}{3.8}{1.45}{dgIce}{Producers}{Append keyed events to a topic}
+\toolNode{n1}{4.65}{1.65}{4.5}{1.45}{dgLilac}{Partitioned log}{Records retain an order within each partition}
+\toolNode{n2}{10}{1.05}{4.6}{1.18}{dgMint}{Feature consumers}{Maintain their own group offsets}
+\toolNode{n3}{10}{2.55}{4.6}{1.18}{dgMint}{Inference workers}{Read independently in another consumer group}
 \draw[tool arrow] (n0.east) -- (n1.west);
-\draw[tool arrow] (n1.east) -- (n2.west);
-\draw[tool arrow] (n1.east) -- (n3.west);
+\draw[tool arrow] (n1.east) -- ++(.4,0) |- (n2.west);
+\draw[tool arrow] ([xshift=4mm]n1.east) |- (n3.west);
 \toolNote{0}{3.9}{7.0}{Recovery}{Consumers resume or replay retained history after a failure. Retention determines how far back you can replay events. Set the acceptable data loss separately.}
 \toolNote{7.6}{3.9}{7.0}{Correctness}{Partition keys affect ordering and parallelism. Processing and sink behavior determine end-to-end delivery guarantees.}
 \toolTakeaway{Choose Kafka when independent consumers and replay are central to freshness and recovery requirements.}
 \canvasSource{Source: \href{https://kafka.apache.org/intro/}{official Apache Kafka Event Streaming documentation}}
 \end{referencecanvas}
 
+\courseTerms{227.08}{7.6}{An offset identifies a record’s position within one Kafka partition. Each consumer group tracks where it should resume.}
 \end{frame}
 
 \mlopsFrameContext{v30-intro-spark}
@@ -32,10 +33,10 @@
 \begin{referencecanvas}
 \hyphenpenalty=10000\relax
 \toolLead{The Spark driver coordinates large data transformations across executors.}
-\toolNode{n0}{0}{1.65}{3.6}{1.45}{refSkyPale}{Driver and plan}{SQL or DataFrame logic becomes an execution plan}
-\toolNode{n1}{4.55}{1.05}{4.3}{1.15}{refPurplePale}{Executor partition A}{Transform one subset of the input}
-\toolNode{n2}{4.55}{2.55}{4.3}{1.15}{refGreenPale}{Executor partition B}{Transform another subset of the input}
-\toolNode{n3}{9.8}{1.65}{4.8}{1.45}{refPale}{Validated feature output}{Combine results and publish the next dataset version}
+\toolNode{n0}{0}{1.65}{3.6}{1.45}{dgCloud}{Driver and plan}{SQL or DataFrame logic becomes an execution plan}
+\toolNode{n1}{4.55}{1.05}{4.3}{1.15}{dgLilac}{Executor partition A}{Transform one subset of the input}
+\toolNode{n2}{4.55}{2.55}{4.3}{1.15}{dgMint}{Executor partition B}{Transform another subset of the input}
+\toolNode{n3}{9.8}{1.65}{4.8}{1.45}{dgMint}{Validated feature output}{Combine results and publish the next dataset version}
 \draw[tool arrow] ([yshift=3mm]n0.east) -- ++(.45,0) |- (n1.west);
 \draw[tool arrow] ([yshift=-3mm]n0.east) -- ++(.45,0) |- (n2.west);
 \draw[tool arrow] (n1.east) -- ++(.43,0) |- ([yshift=3mm]n3.west);
@@ -53,9 +54,9 @@
 \begin{frame}[label=v30-intro-flink]{Apache Flink Stream Processing}
 \begin{referencecanvas}
 \toolLead{Apache Flink maintains recoverable state while continuously processing events.}
-\toolNode{n0}{0.0}{1.35}{4.467}{1.65}{refSkyPale}{Read events}{Connectors ingest bounded or unbounded streams}
-\toolNode{n1}{5.067}{1.35}{4.467}{1.65}{refPurplePale}{Compute by event time}{Keyed operators maintain windows and state}
-\toolNode{n2}{10.133}{1.35}{4.467}{1.65}{refGreenPale}{Publish results}{Sinks write features or downstream events}
+\toolNode{n0}{0.0}{1.35}{4.467}{1.65}{dgIce}{Read events}{Connectors ingest bounded or unbounded streams}
+\toolNode{n1}{5.067}{1.35}{4.467}{1.65}{dgLilac}{Compute by event time}{Keyed operators maintain windows and state}
+\toolNode{n2}{10.133}{1.35}{4.467}{1.65}{dgMint}{Publish results}{Sinks write features or downstream events}
 \draw[tool arrow] (n0.east) -- (n1.west);
 \draw[tool arrow] (n1.east) -- (n2.west);
 \toolNote{0}{3.5}{7.0}{Time semantics}{Event 10:04 arrives after watermark 10:05. The allowed lateness setting determines whether the event can still update the [10:00,10:05) window or must follow the late-data path.}
@@ -85,6 +86,9 @@
 \end{itemize}
 \source{Compare workload-specific compute, state, recovery and operations costs; no universal cost multiplier.}
 
+\courseTerms{207.96}{7.6}{Spark Real-Time Mode \textcolor{termKey}{\textbf{(RTM)}} processes events with very low delay. Spark Structured Streaming \textcolor{termKey}{\textbf{(SS)}} normally}
+\courseTerms{217.08}{7.6}{processes small batches.}
+\courseTerms{226.20}{7.6}{Extract, load, transform \textcolor{termKey}{\textbf{(ELT)}} loads source data into the destination first and then transforms it there.}
 \end{frame}
 
 \mlopsFrameContext{v7-day02-core-053}
@@ -92,10 +96,10 @@
 \begin{frame}[label=v7-day02-core-053]{Capturing Source Data Changes}
 \begin{referencecanvas}
 \refineLead{Change data capture starts with a consistent snapshot, resumes from recorded log positions, and applies changes at the sink in a way that tolerates replay.}
-\refineBox{f0}{0.000}{1.1}{4.45}{2.5}{refPurplePale}{\inlineStepTitle{1}{Snapshot and handoff}}{Read an initial snapshot. Keep the connector checkpoint that records where to start reading the change log after the snapshot.}
-\refineBox{f1}{5.075}{1.1}{4.45}{2.5}{refSkyPale}{\inlineStepTitle{2}{Publish ordered changes}}{Include the primary key, operation, source log position and schema identifier in each change event. Maintain the required per-key order.}
+\refineBox{f0}{0.000}{1.1}{4.45}{2.5}{dgIce}{\inlineStepTitle{1}{Snapshot and handoff}}{Read an initial snapshot. Keep the connector checkpoint that records where to start reading the change log after the snapshot.}
+\refineBox{f1}{5.075}{1.1}{4.45}{2.5}{dgLilac}{\inlineStepTitle{2}{Publish ordered changes}}{Include the primary key, operation, source log position and schema identifier in each change event. Maintain the required per-key order.}
 \draw[refine arrow] (f0.east) -- (f1.west);
-\refineBox{f2}{10.150}{1.1}{4.45}{2.5}{refGreenPale}{\inlineStepTitle{3}{Apply and recover}}{Upsert an update, remove a deleted key, and resume from committed progress without duplicating business effects.}
+\refineBox{f2}{10.150}{1.1}{4.45}{2.5}{dgMint}{\inlineStepTitle{3}{Apply and recover}}{Upsert an update, remove a deleted key, and resume from committed progress without duplicating business effects.}
 \draw[refine arrow] (f1.east) -- (f2.west);
 \refineText{0}{4.08}{7.0}{One customer record}{Snapshot: id 42, tier=basic. Update at log position L10: tier=gold. Delete at L11 removes key 42.}
 \refineText{7.55}{4.08}{7.05}{Replay and evolution}{Replaying the update at L10 must not recreate the record deleted at L11. Track source order and schema changes. A tombstone can support log compaction.}
@@ -128,6 +132,7 @@
   \item Without a checkpoint, Spark defaults to Kafka’s \inlinecode{latest} and may skip data. Using \inlinecode{earliest} can replay it.
 \end{itemize}
 \source{Kafka, Spark Structured Streaming and Flink documentation on delivery semantics.}
+\courseTerms{229.33}{7.6}{The sink is the destination that stores or publishes the result. After a retry, it must handle a repeated write safely.}
 \end{frame}
 
 \mlopsFrameContext{v7-day02-core-055}
@@ -143,6 +148,8 @@
 \trainingflowcard{4 Reconcile records}{Reconcile accepted, rejected, and published records.}
 \end{trainingflowrow}
 \endgroup
+\courseTerms{197.88}{7.6}{Event time is when the source event occurred. Processing time is when the pipeline handled it. State which timestamp}
+\courseTerms{207.00}{7.6}{defines the reporting window.}
 \end{frame}
 
 \mlopsFrameContext{v34-day02-open-table-formats}
@@ -174,6 +181,9 @@ Evolution & Hidden partitioning; schema and partition evolution & Schema enforce
 \endgroup
 \source{\href{https://iceberg.apache.org/docs/latest/evolution/}{Iceberg}; \href{https://projectnessie.org/guides/iceberg-rest/}{Nessie}; \href{https://docs.delta.io/delta-batch/}{Delta Lake}}
 
+\courseTerms{201.71}{7.6}{\textcolor{termKey}{\textbf{ACID}} stands for atomicity, consistency, isolation and durability. These properties govern how a table commits changes}
+\courseTerms{210.83}{7.6}{and what concurrent readers see.}
+\courseTerms{219.95}{7.6}{Google Cloud Storage \textcolor{termKey}{\textbf{(GCS)}} stores objects. The table format describes how files and metadata form a consistent table.}
 \end{frame}
 
 % >>> generated code frame (gen_codeframes.py)
@@ -183,29 +193,30 @@ Evolution & Hidden partitioning; schema and partition evolution & Schema enforce
 \mlopsCodeProfile{size6p55on7p2tight}
 \begin{code}[listing options app={breakatwhitespace=true},title={\file{capstone/services/stream.py}}]{python}
 def replay(bus, rate: float, burst: float | None, seconds: float, split: str = "replay_baseline") -> int:
-    from mlopslab.data import load_split
-
+    # ...
     df = load_split(split)
-    sent, t0 = 0, time.time()
+    enqueued, t0 = 0, time.time()
     for row in df.itertuples():
         elapsed = time.time() - t0
         if elapsed > seconds:
             break
         r = burst if burst and 20 <= elapsed < 40 else rate      # 20 s burst window
-        bus.produce(REQUESTS, row.message_id, {"message_id": row.message_id,
-            "text": row.text, "channel": row.channel,
-                                               "lang": row.lang, "event_time": row.event_time})
-        sent += 1
+        bus.produce(REQUESTS, row.message_id, {"message_id": row.message_id, "text": row.text,
+                                               "channel": row.channel, "lang": row.lang,
+                                               "event_time": row.event_time})
+        enqueued += 1
         time.sleep(1 / r)
-    bus.flush()
-    return sent
+    report = bus.flush()
+    if report is not None:
+        print(report)
+    return enqueued
 \end{code}
 \vspace{5.5pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\fontsize{6.45bp}{7.1bp}\selectfont\textbf{1}\enspace Messages are keyed by message\_id, so a partition keeps per-key order.\par}
-\column{0.48\textwidth}{\fontsize{6.45bp}{7.1bp}\selectfont\textbf{2}\enspace The burst rate is part of the capstone acceptance test.\par}
+\column{0.48\textwidth}{\fontsize{6.45bp}{7.1bp}\selectfont\textbf{1}\enspace Kafka preserves order within a partition. The return value counts enqueued records.\par}
+\column{0.48\textwidth}{\fontsize{6.45bp}{7.1bp}\selectfont\textbf{2}\enspace For the burst test, compare confirmed deliveries per second with the target. Check failed and outstanding counts too.\par}
 \end{columns}
-\source{Course repository excerpt, Capstone. File and line references are in Code-examples.csv.}
+\source{Updated course lab, Capstone. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame
 
@@ -229,8 +240,8 @@ def replay(bus, rate: float, burst: float | None, seconds: float, split: str = "
 \end{code}
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Commit the offset only after writing the batch to disk. A crash between the write and the commit causes replay without skipping the batch.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace In the reference run, the consumer received 200 events again after a crash following batch 3. It wrote no duplicates and lost no events.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace This lab uses one partition. With multiple partitions, track the next offset for each partition separately. Commit it only after all earlier records in that partition have durable output.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace In the reference run, the consumer crashed after writing batch 3 but before committing. It replayed 200 events without losing or duplicating any stored events.\par}
 \end{columns}
 \source{Course repository excerpt, C02.1. File and line references are in Code-examples.csv.}
 \end{frame}

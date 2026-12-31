@@ -29,14 +29,16 @@
   \item Each axis has its own trigger, its own test suite, its own version store
 \end{itemize}
 \source{Google Cloud, ``MLOps: Continuous delivery and automation pipelines in ML'' (2026).}
+\courseTerms{212.02}{7.6}{A pull request \textcolor{termKey}{\textbf{(PR)}} proposes a change for review. A data change can trigger a pipeline even when no one changes the}
+\courseTerms{221.14}{7.6}{code.}
 \end{frame}
 
 \mlopsFrameContext{v7-day04-core-125}
 
 \begin{frame}[label=v7-day04-core-125]{Connecting CI, CD, and CT}
-\courseIntro{Follow a code change through deployment and a data change through retraining to see where the two workflows meet.}
-\begin{mlfigurefit}[0.72]% --- inlined from figures/day04/three-loops.tikz ---
-\begin{tikzpicture}[font=\sffamily\scriptsize]
+\courseIntro{Continuous integration (CI) tests and packages changes. Continuous delivery (CD) prepares releases. Continuous training (CT) produces new model candidates.}
+\renewcommand{\mlopsFigureMaxHeight}{.75\textheight}\begin{mlfigurefit}[0.70]% --- inlined from figures/day04/three-loops.tikz ---
+\tikzset{edge label/.append style={font=\sffamily\fontsize{8.5bp}{10bp}\selectfont},group label/.append style={font=\sffamily\bfseries\fontsize{8.5bp}{10bp}\selectfont}}\begin{tikzpicture}[font=\sffamily\scriptsize]
   % - CI row
   \node[comp, small] (c1) at (0mm,0mm) {commit};
   \node[comp, small] (c2) at (22mm,0mm) {build};
@@ -53,7 +55,7 @@
   \node[svc, small, minimum width=18mm] (d3) at (44mm,-18mm) {production};
   \draw[flow] (d1) -- (d2); \draw[flow] (d2) -- (d3);
   \begin{scope}[on background layer]
-    \node[group, fit=(d1)(d3), label={[group label,xshift=14mm]north west:CD: pipeline first, then models}] (cd) {};
+    \node[group, fit=(d1)(d3), label={[group label,xshift=46mm]north west:CD: pipeline first, then models}] (cd) {};
   \end{scope}
   % - CT row
   \node[box=purple, small] (t1) at (0mm,-40mm) {trigger};
@@ -63,10 +65,10 @@
   \node[box=purple, small] (t5) at (80mm,-40mm) {promote};
   \draw[flow] (t1) -- (t2); \draw[flow] (t2) -- (t3); \draw[flow] (t3) -- (t4); \draw[flow] (t4) -- (t5);
   \begin{scope}[on background layer]
-    \node[group, fit=(t1)(t5), label={[group label,xshift=30mm]north west:CT: triggers run the deployed pipeline}] (ct) {};
+    \node[group, fit=(t1)(t5), label={[group label,xshift=21mm]north west:CT: triggers run the deployed pipeline}] (ct) {};
   \end{scope}
   % - cross-loop flows
-  \draw[flow] (c4.south) -- ++(0,-4.5mm) -| node[edge label, pos=0.25]{tested, packaged pipeline} (d1.north);
+  \draw[flow] (c4.south) -- ++(0,-4.5mm) -| node[edge label, pos=0.31]{tested, packaged pipeline} (d1.north);
   \draw[flow] (d1.south) -- node[edge label, align=center, pos=0.42]{deployed\\pipeline} (t1.north);
   \draw[flow] (t5.north) -- ++(0,8mm) -| node[edge label, pos=0.25]{validated candidate (model CD)} (d2.south);
   \draw[flow gray] (d3.east) -| node[edge label, pos=0.3]{traffic, predictions} (mon.south);
@@ -101,12 +103,12 @@
 \begin{frame}[label=v7-day04-core-127]{Pipeline and Model Release Identities}
 \begin{referencecanvas}
 \refineLead{CI/CD deploys the training pipeline. Each triggered run produces a model candidate that needs its own release decision.}
-\refineBox{pipeline}{0}{1.06}{4.3}{2.05}{refSkyPale}{Pipeline release P17}{A source revision passes CI tests and packaging. Pipeline CD deploys the pinned executable workflow and its dependency contract.}
-\refineBox{run}{5.15}{1.06}{4.3}{2.05}{refPurplePale}{Triggered run R204}{New data, a schedule or approved monitoring evidence starts CT. Validate data, prepare features, train, evaluate and validate the model.}
-\refineBox{model}{10.3}{1.06}{4.3}{2.05}{refGreenPale}{Model candidate v42}{Register the model with data, run and evaluation identities. Model CD exposes it only after the release policy passes.}
+\refineBox{pipeline}{0}{1.06}{4.3}{2.05}{dgMint}{Pipeline release P17}{A source revision passes CI tests and packaging. Pipeline CD deploys the pinned executable workflow and its dependency contract.}
+\refineBox{run}{5.15}{1.06}{4.3}{2.05}{dgLilac}{Triggered run R204}{New data, a schedule or approved monitoring evidence starts CT. Validate data, prepare features, train, evaluate and validate the model.}
+\refineBox{model}{10.3}{1.06}{4.3}{2.05}{dgLilac}{Model candidate v42}{Register the model with data, run and evaluation identities. Model CD exposes it only after the release policy passes.}
 \draw[refine arrow] (pipeline.east)--(run.west);\draw[refine arrow] (run.east)--(model.west);
 \refineBox{failure}{0}{3.5}{7.0}{1.4}{refRosePale}{Candidate gate fails}{Keep the current prediction service on its approved version. Completing a training run does not authorize serving the model in production.}
-\refineBox{feedback}{7.6}{3.5}{7.0}{1.4}{refPale}{Monitoring closes the loop}{Use prediction and service metrics to decide whether to trigger training again or review a change in CI. Reuse the tested pipeline without rebuilding it for every run.}
+\refineBox{feedback}{7.6}{3.5}{7.0}{1.4}{dgLilac}{Monitoring closes the loop}{Use prediction and service metrics to decide whether to trigger training again or review a change in CI. Reuse the tested pipeline without rebuilding it for every run.}
 \refineBand{5.32}{Record distinct identities for source, pipeline artifact, run, dataset, model and deployment. P17, R204 and v42 are illustrative identifiers.}
 \canvasSource{Source: Google Cloud MLOps levels; Day 2 pipeline contracts; Day 3 registry and Day 4 delivery controls.}
 \end{referencecanvas}
@@ -117,20 +119,21 @@
 \begin{frame}[label=v7-day04-restored-013]{Operating Dedicated GPU CI Runners}
 \begin{referencecanvas}
 \refineLead{Run GPU tests on isolated, short-lived workers. Define which events to trust, which artifacts each job can access, and when credentials expire.}
-\refineBox{event}{0}{1.15}{3.8}{1.4}{refSkyPale}{Workflow event}{Apply reviewed event and permission policy.}
-\refineBox{controller}{5.0}{1.15}{4.2}{1.4}{refPurplePale}{Runner controller}{Provision an ephemeral worker for the approved job.}
-\refineBox{worker}{10.2}{1.15}{4.4}{1.4}{refGreenPale}{Trusted GPU test job}{Execute the pinned environment on an isolated GPU allocation.}
+\refineBox{event}{0}{1.15}{3.8}{1.4}{dgLilac}{Workflow event}{Apply reviewed event and permission policy.}
+\refineBox{controller}{5.0}{1.15}{4.2}{1.4}{dgLilac}{Runner controller}{Provision an ephemeral worker for the approved job.}
+\refineBox{worker}{10.2}{1.15}{4.4}{1.4}{dgCloud}{Trusted GPU test job}{Execute the pinned environment on an isolated GPU allocation.}
 \draw[refine arrow] (event.east) -- (controller.west);
 \draw[refine arrow] (controller.east) -- (worker.west);
 \refineBox{untrusted}{0}{3.16}{4.1}{1.97}{refRosePale}{Untrusted contributions}{Run untrusted contributions in an isolated, unprivileged job with no production credentials or access to privileged GPU runners.}
-\refineBox{identity}{4.7}{3.16}{4.5}{1.97}{refSkyPale}{Short-lived workload identity}{OIDC federation authorizes scoped artifact access. Issue temporary credentials only for the approved job and repository context.}
-\refineBox{artifacts}{10.2}{3.16}{4.4}{1.97}{refPale}{Versioned data and results}{Read approved datasets and models; use identified caches and retain test results with source, image and model identities.}
+\refineBox{identity}{4.7}{3.16}{4.5}{1.97}{dgLilac}{Short-lived workload identity}{OIDC federation authorizes scoped artifact access. Issue temporary credentials only for the approved job and repository context.}
+\refineBox{artifacts}{10.2}{3.16}{4.4}{1.97}{dgSand}{Versioned data and results}{Read approved datasets and models; use identified caches and retain test results with source, image and model identities.}
 \draw[refine control] (event.south) -- (untrusted.north -| event.south);
 \draw[refine control] (identity.north) -- ++(0,-.25) -| ([xshift=5mm]worker.south west);
 \draw[refine arrow] (worker.south) -- (artifacts.north);
 \refineBand{5.4}{Bound job duration, restrict egress and pin actions to commit SHAs. Retain test evidence with the exact model and runtime identities.}
 \canvasSource{Source: \href{https://docs.github.com/en/actions/reference/security/secure-use}{GitHub secure-use guidance, ephemeral runners and OIDC documentation}}
 \end{referencecanvas}
+\courseTerms{227.58}{7.6}{With \textcolor{termKey}{\textbf{OpenID}} Connect \textcolor{termKey}{\textbf{(OIDC),}} a build job can prove its identity to a provider and request short-lived credentials.}
 \end{frame}
 
 \mlopsFrameContext{v7-day04-core-128}
@@ -202,7 +205,7 @@ NVIDIA discontinued CUDA 10.x and 11.2.1 images in 2023 and broke every pipeline
 \begin{frame}[fragile,label=v64-code-01-d04-t01]{In Code: CI with an Approval Gate}
 \courseIntro{A successful build can produce a candidate while an approval gate still prevents it from entering the registry.}
 \mlopsCodeProfile{size6p5on7p6}
-\begin{code}[title={\file{labs/C04.1-gated-registry-release/workflows/model-ci.yml}}]{yaml}
+\begin{code}[title={\file{labs/C04.1-gated-registry-release/workflows/model-ci.yml}}]{yamlExpr}
 register:
   name: register @challenger (approval required)
   needs: train-evaluate

@@ -40,9 +40,9 @@
 \begin{frame}[label=v56-gate-serving-compatibility]{Serving Compatibility Gate}
 \begin{referencecanvas}
 \refineLead{Before deciding to deploy a model based on its offline score, verify that the production runtime can load it and serve requests correctly.}
-\refineBox{flow0}{0.0}{1.2}{4.45}{2.55}{refPurplePale}{\inlineStepTitle{1}{Resolve and verify}}{Select the exact model and image digests. Verify the expected artifact identity and origin.}
-\refineBox{flow1}{5.075}{1.2}{4.45}{2.55}{refSkyPale}{\inlineStepTitle{2}{Load and exercise}}{Check operators, shapes, dtypes and dependencies. Run a golden request and rejection cases.}
-\refineBox{flow2}{10.15}{1.2}{4.45}{2.55}{refGreenPale}{\inlineStepTitle{3}{Measure target behavior}}{Test startup, latency, throughput and resource demand under the agreed workload.}
+\refineBox{flow0}{0.0}{1.2}{4.45}{2.55}{dgIce}{\inlineStepTitle{1}{Resolve and verify}}{Select the exact model and image digests. Verify the expected artifact identity and origin.}
+\refineBox{flow1}{5.075}{1.2}{4.45}{2.55}{dgLilac}{\inlineStepTitle{2}{Load and exercise}}{Check operators, shapes, dtypes and dependencies. Run a golden request and rejection cases.}
+\refineBox{flow2}{10.15}{1.2}{4.45}{2.55}{dgMint}{\inlineStepTitle{3}{Measure target behavior}}{Test startup, latency, throughput and resource demand under the agreed workload.}
 \draw[refine arrow] (flow0.east) -- (flow1.west);
 \draw[refine arrow] (flow1.east) -- (flow2.west);
 \refineText{0}{4.18}{7.0}{Failure example}{A candidate uses an operator unsupported by the production provider. Offline evaluation passed, but the load test must fail.}
@@ -103,6 +103,8 @@
 \node[ref text,font=\refineBodyFont,text=refMuted,text width=5.260cm] at (9.170,4.340) {Approver, timestamp, policy hash, evidence hash and rollback tuple.};
 \refineBand{5.35}{OPA or conftest evaluates normalized evidence under policy P3. Missing required proof yields hold; an artifact or policy change requires reevaluation.}
 \end{referencecanvas}
+\courseTerms{225.77}{6.65}{A software bill of materials \textcolor{termKey}{\textbf{(SBOM)}} lists software components and versions in the candidate so reviewers can match findings to the}
+\courseTerms{233.75}{6.65}{release. Specify the exact hardware model or configuration \textcolor{termKey}{\textbf{(SKU)}} used for the benchmark so reviewers can reproduce the measurement.}
 \end{frame}
 
 \mlopsFrameContext{v56-gate-decision-workflow}
@@ -110,9 +112,9 @@
 \begin{frame}[label=v56-gate-decision-workflow]{Release Decision Workflow}
 \begin{referencecanvas}
 \refineLead{Record which policy version and test results led to the release decision so another reviewer can reproduce it.}
-\refineBox{flow0}{0.0}{1.2}{4.45}{2.55}{refPurplePale}{\inlineStepTitle{1}{Assemble evidence}}{Bind model, image, configuration and schema identities to complete evaluation and operating reports.}
-\refineBox{flow1}{5.075}{1.2}{4.45}{2.55}{refSkyPale}{\inlineStepTitle{2}{Evaluate policy}}{Decide whether to approve, hold, or reject the candidate and record why. Escalate exceptions through the defined owner.}
-\refineBox{flow2}{10.15}{1.2}{4.45}{2.55}{refGreenPale}{\inlineStepTitle{3}{Record and enforce}}{Save the policy version, the identifiers of the supporting reports and the approval decision. Release only the reviewed tuple while authorization remains valid.}
+\refineBox{flow0}{0.0}{1.2}{4.45}{2.55}{dgIce}{\inlineStepTitle{1}{Assemble evidence}}{Bind model, image, configuration and schema identities to complete evaluation and operating reports.}
+\refineBox{flow1}{5.075}{1.2}{4.45}{2.55}{dgLilac}{\inlineStepTitle{2}{Evaluate policy}}{Decide whether to approve, hold, or reject the candidate and record why. Escalate exceptions through the defined owner.}
+\refineBox{flow2}{10.15}{1.2}{4.45}{2.55}{dgMint}{\inlineStepTitle{3}{Record and enforce}}{Save the policy version, the identifiers of the supporting reports and the approval decision. Release only the reviewed tuple while authorization remains valid.}
 \draw[refine arrow] (flow0.east) -- (flow1.west);
 \draw[refine arrow] (flow1.east) -- (flow2.west);
 \refineText{0}{4.18}{7.0}{Changed inputs}{A different artifact, threshold or required report invalidates the old decision and requires a new evaluation.}

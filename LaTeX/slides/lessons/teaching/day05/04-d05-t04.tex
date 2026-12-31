@@ -40,8 +40,8 @@
 \mlopsFrameContext{v7-day05-restored-048}
 
 \begin{frame}[label=v7-day05-restored-048]{Comparing Model Composition Execution Paths}
-\courseIntro{Compare where each pipeline passes intermediate results and how those transfers affect latency and failure handling.}
-\begin{mlfigure}[0.9]
+\courseIntro{A directed acyclic graph (DAG) fixes step dependencies. Scripts can choose the next step from a result.}
+\begin{mlfigure}[0.99]
 % --- inlined from figures/day05/composition-options.tikz ---
 \begin{tikzpicture}[node distance=4mm and 19mm, font=\sffamily\scriptsize]
   % (A) Triton ensemble
@@ -54,20 +54,20 @@
   \node[box=purple, small, minimum width=20mm] (b1) at (8.65,0) {Python backend\\if / loop / retry};
   \node[pod, right=of b1, yshift=5mm] (b2) {model A};
   \node[pod, right=of b1, yshift=-5mm] (b3) {model B};
-  \draw[flow] ([yshift=1.6mm]b1.east) -- ++(2.5mm,0) |- node[edge label,pos=.75,above=.7mm,inner sep=.35pt]{exec()} (b2.west);
-  \draw[flow dashed] ([yshift=-1.6mm]b1.east) -- ++(2.5mm,0) |- node[edge label,pos=.75,below=.7mm,inner sep=.35pt]{if score > t} (b3.west);
+  \draw[flow] ([yshift=1.6mm]b1.east) -- ++(2.5mm,0) |- node[edge label,font=\sffamily\footnotesize,pos=.75,above=.7mm,inner sep=.35pt]{exec()} (b2.west);
+  \draw[flow dashed] ([yshift=-1.6mm]b1.east) -- ++(2.5mm,0) |- node[edge label,font=\sffamily\footnotesize,pos=.75,below=.7mm,inner sep=.35pt]{if score > t} (b3.west);
   % (C) KServe InferenceGraph
   \node[comp, small, minimum width=20mm] (c1) at (0,-3.2) {router pod\\Switch / Splitter};
   \node[svc, small, right=of c1, yshift=5mm] (c2) {isvc fraud-xgb};
   \node[svc, small, right=of c1, yshift=-5mm] (c3) {isvc fraud-dnn};
-  \draw[flow] ([yshift=1.6mm]c1.east) -- ++(2.5mm,0) |- node[edge label,pos=.75,above=.7mm,inner sep=.35pt]{HTTP, 80\%} (c2.west);
-  \draw[flow] ([yshift=-1.6mm]c1.east) -- ++(2.5mm,0) |- node[edge label,pos=.75,below=.7mm,inner sep=.35pt]{HTTP, 20\%} (c3.west);
+  \draw[flow] ([yshift=1.6mm]c1.east) -- ++(2.5mm,0) |- node[edge label,font=\sffamily\footnotesize,pos=.75,above=.7mm,inner sep=.35pt]{HTTP, 80\%} (c2.west);
+  \draw[flow] ([yshift=-1.6mm]c1.east) -- ++(2.5mm,0) |- node[edge label,font=\sffamily\footnotesize,pos=.75,below=.7mm,inner sep=.35pt]{HTTP, 20\%} (c3.west);
   % (D) Ray Serve DAG
   \node[comp, small, minimum width=20mm] (d1) at (8.65,-3.2) {Ingress deployment\\(handles)};
   \node[gpu, right=of d1, yshift=5mm] (d2) {Embedder\\GPU node};
   \node[cpu, right=of d1, yshift=-5mm] (d3) {Ranker\\CPU node};
-  \draw[flow] ([yshift=1.6mm]d1.east) -- ++(2.5mm,0) |- node[edge label,pos=.75,above=.7mm,inner sep=.35pt]{.remote()} (d2.west);
-  \draw[flow] ([yshift=-1.6mm]d1.east) -- ++(2.5mm,0) |- node[edge label,pos=.75,below=.7mm,inner sep=.35pt]{.remote()} (d3.west);
+  \draw[flow] ([yshift=1.6mm]d1.east) -- ++(2.5mm,0) |- node[edge label,font=\sffamily\footnotesize,pos=.75,above=.7mm,inner sep=.35pt]{.remote()} (d2.west);
+  \draw[flow] ([yshift=-1.6mm]d1.east) -- ++(2.5mm,0) |- node[edge label,font=\sffamily\footnotesize,pos=.75,below=.7mm,inner sep=.35pt]{.remote()} (d3.west);
   \begin{scope}[on background layer]
     \node[group filled, fit=(a1)(a3), inner sep=6pt, label={[group label]north west:(A) Triton ensemble: static DAG, in-process tensors}] {};
     \node[group filled, fit=(b1)(b2)(b3), inner sep=6pt, label={[group label]north west:(B) BLS: imperative branching inside the server}] {};

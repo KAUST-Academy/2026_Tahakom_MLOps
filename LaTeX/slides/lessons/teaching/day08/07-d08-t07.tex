@@ -38,6 +38,8 @@
 % --- end figures/day08/failure-recovery-loop.tikz ---
 \end{mlfigure}
 \source{Detectors per DCGM, Node Problem Detector, Argo Rollouts and KEDA.}
+\courseTerms{216.02}{7.6}{Node Problem Detector \textcolor{termKey}{\textbf{(NPD)}} and the Amazon \textcolor{termKey}{\textbf{EKS}} node monitoring agent \textcolor{termKey}{\textbf{(NMA)}} report node faults that can trigger a}
+\courseTerms{225.14}{7.6}{recovery decision.}
 \end{frame}
 
 \mlopsFrameContext{v7-day08-core-315}
@@ -45,10 +47,10 @@
 \begin{frame}[label=v7-day08-core-315]{Recovering Work Through Durable State}
 \begin{referencecanvas}
 \refineLead{Use durable progress records to identify completed operations and replay only the work that still needs to finish.}
-\refineBox{f0}{0.000}{1.1}{4.45}{2.5}{refPurplePale}{\inlineStepTitle{1}{Classify and retry}}{Use bounded exponential backoff with jitter, delayed retry topics and a DLQ. Separate transient failures from poison records.}
-\refineBox{f1}{5.075}{1.1}{4.45}{2.5}{refSkyPale}{\inlineStepTitle{2}{Coordinate the effect}}{Use one key for the effect, result and committed progress. Publish both outputs atomically where supported. Define concurrency and deduplication.}
+\refineBox{f0}{0.000}{1.1}{4.45}{2.5}{dgIce}{\inlineStepTitle{1}{Classify and retry}}{Use bounded exponential backoff with jitter, delayed retry topics and a DLQ. Separate transient failures from poison records.}
+\refineBox{f1}{5.075}{1.1}{4.45}{2.5}{dgLilac}{\inlineStepTitle{2}{Coordinate the effect}}{Use one key for the effect, result and committed progress. Publish both outputs atomically where supported. Define concurrency and deduplication.}
 \draw[refine arrow] (f0.east) -- (f1.west);
-\refineBox{f2}{10.150}{1.1}{4.45}{2.5}{refGreenPale}{\inlineStepTitle{3}{Resume verified progress}}{Restore the last durable training checkpoint or skip accepted batch chunks. Replay repaired DLQ work under the same contract.}
+\refineBox{f2}{10.150}{1.1}{4.45}{2.5}{dgMint}{\inlineStepTitle{3}{Resume verified progress}}{Restore the last durable training checkpoint or skip accepted batch chunks. Replay repaired DLQ work under the same contract.}
 \draw[refine arrow] (f1.east) -- (f2.west);
 \refineText{0}{4.08}{7.0}{Checkpoint failure domain}{Local staging is useful, but the only recovery copy must survive the targeted node/zone loss. Commit to durable object or suitable shared storage.}
 \refineText{7.55}{4.08}{7.05}{Controller and exercise}{Use podFailurePolicy, Kueue requeue, JobSet restart or Argo retry policy as appropriate. Rehearse restores and DLQ replay with named owners.}
@@ -63,10 +65,10 @@
 \begin{referencecanvas}
 \hyphenpenalty=10000\relax
 \toolLead{Chaos Mesh injects a controlled fault into a Kubernetes workload so you can test whether the service behaves as expected.}
-\toolNode{n0}{0}{1.15}{3.95}{1.35}{refSkyPale}{Define the hypothesis}{State the service behavior that should survive}
-\toolNode{n1}{4.8}{1.15}{3.95}{1.35}{refPurplePale}{Constrain the experiment}{Select targets, fault type, duration and blast radius}
-\toolNode{n2}{4.8}{3.35}{3.95}{1.35}{refGreenPale}{Inject and observe}{Compare observed service behavior with the expected response and service objectives}
-\toolNode{n3}{0}{3.35}{3.95}{1.35}{refPale}{Recover and inspect}{Stop the fault and verify actual recovery}
+\toolNode{n0}{0}{1.15}{3.95}{1.35}{dgMint}{Define the hypothesis}{State the service behavior that should survive}
+\toolNode{n1}{4.8}{1.15}{3.95}{1.35}{dgLilac}{Constrain the experiment}{Select targets, fault type, duration and blast radius}
+\toolNode{n2}{4.8}{3.24}{3.95}{1.92}{dgMint}{Inject and observe}{Compare observed service behavior with the expected response and service objectives}
+\toolNode{n3}{0}{3.24}{3.95}{1.92}{dgCloud}{Recover and inspect}{Stop the fault and verify actual recovery}
 \draw[tool arrow] (n0.east) -- (n1.west);
 \draw[tool arrow] (n1.south) -- (n2.north);
 \draw[tool arrow] (n2.west) -- (n3.east);
@@ -85,9 +87,9 @@
 \begin{referencecanvas}
 \hyphenpenalty=10000\relax
 \toolLead{LitmusChaos pairs faults with probes that check service behavior in repeatable tests.}
-\toolNode{n0}{0.0}{1.35}{4.467}{1.65}{refSkyPale}{Build the workflow}{Select reusable experiments and scoped target resources}
-\toolNode{n1}{5.067}{1.35}{4.467}{1.65}{refPurplePale}{Run the fault}{Inject disruption within the approved duration and blast radius}
-\toolNode{n2}{10.133}{1.35}{4.467}{1.65}{refGreenPale}{Evaluate probes}{Observe service behavior before, during and after disruption}
+\toolNode{n0}{0.0}{1.35}{4.467}{1.65}{dgIce}{Build the workflow}{Select reusable experiments and scoped target resources}
+\toolNode{n1}{5.067}{1.35}{4.467}{1.65}{dgLilac}{Run the fault}{Inject disruption within the approved duration and blast radius}
+\toolNode{n2}{10.133}{1.35}{4.467}{1.65}{dgMint}{Evaluate probes}{Observe service behavior before, during and after disruption}
 \draw[tool arrow] (n0.east) -- (n1.west);
 \draw[tool arrow] (n1.east) -- (n2.west);
 \toolNote{0}{3.8}{7.0}{Evidence contract}{Probe outcomes connect an injected fault to a concrete availability or recovery claim.}
@@ -117,6 +119,8 @@
 }
 \endgroup
 \source{Chaos Mesh and LitmusChaos; \href{https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/disaster-recovery-dr-objectives.html}{AWS DR objectives}; Apache Kafka retention documentation.}
+\courseTerms{165.88}{7.6}{A disaster recovery \textcolor{termKey}{\textbf{(DR)}} exercise tests whether the team can restore the service and its data within the agreed recovery}
+\courseTerms{175.00}{7.6}{objectives.}
 \end{frame}
 
 % >>> generated code frame (gen_codeframes.py)

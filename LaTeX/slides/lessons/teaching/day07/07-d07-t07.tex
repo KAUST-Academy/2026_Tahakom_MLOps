@@ -20,6 +20,8 @@
 \begin{keypoint}
 Multi-LoRA is Day 5's multi-model density problem solved at the tensor level: hundreds of tenants share one resident base.
 \end{keypoint}
+\courseTerms{189.38}{7.6}{Low-rank adaptation \textcolor{termKey}{\textbf{(LoRA)}} keeps the base weights fixed and trains small additional matrices. Serving can reuse the}
+\courseTerms{198.50}{7.6}{base model across several adapters.}
 \end{frame}
 
 \mlopsFrameContext{v7-day07-restored-068}
@@ -45,6 +47,8 @@ Multi-LoRA is Day 5's multi-model density problem solved at the tensor level: hu
 \end{tikzpicture}
 % --- end figures/day07/multi-lora.tikz ---
 \end{mlfigurefit}
+\courseTerms{224.84}{7.35}{The endpoint picker \textcolor{termKey}{\textbf{(EPP)}} can favor replicas with the adapter loaded. Least recently used \textcolor{termKey}{\textbf{(LRU)}} eviction removes idle}
+\courseTerms{233.66}{7.35}{adapters first. Segmented gather matrix–vector \textcolor{termKey}{\textbf{(SGMV)}} kernels group rows by adapter and apply each adapter’s weights.}
 \end{frame}
 
 \mlopsFrameContext{v7-day07-restored-069}
@@ -59,6 +63,8 @@ Multi-LoRA is Day 5's multi-model density problem solved at the tensor level: hu
 About \textbf{2{,}000 concurrent adapters on one GPU} at roughly 5\,\% throughput loss versus five adapters - 4$\times$ over vLLM's then-naive path and 30$\times$ over Hugging Face PEFT.
 \end{casestudy}
 \source{Chen et al., Punica and Sheng et al., S-LoRA (MLSys 2024); both now inside vLLM, SGLang, TRT-LLM and LoRAX.}
+\courseTerms{177.38}{7.6}{Parameter-efficient fine-tuning \textcolor{termKey}{\textbf{(PEFT)}} updates a small subset of parameters or adds trainable parameters instead of}
+\courseTerms{186.50}{7.6}{updating the entire model.}
 \end{frame}
 
 \mlopsFrameContext{v7-day07-restored-070}
@@ -88,12 +94,16 @@ About \textbf{2{,}000 concurrent adapters on one GPU} at roughly 5\,\% throughpu
 \overviewstyle
 \overviewlead{Route requests only to authorized adapters, enforce cache and capacity limits, and record which release served each request.}
 \begin{coursevisual}[dense]{2}
+\visualrow{%
 \visualnode{registry}{(0,0)}{Registry}{Registry: an adapter pins base model name and revision hash, rank, target modules, data lineage}
 \visualnode{invalidation}{(\mlopsVisualTwoStep,0)}{Invalidation}{Invalidate on base, tokenizer or template change; canary and evaluate per tenant}
+}
 \visualanchor{governance}{(registry)(invalidation)}
 \visualbar{routing}{([yshift=-\mlopsVisualRowGap]governance.south west)}{Adapter routing}{Gateway API Inference Extension: the Endpoint Picker scores replicas by \emphk{which adapters are resident}}
+\visualrow{%
 \visualnode{lorax}{([yshift=-\mlopsVisualRowGap]routing.south west)}{LoRAX}{\tool{LoRAX} (Predibase): JIT adapter loading, per-adapter queues, Punica-lineage kernels - verify project activity before new builds}
 \visualnode{trt}{([xshift=\mlopsVisualTwoStep,yshift=-\mlopsVisualRowGap]routing.south west)}{TensorRT LLM}{\tool{TensorRT-LLM} serves LoRA in the PyTorch backend with host and device adapter caches}
+}
 \draw[course dependency] (registry.south) -- (registry.south |- routing.north);
 \draw[course dependency] (invalidation.south) -- (invalidation.south |- routing.north);
 \coordinate (split) at ([yshift=-0.18cm]routing.south);
@@ -110,7 +120,7 @@ About \textbf{2{,}000 concurrent adapters on one GPU} at roughly 5\,\% throughpu
 
 \begin{frame}[label=v7-day07-restored-073,optional]{Avoiding Multi-LoRA Serving Mistakes}
 \courseIntro{A shared adapter pool must enforce tenant access while keeping enough memory available for active adapters.}\vspace{6bp}
-\twocol[0.5]{%
+\pairedcards[0.5]{%
 \begin{bestpractice}
 \begin{itemize}
   \item Standardize ranks per pool ($r \leq 16$ shared; $r{=}64$ gets its own capacity)

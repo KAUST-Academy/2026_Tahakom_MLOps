@@ -41,9 +41,9 @@
 \begin{frame}[label=v30-intro-greengrass,optional]{Greengrass Edge Application Runtime}
 \begin{referencecanvas}
 \toolLead{AWS IoT Greengrass V2 separates managed fleet deployment from local application execution.}
-\toolNode{n0}{0}{1.18}{8.6}{0.98}{refSkyPale}{Cloud deployment control}{Approve component versions and target device groups}
-\toolNode{n1}{0}{2.41}{8.6}{0.98}{refPurplePale}{Greengrass core runtime}{Resolve and manage supported software components on the device}
-\toolNode{n2}{0}{3.6399999999999997}{8.6}{0.98}{refGreenPale}{Local inference application}{Process nearby data and react without a cloud round trip}
+\toolNode{n0}{0}{1.18}{8.6}{0.98}{dgLilac}{Cloud deployment control}{Approve component versions and target device groups}
+\toolNode{n1}{0}{2.41}{8.6}{0.98}{dgCloud}{Greengrass core runtime}{Resolve and manage supported software components on the device}
+\toolNode{n2}{0}{3.6399999999999997}{8.6}{0.98}{dgMint}{Local inference application}{Process nearby data and react without a cloud round trip}
 \draw[tool control] (n0.south) -- (n1.north);
 \draw[tool control] (n1.south) -- (n2.north);
 \toolNote{9.25}{1.2}{5.25}{Fleet operations}{Deliver application components, manage dependencies and observe device status through supported AWS integrations.}
@@ -112,6 +112,8 @@ Design protections on the assumption that an attacker may extract the model. Sec
   \item Watermark outputs and license by device identity; governance is Day 10
 \end{itemize}
 \source{TPM 2.0 remote-attestation practice.}
+\courseTerms{174.38}{7.6}{A Trusted Platform Module \textcolor{termKey}{\textbf{(TPM)}} stores measurements in Platform Configuration Registers \textcolor{termKey}{\textbf{(PCRs).}} A verifier can use}
+\courseTerms{183.50}{7.6}{those measurements to check the device’s boot state.}
 \end{frame}
 
 \mlopsFrameContext{v7-day08-core-298}
@@ -124,18 +126,22 @@ Design protections on the assumption that an attacker may extract the model. Sec
 \visualbar{placement}{(0,0)}{Placement}{Keep regulated workloads on premises or in a sovereign environment and use cloud capacity for demand spikes where permitted.}
 \visualbar{federation}{([yshift=-\mlopsVisualBarGap]placement.south west)}{Federation}{At Uber's scale, a federation layer across GCP, OCI, AWS and Azure keeps clouds interchangeable}
 \visualbar{control}{([yshift=-\mlopsVisualBarGap]federation.south west)}{Control plane}{Above the providers: Kubernetes, a Karpenter-style provisioner per cloud, Kueue MultiKueue}
+\visualrow{%
 \visualnode{aws}{([yshift=-\mlopsVisualRowGap]control.south west)}{AWS}{\tool{AWS}: second-generation Outposts racks; the AWS European Sovereign Cloud}
 \visualnode{google}{([xshift=\mlopsVisualThreeStep,yshift=-\mlopsVisualRowGap]control.south west)}{Google}{\tool{Google}: Distributed Cloud in connected and air-gapped forms}
 \visualnode{azure}{([xshift=2*\mlopsVisualThreeStep,yshift=-\mlopsVisualRowGap]control.south west)}{Azure}{\tool{Azure}: Azure Local with an Arc control plane, connected or disconnected}
+}
 \draw[course connector] (federation.south) -- (control.north);
 \coordinate (split) at ([yshift=-0.18cm]control.south);
 \draw[course connector] (control.south) -- (split);
 \draw[course dependency] (split) -| (aws.north);
-\draw[course dependency] (split) -- (google.north);
+\draw[course dependency] (split -| google.north) -- (google.north);
 \draw[course dependency] (split) -| (azure.north);
 \end{coursevisual}
 \endgroup
 \source{AWS Outposts and European Sovereign Cloud, Google Distributed Cloud, Azure Local documentation (2026); Uber via The New Stack.}
+\courseTerms{210.02}{7.6}{Here, \textcolor{termKey}{\textbf{OCI}} means Oracle Cloud Infrastructure, one of the cloud providers. In container diagrams, \textcolor{termKey}{\textbf{OCI}} means Open}
+\courseTerms{219.14}{7.6}{Container Initiative.}
 \end{frame}
 
 % >>> generated code frame (gen_codeframes.py)

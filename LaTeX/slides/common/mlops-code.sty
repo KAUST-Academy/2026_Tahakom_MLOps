@@ -4,6 +4,8 @@
 \RequirePackage{mlops-settings}
 \RequirePackage{listings}
 \RequirePackage{tcolorbox}
+% Local listing accent. Leave the shared diagram and brand colors unchanged.
+\definecolor{mlCodeKeyword}{HTML}{00666A}
 \tcbuselibrary{listings,breakable,skins,xparse,hooks}
 
 % -
@@ -18,6 +20,18 @@
   morestring=[b]",
   moredelim=[l][\color{mlAmber!80!black}]{\&},
   moredelim=[l][\color{mlAmber!80!black}]{*},
+  % everything from ':' to end-of-line in ink colour (keys keep basicstyle colour)
+  moredelim=**[l][\color{mlInk}]{:},
+  literate={-}{{\textcolor{mlGray}{-}}}3,
+}
+% Embedded GitHub and PromQL expressions use & and * as operators.
+\lstdefinelanguage{yamlExpr}{
+  keywords={true,false,null,True,False,Null,yes,no,on,off},
+  keywordstyle=\color{mlPurple}\bfseries,
+  sensitive=false,
+  comment=[l]{\#},
+  morestring=[b]',
+  morestring=[b]",
   % everything from ':' to end-of-line in ink colour (keys keep basicstyle colour)
   moredelim=**[l][\color{mlInk}]{:},
   literate={-}{{\textcolor{mlGray}{-}}}3,
@@ -66,14 +80,14 @@
   comment=[l]{\#},
   morestring=[b]",
   morestring=[b]',
-  moredelim=[s][\color{mlBlue}\bfseries]{[}{]},
+  moredelim=[s][\color{mlCodeKeyword}\bfseries]{[}{]},
 }
 \lstdefinelanguage{ini}{
   sensitive=false,
   comment=[l]{;},
   morecomment=[l]{\#},
   morestring=[b]",
-  moredelim=[s][\color{mlBlue}\bfseries]{[}{]},
+  moredelim=[s][\color{mlCodeKeyword}\bfseries]{[}{]},
 }
 \lstdefinelanguage{text}{}
 \lstdefinelanguage{plain}{}
@@ -103,7 +117,7 @@
 \providecommand{\mlopscodesize}{\small}   % overridden by slides theme (\scriptsize)
 \lstdefinestyle{mlbase}{
   basicstyle=\ttfamily\mlopscodesize\color{mlInk},
-  keywordstyle=\color{mlBlue}\bfseries,
+  keywordstyle=\color{mlCodeKeyword}\bfseries,
   keywordstyle=[2]\color{mlPurple},
   identifierstyle=\color{mlInk},
   stringstyle=\color{mlTeal!75!black},

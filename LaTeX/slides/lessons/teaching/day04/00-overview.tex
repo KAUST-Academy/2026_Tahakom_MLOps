@@ -30,6 +30,7 @@
 \node[ref text,font=\refineBodyFont,text=refMuted,text width=5.810cm] at (8.620,4.645) {Apply the reviewed platform changes and specify how to recover if they fail.};
 \refineBand{5.65}{An automatic trigger can create work. It does not grant automatic authority to release a model.}
 \end{referencecanvas}
+\courseTerms{234.33}{7.6}{Continuous training \textcolor{termKey}{\textbf{(CT)}} reruns training when a trigger fires. The resulting candidate still has to pass release checks.}
 \end{frame}
 
 \mlopsFrameContext{v56-intro-release-contract}
@@ -37,9 +38,9 @@
 \begin{frame}[label=v56-intro-release-contract]{Deployment Release Contract}
 \begin{referencecanvas}
 \refineLead{Limit production traffic to the reviewed service version and the conditions approved for its use.}
-\refineBox{flow0}{0.0}{1.2}{4.45}{2.55}{refPurplePale}{\inlineStepTitle{1}{Resolve release identity}}{Pin the runtime image, model artifact, feature/schema contract and configuration.}
-\refineBox{flow1}{5.075}{1.2}{4.45}{2.55}{refSkyPale}{\inlineStepTitle{2}{Attach required evidence}}{Link the test results and the quality, security, performance and recovery reports to the exact versions being released.}
-\refineBox{flow2}{10.15}{1.2}{4.45}{2.55}{refGreenPale}{\inlineStepTitle{3}{Control production exposure}}{Deploy the approved configuration, monitor live guardrails, and keep a compatible rollback option available.}
+\refineBox{flow0}{0.0}{1.2}{4.45}{2.55}{dgIce}{\inlineStepTitle{1}{Resolve release identity}}{Pin the runtime image, model artifact, feature/schema contract and configuration.}
+\refineBox{flow1}{5.075}{1.2}{4.45}{2.55}{dgLilac}{\inlineStepTitle{2}{Attach required evidence}}{Link the test results and the quality, security, performance and recovery reports to the exact versions being released.}
+\refineBox{flow2}{10.15}{1.2}{4.45}{2.55}{dgMint}{\inlineStepTitle{3}{Control production exposure}}{Deploy the approved configuration, monitor live guardrails, and keep a compatible rollback option available.}
 \draw[refine arrow] (flow0.east) -- (flow1.west);
 \draw[refine arrow] (flow1.east) -- (flow2.west);
 \refineText{0}{4.18}{7.0}{Running example}{A model score improves, but a changed feature column prevents the old model from loading during rollback.}

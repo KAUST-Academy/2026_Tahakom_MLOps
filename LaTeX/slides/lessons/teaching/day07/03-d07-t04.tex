@@ -9,7 +9,7 @@
 \mlopsFrameContext{v7-day07-restored-035}
 
 \begin{frame}[label=v7-day07-restored-035]{Separating Prefill and Decode Bottlenecks}
-\courseIntro{Processing a prompt and generating tokens stress different resources, so measure the two phases separately.}
+\courseIntro{Client TTFT includes queueing, parallel prefill and network delay. The server streams text as it generates tokens.}
 \begin{mlfigure}% --- inlined from figures/day07/prefill-decode.tikz ---
 \begin{tikzpicture}[node distance=4mm and 4mm, font=\sffamily\scriptsize]
   \node[box=gray, small] (tok) {tokenize};
@@ -19,34 +19,41 @@
   \node[box=purple, right=of d2, small, align=center] (d3) {decode\\$t_4$};
   \node[lbl, right=of d3] (dots) {$\cdots$};
   \node[box=purple, right=of dots, small, align=center] (dn) {decode\\$t_n$};
-  \node[box=gray, right=of dn, small, align=center] (det) {detokenize\\+ stream};
+
   \draw[flow] (tok) -- (pre);
   \draw[flow] (pre) -- (d1);
   \draw[flow] (d1) -- (d2);
   \draw[flow] (d2) -- (d3);
   \draw[flow] (d3) -- (dots);
   \draw[flow] (dots) -- (dn);
-  \draw[flow] (dn) -- (det);
+  \coordinate (leftedge) at ([yshift=-3.2mm]pre.south west);
+  \coordinate (rightedge) at (dn.east |- leftedge);
+  \path[fill=mlTeal!12,draw=mlCodeKeyword,rounded corners=1.3pt] (leftedge) rectangle ([yshift=-5mm]rightedge);
+  \foreach \step in {pre,d1,d2,d3,dn}{\draw[flow teal] (\step.south) -- (\step.south |- leftedge);}
+  \node[font=\sffamily\scriptsize,text=mlInk] at ([yshift=-2.5mm]$(leftedge)!0.5!(rightedge)$) {Detokenize and stream available text in chunks during generation.};
   % metric braces
-  \draw[decorate, decoration={brace, amplitude=3pt}, mlNavy] ([yshift=2.5mm]tok.north west) -- ([yshift=2.5mm]pre.north east)
-    node[midway, above=4pt, lbl dark, align=center]{TTFT = queue + prefill (+ network)};
-  \draw[decorate, decoration={brace, amplitude=3pt}, mlPurple] ([yshift=2.5mm]d1.north west) -- ([yshift=2.5mm]dn.north east)
-    node[midway, above=4pt, lbl dark, align=center]{Time to last token $=$ TTFT $+$ mean TPOT $\times (n-1)$};
+  \draw[decorate, decoration={brace, amplitude=3pt}, mlNavy] ([yshift=2.5mm]tok.west |- pre.north) -- ([yshift=2.5mm]pre.north east)
+    node[midway, above=4pt, lbl dark, align=center]{Time to first token (TTFT)};
+  \draw[decorate, decoration={brace, amplitude=3pt}, mlPurple] ([yshift=2.5mm]d1.west |- pre.north) -- ([yshift=2.5mm]dn.east |- pre.north)
+    node[midway, above=4pt, lbl dark, align=center]{First to last token $= (n-1)\times$ mean TPOT};
   % KV cache growth wedge
-  \coordinate (kvl) at ([yshift=-4mm]pre.south west);
-  \coordinate (kvr) at ([yshift=-4mm]det.south west);
+  \coordinate (kvl) at ([yshift=-9mm]leftedge);
+  \coordinate (kvr) at ([yshift=-9mm]rightedge);
   \fill[mlAmber!30, draw=mlAmber!85!black] (kvl) -- (kvr) -- ([yshift=-6mm]kvr) -- ([yshift=-3mm]kvl) -- cycle;
-  \node[lbl dark, anchor=north west, align=left] at ([yshift=-7mm]kvl) {KV cache: prompt K/V written during prefill, then +1 token of K/V per decode step.\\Dense full-attention decode uses active weights and required KV; small batches often stress bandwidth.\\MoE, attention windows, cache reuse, batch size, and kernel choice affect how much data the GPU reads and which resource limits performance.};
+  \node[lbl dark, anchor=north west, align=left] at ([yshift=-7mm]kvl) {KV cache: prompt K/V written during prefill, then +1 token of K/V per decode step.\\MoE, attention windows, cache reuse, batch size, and kernel choice affect how much data the GPU reads and which resource limits performance.};
+  \node[lbl dark,anchor=north,font=\sffamily\bfseries\scriptsize] at ([yshift=-15mm]$(kvl)!0.5!(kvr)$) {Time to last token $=$ TTFT $+ (n-1)\times$ mean TPOT};
   \node[lbl, anchor=south west] at ([xshift=1mm,yshift=0.2mm]kvl) {KV bytes};
 \end{tikzpicture}
 % --- end figures/day07/prefill-decode.tikz ---
 \end{mlfigure}
 \begin{itemize}
-  \item \emphk{Prefill}: whole prompt processed in parallel, often compute-bound for large GEMMs, contributes to \emphk{TTFT}
-  \item \emphk{Decode}: one token per step per sequence, often memory-bandwidth-limited at low batch for dense full-attention models, contributes to \emphk{TPOT}
-  \item For \(n>1\), divide the time from the first to the last token by \(n-1\) to get mean TPOT. Use the same clock and check how the benchmark counts chunks containing several tokens.
+  
+  \item \emphk{Decode}: dense full attention often strains memory bandwidth at small batch sizes, increasing \emphk{TPOT}.
+  \item For \(n>1\), mean time per output token (TPOT) is the first-to-last token interval divided by \(n-1\).
 \end{itemize}
 
+\courseTerms{226.52}{7.25}{Use one clock and check how the benchmark counts chunks that contain several tokens.}
+\courseTerms{235.22}{7.25}{General matrix multiplications \textcolor{termKey}{\textbf{(GEMMs)}} process many prompt tokens in parallel during prefill.}
 \end{frame}
 
 \mlopsFrameContext{v7-day07-restored-036}
@@ -88,13 +95,13 @@ Attention architecture sets KV bytes per token. Memory left after weights and ru
 \mlopsFrameContext{v7-day07-restored-040}
 
 \begin{frame}[label=v7-day07-restored-040]{Managing KV Memory with PagedAttention}
-\courseIntro{As sequences grow and finish at different times, allocating cache space in blocks can reduce wasted memory.}
+\courseIntro{PagedAttention allocates cache blocks as sequences grow. Arrows show logical order in each sequence’s block table. Physical blocks need not be adjacent.}
 \begin{mlfigurefit}[0.76]% --- inlined from figures/day07/kv-paged-blocks.tikz ---
 \renewcommand{\scriptsize}{\fontsize{9.2bp}{10bp}\selectfont}
 \begin{tikzpicture}[font=\sffamily\scriptsize]
-  \node[box=blue,minimum width=40mm] (a) at (0,0) {Sequence A\\system prompt + query 1};
-  \node[box=teal,minimum width=40mm] (f) at (0,-1.4) {Sequence A$'$\\sampling fork of A};
-  \node[box=purple,minimum width=40mm] (b) at (0,-2.8) {Sequence B\\system prompt + query 2};
+  \node[box=blue,minimum width=40mm] (a) at (0,0) {Sequence A\\system prompt + query 1\\\textcolor{blue}{[3, 7, 1]}};
+  \node[box=teal,minimum width=40mm] (f) at (0,-1.4) {Sequence A$'$\\sampling fork of A\\\textcolor{teal!70!black}{[3, 7, 9]}};
+  \node[box=purple,minimum width=40mm] (b) at (0,-2.8) {Sequence B\\system prompt + query 2\\\textcolor{purple}{[3, 5]}};
   \node[gpu,minimum width=21mm] (prefix) at (4,-1.4) {Block 3\\shared prefix};
   \node[comp,minimum width=22mm] (shared) at (7.5,-0.70) {Block 7\\A and A$'$};
   \node[box=blue,minimum width=24mm] (one) at (11,0) {Block 1\\A, partial};
@@ -120,7 +127,7 @@ Attention architecture sets KV bytes per token. Memory left after weights and ru
 \mlopsFrameContext{v7-day07-restored-041}
 
 \begin{frame}[label=v7-day07-restored-041]{Scheduling Requests with Continuous Batching}
-\courseIntro{As requests finish, continuous batching lets new requests use the freed capacity at the next scheduling opportunity.}
+\courseIntro{Continuous batching reuses slots. Long prefills can increase inter-token latency (ITL), the gap between tokens.}
 \begin{mlfigurefit}[0.82]% --- inlined from figures/day07/continuous-batching.tikz ---
 \begin{tikzpicture}[font=\sffamily\scriptsize, x=8mm, y=-4.6mm]
   % - static batching panel
@@ -160,17 +167,38 @@ Attention architecture sets KV bytes per token. Memory left after weights and ru
 \begin{frame}[label=v7-day07-restored-042]{Controlling Chunked Prefill and Preemption}
 \twocol[0.52]{%
 \begin{itemize}
-  \item Processing a long prompt in one step can delay decoding for all active requests.
-  \item Chunked prefill (default on) batches prompt chunks \emph{with} decodes; decodes are prioritized
-  \item Budget trade: $\approx$ 2{,}048 favors ITL; $\geq$ 8{,}192 favors TTFT and throughput
-  \item Preemption evicts and \emph{recomputes} the lowest-priority sequences when the pool fills
+  \item Long prompts can delay decoding. By default, vLLM prioritizes decoding and fills the remaining token budget with prompt chunks.
+  \item Benchmark \inlinecode{max\_num\_batched\_tokens}. A budget of 2,048 may reduce inter-token latency. A budget of 8,192 or more may reduce time to first token and increase throughput.
+  \item When KV cache space runs low, vLLM may preempt requests according to its scheduling policy and recompute their state when they resume.
 \end{itemize}
 }{%
 \begin{antipattern}[Treating preemption warnings as noise]
-The chain is measurable: \inlinecode{kv\_cache\_usage\_perc} saturates, \inlinecode{num\_preemptions\_total} rises, ITL p99 degrades. Cap \inlinecode{max\_model\_len} and \inlinecode{max\_tokens} to what the product needs - every context token you allow is KV you must provision.
+Track \inlinecode{kv\_cache\_usage\_perc}, \inlinecode{num\_preemptions\_total} and p99 inter-token latency. Longer active sequences use more KV cache. Size it for expected lengths and concurrency. Set \inlinecode{max\_model\_len} and \inlinecode{max\_tokens} to match application needs.
 \end{antipattern}
 }
 \source{vLLM optimization guide (2026); V1 removed the CPU swap path in favor of recompute.}
+%
+% Teaching diagram 466 | local coordinates in bp, increasing downwards
+\begin{tikzpicture}[remember picture,overlay]
+\begin{scope}[shift={([xshift=20bp,yshift=-170bp]current page.north west)},x=1bp,y=-1bp,
+ every node/.style={font=\refSmall,text=dgInk,inner sep=0pt,align=center},
+ tile/.style={rounded corners=2pt,line width=.5pt,inner sep=1pt},
+ alert/.style={draw=refRose,fill=refRosePale},
+ path arrow/.style={draw=dgPlum,line width=.72pt,-{Stealth[length=3.6bp,width=3bp]}},
+ signal/.style={path arrow,draw=dgControl,dash pattern=on 2.5bp off 1.6bp}]
+\node[] at (40,0) {\textbf{GPU step}};
+\draw[path arrow] (84, 0) -- (408, 0);
+\node[tile,dg logic,minimum width=101bp,minimum height=13bp] at (138,14) {Decode active requests};
+\node[tile,dg input,minimum width=101bp,minimum height=13bp] at (138,29) {Prompt chunk 1};
+\node[tile,dg logic,minimum width=101bp,minimum height=13bp] at (247,14) {Decode active requests};
+\node[tile,dg input,minimum width=101bp,minimum height=13bp] at (247,29) {Prompt chunk 2};
+\node[tile,dg logic,minimum width=101bp,minimum height=13bp] at (356,14) {Decode active requests};
+\node[tile,dg input,minimum width=101bp,minimum height=13bp] at (356,29) {Prompt chunk 3};
+\node[] at (42,14) {Existing work};
+\node[] at (42,29) {Long prompt};
+\node[] at (207,46) {Each column is one mixed batch. Decode tokens take priority within the step.};
+\end{scope}
+\end{tikzpicture}
 \end{frame}
 
 \mlopsFrameContext{v30-intro-sglang}
@@ -178,9 +206,9 @@ The chain is measurable: \inlinecode{kv\_cache\_usage\_perc} saturates, \inlinec
 \begin{frame}[label=v30-intro-sglang,optional]{SGLang Inference Serving}
 \begin{referencecanvas}\hyphenpenalty=10000\relax
 \toolLead{SGLang batches requests for supported language and multimodal models and reuses cached attention state when their prefixes match.}
-\toolNode{n0}{0.0}{1.35}{4.467}{1.65}{refSkyPale}{Request admission}{Check the model and generation options}
-\toolNode{n1}{5.067}{1.35}{4.467}{1.65}{refPurplePale}{Scheduler and prefix reuse}{Batch work and reuse prefix KV state when inputs match}
-\toolNode{n2}{10.133}{1.35}{4.467}{1.65}{refGreenPale}{Inference runtime}{Generate tokens and stream results}
+\toolNode{n0}{0.0}{1.35}{4.467}{1.65}{dgLilac}{Request admission}{Check the model and generation options}
+\toolNode{n1}{5.067}{1.35}{4.467}{1.65}{dgLilac}{Scheduler and prefix reuse}{Batch work and reuse prefix KV state when inputs match}
+\toolNode{n2}{10.133}{1.35}{4.467}{1.65}{dgCloud}{Inference runtime}{Generate tokens and stream results}
 \draw[tool arrow] (n0.east) -- (n1.west);
 \draw[tool arrow] (n1.east) -- (n2.west);
 \toolNote{0}{3.8}{7.0}{Workload fit}{Test repeated prefixes and structured output to see where caching and decoding help.}
@@ -197,7 +225,7 @@ The chain is measurable: \inlinecode{kv\_cache\_usage\_perc} saturates, \inlinec
 \begingroup
 \overviewstyle
 \overviewlead{Prefix caching saves computation when conversations share the same initial tokens and their cached state fits in memory.}
-\small
+\small\def\mlopsConceptCardHeight{59bp}\vspace{-7bp}
 \begin{columns}[T,onlytextwidth]
 \column{0.317\textwidth}
 \begin{conceptcard}
@@ -218,6 +246,34 @@ The chain is measurable: \inlinecode{kv\_cache\_usage\_perc} saturates, \inlinec
 \source{SGLang 0.5.17 release notes (Aug 8, 2026).}
 
 \endgroup
+%
+% Teaching diagram 468 | local coordinates in bp, increasing downwards
+\begin{tikzpicture}[remember picture,overlay]
+\begin{scope}[shift={([xshift=20bp,yshift=-184bp]current page.north west)},x=1bp,y=-1bp,
+ every node/.style={font=\refSmall,text=dgInk,inner sep=0pt,align=center},
+ tile/.style={rounded corners=2pt,line width=.5pt,inner sep=1pt},
+ alert/.style={draw=refRose,fill=refRosePale},
+ path arrow/.style={draw=dgPlum,line width=.72pt,-{Stealth[length=3.6bp,width=3bp]}},
+ signal/.style={path arrow,draw=dgControl,dash pattern=on 2.5bp off 1.6bp}]
+\node[text=dgTeal] at (105,-6) {\textbf{Shared prefix in the radix tree (cached)}};
+\node[] at (332,-6) {\textbf{Distinct suffixes (uncached)}};
+\node[tile,dg component,minimum width=34bp,minimum height=16bp] at (17,20) {You};
+\node[tile,dg component,minimum width=34bp,minimum height=16bp] at (61,20) {are};
+\draw[path arrow] (34, 20) -- (44, 20);
+\node[tile,dg component,minimum width=34bp,minimum height=16bp] at (105,20) {a};
+\draw[path arrow] (78, 20) -- (88, 20);
+\node[tile,dg component,minimum width=34bp,minimum height=16bp] at (149,20) {helpful};
+\draw[path arrow] (122, 20) -- (132, 20);
+\node[tile,dg component,minimum width=34bp,minimum height=16bp] at (193,20) {assistant};
+\draw[path arrow] (166, 20) -- (176, 20);
+\draw[dgPlum,line width=.72pt] (210, 20) -- (224, 20);
+\draw[path arrow] (224, 20) -- (224, 8) -- (252, 8);
+\node[tile,dg logic,minimum width=160bp,minimum height=17bp] at (332,8) {A   /   Summarize this report};
+\draw[path arrow] (224, 20) -- (224, 32) -- (252, 32);
+\node[tile,dg object,minimum width=160bp,minimum height=17bp] at (332,32) {B   /   Translate this report};
+\node[] at (106,40) {Reuse the KV state for matching tokens only.};
+\end{scope}
+\end{tikzpicture}
 \end{frame}
 
 \mlopsFrameContext{v7-day07-core-257}

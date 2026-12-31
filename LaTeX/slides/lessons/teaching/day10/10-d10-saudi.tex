@@ -8,13 +8,13 @@
 
 \mlopsFrameContext{v65-sa-map}
 \begin{frame}[label=v65-sa-map]{Saudi Instruments for ML Platforms}
-\courseIntro{Check who issued each instrument, whom it covers and whether it imposes obligations or provides guidance.}
-\slidetablesmall
+\courseIntro{Check scope and authority. SDAIA is the Saudi Data and AI Authority, NDMO the National Data Management Office and NCA the National Cybersecurity Authority.}
+\slidetablesmall\fontsize{6.65bp}{7.5bp}\selectfont\renewcommand{\arraystretch}{1.06}\setlength{\tabcolsep}{3bp}
 \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}p{0.09\linewidth}>{\raggedright\arraybackslash}p{0.20\linewidth}Y@{}}\toprule
 \headrow \colhead{Instrument} & \colhead{Issuer} & \colhead{Status} & \colhead{What it asks of the platform}\\ \midrule
-PDPL and Implementing Regulation; Transfer Regulation & SDAIA & in force; enforceable since 14 Sept 2024 & lawful basis, minimisation, rights, retention, breach notice, transfer conditions\\
+Personal Data Protection Law (PDPL), Implementing Regulation and Transfer Regulation & SDAIA & in force; enforceable since 14 Sept 2024 & lawful basis, minimisation, rights, retention, breach notice, transfer conditions\\
 \lightrow Data management and classification standards & NDMO (SDAIA) & in force & classify data by impact; hosting and handling follow the level\\
-ECC-2:2024; CCC-2:2024 & NCA & binding where in scope & cybersecurity controls; cloud controls for providers and tenants\\
+ECC-2:2024; CCC-2:2024 & NCA & binding where in scope & Essential Cybersecurity Controls (ECC) and Cloud Cybersecurity Controls (CCC) for providers and tenants\\
 \lightrow AI Ethics Principles (2023) & SDAIA & guidance & fairness, privacy, transparency, accountability, reliability\\
 Generative AI Guidelines (2024) & SDAIA & government: binding checklist & output verification, disclosure, deepfake safeguards\\
 \lightrow AI Adoption Framework; draft Responsible AI Policy (2026) & SDAIA & framework; draft & governance structure, lifecycle documentation\\
@@ -27,7 +27,7 @@ Generative AI Guidelines (2024) & SDAIA & government: binding checklist & output
 
 \mlopsFrameContext{v65-sa-pdpl}
 \begin{frame}[label=v65-sa-pdpl]{PDPL Obligations as Controls}
-\courseIntro{For each PDPL duty that applies, identify the platform control and the record showing how the team uses it.}\vspace{3bp}
+\courseIntro{A data protection officer (DPO) advises on data protection. Link each PDPL duty to a control and evidence of its use.}\vspace{3bp}
 \slidetablesmall
 \begin{tabularx}{\linewidth}{@{}lYl@{}}\toprule
 \headrow \colhead{Obligation} & \colhead{Control in the course platform} & \colhead{Evidence}\\ \midrule
@@ -122,6 +122,7 @@ Accountability and responsibility & PR-only releases with named approvers, PRR, 
 \bottomrule
 \end{tabularx}
 \source{SDAIA AI Ethics Principles (Sept 2023), principle names as published; mapping by the course.}
+\courseTerms{171.38}{7.6}{A production readiness review \textcolor{termKey}{\textbf{(PRR)}} checks the evidence for launch, including who owns any unresolved risks.}
 \end{frame}
 
 % >>> generated code frame (gen_codeframes.py)

@@ -1,3 +1,152 @@
+# Version 6.4
+
+12 findings on 10 slides. Slides 60, 391, 586 and 657 use darker headings. Slides 235 and 685 use YAML highlighting for embedded expressions. Slide 423 clarifies batch timing in the shared template. Slide 461 shows streaming during generation. Slide 118 distinguishes enqueues from deliveries. Slide 558 checks model responses, preserves retry counts and requires confirmed delivery before committing. See lab-updates/README.md.
+
+# Version 6.3
+
+Five slide-specific revisions and one shared code style change affect 57 distinct teaching slides. The cover and PDF metadata identify the release.
+
+- 49. Place per-Pod admission on the Kueue-managed branch.
+- 67. Specify decimal byte rates and explain how to convert bit rates.
+- 119. State the single-partition assumption and explain when to commit per-partition offsets.
+- 423. Distinguish the batch limit from actual occupancy, and explain timeout and inference interval units.
+- 461. Label the decode interval separately and show total time across both phases.
+
+The shared code style uses #00666A for keywords and section headers on #E3EAF2. All code listings, the excerpt index and executable lab files are unchanged.
+
+# Version 6.2
+
+14 review items on 13 slides. The cover and PDF metadata show the new release.
+
+- 97. Stack the DSL decorators and increase the diagram label size.
+- 145. Describe DVC metadata without assuming a fixed file size.
+- 152. Distinguish a simulated temporary failure from arbitrary runtime errors.
+- 248. Explain what the GPU taint and matching toleration control.
+- 339. Include the tenant and model permission checks from the lab. Clarify which identifiers can remain in audit logs.
+- 403. Distinguish model_digest from calibration_hash.
+- 449. Enlarge the service labels and separate the fallback guidance from the routing diagram.
+- 464. Identify logical block order and show each sequence's block table.
+- 531. Explain how the refund gateway constructs the idempotency key.
+- 593. Separate eviction budgets from Deployment rollout controls.
+- 694. State the steady traffic assumption and describe request-weighted errors.
+- 708. Explain when the analysis can finish and how to check later weights.
+- 726. Distinguish the trusted lab header from verified identity and separate human approval from refund caps.
+
+The executable lab files are unchanged. Code-examples.csv identifies the revised excerpt on slide 339.
+
+# Version 6.1
+
+21 review items on 18 slides. The cover and PDF metadata identify the release.
+
+- 97. Separate cache reuse from publication of a new component result.
+- 100. Trace dispatch from the scheduler through the configured executor to the worker. Keep runtime API traffic separate.
+- 148. Explain infrastructure recovery and distinguish the Airflow lab version.
+- 261. Label all three decisions and route rejection through a right-angle connector.
+- 385. Increase exponent contrast and separate the bit fields. Show average INT4 and MXFP4 storage including each shared scale (before padding).
+- 414. Distinguish a runtime comparison from testing a saved INT8 plan and checking quality against FP32.
+- 419. Label classification and metadata rules separately. Leave space between output boxes and definitions.
+- 449. Apply input and output checks to fallback calls and stop denied requests.
+- 459. Require a nonempty draft. See lab-updates/Code/capstone/services/assist.py for the matching service.
+- 517. Explain shared-prefix routing and shorten the diagnostic strip.
+- 518. Present token budgets as benchmark starting points.
+- 519. Count prefill and supporting costs once.
+- 524. Enlarge return labels and move the loop limit into the operations note. Identify the refund operation separately from its caps.
+- 575. Show the Prometheus empty-result setting and explain how it differs from zero.
+- 587. Place the mirroring label between regional boundaries.
+- 626. Use the closing note to explain replica labels.
+- 694. Separate threshold crossing from notification timing.
+- 703. Route the analysis trigger through a labeled elbow.
+
+# Version 6.0
+
+- 426. Explain how batching can improve Tensor Core utilization.
+- 466. Identify the vLLM token budget and qualify the tuning examples. Distinguish active KV cache demand from configured limits.
+- 766. Show stored secrets and dynamic credentials as alternative delivery paths in the editable TikZ diagram.
+
+# Version 5.9
+
+Eight review corrections in seven lesson frames. Search for "Teaching diagram" and the slide number to edit the TikZ source.
+
+- 82. Separate Xid descriptions from actions and add clearance.
+- 184. Adjust the ASHA example scores at the first two milestones.
+- 239. Distinguish Terraform lock acquisition from state access. Explain CLI workspace isolation.
+- 305. Separate the pending response, completion report and second poll.
+- 426. Show the timer starting at the first frame and expiring at 33 ms.
+- 466. Qualify vLLM preemption by scheduling policy.
+- 588. Mark the recovery timeline as schematic.
+
+# Version 5.8
+
+Revised 13 editable diagrams for the 25 review findings. Source is in the corresponding lesson frames. Slides 82, 148, 184, 239, 285, 305, 426, 468, 588, 589, 603, 750, 766. Search for "Teaching diagram" in the lesson sources. All times and capacities in illustrative diagrams are examples.
+
+# Version 5.7
+
+Editable diagrams are in the corresponding lesson frames. Slides 48, 82, 83, 125, 148, 184, 239, 285, 305, 345, 426, 466, 468, 588, 589, 603, 639, 659, 750, 766. Search for "Teaching diagram" in the lesson sources. All times and capacities in illustrative diagrams are examples.
+
+# Version 5.6
+
+Slide 11 distinguishes desired and observed state, API requests and watch events, and the roles of controllers, the scheduler and operators. Edit the TikZ diagram in lessons/teaching/day01/01-d01-t01.tex.
+
+# Version 5.5
+
+Slide 106 separates workflow decisions from tool retries and illustrates state reconciliation, execution identity and checkpoint recovery. The editable TikZ source is in lessons/teaching/day02/02-d02-t06.tex.
+
+# Version 5.4
+
+Slide 105 separates DAG scheduling from task deferral and illustrates trigger registration, event delivery, queueing and worker capacity. The editable TikZ source is in lessons/teaching/day02/02-d02-t06.tex.
+
+# Version 5.3
+
+Slide 104 distinguishes CronJob configuration, controller behavior, Job execution limits and overlapping runs. Edit the TikZ diagram in lessons/teaching/day02/02-d02-t06.tex.
+
+# Version 5.2
+
+Slide 13 explains tenant isolation across the Kubernetes API, network and application. Its editable TikZ diagram is in lessons/teaching/day01/01-d01-t01.tex.
+
+# Version 5.1
+
+Slide 12 clarifies ReplicaSet management, Job completion, container scope and durable storage. The diagram is editable in lessons/teaching/day01/01-d01-t01.tex.
+
+# Version 5.0
+
+Standardized diagram captions, panel backgrounds and connectors. Consolidated TikZ styles and removed unused palette arguments. The 788 frames and code examples are preserved.
+
+# Version 4.9
+
+58 findings on 50 slides. Presidio is the sole named example. The routing tiers are illustrative. ETTR boundaries depend on the run. Label coverage is explained without assuming an evaluation curve. Code excerpts are unchanged.
+
+# v4.8 — Terminology
+
+351 recommendations across 234 slides. Definitions are integrated into the text, diagrams and editable courseTerms lines. Recheck baseline positions after any reflow.
+
+# Version 4.7
+
+Updated diagram connections, label placement, card alignment and visual hierarchy on 70 slides. Corrected capacity card text on slide 425 and the PDF title. The deck retains 788 frames.
+
+# Version 4.6
+
+Slide 73 now routes the incident decision arrow halfway between the two rows of cards.
+
+# Version 4.5
+
+Added 1.5 bp below inline numbered headings. The shared setting is in common/mlops-unified-components.sty. Side-by-side comparison cards and process cards share a common height within each row.
+
+# Version 4.4
+
+Balanced the diagram colors and centered numbered badges against the title text.
+
+# Version 4.3
+
+Unified system and pipeline diagrams across the course using the Kubeflow compilation example. All diagrams remain editable. Version 4.2 text and code are unchanged.
+
+# Version 4.2
+
+Updated the timeline on slide 50 and the RDMA and GDS comparison on slide 61. Both diagrams remain editable in the Day 1 topic files. All 788 frames and the existing code examples are retained.
+
+# Version 4.1
+
+Slides 43 and 49 clarify controller responsibilities, runtime references, queue admission, scheduling and disruption policies. The diagrams are editable in lessons/teaching/day01/04-d01-t04.tex. The code examples are unchanged.
+
 # MLOps classroom slides v4.0
 
 Version 4.0 addresses 26 review findings across 22 slides. Diagram sources and code listings remain editable.
