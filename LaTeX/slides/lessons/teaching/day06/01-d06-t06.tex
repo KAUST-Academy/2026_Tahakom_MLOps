@@ -19,6 +19,8 @@
 \trainingcard[\mlopsCardGridHeight]{Reproduction evidence}{Save the benchmark settings and results so another engineer can repeat the test.}
 \end{traininggrid}
 \endgroup
+\courseTerms{225.02}{7.6}{Warm-up requests let the runtime finish initialization before steady-state timing starts. Measure the first request}
+\courseTerms{234.14}{7.6}{separately.}
 \end{frame}
 
 \mlopsFrameContext{v7-day06-core-219}
@@ -149,6 +151,11 @@ Nsight Systems 2026.4.1 & process timeline, GPU metrics, PyTorch shapes & \inlin
 \bottomrule\end{tabularx}
 \end{center}
 \source{Nsight, Triton, AIPerf and TensorRT documentation, versions as of August 2026.}
+\courseTerms{191.34}{7.6}{Time to first token \textcolor{termKey}{\textbf{(TTFT)}} measures how long the user waits for the first output token. Inter-token latency \textcolor{termKey}{\textbf{(ITL)}} measures}
+\courseTerms{200.46}{7.6}{the gaps between successive output tokens.}
+\courseTerms{209.58}{7.6}{Use trtexec to benchmark a \textcolor{termKey}{\textbf{TensorRT}} \textcolor{termKey}{\textbf{(TRT)}} engine. Use the end-to-end client benchmark to include serving overhead.}
+\courseTerms{218.70}{7.6}{Throughput counts completed work per second. Goodput counts only work that also meets the stated performance}
+\courseTerms{227.82}{7.6}{criteria.}
 \end{frame}
 
 % >>> generated code frame (gen_codeframes.py)

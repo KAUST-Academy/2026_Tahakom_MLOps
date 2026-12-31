@@ -9,7 +9,6 @@
 % Shared palette and geometry. Semantic warning/success fills remain available.
 \newcommand{\mlopsComponentShadowX}{0.45pt}
 \newcommand{\mlopsComponentShadowY}{-0.65pt}
-\newcommand{\mlopsComponentShadowOpacity}{0.08}
 \newcommand{\mlopsTableStandardStretch}{1.25}
 \newcommand{\mlopsTableCompactStretch}{1.16}
 \newcommand{\mlopsTableStandardCap}{8.0bp}
@@ -21,9 +20,6 @@
 \newcommand{\mlopsCompactNumberWidth}{0.36cm}
 
 \tikzset{
-  mlops unified node/.style={rounded corners=\mlopsCardRadius,text=refMuted,
-    general shadow={fill=black,opacity=\mlopsComponentShadowOpacity,
-      shadow xshift=\mlopsComponentShadowX,shadow yshift=\mlopsComponentShadowY}},
   mlops number/.style={draw=none,rounded corners=3pt,text=white,
     font=\refHeading,minimum width=\mlopsNumberWidth,
     minimum height=\mlopsNumberHeight,inner sep=1pt}}
@@ -46,9 +42,18 @@
   \tcbox[on line,enhanced,boxrule=0pt,arc=2.5pt,boxsep=0pt,
     colback=\mlopsActiveStepInk,coltext=white,left=2pt,right=2pt,top=1bp,bottom=1bp,
     fontupper=\sffamily\bfseries\fontsize{7.2bp}{8bp}\selectfont]
-    {\makebox[\dimexpr\mlopsCompactNumberWidth-4pt\relax][c]{\strut#1}}\endgroup}
+    {\makebox[\dimexpr\mlopsCompactNumberWidth-4pt\relax][c]{\strut\raisebox{-.95bp}{#1}}}\endgroup}
+\newsavebox{\dgBadgeBox}
+\newsavebox{\dgTitleBox}
+\newcommand{\mlopsNumberedHeadingExtraGap}{1.5bp}
 \newcommand{\inlineStepTitle}[2]{%
-  \leavevmode\adjustbox{max width=\linewidth}{\mlopsCompactNumberBadge{#1}\hspace{2.5bp}#2}}
+  \leavevmode\begingroup
+  \sbox{\dgBadgeBox}{\mlopsCompactNumberBadge{#1}}%
+  \sbox{\dgTitleBox}{#2}%
+  \adjustbox{max width=\linewidth}{%
+    \raisebox{\dimexpr(\ht\dgTitleBox-\ht\dgBadgeBox+\dp\dgBadgeBox)/2\relax}[\ht\dgBadgeBox][\dp\dgBadgeBox]{\usebox{\dgBadgeBox}}\hspace{2.5bp}\usebox{\dgTitleBox}}%
+  \vadjust{\nobreak\vskip\mlopsNumberedHeadingExtraGap\relax}%
+  \endgroup}
 \ExplSyntaxOn
 \seq_new:N \l_mlops_component_heading_seq
 \NewDocumentCommand{\mlopsChooseCardPalette}{m}{

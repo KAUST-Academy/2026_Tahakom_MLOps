@@ -11,10 +11,10 @@
 \begin{frame}[label=v30-intro-hpa]{Kubernetes Horizontal Pod Autoscaling}
 \begin{referencecanvas}
 \toolLead{The Kubernetes HPA compares measured values with their targets and adjusts the workload's replica count.}
-\toolNode{n0}{0}{1.15}{3.95}{1.35}{refSkyPale}{Observe metrics}{Adapters expose resource, custom or external measurements}
-\toolNode{n1}{4.8}{1.15}{3.95}{1.35}{refPurplePale}{Compare with target}{Estimate desired replicas from observed versus target load}
-\toolNode{n2}{4.8}{3.35}{3.95}{1.35}{refGreenPale}{Update scale}{The controller changes the workload replica count}
-\toolNode{n3}{0}{3.35}{3.95}{1.35}{refPale}{Wait for ready capacity}{New Pods start and contribute to later measurements}
+\toolNode{n0}{0}{1.15}{3.95}{1.35}{dgIce}{Observe metrics}{Adapters expose resource, custom or external measurements}
+\toolNode{n1}{4.8}{1.15}{3.95}{1.35}{dgLilac}{Compare with target}{Estimate desired replicas from observed versus target load}
+\toolNode{n2}{4.8}{3.35}{3.95}{1.35}{dgLilac}{Update scale}{The controller changes the workload replica count}
+\toolNode{n3}{0}{3.35}{3.95}{1.35}{dgMint}{Wait for ready capacity}{New Pods start and contribute to later measurements}
 \draw[tool arrow] (n0.east) -- (n1.west);
 \draw[tool arrow] (n1.south) -- (n2.north);
 \draw[tool arrow] (n2.west) -- (n3.east);
@@ -32,9 +32,9 @@
 \begin{frame}[label=v30-intro-keda]{Event-Driven Autoscaling with KEDA}
 \begin{referencecanvas}
 \toolLead{KEDA uses external signals such as queue depth to scale workers and can start a workload from zero replicas.}
-\toolNode{n0}{0}{1.18}{8.6}{0.98}{refSkyPale}{Event sources}{Queue depth, consumer lag or Prometheus measurements}
-\toolNode{n1}{0}{2.41}{8.6}{0.98}{refPurplePale}{KEDA operator}{Manages the ScaledObject and zero-to-one activation}
-\toolNode{n2}{0}{3.6399999999999997}{8.6}{0.98}{refGreenPale}{Metrics service and HPA}{Expose external metrics and scale replicas above one}
+\toolNode{n0}{0}{1.18}{8.6}{0.98}{dgIce}{Event sources}{Queue depth, consumer lag or Prometheus measurements}
+\toolNode{n1}{0}{2.41}{8.6}{0.98}{dgLilac}{KEDA operator}{Manages the ScaledObject and zero-to-one activation}
+\toolNode{n2}{0}{3.6399999999999997}{8.6}{0.98}{dgMint}{Metrics service and HPA}{Expose external metrics and scale replicas above one}
 \draw[tool arrow] (n0.south) -- (n1.north);
 \draw[tool arrow] (n1.south) -- (n2.north);
 \toolNote{9.25}{1.2}{5.25}{Workload relationship}{The worker consumes events independently. The scaling control path observes demand rather than processing messages.}
@@ -51,9 +51,9 @@
 \lefthyphenmin=3\relax\righthyphenmin=3\relax\uchyph=0\relax
 \begin{referencecanvas}
 \toolLead{Knative Serving combines immutable revisions, request routing and demand-based scaling around an HTTP service.}
-\toolNode{n0}{0}{1.18}{8.6}{0.98}{refSkyPale}{Knative Service}{Defines configuration and traffic allocation across revisions}
-\toolNode{n1}{0}{2.41}{8.6}{0.98}{refPurplePale}{Routing and activation}{Networking routes requests and activates idle capacity when required}
-\toolNode{n2}{0}{3.6399999999999997}{8.6}{0.98}{refGreenPale}{Revision Pods}{The serving container and queue-proxy handle requests}
+\toolNode{n0}{0}{1.18}{8.6}{0.98}{dgMint}{Knative Service}{Defines configuration and traffic allocation across revisions}
+\toolNode{n1}{0}{2.41}{8.6}{0.98}{dgCloud}{Routing and activation}{Networking routes requests and activates idle capacity when required}
+\toolNode{n2}{0}{3.6399999999999997}{8.6}{0.98}{dgMint}{Revision Pods}{The serving container and queue-proxy handle requests}
 \draw[tool arrow] (n0.south) -- (n1.north);
 \draw[tool arrow] (n1.south) -- (n2.north);
 \toolNote{9.25}{1.2}{5.25}{Elasticity}{Concurrency or request-rate signals drive supported autoscaling. Configuration can allow idle revisions to scale to zero.}
@@ -68,35 +68,37 @@
 
 \begin{frame}[label=v7-day08-core-302]{Matching Autoscalers to Workload Behavior}
 \begin{referencecanvas}
-\refineBox{question}{0}{0.08}{14.6}{1.0}{refSkyPale}{Choose an autoscaler that can measure demand for the workload and adjust the capacity it needs, such as worker replicas or nodes.}{}
-\refineBox{w0}{0.0}{1.65}{2.64}{1.1}{refPurplePale}{Queue / Kafka consumers}{}
-\refineBox{a0}{0.0}{3.25}{2.64}{1.52}{refGreenPale}{KEDA ScaledObject}{Kafka lag, SQS or Pub/Sub}
+\refineBox{question}{0}{0.08}{14.6}{1.0}{dgMint}{Choose an autoscaler that can measure demand for the workload and adjust the capacity it needs, such as worker replicas or nodes.}{}
+\refineBox{w0}{0.0}{1.65}{2.64}{1.1}{dgSand}{Queue / Kafka consumers}{}
+\refineBox{a0}{0.0}{3.25}{2.64}{1.52}{dgLilac}{KEDA ScaledObject}{Kafka lag, SQS or Pub/Sub}
 \draw[refine arrow] (question.south) -- (7.3,1.48) -| (w0.north);
 \draw[refine arrow] (w0.south) -- (a0.north);
 \draw[refine arrow] (a0.south) -- (a0.south |- 0,5.24);
-\refineBox{w1}{2.99}{1.65}{2.64}{1.1}{refPurplePale}{Synchronous bursty HTTP}{}
-\refineBox{a1}{2.99}{3.25}{2.64}{1.52}{refGreenPale}{Knative KPA}{Concurrency and activator; scale to zero}
+\refineBox{w1}{2.99}{1.65}{2.64}{1.1}{dgMint}{Synchronous bursty HTTP}{}
+\refineBox{a1}{2.99}{3.25}{2.64}{1.52}{dgCloud}{Knative KPA}{Concurrency and activator; scale to zero}
 \draw[refine arrow] (question.south) -- (7.3,1.48) -| (w1.north);
 \draw[refine arrow] (w1.south) -- (a1.north);
 \draw[refine arrow] (a1.south) -- (a1.south |- 0,5.24);
-\refineBox{w2}{5.98}{1.65}{2.64}{1.1}{refPurplePale}{Ray model composition}{}
-\refineBox{a2}{5.98}{3.25}{2.64}{1.52}{refGreenPale}{Ray Serve}{autoscaling\_config}
+\refineBox{w2}{5.98}{1.65}{2.64}{1.1}{dgIce}{Ray model composition}{}
+\refineBox{a2}{5.98}{3.25}{2.64}{1.52}{dgLilac}{Ray Serve}{autoscaling\_config}
 \draw[refine arrow] (question.south) -- (7.3,1.48) -| (w2.north);
 \draw[refine arrow] (w2.south) -- (a2.north);
 \draw[refine arrow] (a2.south) -- (a2.south |- 0,5.24);
-\refineBox{w3}{8.97}{1.65}{2.64}{1.1}{refPurplePale}{Deployment / KServe Standard}{}
-\refineBox{a3}{8.97}{3.25}{2.64}{1.52}{refGreenPale}{HPA v2 or KEDA}{Prometheus metrics}
+\refineBox{w3}{8.97}{1.65}{2.64}{1.1}{dgMint}{Deployment / KServe Standard}{}
+\refineBox{a3}{8.97}{3.25}{2.64}{1.52}{dgCloud}{HPA v2 or KEDA}{Prometheus metrics}
 \draw[refine arrow] (question.south) -- (7.3,1.48) -| (w3.north);
 \draw[refine arrow] (w3.south) -- (a3.north);
 \draw[refine arrow] (a3.south) -- (a3.south |- 0,5.24);
-\refineBox{w4}{11.96}{1.65}{2.64}{1.1}{refPurplePale}{LLM engine such as vLLM}{}
-\refineBox{a4}{11.96}{3.25}{2.64}{1.52}{refGreenPale}{KServe and KEDA}{vLLM metrics; llm-d}
+\refineBox{w4}{11.96}{1.65}{2.64}{1.1}{dgIce}{LLM engine such as vLLM}{}
+\refineBox{a4}{11.96}{3.25}{2.64}{1.52}{dgLilac}{KServe and KEDA}{vLLM metrics; llm-d}
 \draw[refine arrow] (question.south) -- (7.3,1.48) -| (w4.north);
 \draw[refine arrow] (w4.south) -- (a4.north);
 \draw[refine arrow] (a4.south) -- (a4.south |- 0,5.24);
 \refineBand{5.24}{Node capacity: Karpenter NodePools, CapacityBuffers or static capacity; alternatively Cluster Autoscaler node groups.}
 \canvasSource{Source: KEDA, Knative, KServe, Ray Serve and Karpenter documentation (2026).}
 \end{referencecanvas}
+\courseTerms{220.77}{7.6}{The Knative Pod Autoscaler \textcolor{termKey}{\textbf{(KPA)}} adjusts serving replicas using request demand. Amazon Simple Queue Service}
+\courseTerms{229.89}{7.6}{\textcolor{termKey}{\textbf{(SQS)}} is a queue that can provide a scaling signal.}
 \end{frame}
 
 \mlopsFrameContext{v27-autoscaling-signals}
@@ -104,7 +106,7 @@
 \begin{frame}[label=v27-autoscaling-signals]{Autoscaling Signal Selection}
 \begingroup
 \overviewstyle
-\overviewlead{Choose metrics that reveal the serving bottleneck. Check whether adding ready replicas improves the latency or throughput callers experience.}
+\overviewlead{Check key–value (KV) cache occupancy for memory pressure and streaming multiprocessor (SM) activity for GPU use. Compare both with queue delay before scaling.}
 \trainingledger[compact]{
 \rowcolor{mlBg}
 \trainingrowlabel{Queue depth and lag} & Measure waiting work against processing rate and deadlines. Zero lag does not guarantee acceptable request latency.\\[\mlopsLedgerGap]
@@ -127,7 +129,7 @@
 \begin{frame}[fragile,label=v64-code-04-d08-t04]{In Code: Scaling on a Serving Signal}
 \courseIntro{Count each in-flight HTTP request once, including its time in the queue.}
 \mlopsCodeProfile{size7on8}
-\renewcommand{\mlopsCodeGap}{1.5pt}
+\renewcommand{\mlopsCodeGap}{0pt}
 \renewcommand{\mlopsCodeVerticalPadding}{2pt}
 \begin{code}[title={\file{labs/C08.2-autoscaling-recovery/keda/scaledobject-intent.yaml}}]{yaml}
 spec:
@@ -140,18 +142,18 @@ spec:
     failureThreshold: 3
     replicas: 6                   # fallback floor, validate capacity under load
     behavior: currentReplicasIfHigher
-  # ...
   triggers:
     - type: prometheus
       metadata:
-        # ...
         query: sum(intent_inflight_requests{namespace="team-a-staging"})
         threshold: "8"  # Illustrative only. Calibrate with representative traffic.
+        activationThreshold: "1"
+        ignoreNullValues: "false" # an empty result is an error, so fallback applies
 \end{code}
-\vspace{3pt}
+\vspace{9pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Load-test the example target of eight requests per replica with the actual batch mix.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace When failures exceed the threshold, KEDA targets six replicas or the current count if higher. New replicas may take time to become ready after KEDA changes the replica target.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Test eight requests per replica. An empty result counts as an error. Zero is a valid reading.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace After the failure threshold is exceeded, KEDA targets six replicas or the current count if higher.\par}
 \end{columns}
 \source{Version 3.4 lab files. See lab-updates/ and Code-examples.csv.}
 \end{frame}

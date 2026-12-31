@@ -16,11 +16,11 @@
   \draw[link] (0,-1.85) -- (0,1.85);
   \node[lbl] at (-3.7,0.2) {task-centric};
   \node[lbl] at (3.8,0.2) {asset- / data-centric};
-  \node[lbl] at (1.0,1.72) {ML-native};
+  \node[lbl] at (1.0,1.88) {ML-native};
   \node[lbl] at (1.15,-1.78) {general-purpose};
-  \node[comp] at (-3.65,-1.46) {Argo WF};
+  \node[comp,align=center] at (-3.65,-1.46) {Argo\\Workflows};
   \node[comp] (pre) at (-1.5,-1.4) {Prefect};
-  \node[comp, ghost] (af2) at (-2.9,-0.5) {Airflow 2};
+  \node[comp,text=dgInk] (af2) at (-2.9,-0.5) {Airflow 2};
   \node[comp] (af3) at (1.7,-0.5) {Airflow 3};
   \node[comp] (dag) at (3.4,-1.4) {Dagster};
   \node[comp] at (-3.35,1.2) {Metaflow};
@@ -41,10 +41,10 @@
 \begin{frame}[label=v30-intro-kubeflow-pipelines]{Kubeflow Machine Learning Pipelines}
 \begin{referencecanvas}
 \toolLead{Kubeflow Pipelines turns containerized ML steps into repeatable runs with explicit artifact dependencies.}
-\toolNode{n0}{0}{1.65}{3.6}{1.45}{refSkyPale}{Validated dataset}{A run starts with versioned inputs and parameters}
-\toolNode{n1}{4.55}{1.05}{4.3}{1.15}{refPurplePale}{Train component}{A container produces a model artifact}
-\toolNode{n2}{4.55}{2.55}{4.3}{1.15}{refGreenPale}{Baseline component}{A parallel component generates baseline results for comparison}
-\toolNode{n3}{9.8}{1.65}{4.8}{1.45}{refPale}{Evaluate candidate}{Metrics and artifacts support the release decision}
+\toolNode{n0}{0}{1.65}{3.6}{1.45}{dgSand}{Validated dataset}{A run starts with versioned inputs and parameters}
+\toolNode{n1}{4.55}{1.05}{4.3}{1.15}{dgIce}{Train component}{A container produces a model artifact}
+\toolNode{n2}{4.55}{2.55}{4.3}{1.15}{dgLilac}{Baseline component}{A parallel component generates baseline results for comparison}
+\toolNode{n3}{9.8}{1.65}{4.8}{1.45}{dgLilac}{Evaluate candidate}{Metrics and artifacts support the release decision}
 \draw[tool arrow] ([yshift=3mm]n0.east) -- ++(.45,0) |- (n1.west);
 \draw[tool arrow] ([yshift=-3mm]n0.east) -- ++(.45,0) |- (n2.west);
 \draw[tool arrow] (n1.east) -- ++(.43,0) |- ([yshift=3mm]n3.west);
@@ -60,15 +60,15 @@
 \mlopsFrameContext{v7-day02-core-046}
 
 \begin{frame}[label=v7-day02-core-046]{Compiling Portable Kubeflow Pipelines}
-\courseIntro{Follow a Python pipeline through compilation to see what the portable specification describes and what the execution platform supplies.}
-\renewcommand{\mlopsFigureMaxHeight}{141bp}\begin{mlfigure}
+\courseIntro{The compiler turns steps written in a Python domain-specific language (DSL) into an intermediate representation (IR) in YAML. The execution platform runs that specification.}
+\renewcommand{\mlopsFigureMaxHeight}{134bp}\begin{mlfigure}
 \mlopsReadableLabels
 \begin{tikzpicture}[node distance=4mm and 9mm, font=\sffamily\scriptsize]
-  \node[comp, wide] (sdk) {Python DSL\\\texttt{@dsl.component}, \texttt{@dsl.pipeline}};
+  \node[comp, wide] (sdk) {Python DSL\\{\small\texttt{@dsl.component}}\\{\small\texttt{@dsl.pipeline}}};
   \node[storage, right=13mm of sdk, wide] (ir) {IR YAML\\platform-neutral spec};
   \node[svc, right=of ir, wide] (api) {KFP API server\\+ MySQL / object store};
   \node[comp, right=of api, wide] (argo) {Argo Workflows\\(default engine)};
-  \node[external, above=5mm of argo, wide] (vertex) {Vertex AI Pipelines\\validate IR compatibility};
+  \node[external, above=4mm of argo, wide] (vertex) {Vertex AI Pipelines\\validate IR compatibility};
   \node[pod, below=9mm of argo, wide] (pods) {Run component Pod};
   \node[db, below=9mm of api] (mlmd) {ML Metadata:\\runs, artifacts};
   \node[storage, below=9mm of ir, wide] (obj) {artifact store\\Dataset, Model, Metrics};
@@ -76,16 +76,17 @@
   \draw[flow] (ir) -- (api);
   \draw[flow] (api) -- (argo);
   \draw[flow] (argo) -- node[edge label,right]{cache miss} (pods);
-  \draw[flow thin] (pods.south) -- ++(0,-16mm) -| (obj.south);
+  \draw[flow thin] (pods.south) -- ++(0,-13mm) -| node[edge label,pos=.25,above=1mm]{Publish new outputs} (obj.south);
   \draw[flow thin] (api) -- (mlmd);
   \draw[flow teal,dashed] ([xshift=4mm]argo.south west) -- ++(0,-4mm) -| ([xshift=5mm]mlmd.north);
   \draw[flow dashed] (ir.north) to[out=60,in=180] (vertex.west);
   \draw[flow teal,dashed] (mlmd.west |- obj.east) -- (obj.east);
-  \node[font=\sffamily\scriptsize,text=mlTeal!60!black,anchor=north] at ([yshift=-3mm]$(mlmd.south)!0.5!(obj.south)$) {Cache hit: reuse prior outputs};
+  \node[font=\sffamily\scriptsize,text=mlTeal!65!black,align=center,anchor=south] at ([yshift=.6mm]$(mlmd.west |- obj.east)!0.5!(obj.east)$) {Cache hit};
+  
 \end{tikzpicture}
 \end{mlfigure}
 \begin{itemize}
-  \item A valid cache hit skips component execution. A KEP proposes native MLflow integration \pillamber{KEP}
+  \item A cache hit reuses outputs and skips execution. A Kubeflow Enhancement Proposal covers native MLflow integration \pillamber{KEP}
 \end{itemize}
 \source{Kubeflow Pipelines releases (2.17.0, Jul 9, 2026); KFP architecture documentation.}
 
@@ -112,9 +113,9 @@
 \begin{referencecanvas}
 \hyphenpenalty=10000\relax
 \toolLead{Apache Airflow coordinates tasks across systems for workflows with a defined start and end.}
-\toolNode{n0}{0}{1.18}{8.6}{0.98}{refSkyPale}{DAG definition}{Python declares dependencies and a run schedule}
-\toolNode{n1}{0}{2.41}{8.6}{0.98}{refPurplePale}{Scheduler and executor}{Create task instances and dispatch eligible work}
-\toolNode{n2}{0}{3.6399999999999997}{8.6}{0.98}{refGreenPale}{Workers and services}{Run operators that call Spark, training jobs or external APIs}
+\toolNode{n0}{0}{1.18}{8.6}{0.98}{dgLilac}{DAG definition}{Python declares dependencies and a run schedule}
+\toolNode{n1}{0}{2.41}{8.6}{0.98}{dgLilac}{Scheduler and executor}{Create task instances and dispatch eligible work}
+\toolNode{n2}{0}{3.6399999999999997}{8.6}{0.98}{dgMint}{Workers and services}{Run operators that call Spark, training jobs or external APIs}
 \draw[tool arrow] (n0.south) -- (n1.north);
 \draw[tool arrow] (n1.south) -- (n2.north);
 \toolNote{9.25}{1.2}{5.25}{Operational control}{Retries, run history and backfills replace disconnected cron jobs with a recoverable workflow.}
@@ -132,16 +133,17 @@
 \begin{mlfigure}
 \begin{tikzpicture}[node distance=5mm and 7mm, font=\sffamily\scriptsize]
   \node[svc, wide] (api) {API server\\REST + React UI};
-  \node[comp, right=of api, wide] (sch) {scheduler};
+  \node[comp, right=of api, wide] (sch) {Scheduler\\with executor};
   \node[comp, right=of sch, wide] (dagp) {DAG processor\\(separate parsing)};
   \node[comp, right=of dagp, wide] (trg) {triggerer\\deferred waits, watchers};
-  \node[db, below=7mm of sch] (db) {metadata\\DB};
-  \node[pod, below=7mm of dagp, wide] (wk) {workers: Celery / K8s / Edge};
-  \node[note, right=6mm of wk, text width=34mm] (n) {Task SDK (\texttt{airflow.sdk}): tasks reach state only via the Task Execution API - remote workers, Java/Go SDKs (3.3)};
-  \draw[flow thin] (api) -- (db);
+  \node[db, below=12mm of sch] (db) {metadata\\DB};
+  \node[pod, below=12mm of dagp, wide] (wk) {Worker or task Pod\\Celery / K8s / Edge};
+  \node[note, right=6mm of wk,yshift=-4.5mm, text width=34mm] (n) {Task SDK (\texttt{airflow.sdk}): tasks reach state only via the Task Execution API - remote workers, Java/Go SDKs (3.3)};
+  \draw[flow thin] ([xshift=7mm]api.south) |- (db.west);
   \draw[flow thin] (sch) -- (db);
-  \draw[flow thin] (dagp) -- (db);
-  \draw[flow thin] (trg.south) -- ++(0,-2mm) -| ([xshift=5mm]db.north);
+  \draw[flow thin] ([xshift=-6mm]dagp.south) -- ++(0,-2mm) -| ([xshift=2.8mm]db.north);
+  \draw[flow thin] (trg.south) -- ++(0,-4.6mm) -| ([xshift=6mm]db.north);
+  \draw[flow teal,preaction={draw=white,line width=2pt,-}] ([xshift=-3mm]sch.south east) |- node[edge label,pos=.75,above=1mm]{Dispatch} (wk.west);
   \draw[flow both] (wk.south) -- ++(0,-10mm) -| node[edge label,pos=.25]{Task Execution API} (api.south);
   \draw[flow teal,dashed] (api.north) -- ++(0,5mm) -| node[edge label,pos=.25]{asset events} (sch.north);
 \end{tikzpicture}

@@ -31,6 +31,7 @@
 
 \begin{frame}[label=v7-day08-core-307]{Strengthening the Weakest Availability Tier}
 \courseIntro{A request that requires several services can be less reliable than any one service considered alone.}
+\tcbset{mlcallout/.append style={coltitle=mlCodeKeyword}}
 \begin{example}[An availability budget across tiers]
 Gateway 99.99\,\% \(\rightarrow\) router 99.99\,\% \(\rightarrow\) model tier 99.9\,\% \(\rightarrow\) feature store 99.95\,\% in an independent-state series approximation gives \(\approx\) \textbf{99.83\,\%} - 73 minutes per 30 days, however good the gateway is.
 \end{example}
@@ -51,13 +52,13 @@ Gateway 99.99\,\% \(\rightarrow\) router 99.99\,\% \(\rightarrow\) model tier 99
 \begin{tikzpicture}[node distance=4mm and 6mm, font=\sffamily\scriptsize,every node/.append style={execute at begin node={\fontsize{9bp}{9.3bp}\selectfont}}]
   \node[svc, wide] (gslb) {global steering\\anycast / DNS / GSLB};
   % - region A
-  \node[pod, below=8mm of gslb, xshift=-60mm] (a1) {AZ a\\gw + router\\model pods};
+  \node[pod, below=8mm of gslb, xshift=-72mm] (a1) {AZ a\\gw + router\\model pods};
   \node[pod, right=of a1] (a2) {AZ b\\gw + router\\model pods};
   \node[pod, right=of a2] (a3) {AZ c\\gw + router\\model pods};
   \node[db, below=2mm of a2, xshift=-13mm] (afs) {feature store\\replicas};
   \node[db, below=2mm of a2, xshift=13mm] (avec) {vector index\\replicas};
   % - region B
-  \node[pod, below=8mm of gslb, xshift=18mm] (b1) {AZ a\\gw + router\\model pods};
+  \node[pod, below=8mm of gslb, xshift=30mm] (b1) {AZ a\\gw + router\\model pods};
   \node[pod, right=of b1] (b2) {AZ b\\gw + router\\model pods};
   \node[pod, right=of b2] (b3) {AZ c\\gw + router\\model pods};
   \node[db, below=2mm of b2, xshift=-13mm] (bfs) {feature store\\replicas};
@@ -70,11 +71,11 @@ Gateway 99.99\,\% \(\rightarrow\) router 99.99\,\% \(\rightarrow\) model tier 99
   \end{scope}
   \node[group label,above=1mm of ra.north west,anchor=south west] {A active: maxSkew 1, PDB, N+1};
   \node[group label,above=1mm of rb.north east,anchor=south east] {B (active or passive)};
-  \draw[flow] (gslb.west) -| ([xshift=-20mm]ra.north east);
-  \draw[flow] (gslb.east) -| ([xshift=20mm]rb.north west);
+  \draw[flow] (gslb.west) -| ([xshift=-14mm]ra.north east);
+  \draw[flow] (gslb.east) -| ([xshift=14mm]rb.north west);
   \node[lbl,below=0.6mm of gslb] {traffic split / failover};
-  \draw[flow amber,dashed] (ka.east) -- node[edge label,above=0.4mm]{topic mirroring} (kb.west);
-  \node[storage,below=4mm of ka,xshift=33mm] (obj) {versioned model artifacts in object storage\\verify replication before rollout};
+  \draw[flow amber,dashed] (ka.east) -- node[edge label,above=0.8mm,align=center]{Topic\\mirroring} (kb.west);
+  \node[storage,below=4mm of ka,xshift=51mm] (obj) {versioned model artifacts in object storage\\verify replication before rollout};
   \draw[flow gray,dashed] (obj.west) -| (ra.south);
   \draw[flow gray,dashed] (obj.east) -| (rb.south);
   \node[note,below=2mm of obj,align=center] {Kafka retention sets the replay window. RPO limits acceptable data loss per failure.\\RTO includes the time to backfill data and rebuild indexes.};
@@ -85,6 +86,7 @@ Gateway 99.99\,\% \(\rightarrow\) router 99.99\,\% \(\rightarrow\) model tier 99
   \item For regional autonomy, process each live request without calling another region.
 \end{itemize}
 \source{Multi-AZ and multi-region practice per cloud provider guidance (2026).}
+\courseTerms{227.41}{7.1}{Global server load balancing \textcolor{termKey}{\textbf{(GSLB)}} directs requests across regions. An availability zone \textcolor{termKey}{\textbf{(AZ)}} is a failure domain within a region.}
 \end{frame}
 
 \mlopsFrameContext{v27-recovery-objectives}
@@ -93,32 +95,80 @@ Gateway 99.99\,\% \(\rightarrow\) router 99.99\,\% \(\rightarrow\) model tier 99
 \begingroup
 \overviewstyle
 \trainingfontprofile{dense-card}
-\overviewlead{Set separate limits for acceptable data loss and time to restore service. Check how much event history is available for replay.}
+\def\trainingfont{\fontsize{6.8bp}{7.8bp}\selectfont}\def\mlopsOverviewSidePadding{4pt}\def\mlopsBandVerticalPadding{1.6pt}\def\mlopsOverviewTopPadding{2pt}\compactIntro{Set separate limits for acceptable data loss and time to restore service. Check how much event history is available for replay.}
 \begin{traininggrid}{3}
-\trainingcard[\mlopsGuideCardHeight]{Recovery point objective}{Set the maximum acceptable data-loss interval per asset and failure scenario. Test which backup or checkpoint at the recovery site gives you the most recent restorable data.}
-\trainingcard[\mlopsGuideCardHeight]{Recovery time objective}{Set the maximum restoration delay. Include detection, failover, provisioning, replay, model warmup, and service validation.}
-\trainingcard[\mlopsGuideCardHeight]{Replay window}{Kafka retention and cleanup bound replay history. Retention is not RPO. Long retention does not guarantee a recent recoverable point.}
-\end{traininggrid}
-\vspace{\mlopsGapSmall}
-\trainingband{Asset-specific evidence}{Verify model copies, source records and offsets, feature consistency, vector snapshots or rebuilds, configuration, and keys. Immutability alone does not guarantee a recoverable copy.}
-\vspace{\mlopsGapSmall}
-\trainingband{Worked scenario}{Seven-day retention supplies history. If the latest five minutes of records cannot be restored, the data loss is five minutes even with seven days of retention. Compare actual loss with RPO and total restoration time, including backfill, with RTO.}
+\trainingcard[65bp]{Recovery point objective (RPO)}{Set the maximum acceptable data-loss interval per asset and failure scenario. Test which backup or checkpoint at the recovery site gives you the most recent restorable data.}
+\trainingcard[65bp]{Recovery time objective (RTO)}{Set the maximum restoration delay. Include detection, failover, provisioning, replay, model warmup, and service validation.}
+\trainingcard[65bp]{Replay window}{Kafka retention and cleanup bound replay history. Retention is not RPO. Long retention does not guarantee a recent recoverable point.}
+\end{traininggrid}\vspace{-3bp}
+\vspace{1bp}
+\trainingband{Asset-specific evidence}{Check model copies, source records and offsets, feature consistency, vector snapshots or rebuilds, configuration and keys. Immutable copies can still be unusable.}
+\vspace{3bp}
+\trainingband{Worked scenario}{Even with seven days of history, the latest five minutes may be unrecoverable. Compare the loss with RPO and total recovery time, including backfill, with RTO.}
 \endgroup
 \source{\href{https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/disaster-recovery-dr-objectives.html}{AWS Well-Architected DR objectives}; \href{https://kafka.apache.org/41/configuration/topic-configs/}{Apache Kafka topic retention}.}
+%
+% Teaching diagram 588 | local coordinates in bp, increasing downwards
+\begin{tikzpicture}[remember picture,overlay]
+\begin{scope}[shift={([xshift=20bp,yshift=-193bp]current page.north west)},x=1bp,y=-1bp,
+ every node/.style={font=\refSmall,text=dgInk,inner sep=0pt,align=center},
+ tile/.style={rounded corners=2pt,line width=.5pt,inner sep=1pt},
+ alert/.style={draw=refRose,fill=refRosePale},
+ path arrow/.style={draw=dgPlum,line width=.72pt,-{Stealth[length=3.6bp,width=3bp]}},
+ signal/.style={path arrow,draw=dgControl,dash pattern=on 2.5bp off 1.6bp}]
+\node[tile,dg input,minimum width=256bp,minimum height=10bp] at (129,0) {Seven-day retention window (entire timeline not to scale)};
+\node[] at (341,0) {Retention alone cannot guarantee recovery.};
+\node[] at (118,11) {\textbf{Last recoverable point}};
+\draw[dgSlate,dashed] (118, 15) -- (118, 26);
+\node[] at (257,11) {\textbf{Failure}};
+\draw[dgSlate,dashed] (257, 15) -- (257, 26);
+\node[] at (392,11) {\textbf{Restored}};
+\draw[dgSlate,dashed] (392, 15) -- (392, 26);
+\node[anchor=west] at (0,21) {\textbf{Actual}};
+\node[anchor=west] at (0,33) {\textbf{Example targets}};
+\draw[draw=dgGold,line width=.7pt] (118, 18) -- (118, 21) -- (257, 21) -- (257, 18);
+\node[fill=white,inner sep=1bp,text=dgGold] at (187.5,21) {5 min lost};
+\draw[draw=dgTeal,line width=.7pt] (257, 18) -- (257, 21) -- (392, 21) -- (392, 18);
+\node[fill=white,inner sep=1bp,text=dgTeal] at (324.5,21) {45 min to restore (example)};
+\draw[draw=dgViolet,line width=.7pt] (76, 30) -- (76, 33) -- (257, 33) -- (257, 30);
+\node[fill=white,inner sep=1bp,text=dgViolet] at (166.5,33) {RPO: at most 10 min of data loss};
+\draw[draw=dgBlue,line width=.7pt] (257, 30) -- (257, 33) -- (411, 33) -- (411, 30);
+\node[fill=white,inner sep=1bp,text=dgBlue] at (334.0,33) {RTO: restore within 60 min};
+\end{scope}
+\end{tikzpicture}
 \end{frame}
 
 \mlopsFrameContext{v7-day08-core-309}
 
 \begin{frame}[label=v7-day08-core-309]{Model Service Recovery Decisions}
 \begin{referencecanvas}
-\refineLead{Match the response to the fault so a health check does not make the outage worse by repeatedly restarting workers.}
-\refineBox{load}{0}{1.08}{4.3}{2.6}{refSkyPale}{Slow model startup}{The reviewed model is still loading within its permitted startup budget. Keep traffic away from the replica until startup checks pass and normal liveness checks begin.}
-\refineBox{dependency}{5.15}{1.08}{4.3}{2.6}{refPurplePale}{Required dependency fails}{The process is alive but cannot meet the request contract. Apply readiness and approved fallback policy. Restarting every replica can add cold starts without repairing the dependency.}
-\refineBox{stuck}{10.3}{1.08}{4.3}{2.6}{refRosePale}{Confirmed stuck process}{A scoped liveness condition justifies replacement. Bound restart storms and confirm loading, warmup and traffic readiness before capacity returns.}
+\node[ref text,font=\refBody,text=refInk] at (0,0) {Match the response to the fault so a health check does not make the outage worse by repeatedly restarting workers.};
+\refineBox{load}{0}{1.28}{4.3}{2.55}{dgLilac}{Startup probe}{Slow startup. Allow time for model loading. Readiness and liveness probes begin after startup succeeds. Keep traffic off the replica until it is ready.}
+\refineBox{dependency}{5.15}{1.28}{4.3}{2.55}{dgLilac}{Readiness probe}{A required dependency fails. If the service cannot handle requests, mark it unready and use the approved fallback. Restarts add cold starts and cannot fix the dependency.}
+\refineBox{stuck}{10.3}{1.28}{4.3}{2.55}{refRosePale}{Liveness probe}{Stuck process. Repeated probe failures can restart the container in the same Pod. Limit restart loops and check model loading, warmup and readiness before serving.}
 \refineText{0}{4.15}{7.0}{Capacity consequence}{Monitor ready replicas, in-flight work and service SLIs during recovery. Probe timing must account for model size, startup time and dependency behavior.}
 \refineText{7.6}{4.15}{7.0}{Separate model evidence}{A process can recover while feature compatibility or prediction quality remains wrong. Their checks and owners continue independently.}
 \canvasSource{Source: Kubernetes startup, readiness and liveness probes; course model-serving and recovery contracts.}
 \end{referencecanvas}
+\courseTerms{214.27}{7.6}{Service level indicators \textcolor{termKey}{\textbf{(SLIs)}} measure what users experience. Compare the post-recovery error rate and latency with}
+\courseTerms{223.39}{7.6}{the service targets.}
+%
+% Teaching diagram 589 | local coordinates in bp, increasing downwards
+\begin{tikzpicture}[remember picture,overlay]
+\begin{scope}[shift={([xshift=20bp,yshift=-65bp]current page.north west)},x=1bp,y=-1bp,
+ every node/.style={font=\refSmall,text=dgInk,inner sep=0pt,align=center},
+ tile/.style={rounded corners=2pt,line width=.5pt,inner sep=1pt},
+ alert/.style={draw=refRose,fill=refRosePale},
+ path arrow/.style={draw=dgPlum,line width=.72pt,-{Stealth[length=3.6bp,width=3bp]}},
+ signal/.style={path arrow,draw=dgControl,dash pattern=on 2.5bp off 1.6bp}]
+\node[tile,dg logic,minimum width=100bp,minimum height=11bp] at (207,0) {\textbf{Which fault is present?}};
+\draw[dgPlum,line width=.72pt] (207, 5.5) -- (207, 10);
+\draw[dgPlum,line width=.72pt] (61, 10) -- (353, 10);
+\draw[path arrow] (61, 10) -- (61, 16);
+\draw[path arrow] (207, 10) -- (207, 16);
+\draw[path arrow] (353, 10) -- (353, 16);
+\end{scope}
+\end{tikzpicture}
 \end{frame}
 
 \mlopsFrameContext{v7-day08-core-310}
@@ -200,7 +250,7 @@ spec:
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]
 \column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Node drains respect this budget when they use the Eviction API. Direct Pod deletions bypass it.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace With maxUnavailable set to zero, the Deployment maintains the desired available count as new Pods replace old ones.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace The separate Deployment template controls rolling updates. It sets \inlinecode{maxUnavailable} to 0 and \inlinecode{maxSurge} to 1.\par}
 \end{columns}
 \source{Course repository excerpt, C04.2. File and line references are in Code-examples.csv.}
 \end{frame}

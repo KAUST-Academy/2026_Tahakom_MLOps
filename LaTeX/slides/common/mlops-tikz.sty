@@ -14,22 +14,13 @@
   % generic node (base style is `mlbox`; use box=<colour> in diagrams)
   mlbox/.style={draw=mlNavy!55, fill=white, rounded corners=2.5pt, line width=0.7pt, align=center,
               minimum height=8mm, minimum width=18mm, inner sep=\mlopsDiagramPadding, font=\sffamily\small, text=mlInk},
-  box white/.style={mlbox},
-  box blue/.style={mlbox, fill=mlBlue!12, draw=mlBlue!70!black},
-  box teal/.style={mlbox, fill=mlTeal!14, draw=mlTeal!70!black},
-  box amber/.style={mlbox, fill=mlAmber!22, draw=mlAmber!85!black},
   box red/.style={mlbox, fill=mlRed!12, draw=mlRed!70!black},
-  box purple/.style={mlbox, fill=mlPurple!12, draw=mlPurple!70!black},
-  box gray/.style={mlbox, fill=mlGrayLight, draw=mlGray},
-  box navy/.style={mlbox, fill=mlHeaderBg, draw=none, text=mlHeaderInk, font=\sffamily\small\bfseries},
-  box sky/.style={mlbox, fill=mlSky!15, draw=mlSky!80!black},
   % [box] or [box=teal]
   box/.code={\pgfkeysalso{box #1}},
   box/.default=white,
   % semantic aliases
   comp/.style={box=blue},                          % software component
   svc/.style={box=teal, rounded corners=4mm},      % (micro)service
-  external/.style={box=gray, dashed},              % external system
   storage/.style={box=amber},                      % storage-ish
   bad/.style={box=red},
   good/.style={box=teal},
@@ -68,7 +59,6 @@
   flow dotted/.style={flow, densely dotted},
   flow both/.style={{Stealth[length=2.4mm,width=1.8mm]}-{Stealth[length=2.4mm,width=1.8mm]}, line width=0.8pt, draw=mlNavy!80},
   flow thin/.style={flow, line width=0.5pt},
-  flow bold/.style={flow, line width=1.4pt},
   flow red/.style={flow, draw=mlRed},
   flow teal/.style={flow, draw=mlTeal!80!black},
   flow amber/.style={flow, draw=mlAmber!85!black},
@@ -78,16 +68,9 @@
   link/.style={line width=0.7pt, draw=mlNavy!60},           % undirected
   link dashed/.style={link, dashed},
   edge label/.style={font=\sffamily\scriptsize\color{mlGray}, fill=white, inner sep=1.5pt, midway, sloped=false},
-  elabel/.style={edge label},
   % misc
   every picture/.append style={>={Stealth[length=2.4mm,width=1.8mm]}},
   every matrix/.append style={column sep=6mm, row sep=5mm},
-  ml/.style={font=\sffamily\small},
-  highlight/.style={draw=mlRed, line width=1.2pt, rounded corners=3pt, inner sep=3pt},
-  ghost/.style={opacity=0.35},
-  step/.style={circle, fill=mlBlue, text=white, font=\sffamily\bfseries\tiny, inner sep=1.5pt, minimum size=4mm},
-  step red/.style={step, fill=mlRed},
-  step teal/.style={step, fill=mlTeal!80!black},
   timeline/.style={line width=1.2pt, draw=mlNavy!60},
 }
 % inline label

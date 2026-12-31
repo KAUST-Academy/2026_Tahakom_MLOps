@@ -15,7 +15,7 @@
   \node[layer, minimum width=72mm] (dns) {DNS / GSLB};
   \node[layer, minimum width=72mm, below=of dns] (gw) {Gateway (HTTPRoute)};
   \node[layer, minimum width=72mm, below=of gw] (mesh) {mesh (Envoy sidecars / ambient)};
-  \node[pod, below=7mm of mesh] (v2) {v2 canary};
+  \node[pod, below=10mm of mesh] (v2) {v2 canary};
   \node[pod, left=6mm of v2] (v1) {v1 stable};
   \node[pod, right=6mm of v2] (v3) {v3 shadow};
   \node[note, right=of dns, align=left] {owns: region, residency,\\region-by-region waves};
@@ -24,13 +24,15 @@
   \node[note, right=of v3, align=left] {Model versions run in ordinary Pods.\\Here, controllers change only traffic weights.};
   \draw[flow] (dns) -- (gw);
   \draw[flow] (gw) -- (mesh);
-  \draw[flow] (mesh.south) -- (v1.north);
+  \draw[flow] (mesh.south -| v1.north) -- (v1.north);
   \draw[flow] (mesh.south) -- (v2.north);
-  \draw[flow dashed] (mesh.south) -- node[edge label, pos=0.55]{mirror} (v3.north);
+  \draw[flow dashed] (mesh.south -| v3.north) -- node[edge label,right=1mm]{mirror} (v3.north);
 \end{tikzpicture}
 % --- end figures/day10/traffic-splitting.tikz ---
 \end{mlfigure}
 \source{DNS/GSLB owns region; the gateway owns host, header, tenant, weight and mirroring; the mesh owns mTLS, subsets and consistent hashing.}
+\courseTerms{219.27}{7.6}{The Domain Name System \textcolor{termKey}{\textbf{(DNS)}} resolves the service name. Global server load balancing \textcolor{termKey}{\textbf{(GSLB)}} helps direct users to}
+\courseTerms{228.39}{7.6}{a region before gateway and mesh routing.}
 \end{frame}
 
 \mlopsFrameContext{v7-day10-core-373}
@@ -51,6 +53,7 @@
 \end{coursevisual}
 \endgroup
 \source{Kubernetes SIG Network: Gateway API traffic splitting; v1.5 and v1.3 release notes.}
+\courseTerms{229.83}{7.6}{Cross-origin resource sharing \textcolor{termKey}{\textbf{(CORS)}} tells browsers which other origins may read responses from this service.}
 \end{frame}
 
 \mlopsFrameContext{v7-day10-core-374}
@@ -97,12 +100,12 @@
   \node[comp, wide] (cmp) at ($(t1.east)!0.5!(t2.east) + (22mm,0)$) {comparator\\join on request\_id};
   \node[box=amber, wide, right=of cmp] (rep) {gate report: agreement,\\distribution shift,\\latency + error delta};
   \draw[flow] (client) -- (gw);
-  \draw[flow] (gw) -- (primary);
-  \draw[flow dashed] (gw) -- node[edge label]{mirror} (shadow);
+  \draw[flow] ([xshift=3mm]gw.north) |- (primary.west);
+  \draw[flow dashed] ([xshift=3mm]gw.south) |- node[edge label,pos=.62,below=1mm,font=\sffamily\fontsize{10bp}{11bp}\selectfont]{Mirrored request} (shadow.west);
   \draw[flow] (primary) -- (t1);
   \draw[flow] (shadow) -- (t2);
-  \draw[flow] (t1.east) -- (cmp.west |- t1.east) -- (cmp.north west);
-  \draw[flow] (t2.east) -- (cmp.west |- t2.east) -- (cmp.south west);
+  \draw[flow] (t1.east) -- ++(3mm,0) |- ([yshift=2mm]cmp.west);
+  \draw[flow] (t2.east) -- ++(3mm,0) |- ([yshift=-2mm]cmp.west);
   \draw[flow] (cmp) -- (rep);
 \end{tikzpicture}
 % --- end figures/day10/shadow-comparison.tikz ---
@@ -137,13 +140,17 @@ Size the observation window to the required evidence. Shadow traffic can test pr
 \visualcaption{(0,0)}{Release stages}
 \begin{scope}
 \def\mlopsVisualWidth{\mlopsVisualThreeWidth}
+\visualrow{%
 \visualnode{r1}{(0,-0.38)}{The ladder: offline evaluation}{}
 \visualnode{r2}{([xshift=1*\mlopsVisualThreeStep]r1.north west)}{shadow}{}
 \visualnode{r3}{([xshift=2*\mlopsVisualThreeStep]r1.north west)}{canary with gates}{}
+}
 \visualanchor{rrow}{(r1)(r2)(r3)}
+\visualrow{%
 \visualnode{r4}{([xshift=2*\mlopsVisualThreeStep,yshift=-\mlopsVisualRowGap]rrow.south west)}{full rollout}{}
 \visualnode{r5}{([xshift=1*\mlopsVisualThreeStep,yshift=-\mlopsVisualRowGap]rrow.south west)}{monitoring window}{}
 \visualnode{r6}{([yshift=-\mlopsVisualRowGap]rrow.south west)}{artifacts retained for audit}{}
+}
 \end{scope}
 \visualedge{r1.east}{r2.west}{}
 \visualedge{r2.east}{r3.west}{}

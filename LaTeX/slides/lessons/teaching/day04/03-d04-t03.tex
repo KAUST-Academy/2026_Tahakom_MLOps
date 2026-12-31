@@ -89,6 +89,7 @@
 \canvasSource{Source: \href{https://github.com/marcotcr/checklist}{official CheckList Behavioral Model Testing documentation}}
 \end{referencecanvas}
 
+\courseTerms{227.00}{7.35}{Natural language processing \textcolor{termKey}{\textbf{(NLP)}} tests check how a model responds to changes in text, such as negation or punctuation.}
 \end{frame}
 
 \mlopsFrameContext{v7-day04-core-138}
@@ -96,13 +97,15 @@
 \begin{frame}[label=v7-day04-core-138]{CheckList Sentiment Regression Example}
 \begin{referencecanvas}
 \refineLead{Before release, specify how each change to the input text should affect the model's prediction.}
-\refineBox{mft}{0}{1.1}{4.3}{2.25}{refSkyPale}{MFT case}{Input: ``The service was not good.''\par\smallskip Expected: negative sentiment. A focused negation example tests a required capability.}
-\refineBox{inv}{5.15}{1.1}{4.3}{2.25}{refPurplePale}{INV case}{Compare ``The service was good.'' with its approved punctuation-only rewrite.\par\smallskip Expected: preserve the positive label within the stated tolerance.}
-\refineBox{dir}{10.3}{1.1}{4.3}{2.25}{refGreenPale}{DIR case}{Change ``The service was good.'' to ``The service was bad.''\par\smallskip Expected: the positive-sentiment score decreases under this task contract.}
+\refineBox{mft}{0}{1.1}{4.3}{2.25}{dgIce}{MFT case}{Input: ``The service was not good.''\par\smallskip Expected: negative sentiment. A focused negation example tests a required capability.}
+\refineBox{inv}{5.15}{1.1}{4.3}{2.25}{dgMint}{INV case}{Compare ``The service was good.'' with its approved punctuation-only rewrite.\par\smallskip Expected: preserve the positive label within the stated tolerance.}
+\refineBox{dir}{10.3}{1.1}{4.3}{2.25}{dgMint}{DIR case}{Change ``The service was good.'' to ``The service was bad.''\par\smallskip Expected: the positive-sentiment score decreases under this task contract.}
 \refineText{0}{3.9}{7.0}{Beyond one NLP example}{Capability suites can cover vocabulary, negation, robustness and fairness. Metamorphic testing extends declared invariance and directional properties to other model types.}
 \refineText{7.6}{3.9}{7.0}{Published evidence}{The CheckList study exposed failures in Microsoft, Google and Amazon sentiment APIs, BERT and RoBERTa. Participants wrote about twice the tests and found about three times the bugs.}
 \canvasSource{Source: Ribeiro, Wu, Guestrin and Singh, Beyond Accuracy (ACL 2020). Example expectations are an illustrative sentiment specification.}
 \end{referencecanvas}
+\courseTerms{214.77}{7.6}{Minimum functionality test \textcolor{termKey}{\textbf{(MFT)}} checks a specific capability. Invariance \textcolor{termKey}{\textbf{(INV)}} checks that a harmless edit preserves the}
+\courseTerms{223.89}{7.6}{result. Directional expectation \textcolor{termKey}{\textbf{(DIR)}} checks that a meaningful edit changes it as expected.}
 \end{frame}
 
 \mlopsFrameContext{v30-intro-pytest}
@@ -111,9 +114,9 @@
 \lefthyphenmin=3\relax\righthyphenmin=3\relax\uchyph=0\relax
 \begin{referencecanvas}
 \toolLead{Use pytest to check that ML code handles known inputs correctly and reports failures before release.}
-\toolNode{n0}{0.0}{1.35}{4.467}{1.65}{refSkyPale}{Arrange fixtures}{Create controlled inputs, services or test doubles}
-\toolNode{n1}{5.067}{1.35}{4.467}{1.65}{refPurplePale}{Execute assertions}{Exercise transformations, APIs and integration behavior}
-\toolNode{n2}{10.133}{1.35}{4.467}{1.65}{refGreenPale}{Report in CI}{Expose failures before candidate promotion}
+\toolNode{n0}{0.0}{1.35}{4.467}{1.65}{dgLilac}{Arrange fixtures}{Create controlled inputs, services or test doubles}
+\toolNode{n1}{5.067}{1.35}{4.467}{1.65}{dgLilac}{Execute assertions}{Exercise transformations, APIs and integration behavior}
+\toolNode{n2}{10.133}{1.35}{4.467}{1.65}{dgMint}{Report in CI}{Expose failures before candidate promotion}
 \draw[tool arrow] (n0.east) -- (n1.west);
 \draw[tool arrow] (n1.east) -- (n2.west);
 \toolNote{0}{3.8}{7.0}{Useful contracts}{Assert schema, feature behavior, API responses and quality tolerances with explicit expected outcomes.}
@@ -130,10 +133,10 @@
 \begin{referencecanvas}
 \hyphenpenalty=10000\relax
 \toolLead{Hypothesis searches an input domain for counterexamples to a property that should always hold.}
-\toolNode{n0}{0}{1.15}{3.95}{1.35}{refSkyPale}{Declare a strategy}{Describe valid inputs and important boundaries}
-\toolNode{n1}{4.8}{1.15}{3.95}{1.35}{refPurplePale}{Generate cases}{Explore combinations beyond handwritten fixtures}
-\toolNode{n2}{4.8}{3.35}{3.95}{1.35}{refGreenPale}{Test the property}{Assert an invariant of the feature or application}
-\toolNode{n3}{0}{3.35}{3.95}{1.35}{refPale}{Shrink a failure}{Reduce a counterexample into a small reproducible case}
+\toolNode{n0}{0}{1.15}{3.95}{1.35}{dgIce}{Declare a strategy}{Describe valid inputs and important boundaries}
+\toolNode{n1}{4.8}{1.15}{3.95}{1.35}{dgLilac}{Generate cases}{Explore combinations beyond handwritten fixtures}
+\toolNode{n2}{4.8}{3.35}{3.95}{1.35}{dgMint}{Test the property}{Assert an invariant of the feature or application}
+\toolNode{n3}{0}{3.35}{3.95}{1.35}{dgCloud}{Shrink a failure}{Reduce a counterexample into a small reproducible case}
 \draw[tool arrow] (n0.east) -- (n1.west);
 \draw[tool arrow] (n1.south) -- (n2.north);
 \draw[tool arrow] (n2.west) -- (n3.east);
@@ -159,6 +162,9 @@
 \begin{warning}[The regression that was a data change]
 If two PRs use different evaluation sets, a change in test data can look like a model regression. Record the evaluation dataset's digest with each check result.
 \end{warning}
+\courseTerms{176.88}{7.6}{Compare distributions with the population stability index \textcolor{termKey}{\textbf{(PSI),}} the Kolmogorov–Smirnov \textcolor{termKey}{\textbf{(KS)}} statistic or a}
+\courseTerms{186.00}{7.6}{Jensen–Shannon \textcolor{termKey}{\textbf{(JS)}} measure. State whether the implementation returns distance or divergence.}
+\courseTerms{195.12}{7.6}{\textcolor{termKey}{\textbf{TensorFlow}} Data Validation \textcolor{termKey}{\textbf{(TFDV)}} checks dataset statistics against an expected schema.}
 \end{frame}
 
 % >>> generated code frame (gen_codeframes.py)

@@ -11,9 +11,9 @@
 \begin{frame}[label=v30-intro-envoy-gateway]{Envoy Gateway Request Entry}
 \begin{referencecanvas}
 \toolLead{Envoy Gateway configures the Envoy data plane to route incoming requests according to Kubernetes policies.}
-\toolNode{n0}{0}{1.18}{8.6}{0.98}{refSkyPale}{Gateway API and policies}{Platform owners declare listeners, routes and supported controls}
-\toolNode{n1}{0}{2.41}{8.6}{0.98}{refPurplePale}{Envoy Gateway controller}{Translate the declarative configuration into proxy behavior}
-\toolNode{n2}{0}{3.6399999999999997}{8.6}{0.98}{refGreenPale}{Envoy Proxy}{Accept client traffic and route to model-service backends}
+\toolNode{n0}{0}{1.18}{8.6}{0.98}{dgLilac}{Gateway API and policies}{Platform owners declare listeners, routes and supported controls}
+\toolNode{n1}{0}{2.41}{8.6}{0.98}{dgLilac}{Envoy Gateway controller}{Translate the declarative configuration into proxy behavior}
+\toolNode{n2}{0}{3.6399999999999997}{8.6}{0.98}{dgMint}{Envoy Proxy}{Accept client traffic and route to model-service backends}
 \draw[tool control] (n0.south) -- (n1.north);
 \draw[tool control] (n1.south) -- (n2.north);
 \toolNote{9.25}{1.2}{5.25}{Shared request controls}{Apply supported authentication, rate limiting and routing policies before requests reach individual model services.}
@@ -30,9 +30,9 @@
 \begin{frame}[label=v30-intro-istio,optional]{Istio Service Communication Controls}
 \begin{referencecanvas}
 \toolLead{Istio applies common security and traffic policies to communication between model-service workloads.}
-\toolNode{n0}{0}{1.18}{8.6}{0.98}{refSkyPale}{Application service}{Preprocessing or business logic}
-\toolNode{n1}{0}{2.41}{8.6}{0.98}{refPurplePale}{Mesh data plane}{Enforce configured mutual TLS, authorization and routing}
-\toolNode{n2}{0}{3.6399999999999997}{8.6}{0.98}{refGreenPale}{Model service}{Execute inference behind the service boundary}
+\toolNode{n0}{0}{1.18}{8.6}{0.98}{dgMint}{Application service}{Preprocessing or business logic}
+\toolNode{n1}{0}{2.41}{8.6}{0.98}{dgLilac}{Mesh data plane}{Enforce configured mutual TLS, authorization and routing}
+\toolNode{n2}{0}{3.6399999999999997}{8.6}{0.98}{dgMint}{Model service}{Execute inference behind the service boundary}
 \draw[tool arrow] (n0.south) -- (n1.north);
 \draw[tool arrow] (n1.south) -- (n2.north);
 \toolNote{9.25}{1.2}{5.25}{Consistent controls}{A control plane distributes communication policy and identity-related configuration to compatible data-plane components.}
@@ -41,6 +41,7 @@
 \canvasSource{Source: \href{https://istio.io/latest/about/service-mesh/}{official Istio Service Communication Controls documentation}}
 \end{referencecanvas}
 
+\courseTerms{227.08}{7.6}{With mutual \textcolor{termKey}{\textbf{TLS}} \textcolor{termKey}{\textbf{(mTLS),}} the client and server both present credentials so each can verify the other.}
 \end{frame}
 
 \mlopsFrameContext{v30-intro-opa}
@@ -49,13 +50,13 @@
 \begin{referencecanvas}
 \hyphenpenalty=10000\relax
 \toolLead{OPA separates policy decisions from the gateway or service that enforces them.}
-\toolNode{n0}{0}{1.65}{3.65}{1.4}{refSkyPale}{Request context}{Identity, tenant, action and target resource}
-\toolNode{n1}{4.5}{1.65}{4.35}{1.4}{refPurplePale}{OPA evaluates Rego}{Combine structured input with policy and policy data}
-\toolNode{n2}{9.75}{1.05}{4.85}{1.15}{refGreenPale}{Allow}{The gateway or service lets the request proceed}
+\toolNode{n0}{0}{1.65}{3.65}{1.4}{dgIce}{Request context}{Identity, tenant, action and target resource}
+\toolNode{n1}{4.5}{1.65}{4.35}{1.4}{dgLilac}{OPA evaluates Rego}{Combine structured input with policy and policy data}
+\toolNode{n2}{9.75}{1.05}{4.85}{1.15}{dgMint}{Allow}{The gateway or service lets the request proceed}
 \toolNode{n3}{9.75}{2.55}{4.85}{1.15}{refRosePale}{Deny}{The gateway or service rejects the request}
 \draw[tool arrow] (n0.east) -- (n1.west);
-\draw[tool arrow] (n1.east) -- (n2.west);
-\draw[tool arrow] (n1.east) -- (n3.west);
+\draw[tool arrow] (n1.east) -- ++(.4,0) |- (n2.west);
+\draw[tool arrow] ([xshift=4mm]n1.east) |- (n3.west);
 \toolNote{0}{3.9}{7.0}{Reusable policy}{Version and test rules across APIs, gateways or admission systems instead of duplicating authorization logic.}
 \toolNote{7.6}{3.9}{7.0}{Enforcement contract}{The gateway or service must enforce OPA's decision and define what to do if data is missing or OPA times out or fails.}
 \toolTakeaway{Choose OPA when consistent policy decisions must span systems with reliable enforcement integrations.}
@@ -69,10 +70,10 @@
 \begin{frame}[label=v30-intro-spiffe]{SPIFFE and SPIRE Workload Identity}
 \begin{referencecanvas}
 \hyphenpenalty=10000\relax
-\toolLead{SPIFFE defines workload identity. SPIRE attests workloads and issues short-lived SVIDs.}
-\toolNode{n0}{0.0}{1.35}{4.467}{1.65}{refSkyPale}{Attest the workload}{SPIRE checks registered node and workload evidence}
-\toolNode{n1}{5.067}{1.35}{4.467}{1.65}{refPurplePale}{Issue an SVID}{Bind the workload identity to a verifiable credential}
-\toolNode{n2}{10.133}{1.35}{4.467}{1.65}{refGreenPale}{Authenticate a peer}{Compatible clients verify identity and the trust bundle}
+\toolLead{Services can verify peer identities without embedding long-lived credentials.}
+\toolNode{n0}{0.0}{1.35}{4.467}{1.65}{dgCloud}{Attest the workload}{SPIRE checks registered node and workload evidence}
+\toolNode{n1}{5.067}{1.35}{4.467}{1.65}{dgLilac}{Issue an SVID}{Bind the workload identity to a verifiable credential}
+\toolNode{n2}{10.133}{1.35}{4.467}{1.65}{dgMint}{Authenticate a peer}{Compatible clients verify identity and the trust bundle}
 \draw[tool arrow] (n0.east) -- (n1.west);
 \draw[tool arrow] (n1.east) -- (n2.west);
 \toolNote{0}{3.8}{7.0}{Identity lifecycle}{The Workload API supports automated credential delivery and rotation across heterogeneous infrastructure.}
@@ -81,22 +82,24 @@
 \canvasSource{Source: \href{https://spiffe.io/docs/latest/spiffe-about/overview/}{official SPIFFE and SPIRE Workload Identity documentation}}
 \end{referencecanvas}
 
+\courseTerms{66.27}{7.6}{\textcolor{termKey}{\textbf{SPIFFE}} is the Secure Production Identity Framework for Everyone. Its runtime, \textcolor{termKey}{\textbf{SPIRE,}} verifies workloads and issues a}
+\courseTerms{75.39}{7.6}{\textcolor{termKey}{\textbf{SPIFFE}} Verifiable Identity Document \textcolor{termKey}{\textbf{(SVID),}} such as a short-lived certificate.}
 \end{frame}
 
 \mlopsFrameContext{v7-day05-core-189}
 
 \begin{frame}[label=v7-day05-core-189]{Securing Gateways and Service Meshes}
-\courseIntro{Trace an external request through the gateway and mesh to see where identity, access and traffic limits are enforced.}\vspace{3bp}
+\courseIntro{A web application firewall (WAF) filters HTTP requests. OpenID Connect (OIDC) supports sign-in. A JSON Web Token (JWT) can carry signed claims.}\vspace{3bp}
 \begin{mlfigure}[0.99]
 % --- inlined from figures/day05/zero-trust-stack.tikz ---
 \mlopsReadableLabels
 \begin{tikzpicture}[node distance=3mm and 6mm, font=\sffamily\scriptsize]
   \node[font=\Large,text=mlNavy,inner sep=1pt,label={[font=\sffamily\scriptsize,text=mlGray]right:external client}] (c) {\faUser};
-  \node[layer, minimum width=80mm, below=6mm of c] (l1) {edge: WAF + API gateway (Gateway API; Envoy Gateway / Agent Router)\\OIDC/JWT, API keys, request + token limits, schema, Payload size limit (HTTP 413 if exceeded), access log with request id};
-  \node[layer, minimum width=80mm, below=of l1] (l2) {mesh: mTLS STRICT, SPIFFE identities, default-deny NetworkPolicy\\gateway-set x-tenant-id propagated; client-supplied tenant headers stripped};
-  \node[layer, minimum width=80mm, below=of l2] (l3) {per-model authorization: AuthorizationPolicy / ext-authz (OPA)\\principal + claims to /v2/models/<name>/infer; tenant claim bound to model owner};
-  \node[layer, minimum width=80mm, below=of l3] (l4) {workload: Triton / KServe / Ray, pinned images, safetensors/ONNX artifacts\\no direct 8000/8001/dashboard exposure; IRSA / Managed Identity for the model store};
-  \node[layer, minimum width=80mm, below=of l4] (l5) {data + audit: capture with InferenceId, redaction, retention, region pinning\\model inventory (registry) is the source of truth for what may be served};
+  \node[layer,dg input, minimum width=84mm, below=6mm of c] (l1) {edge: WAF + API gateway (Gateway API; Envoy Gateway / Agent Router)\\OIDC/JWT, API keys, request + token limits, schema, Payload size limit (HTTP 413 if exceeded), access log with request id};
+  \node[layer,dg infra, minimum width=84mm, below=of l1] (l2) {mesh: mTLS STRICT, SPIFFE identities, default-deny NetworkPolicy\\gateway-set x-tenant-id propagated; client-supplied tenant headers stripped};
+  \node[layer,dg logic, minimum width=84mm, below=of l2] (l3) {per-model authorization: AuthorizationPolicy / ext-authz (OPA)\\principal + claims to /v2/models/<name>/infer; tenant claim bound to model owner};
+  \node[layer,dg component, minimum width=84mm, below=of l3] (l4) {workload: Triton / KServe / Ray, pinned images, safetensors/ONNX artifacts\\no direct 8000/8001/dashboard exposure; IRSA / Managed Identity for the model store};
+  \node[layer,dg object, minimum width=84mm, below=of l4] (l5) {data + audit: capture with InferenceId, redaction, retention, region pinning\\model inventory (registry) is the source of truth for what may be served};
   \node[tag red,font=\sffamily\small\bfseries, right=3mm of l1.east, anchor=west, align=left] (t1) {API2 API4\\LLM10};
   \node[tag red,font=\sffamily\small\bfseries, right=3mm of l2.east, anchor=west, align=left] (t2) {API8};
   \node[tag red,font=\sffamily\small\bfseries, right=3mm of l3.east, anchor=west, align=left] (t3) {API1 API3\\API5};
@@ -113,6 +116,8 @@
 
 \end{mlfigure}
 \source{OWASP API Security Top 10 (2023) and Top 10 for LLM Applications (2025).}
+\courseTerms{220.77}{7.2}{Mutual \textcolor{termKey}{\textbf{TLS}} \textcolor{termKey}{\textbf{(mTLS)}} authenticates both services. On Amazon Elastic Kubernetes Service \textcolor{termKey}{\textbf{(EKS),}} \textcolor{termKey}{\textbf{IAM}} roles for service accounts}
+\courseTerms{229.41}{7.2}{\textcolor{termKey}{\textbf{(IRSA)}} let Pods use assigned \textcolor{termKey}{\textbf{AWS}} roles. Role permissions govern model store access.}
 \end{frame}
 
 \mlopsFrameContext{v7-day05-core-192}
@@ -146,6 +151,8 @@
 \refineBand{5.78}{API labels use OWASP API Security 2023. LLM labels use the 2025 edition. Unsafe deserialization is a loading/supply-chain risk, not the definition of SSRF.}
 \node[ref text,font=\toolSmallFont,text=refSlate,text width=14.6cm] at (0,6.55) {\href{https://api-security.owasp.org/editions/2023/en/0xa3-broken-object-property-level-authorization/}{OWASP API3}; \href{https://api-security.owasp.org/editions/2023/en/0xa7-server-side-request-forgery/}{OWASP API7}};
 \end{referencecanvas}
+\courseTerms{62.02}{7.6}{The Open Worldwide Application Security Project \textcolor{termKey}{\textbf{(OWASP)}} publishes risk lists. The codes beside each control identify}
+\courseTerms{71.14}{7.6}{entries in the named list and edition.}
 \end{frame}
 
 \mlopsFrameContext{v7-day05-core-193}
@@ -171,15 +178,7 @@
 \mlopsCodeProfile{size6p3on7p2tight}
 \begin{code}[title={\file{labs/C05.2-secure-serving/gateway/app.py}}]{python}
 async def predict(model: str, request: Request):
-    t0 = time.perf_counter()
-    lim = POLICY["limits"]
-    tp = request.headers.get("traceparent", "")
-    ctx = {"request_id": request.headers.get("x-request-id") or uuid.uuid4().hex, "model": model,
-           "trace_id": tp.split("-")[1] if tp.count("-") == 3 else None,
-           "tenant": None, "client_claimed_tenant": request.headers.get("x-tenant-id")}
-    body = await request.body()
-    if len(body) > lim["max_body_bytes"]:
-        return deny(413, "body too large", ctx)
+    # ... request context and body checks ...
     auth = request.headers.get("authorization", "")
     if not auth.lower().startswith("bearer "):
         return deny(401, "missing bearer token", ctx, {"WWW-Authenticate": "Bearer"})
@@ -188,12 +187,18 @@ async def predict(model: str, request: Request):
                             issuer=POLICY["issuer"], options={"require": ["exp", "iat", "sub", "tenant"]})
     except jwt.PyJWTError as exc:
         return deny(401, f"invalid token: {exc.__class__.__name__}", ctx, {"WWW-Authenticate": "Bearer"})
+    tenant = claims["tenant"]
+    ctx["tenant"], ctx["subject"] = tenant, claims["sub"]
+    tcfg = POLICY["tenants"].get(tenant)
+    if not tcfg or model not in tcfg["models"] or model not in claims.get("models", []):
+        return deny(403, "model not permitted for tenant", ctx)       # before any inference, no output
 \end{code}
 \vspace{5.5pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{1}\enspace The tenant comes from the verified token, never from a client header.\par}
-\column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{2}\enspace The audit log records the policy version and categories of PII. It omits PII values and tokens.\par}
+\column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{1}\enspace The gateway returns 401 for a missing or invalid token and 403 if the tenant policy or the verified token excludes the model.\par}
+\column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{2}\enspace Logs record the policy version and PII categories but omit raw texts and bearer tokens. Review subject and request IDs for identifying data.\par}
 \end{columns}
 \source{Course repository excerpt, C05.2. File and line references are in Code-examples.csv.}
+\courseTerms{226.58}{7.6}{Personally identifiable information \textcolor{termKey}{\textbf{(PII)}} is information that can identify a person, alone or in combination with other data.}
 \end{frame}
 % <<< generated code frame

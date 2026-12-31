@@ -37,6 +37,8 @@ Requests that miss their SLOs do not count toward goodput, even when throughput 
 \end{keypoint}
 }
 \source{vLLM goodput implementation; DistServe (Zhong et al.); MLPerf Inference v6.0 rules.}
+\courseTerms{161.88}{7.6}{Count a request toward goodput only if it meets the specified service level objectives \textcolor{termKey}{\textbf{(SLOs),}} including the first-token}
+\courseTerms{171.00}{7.6}{and subsequent-token limits.}
 \end{frame}
 
 \mlopsFrameContext{v7-day07-core-264}
@@ -102,20 +104,20 @@ Closed-loop tests alone can hide queueing. Check how each tool defines ITL befor
 \mlopsFrameContext{v7-day07-restored-079}
 
 \begin{frame}[label=v7-day07-restored-079]{Diagnosing LLM Serving Performance Symptoms}
-\courseIntro{Use the symptoms that appear near saturation to decide which stage of request processing to investigate first.}
-\renewcommand{\mlopsFigureMaxHeight}{129bp}\begin{mlfigure}% --- inlined from figures/day07/tuning-decision-tree.tikz ---
+\courseIntro{At the goodput knee, more requests yield little extra work within latency targets. Report input and output sequence lengths (ISL and OSL) in tokens.}
+\renewcommand{\mlopsFigureMaxHeight}{130bp}\begin{mlfigure}% --- inlined from figures/day07/tuning-decision-tree.tikz ---
 \begin{tikzpicture}[node distance=3mm and 4mm, font=\sffamily\scriptsize]
   \node[box=navy, align=center, minimum width=40mm] (root) {dashboard symptom at the goodput knee?};
-  \node[box=blue, align=center, minimum width=34mm, below left=6mm and 26mm of root] (ttft) {TTFT high, TPOT fine\\(Crusoe pattern)};
-  \node[box=blue, align=center, minimum width=34mm, below=6mm of root] (tpot) {TPOT high or ITL spiky};
-  \node[box=blue, align=center, minimum width=34mm, below right=6mm and 26mm of root] (kv) {KV usage $\approx$ 100\,\%,\\preemptions rising};
-  \node[box=teal, align=left, minimum width=34mm, below=of ttft] (a1) {prefill queueing:\\1. prefix layout + caching + affine routing\\2. bigger \texttt{max\_num\_batched\_tokens}\\3. more prefill capacity / P/D split\\4. rerank and retrieval budget first};
+  \node[box=blue, align=center, minimum width=34mm, below left=8mm and 9mm of root] (ttft) {High TTFT, normal TPOT};
+  \node[box=blue, align=center, minimum width=34mm, below=8mm of root] (tpot) {TPOT high or ITL spiky};
+  \node[box=blue, align=center, minimum width=34mm, below right=8mm and 9mm of root] (kv) {KV usage $\approx$ 100\,\%,\\preemptions rising};
+  \node[box=teal, align=left, minimum width=34mm, below=of ttft] (a1) {prefill queueing:\\1. Route shared prefixes to the same cache\\2. bigger \texttt{max\_num\_batched\_tokens}\\3. more prefill capacity / P/D split\\4. rerank and retrieval budget first};
   \node[box=teal, align=left, minimum width=34mm, below=of tpot] (a2) {decode-bound:\\1. smaller batched-tokens budget\\2. W4A16 if concurrency is low\\3. spec decode (check acceptance)\\4. TP for latency; separate pools};
   \node[box=teal, align=left, minimum width=34mm, below=of kv] (a3) {KV-bound:\\1. cap \texttt{max\_model\_len}, \texttt{max\_tokens}\\2. FP8 KV, calibrated\\3. DP replicas / KV offload\\4. budget reasoning traces};
-  \node[layer, minimum width=118mm, align=center, below=6mm of a2] (rule) {Before tuning the GPU, check whether requests are waiting at the gateway, reranker, or guardrail. \(\cdot\) tune to goodput at your SLOs, publish the operating point\\(rate, concurrency, ISL/OSL) with every number \(\cdot\) then autoscale on \texttt{num\_requests\_waiting} and KV usage (Day 8)};
-  \draw[flow] (root) -- (ttft);
+  \node[layer, minimum width=118mm, align=center, below=6mm of a2] (rule) {Check gateway, reranker and guardrail delays first. Report request rate, concurrency and ISL/OSL at the SLO target.\\When scaling, monitor \texttt{num\_requests\_waiting} and KV cache use (Day 8).};
+  \draw[flow] (root.south) -- ++(0,-4mm) -| (ttft.north);
   \draw[flow] (root) -- (tpot);
-  \draw[flow] (root) -- (kv);
+  \draw[flow] (root.south) -- ++(0,-4mm) -| (kv.north);
   \draw[flow] (ttft) -- (a1);
   \draw[flow] (tpot) -- (a2);
   \draw[flow] (kv) -- (a3);
@@ -134,7 +136,7 @@ Closed-loop tests alone can hide queueing. Check how each tool defines ITL befor
 \begin{enumerate}
   \item Right-size the model and the quantization regime (LLM Quantization)
   \item Cap \inlinecode{max\_model\_len} and \inlinecode{max\_tokens}; lock sampling defaults server-side
-  \item Set \inlinecode{max\_num\_batched\_tokens}: $\approx$ 2{,}048 for ITL-sensitive chat, $\geq$ 8{,}192 for throughput
+  \item Benchmark \inlinecode{max\_num\_batched\_tokens}. Try 2{,}048 for chat and 8{,}192 or more for throughput. Measure inter-token latency and throughput under realistic load.
   \item Prefix layout, prefix caching, cache-affine routing (KV Caching)
   \item FP8 KV with calibration; then speculative decoding where acceptance justifies it
   \item Parallelism layout, then disaggregation, then autoscaling on queue depth and KV usage (Day 8)
@@ -154,7 +156,7 @@ Give interactive, agent, and batch traffic separate pools, limits, and prioritie
 \trainingrowlabel{Measured cost} & $\$/10^6\ \mathrm{output\ tokens}=10^6\times\mathrm{interval\ cost}/\mathrm{SLO\ compliant\ output\ tokens}$.\\[\mlopsLedgerGap]
 \trainingrowlabel{Illustrative rates} & H100 at \$3.99/h and 2,000 compliant output tok/s continuously: \$0.55/M. At 40\% active duty with the same active rate: about \$1.39/M; at 5\%: \$11.08/M.\\[\mlopsLedgerGap]
 \rowcolor{mlBg}
-\trainingrowlabel{No double counting} & If goodput already averages all wall-clock time, do not divide by utilization again. Add included prefill share, gateway, egress and operations costs explicitly.\\[\mlopsLedgerGap]
+\trainingrowlabel{No double counting} & If goodput already averages all wall-clock time, do not divide by utilization again. Add prefill, gateway, egress and operations costs only if the interval cost excludes them.\\[\mlopsLedgerGap]
 \trainingrowlabel{Memory and load} & KV $=72-16.1-R$ GB in the stated 8 B example. Memory capacity, token-length mix and latency goodput jointly constrain service capacity.\\[\mlopsLedgerGap]
 \rowcolor{mlBg}
 \trainingrowlabel{Comparison scope} & B200 example: \$6.69/h at 6,462 tok/s gives \$0.29/M under that benchmark. Provider output anchors: GPT-5.6 Luna \$1.20/M, Terra \$12/M; compare quality, ISL/OSL, SLO and separately priced token categories.\\[\mlopsLedgerGap]

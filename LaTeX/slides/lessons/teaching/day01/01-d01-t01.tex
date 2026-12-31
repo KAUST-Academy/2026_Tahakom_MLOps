@@ -9,51 +9,122 @@
 \mlopsFrameContext{v7-day01-core-008}
 
 \begin{frame}[label=v7-day01-core-008]{Controlling AI Workloads with Kubernetes}
-\begingroup
-\overviewstyle
-\overviewlead{Kubernetes places Pods and uses workload-specific controllers to reconcile the running service with its declared requirements.}
-\begin{traininggrid}{2}
-\trainingcard[\mlopsCardGridHeight]{Desired state}{The API server records desired state; controllers reconcile the running state.}
-\trainingcard[\mlopsCardGridHeight]{Placement}{The scheduler places Pods onto nodes with available resources.}
-\trainingcard[\mlopsCardGridHeight]{Workload APIs}{The same API can describe training Jobs, online services, and scheduled work.}
-\trainingcard[\mlopsCardGridHeight]{Operators}{Operators extend the API for a workload with additional lifecycle rules.}
-\end{traininggrid}
-\endgroup
+\begin{referencecanvas}
+\node[ref text,font=\refLead,text=refInk,text width=14.54cm] at (0,.02)
+ {Kubernetes controllers reconcile workloads with their specifications. The scheduler assigns Pods to nodes.};
+\tikzset{control unit/.style={ref node,dg panel,inner sep=2pt,minimum height=2.12cm,text width=4.40cm,font=\refBody},
+ changes/.style={ref arrow,dash pattern=on 2pt off 1.4pt,draw=dgControl},
+ api write/.style={ref arrow,draw=dgPlum},
+ storage link/.style={{Stealth[length=1.15mm,width=.85mm]}-{Stealth[length=1.15mm,width=.85mm]},draw=dgSlate,line width=.65pt}}
+\node[ref node,dg panel,dg logic,text width=9.87cm,inner sep=3pt,minimum height=1.41cm] (desired) at (5.06,1.24)
+ {{\refHeading Desired state (\texttt{.spec})}\\[1pt]Describe training Jobs, online services and scheduled work.\\Set GPU requests, replica counts, schedules or rollout rules in\\the workload specification. The \texttt{.status} field reports observed state.};
+% Separate etcd cylinder with a named anchor on the bottom rim.
+\begin{scope}[shift={(12.49,1.24)},line width=.55pt,draw=dgGold]
+\path[draw,fill=dgSand] (-2.08,-.56) -- (-2.08,.56) .. controls (-2.08,.76) and (2.08,.76) .. (2.08,.56) -- (2.08,-.56) -- cycle;
+\draw[fill=dgSand] (0,-.56) ellipse[x radius=2.08cm,y radius=.15cm];
+\node[font=\refBody,text=dgInk,align=center,inner sep=0pt] at (0,.13) {{\refHeading etcd}\\Stores object specifications,\\status and metadata.};
+\coordinate (store) at (0,.71);
+\end{scope}
+\node[ref node,dg panel,dg input,inner sep=2pt,minimum width=14.56cm,minimum height=.89cm] (api) at (7.30,2.90)
+ {{\refHeading API server}\\[1pt]Validates requests, stores objects in etcd and streams changes to clients watching those objects.};
+\draw[api write] (desired.south) -- node[right,font=\refSmall,text=dgInk] {Submit workload} (desired.south |- api.north);
+\draw[storage link] (store) -- node[right,font=\refSmall,text=dgInk] {Read / write} (store |- api.north);
+\node[control unit,dg component] (controller) at (2.30,4.91)
+ {{\refHeading Built-in controllers}\\[2pt]Compare observed and desired\\state. For example, the Job\\controller creates Pods to run\\a task and replaces failed Pods\\when the retry policy allows.};
+\node[control unit,dg infra] (scheduler) at (7.30,4.91)
+ {{\refHeading Scheduler}\\[2pt]Filters nodes by CPU and GPU\\requests and placement rules.\\Scores eligible nodes and records\\the Pod's binding to the chosen\\node through the API server.};
+\node[control unit,dg logic] (operator) at (12.30,4.91)
+ {{\refHeading Operators}\\[2pt]Custom resource definitions\\(CRDs) extend the API. Operators\\reconcile custom resources to\\automate distributed training,\\backups and upgrades.};
+\foreach \tool/\x/\watchlabel/\actionlabel in {controller/2.30/Object updates/Reconcile resources,scheduler/7.30/Unscheduled Pods/Bind Pods,operator/12.30/Custom resources/Update workloads}{
+\draw[changes] (\x-2.04,0 |- api.south) -- node[right,font=\refSmall,text=dgControl,inner sep=1.5pt] {\watchlabel} ([xshift=-2.04cm]\tool.north);
+\draw[api write] ([xshift=2.04cm]\tool.north) -- node[left,font=\refSmall,text=dgPlum,inner sep=1.5pt] {\actionlabel} (\x+2.04,0 |- api.south);}
+\draw[api write] (.50,6.23)--(1.23,6.23) node[right,font=\refSmall,text=dgInk]{API requests and changes};
+\draw[changes] (5.32,6.23)--(6.05,6.23) node[right,font=\refSmall,text=dgInk]{Watched resource updates};
+\draw[storage link] (10.22,6.23)--(10.95,6.23) node[right,font=\refSmall,text=dgInk]{Storage reads and writes};
+\end{referencecanvas}
+\courseTerms{236.33}{7.6}{A Kubernetes controller watches the current state and makes changes to bring it closer to the requested state.}
 \end{frame}
 
 \mlopsFrameContext{v7-day01-core-009}
 
 \begin{frame}[label=v7-day01-core-009,optional]{Managing Pods and Deployments}
-\begingroup
-\overviewstyle
-\overviewlead{Pods run the application, controllers replace failed Pods, and durable storage preserves the data those replacements need.}
-\begin{traininggrid}{2}
-\trainingcard[\mlopsCardGridHeight]{Pod}{A Pod groups containers that share a local execution environment.}
-\trainingcard[\mlopsCardGridHeight]{Deployment}{A Deployment maintains a desired replica count and manages replacement Pods.}
-\end{traininggrid}
-\vspace{\mlopsGapBlock}
-\trainingledger[standard]{
-\rowcolor{mlBg}
-\trainingrowlabel{Durable state} & Treat a Pod as replaceable; put durable state outside its local filesystem.\\[\mlopsLedgerGap]
-\trainingrowlabel{Bounded jobs} & Use a Job for work that runs to completion, such as training or batch scoring.\\[\mlopsLedgerGap]
-}
-\endgroup
+\begin{referencecanvas}
+\node[ref text,font=\refLead,text=refInk,text width=14.55cm] at (0,0.04)
+ {Deployments keep long-running applications available, while Jobs run finite tasks to completion.\\Both use replaceable Pods, so persistent data must survive Pod replacement.};
+\tikzset{workload/.style={ref node,dg panel,inner sep=1.5pt,text width=6.94cm,minimum height=1.10cm,font=\refBody},
+ podpath/.style={ref arrow,draw=dgPlum},
+ worklabel/.style={right,inner sep=0pt,xshift=3pt,font=\refSmall,text=refMuted}}
+\node[workload,dg logic] (deployment) at (3.54,1.34)
+ {{\refHeading Deployment}\\Maintains the desired replica count for an application.\\Supports rolling updates and rollback.};
+\node[workload,dg input] (job) at (11.06,1.34)
+ {{\refHeading Job}\\Runs training or batch scoring to completion.\\Retries failed work within configured limits.};
+\node[workload,dg logic,minimum height=.52cm] (rs) at (3.54,2.39)
+ {\textbf{ReplicaSet} \quad Replaces failed Pods as needed.};
+\node[workload,dg component] (servicepods) at (3.54,3.44)
+ {{\refHeading Deployment Pods}\\Pods are replaceable. Each new Pod has its own identity\\and starts with a fresh container filesystem.};
+\node[workload,dg component] (jobpods) at (11.06,3.44)
+ {{\refHeading Job Pods}\\When all containers finish successfully, the Pod enters the \texttt{Succeeded} phase. The Job counts successful completions.};
+\draw[podpath] (deployment.south) -- node[worklabel]{manages} (rs.north);
+\draw[podpath] (rs.south) -- node[worklabel]{creates} (servicepods.north);
+\draw[podpath] (job.south) -- node[worklabel,align=left]{creates Pods as needed until\\the Job completes or fails} (jobpods.north);
+\node[ref node,dg panel,dg infra,text width=14.45cm,minimum height=.82cm,inner sep=1pt] (containers) at (7.30,4.68)
+ {{\refHeading Containers inside each Pod}\\Containers run the application, share the Pod's network namespace and can mount the same volumes.};
+\foreach \p in {servicepods,jobpods}{
+ \draw[podpath] (\p.south) -- node[worklabel]{each Pod contains} (\p.south |- containers.north);}
+\node[ref node,dg panel,dg object,minimum width=14.55cm,minimum height=1.32cm,inner sep=0pt] (storage) at (7.30,6.19) {};
+\draw[{Stealth[length=.95mm,width=.85mm]}-{Stealth[length=.95mm,width=.85mm]},draw=dgControl,line width=.65pt,dash pattern=on 1.4pt off 1pt] (containers.south) -- node[worklabel,text=dgControl] {read and write data} (storage.north);
+\begin{scope}[shift={(.52,6.20)},draw=dgGold,line width=.55pt]
+  \path[draw,fill=white] (-.30,-.29) -- (-.30,.29) .. controls (-.30,.43) and (.30,.43) .. (.30,.29) -- (.30,-.29) -- cycle;
+  \draw[fill=dgSand] (0,-.29) ellipse[x radius=.30cm,y radius=.095cm];
+  \foreach \h in {-.10,.10}{\draw (-.30,\h) .. controls (-.30,\h+.14) and (.30,\h+.14) .. (.30,\h);}
+\end{scope}
+\node[ref text,text=dgInk] at (1.02,5.61)
+ {\textbf{Durable state} \quad Keep persistent data outside container writable layers and ephemeral volumes.};
+\node[ref text,text=dgInk,font=\refSmall] at (1.02,6.01)
+ {\textbf{Persistent volume}\\A Pod uses a PersistentVolumeClaim (PVC)\\that binds to a PersistentVolume (PV).};
+\node[ref text,text=dgInk,font=\refSmall] at (6.72,6.01)
+ {\textbf{External database}\\PostgreSQL or MySQL};
+\node[ref text,text=dgInk,font=\refSmall] at (10.20,6.01)
+ {\textbf{Object storage}\\Amazon S3, Google Cloud Storage\\or Azure Blob Storage};
+\foreach \x in {6.48,9.98}{\draw[dgGold!55,line width=.4pt] (\x,6.01)--(\x,6.72);}
+\end{referencecanvas}
 \end{frame}
+
+\newcommand{\tenantItem}[1]{\par\noindent\hangindent=8pt\hangafter=1\makebox[8pt][l]{\textcolor{dgTeal}{\rule[1pt]{3pt}{3pt}}}#1\par}
+\newcommand{\tenantList}[4]{\parbox[c][2.49cm][t]{4.30cm}{\raggedright\hyphenpenalty=10000\sffamily\fontsize{7bp}{8.15bp}\selectfont{\refHeading #1}\par\vspace{2.5pt}\tenantItem{#2}\vspace{2pt}\tenantItem{#3}\vspace{2pt}\tenantItem{#4}}}
 
 \mlopsFrameContext{v7-day01-core-011}
 
 \begin{frame}[label=v7-day01-core-011]{Isolating Tenants with Namespaces}
-\begingroup
-\overviewstyle
-\overviewlead{To isolate tenants, combine namespaces with access permissions, network policies and application checks.}
-\trainingband{Namespace boundary}{Namespaces provide a useful boundary for names, access rules, and quotas.}
-\vspace{\mlopsGapBlock}
-\begin{traininggrid}{3}
-\trainingcard[\mlopsCardFocusHeight]{Resource access}{Use role-based access control to restrict who can read or change resources.}
-\trainingcard[\mlopsCardFocusHeight]{Network and application access}{Add network policies and application authorization for tenant isolation.}
-\trainingcard[\mlopsCardFocusHeight]{Isolation limit}{A namespace alone does not provide complete isolation.}
-\end{traininggrid}
-\endgroup
+\begin{referencecanvas}
+\node[ref text,font=\refLead,text=refInk,text width=14.55cm] at (0,.02)
+ {To isolate tenants, combine namespaces with API permissions, network policies and application checks.};
+\tikzset{tenant box/.style={ref node,dg panel,inner sep=3pt,minimum height=1.45cm,font=\refBody},
+ tenant control/.style={tenant box,minimum height=2.78cm,text width=4.30cm,inner sep=4.5pt,align=left},
+ tenant arrow/.style={ref arrow,draw=dgPlum}}
+\node[tenant box,dg logic,text width=3.60cm] (tenant) at (1.93,1.30)
+ {{\refHeading Tenant}\\[1.5pt]In this example, each\\tenant has one namespace.};
+\node[tenant box,dg input,text width=9.16cm] (ns) at (9.89,1.30)
+ {{\refHeading Namespace}\\[1pt]Within a namespace, objects of the same resource type need unique names. Configure ResourceQuota to limit total CPU, memory and GPU requests and the number of objects.};
+\draw[tenant arrow] (tenant.east) -- node[above,font=\refSmall,text=refMuted]{uses} (ns.west);
+% Independent controls. Anchor all three cards to a common baseline.
+\node[tenant control,dg infra] (api) at (2.32,4.25)
+ {\tenantList{API access}{Define permissions in Roles using role-based access control (RBAC).}{Grant access in the namespace with RoleBindings.}{RBAC grants add up. Check ClusterRoleBindings and grants in other namespaces.}};
+\node[tenant control,dg component] (net) at (7.30,4.25)
+ {\tenantList{Network isolation}{Set NetworkPolicies to deny ingress and egress by default.}{Allow required traffic, including DNS queries and approved service connections.}{Use a network plugin that enforces NetworkPolicies.}};
+\node[tenant control,dg logic] (app) at (12.28,4.25)
+ {\tenantList{Application isolation}{Authenticate each caller and verify their tenant identity.}{Route requests to the correct tenant.}{Authorize each request before reading or changing tenant data.}};
+\coordinate (junction) at (7.30,2.47);
+\draw[dgPlum,line width=.65pt] (junction |- ns.south) -- (junction) -- (api.north |- junction);
+\draw[tenant arrow] (api.north |- junction) -- (api.north);
+\draw[tenant arrow] (junction) -- (net.north);
+\draw[tenant arrow,dash pattern=on 2.2pt off 1.5pt,draw=dgControl] (junction) -| (app.north);
+\fill[dgPlum] (junction) circle[radius=1.1pt];
+\node[font=\refSmall,text=refMuted,inner sep=0pt] at (4.81,2.275) {Configure API and network controls};
+\node[font=\refSmall,text=dgControl,inner sep=0pt] at (9.79,2.275) {Enforce in the application};
+\node[tenant box,dg object,text width=14.35cm,align=left,minimum height=1.08cm] at (7.30,6.34)
+ {{\refHeading Isolation limits}\quad Cross-namespace DNS lookups do not grant access to Services. Pods from different tenants may share nodes. Dedicated node pools reduce sharing. Stronger isolation may require separate clusters.};
+\end{referencecanvas}
 \end{frame}
 
 \mlopsFrameContext{v30-intro-containerd}
@@ -61,9 +132,9 @@
 \begin{frame}[label=v30-intro-containerd,optional]{The containerd Runtime}
 \begin{referencecanvas}
 \toolLead{containerd turns a scheduled Pod into running processes on a worker node.}
-\toolNode{n0}{0}{1.18}{8.6}{0.98}{refSkyPale}{Kubelet}{Requests image and container operations through CRI}
-\toolNode{n1}{0}{2.41}{8.6}{0.98}{refPurplePale}{containerd}{Pulls images, prepares snapshots, supervises container tasks}
-\toolNode{n2}{0}{3.6399999999999997}{8.6}{0.98}{refGreenPale}{OCI runtime and kernel}{Create processes with namespaces and cgroup isolation}
+\toolNode{n0}{0}{1.18}{8.6}{0.98}{dgIce}{Kubelet}{Requests image and container operations through CRI}
+\toolNode{n1}{0}{2.41}{8.6}{0.98}{dgLilac}{containerd}{Pulls images, prepares snapshots, supervises container tasks}
+\toolNode{n2}{0}{3.6399999999999997}{8.6}{0.98}{dgCloud}{OCI runtime and kernel}{Create processes with namespaces and cgroup isolation}
 \draw[tool arrow] (n0.south) -- (n1.north);
 \draw[tool arrow] (n1.south) -- (n2.north);
 \toolNote{9.25}{1.2}{5.25}{Execution boundary}{The scheduler chooses a node. The node runtime creates and supervises the containers assigned to it.}
@@ -72,16 +143,18 @@
 \canvasSource{Source: \href{https://containerd.io/}{official containerd Container Runtime documentation}}
 \end{referencecanvas}
 
+\courseTerms{64.15}{7.1}{The kubelet uses the Container Runtime Interface \textcolor{termKey}{\textbf{(CRI)}} to ask containerd to start and manage containers. An Open Container}
+\courseTerms{72.67}{7.1}{Initiative \textcolor{termKey}{\textbf{(OCI)}} runtime starts container processes. Linux control groups (cgroups) track and limit their resource use.}
 \end{frame}
 
 \mlopsFrameContext{v30-intro-nfd}
 
 \begin{frame}[label=v30-intro-nfd,optional]{Node Feature Discovery}
 \begin{referencecanvas}
-\toolLead{Node Feature Discovery makes hardware capabilities visible to Kubernetes placement policies.}
-\toolNode{n0}{0.0}{1.35}{4.467}{1.65}{refSkyPale}{Discover}{Workers inspect CPU, PCI and system features}
-\toolNode{n1}{5.067}{1.35}{4.467}{1.65}{refPurplePale}{Publish}{NFD uses NodeFeature data to set node labels}
-\toolNode{n2}{10.133}{1.35}{4.467}{1.65}{refGreenPale}{Select}{Affinity rules and operators consume those labels}
+\toolLead{Node Feature Discovery (NFD) labels nodes by hardware capability for workload placement.}
+\toolNode{n0}{0.0}{1.35}{4.467}{1.65}{dgIce}{Discover}{Workers inspect CPU, PCI and system features}
+\toolNode{n1}{5.067}{1.35}{4.467}{1.65}{dgCloud}{Publish}{NFD uses NodeFeature data to set node labels}
+\toolNode{n2}{10.133}{1.35}{4.467}{1.65}{dgMint}{Select}{Affinity rules and operators consume those labels}
 \draw[tool arrow] (n0.east) -- (n1.west);
 \draw[tool arrow] (n1.east) -- (n2.west);
 \toolNote{0}{3.8}{7.0}{Example}{A workload can require a CPU instruction set or another platform capability without relying on a manually maintained list of node names.}
@@ -90,6 +163,8 @@
 \canvasSource{Source: \href{https://kubernetes-sigs.github.io/node-feature-discovery/stable/get-started/introduction.html}{official Node Feature Discovery documentation}}
 \end{referencecanvas}
 
+\courseTerms{63.71}{7.25}{Dynamic Resource Allocation \textcolor{termKey}{\textbf{(DRA)}} lets workloads request devices with specific attributes. A node label alone does not}
+\courseTerms{72.41}{7.25}{reserve a device.}
 \end{frame}
 
 \mlopsFrameContext{v29-gpu-node-runtime-foundations}
@@ -121,15 +196,15 @@
 \begin{frame}[label=v7-day01-restored-003]{Extending Kubernetes for AI Workloads}
 \begin{referencecanvas}
 \refineLead{Controllers exchange objects through the API server. Kueue manages admission, the scheduler binds Pods and the kubelet runs assigned Pods.}
-\refineBox{user}{0}{.85}{2.65}{1.05}{refPale}{Workload intent}{Submit a TrainJob.}
-\refineBox{api}{3.65}{.85}{4.25}{1.05}{refSkyPale}{API server and etcd}{Store desired state, status and Pod bindings.}
-\refineBox{kubelet}{10.1}{.85}{4.5}{1.05}{refGreenPale}{kubelet on GPU node}{Watch assigned Pods and request GPU access.}
-\refineBox{kueue}{0}{2.66}{2.65}{1.1}{refPurplePale}{Kueue}{Check quota and admit work.}
-\refineBox{sched}{3.65}{2.66}{4.25}{1.1}{refPurplePale}{Scheduler}{Select a node for each pending Pod.}
-\refineBox{runtime}{10.1}{2.66}{4.5}{1.1}{refSkyPale}{containerd}{Start containers with GPU access via CDI if enabled.}
-\refineBox{trainer}{0}{4.42}{2.65}{1.22}{refSkyPale}{Trainer}{Create a JobSet for the TrainJob.}
-\refineBox{ctl}{3.65}{4.42}{4.25}{1.22}{refPale}{JobSet and Job controllers}{JobSet manages Jobs. The Job controller creates Pods.}
-\refineBox{devices}{10.1}{4.42}{4.5}{1.22}{refPale}{GPU device services}{Plugin or DRA for GPUs. DCGM tracks health.}
+\refineBox{user}{0}{.85}{2.65}{1.05}{dgIce}{Workload intent}{Submit a TrainJob.}
+\refineBox{api}{3.65}{.85}{4.25}{1.05}{dgIce}{API server and etcd}{Store desired state, status and Pod bindings.}
+\refineBox{kubelet}{10.1}{.85}{4.5}{1.05}{dgCloud}{kubelet on GPU node}{Watch assigned Pods and request GPU access.}
+\refineBox{kueue}{0}{2.66}{2.65}{1.1}{dgCloud}{Kueue}{Check quota and admit work.}
+\refineBox{sched}{3.65}{2.66}{4.25}{1.1}{dgLilac}{Scheduler}{Select a node for each pending Pod.}
+\refineBox{runtime}{10.1}{2.66}{4.5}{1.1}{dgCloud}{containerd}{Start containers with GPU access via CDI if enabled.}
+\refineBox{trainer}{0}{4.42}{2.65}{1.22}{dgMint}{Trainer}{Create a JobSet for the TrainJob.}
+\refineBox{ctl}{3.65}{4.42}{4.25}{1.22}{dgLilac}{JobSet and Job controllers}{JobSet manages Jobs. The Job controller creates Pods.}
+\refineBox{devices}{10.1}{4.42}{4.5}{1.22}{dgCloud}{GPU device services}{Plugin or DRA for GPUs. DCGM tracks health.}
 \draw[refine arrow] (user.east) -- (api.west);
 \draw[refine arrow] (api.east) -- node[above,font=\refineSmallFont,align=center]{assigned\\Pods} (kubelet.west);
 \draw[refine control] ([xshift=-.55cm]sched.north) -- node[left,font=\refineSmallFont]{bind via API} ([xshift=-.55cm]api.south);
@@ -142,6 +217,8 @@
 \draw[sync] (devices.west) -- ++(-.70,0) |- ([yshift=-3.7mm]kubelet.west);
 \canvasSource{Source: \href{https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/}{Kubernetes scheduler and binding}}
 \end{referencecanvas}
+\courseTerms{220.52}{7.6}{The Container Device Interface \textcolor{termKey}{\textbf{(CDI)}} describes which devices and supporting files the runtime should expose inside a}
+\courseTerms{229.64}{7.6}{container.}
 \end{frame}
 
 \mlopsFrameContext{v34-day01-ai-internal-developer-platforms}
@@ -149,13 +226,13 @@
 \begin{frame}[label=v34-day01-ai-internal-developer-platforms,optional]{AI Internal Developer Platforms}
 \begingroup
 \toolcontextstyle
-\overviewlead{An internal developer platform (IDP) lets AI teams use shared GPU infrastructure through supported self-service workflows.}
+\overviewlead{An internal developer platform gives AI teams self-service access to shared GPUs through supported workflows.}
 \begin{traininggrid}{2}
 \trainingcard[\mlopsBridgeCardHeight]{Raw infrastructure burden}{%
 Teams must manage YAML files, drivers, storage, and identity settings themselves.\par\vspace{\mlopsGapSmall}
 Copies of the same manifest can diverge as teams edit them in different environments.\par\vspace{\mlopsGapSmall}
 Ad hoc privileges and secrets create security risks.}
-\trainingcard[\mlopsBridgeCardHeight]{IDP and AI portal}{%
+\trainingcard[\mlopsBridgeCardHeight]{Developer platform and AI portal}{%
 Port or Backstage exposes curated self-service workflows.\par\vspace{\mlopsGapSmall}
 Launch JupyterLab or VS Code workspaces from approved templates.\par\vspace{\mlopsGapSmall}
 Request GPUs within quota; deploy models from approved templates through delivery and policy gates.}

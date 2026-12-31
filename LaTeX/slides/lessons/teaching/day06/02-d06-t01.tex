@@ -47,10 +47,10 @@
 \begin{frame}[label=v30-intro-onnx-runtime]{ONNX Runtime Model Execution}
 \begin{referencecanvas}\hyphenpenalty=10000\relax
 \toolLead{ONNX Runtime loads the model graph and assigns supported operations to the configured execution providers.}
-\toolNode{n0}{0.0}{1.35}{3.2375}{1.65}{refSkyPale}{ONNX model}{Export the graph and check its outputs}
-\toolNode{n1}{3.7874999999999996}{1.35}{3.2375}{1.65}{refPurplePale}{Graph optimization}{Optimize supported graph operations}
-\toolNode{n2}{7.574999999999999}{1.35}{3.2375}{1.65}{refGreenPale}{Execution providers}{Run supported ops on CPU or accelerator}
-\toolNode{n3}{11.362499999999999}{1.35}{3.2375}{1.65}{refPale}{Return results}{Return predictions to the host app}
+\toolNode{n0}{0.0}{1.35}{3.2375}{1.65}{dgMint}{ONNX model}{Export the graph and check its outputs}
+\toolNode{n1}{3.7874999999999996}{1.35}{3.2375}{1.65}{dgLilac}{Graph optimization}{Optimize supported graph operations}
+\toolNode{n2}{7.574999999999999}{1.35}{3.2375}{1.65}{dgMint}{Execution providers}{Run supported ops on CPU or accelerator}
+\toolNode{n3}{11.362499999999999}{1.35}{3.2375}{1.65}{dgCloud}{Return results}{Return predictions to the host app}
 \draw[tool arrow] (n0.east) -- (n1.west);
 \draw[tool arrow] (n1.east) -- (n2.west);
 \draw[tool arrow] (n2.east) -- (n3.west);
@@ -66,17 +66,17 @@
 
 \begin{frame}[label=v7-day06-restored-006,optional]{Assigning ONNX Subgraphs to Providers}
 \begin{referencecanvas}
-\refineLead{ONNX Runtime simplifies the graph, assigns supported subgraphs by provider priority, then applies eligible provider-specific optimizations.}
-\refineBox{model}{0}{1.1}{3.0}{1.35}{refPale}{ONNX input}{Model and external tensor data.}
-\refineBox{basic}{3.7}{1.1}{4.35}{1.4}{refSkyPale}{Basic optimization}{Constant folding, redundant-node removal and Conv+BN run before partitioning.}
-\refineBox{partition}{8.75}{1.1}{5.85}{1.35}{refPurplePale}{Provider assignment}{Partition supported subgraphs using the configured EP priority order.}
+\refineLead{An execution provider (EP) runs a supported part of the graph. ONNX Runtime simplifies the graph, assigns subgraphs by provider priority and applies backend optimizations.}
+\refineBox{model}{0}{1.1}{3.0}{1.4}{dgIce}{ONNX input}{Model and external tensor data.}
+\refineBox{basic}{3.7}{1.1}{4.35}{1.4}{dgCloud}{Basic optimization}{Fold constants. Remove unused nodes. Fuse convolution and batch normalization (BN) if valid.}
+\refineBox{partition}{8.75}{1.1}{5.85}{1.4}{dgMint}{Provider assignment}{Partition supported subgraphs using the configured EP priority order.}
 \draw[refine arrow] (model.east) -- (basic.west);
 \draw[refine arrow] (basic.east) -- (partition.west);
-\refineBox{trt}{0}{3.05}{4.45}{1.7}{refGreenPale}{TensorRT EP}{Compile supported regions. Reuse compatible engine, timing and EPContext caches.}
-\refineBox{cuda}{5.075}{3.05}{4.45}{1.7}{refSkyPale}{CUDA / ROCm EP}{Eligible extended fusions follow partitioning. CUDA uses cuDNN/cuBLAS, TF32 and supported CUDA graphs.}
-\refineBox{cpu}{10.15}{3.05}{4.45}{1.7}{refPale}{CPU EP}{Eligible extended and NCHWc layout optimizations follow partitioning. CPU kernels include MLAS/KleidiAI.}
+\refineBox{trt}{0}{3.05}{4.45}{1.7}{dgCloud}{TensorRT EP}{Compile supported regions. Reuse compatible engine, timing and EPContext caches.}
+\refineBox{cuda}{5.075}{3.05}{4.45}{1.7}{dgIce}{CUDA / ROCm EP}{Eligible extended fusions follow partitioning. CUDA uses cuDNN/cuBLAS, TF32 and supported CUDA graphs.}
+\refineBox{cpu}{10.15}{3.05}{4.45}{1.7}{dgCloud}{CPU EP}{Eligible extended and NCHWc layout optimizations follow partitioning. CPU kernels include MLAS/KleidiAI.}
 \draw[refine arrow] (partition.south) -- (11.675,2.85) -- (2.225,2.85) -- (trt.north);
-\draw[refine arrow] (7.3,2.85) -- (cuda.north);\draw[refine arrow] (12.375,2.85) -- (cpu.north);
+\draw[refine arrow] (7.3,2.85) -- (cuda.north);\draw[refine arrow] (11.675,2.85) -| (cpu.north);
 \refineText{0}{5.12}{7.0}{Verify actual placement}{get\_providers() lists EPs. Profile actual node assignment, fallback, copies and fragmentation.}
 \refineText{7.55}{5.12}{7.05}{Reuse only compatible artifacts}{Pin options, EPs and hardware. Historical cold-start example: 384 s to 1.9 s, workload-specific.}
 \node[ref text,font=\toolSmallFont,text=refSlate,text width=14.6cm] at (0,6.34) {\href{https://onnxruntime.ai/docs/performance/model-optimizations/graph-optimizations.html}{ORT graph optimization order}; \href{https://onnxruntime.ai/docs/api/python/api_summary.html}{Python API}};
@@ -110,18 +110,18 @@
 \courseIntro{A TensorRT engine built for one environment may need rebuilding when the target GPU or runtime changes.}
 \begin{mlfigure}% --- inlined from figures/day06/trt-build-flow.tikz ---
 \mlopsReadableLabels
-\begin{tikzpicture}[node distance=5mm and 7mm, font=\sffamily\scriptsize]
+\begin{tikzpicture}[node distance=5mm and 4mm, font=\sffamily\scriptsize]
   % build time
   \node[box=amber, wide] (mo) {Model Optimizer\\autocast / Q/DQ insertion};
   \node[storage, wide, right=of mo] (onnx) {ONNX: typed dtypes\\+ explicit Q/DQ};
   \node[comp, wide, right=of onnx] (parser) {\texttt{OnnxParser}\\strongly typed network};
   \node[comp, wide, right=of parser] (cfg) {\texttt{IBuilderConfig}: profiles\\min/opt/max, timing cache,\\opt level 0-5, compat flags};
-  \node[storage, wide, right=8mm of cfg] (timing) {optional timing cache\\reuse for matching builds};
+  \node[storage, wide, right=5mm of cfg] (timing) {optional timing cache\\reuse for matching builds};
   \draw[flow dashed] (cfg) -- (timing);
   \node[storage, wide, below=8mm of cfg] (plan) {\texttt{.plan} engine\\runtime artifact};
   \node[note, font=\sffamily\small, left=8mm of plan, align=left] (keys) {valid by default for:\\TRT version $\times$ compute\\capability $\times$ OS/arch\\$\rightarrow$ registry keys};
   % runtime
-  \node[comp, wide, below=of plan] (rt) {\texttt{IRuntime}\\\texttt{deserialize\_cuda\_engine}};
+  \node[comp, wide, below=14mm of plan] (rt) {\texttt{IRuntime}\\\texttt{deserialize\_cuda\_engine}};
   \node[box=teal, wide, left=of rt] (ctx) {\texttt{IExecutionContext}\\one per stream/thread};
   \node[gpu, wide, font=\sffamily\small\bfseries, left=of ctx] (exec) {\texttt{execute\_async\_v3}\\app captures/replays graphs};
   \draw[flow] (mo) -- (onnx);
@@ -141,6 +141,8 @@
 \end{mlfigure}
 \source{TensorRT best practices and engine compatibility documentation (Aug 2026).}
 
+\courseTerms{212.02}{7.6}{Quantize and dequantize \textcolor{termKey}{\textbf{(Q/DQ)}} nodes mark where the graph converts values between floating-point and quantized}
+\courseTerms{221.14}{7.6}{representations.}
 \end{frame}
 
 \mlopsFrameContext{v7-day06-restored-013}
@@ -159,6 +161,8 @@ JetPack / DriveOS & - & hardware compatibility unsupported\\
 \bottomrule\end{tabularx}
 \end{center}
 \source{TensorRT engine compatibility documentation; TensorRT 11.0 release notes (Aug 2026).}
+\courseTerms{171.88}{7.6}{Compute capability \textcolor{termKey}{\textbf{(CC)}} identifies \textcolor{termKey}{\textbf{GPU}} hardware features available to a compiled engine. Check it along with the}
+\courseTerms{181.00}{7.6}{\textcolor{termKey}{\textbf{TensorRT}} version and \textcolor{termKey}{\textbf{GPU}} model.}
 \end{frame}
 
 \mlopsFrameContext{v7-day06-core-207}
@@ -196,9 +200,9 @@ JetPack / DriveOS & - & hardware compatibility unsupported\\
 \begin{frame}[label=v7-day06-core-209]{CPU Thread and Worker Budgets}
 \begin{referencecanvas}
 \refineLead{Server workers and runtime thread pools consume the same CPU budget. Tune both under representative request concurrency.}
-\refineBox{workers}{0}{1.15}{6.9}{0.84}{refPurplePale}{Server workers}{Four processes can execute requests concurrently.}
-\refineBox{pools}{0}{2.45}{6.9}{0.84}{refSkyPale}{Runtime thread pools}{Each worker allows four computation threads.}
-\refineBox{quota}{0}{3.75}{6.9}{0.84}{refGreenPale}{Shared CPU quota}{All workers compete for a container budget of four CPUs.}
+\refineBox{workers}{0}{1.15}{6.9}{0.84}{dgMint}{Server workers}{Four processes can execute requests concurrently.}
+\refineBox{pools}{0}{2.45}{6.9}{0.84}{dgCloud}{Runtime thread pools}{Each worker allows four computation threads.}
+\refineBox{quota}{0}{3.75}{6.9}{0.84}{dgMint}{Shared CPU quota}{All workers compete for a container budget of four CPUs.}
 \draw[refine arrow] (workers.south) -- (pools.north);
 \draw[refine arrow] (pools.south) -- (quota.north);
 \refineText{7.55}{1.15}{7.05}{Illustrative oversubscription}{Four workers with four runtime threads each can have up to 16 compute threads competing for four CPUs. Contention can worsen tail latency. This is a budget worksheet, not a benchmark.}
@@ -206,6 +210,7 @@ JetPack / DriveOS & - & hardware compatibility unsupported\\
 \refineText{0}{5.05}{14.6}{Controlled tuning}{Hold CPU limits, placement and the arrival pattern fixed. Sweep runtime threads under expected request concurrency, then adjust worker count. Compare goodput, p95/p99 latency and CPU throttling.}
 \canvasSource{Source: \href{https://onnxruntime.ai/docs/performance/tune-performance/threading.html}{ONNX Runtime thread management}}
 \end{referencecanvas}
+\courseTerms{226.85}{6.9}{With non-uniform memory access \textcolor{termKey}{\textbf{(NUMA),}} a \textcolor{termKey}{\textbf{CPU}} often accesses memory on its own socket faster than memory on another socket.}
 \end{frame}
 
 % >>> generated code frame (gen_codeframes.py)

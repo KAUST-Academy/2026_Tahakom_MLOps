@@ -24,36 +24,75 @@
 \mlopsFrameContext{v7-day01-core-014}
 
 \begin{frame}[label=v7-day01-core-014]{Running Jobs on Schedules}
-\begingroup
-\overviewstyle
-\overviewlead{Schedule a Job to run at regular intervals and specify how to handle failures and overlapping runs.}
-\begin{traininggrid}{2}
-\trainingcard[\mlopsCardGridHeight]{Job}{A Job records completion for a bounded unit of work.}
-\trainingcard[\mlopsCardGridHeight]{CronJob}{A CronJob starts Jobs on a schedule.}
-\end{traininggrid}
-\vspace{\mlopsGapBlock}
-\trainingledger[standard]{
-\rowcolor{mlBg}
-\trainingrowlabel{Execution controls} & Set timeouts, retry limits, and cleanup policies explicitly.\\[\mlopsLedgerGap]
-\trainingrowlabel{Overlapping runs} & Check how overlapping runs behave before scheduling state-changing work.\\[\mlopsLedgerGap]
-}
-\endgroup
+\begin{referencecanvas}
+\node[ref text,font=\refLead,text=refInk,text width=14.56cm] at (0,.02)
+ {Schedule a Job to run at regular intervals and specify how to handle failures and overlapping runs.};
+\tikzset{
+ scheduled/.style={ref node,dg panel,inner sep=2pt,minimum height=1.43cm,text width=4.05cm,font=\refBody},
+ run settings/.style={ref node,dg panel,inner sep=3pt,minimum height=1.86cm,align=left,font=\refBody},
+ overlap/.style={ref node,dg panel,inner sep=3pt,minimum height=1.47cm,text width=4.38cm,font=\refBody}}
+% A dashed connector identifies configuration. A solid arrow denotes creation.
+\node[scheduled,dg object] (schedule) at (2.11,1.23)
+ {{\refHeading Schedule configuration}\\[1pt]\texttt{schedule: "0 * * * *"}\\\texttt{timeZone: "Etc/UTC"}\\Run hourly, on the hour (UTC).};
+\node[scheduled,dg logic] (cron) at (7.30,1.23)
+ {{\refHeading CronJob}\\[1pt]Defines a schedule and a Job\\template. The CronJob controller\\creates Jobs from that template.};
+\node[scheduled,dg component] (job) at (12.49,1.23)
+ {{\refHeading Job}\\[1pt]The Job controller creates Pods\\and tracks progress until the\\Job succeeds or fails.};
+\draw[ref arrow,draw=dgControl,dash pattern=on 2.2pt off 1.5pt] (cron.west) -- node[above,inner sep=2pt,font=\refSmall,text=dgControl] {uses} (schedule.east);
+\draw[ref arrow] (cron.east) -- node[above,inner sep=2pt,font=\refSmall,text=refMuted] {creates} (job.west);
+\node[run settings,dg input,text width=7.35cm] at (3.81,2.99)
+ {{\refHeading CronJob controls}\\[2pt]\texttt{startingDeadlineSeconds} limits how late the controller can create a Job after its scheduled time.\\[1pt]\texttt{successfulJobsHistoryLimit} keeps 3 Jobs by default.\\[1pt]\texttt{failedJobsHistoryLimit} keeps 1 Job by default.};
+\node[run settings,dg infra,text width=6.45cm] at (11.23,2.99)
+ {{\refHeading Job execution controls}\\[2pt]\texttt{backoffLimit} limits retries before Kubernetes marks the Job as failed.\\[1pt]\texttt{activeDeadlineSeconds} caps total runtime.\\At the deadline, the Job fails even if retries remain.};
+\node[ref text,font=\refHeading,text=refInk] at (0,4.03)
+ {Concurrency policy\quad{\refBody \mdseries What happens if a previous Job from the same CronJob is still running?}};
+\node[overlap,dg component] at (2.31,5.18)
+ {{\refHeading Allow (default)}\\[1pt]Start the new Job on schedule.\\The previous Job continues, so\\both Jobs can run concurrently.};
+\node[overlap,dg input] at (7.30,5.18)
+ {{\refHeading Forbid}\\[1pt]Skip the start while the prior Job runs. A late start is possible if the start deadline has not passed.};
+\node[overlap,dg logic] at (12.29,5.18)
+ {{\refHeading Replace}\\[1pt]Request deletion of the active Job and create a replacement. Old Pods may still be terminating.};
+\node[ref node,dg panel,dg object,inner sep=3pt,minimum height=.88cm,text width=14.35cm,align=left,font=\refBody] at (7.30,6.51)
+ {{\refHeading State-changing work}\quad Runs can be missed or duplicated. Test retries and overlaps for backups and database updates.\\Make each run idempotent so repeating it does not apply the same change twice.};
+\end{referencecanvas}
 \end{frame}
 
 \mlopsFrameContext{v8-day02-restored-065}
 
 \begin{frame}[label=v8-day02-restored-065]{Deferring Airflow Tasks Efficiently}
-\courseIntro{A deferrable Airflow task can release its worker slot while it waits for an event and resume when the trigger fires.}
+\courseIntro{DAG scheduling starts a workflow. Task deferral frees a worker slot while a task waits for an event.}
 \begin{itemize}
-  \item \inlinecode{schedule=} accepts time schedules or assets; retain the logical date, data interval, and input version.
-  \item Set \inlinecode{catchup=False} explicitly; approve historical backfills with a bounded range.
+\setlength{\itemsep}{0pt}
+  \item \inlinecode{schedule=} accepts time schedules or assets. Record the input version. For time-based runs, keep the logical date and data interval when available. For asset-triggered runs, log the run ID and triggering events.
+  \item Set \inlinecode{catchup=False} explicitly. Approve historical backfills only for a defined date range.
   \item Asset partitions require Airflow 3.2+. The pinned 3.1.0 lab lacks partition mappers.
-  \item In 3.3, \inlinecode{FanOutMapper} and \inlinecode{RollupMapper} map partition events; \inlinecode{wait\_policy} controls readiness.
-  \item The triggerer waits for events. Pool capacity and task priority affect when a task resumes.
+  \item In 3.3, \inlinecode{FanOutMapper} and \inlinecode{RollupMapper} map partition events. \inlinecode{wait\_policy} controls readiness.
+  \item Deferral frees the worker slot. It also frees the pool slot unless the pool counts deferred tasks.
 \end{itemize}
 \begin{keypoint}
-Test late, repeated, and missing events. A completed run records the partition, DAG version, retries, and validation verdict.
+Deferral lets workers run other tasks. Test late, repeated and missing events. Record the partition, DAG version, retries and validation result for each completed run.
 \end{keypoint}
+% The connectors show logical handoffs, not direct calls between processes.
+\begin{tikzpicture}[remember picture,overlay]
+\begin{scope}[shift={([xshift=\mlopsMargin,yshift=-5.91cm]current page.north west)},x=1cm,y=-1cm]
+\tikzset{defer stage/.style={ref node,dg panel,inner sep=2pt,minimum height=1.78cm,text width=3.10cm,font=\refBody},
+ slot state/.style={rounded corners=2pt,inner sep=0pt,minimum height=.39cm,font=\refBody,text=dgInk},
+ handoff/.style={above,font=\refSmall,text=refMuted,inner sep=1pt}}
+\node[defer stage,dg input] (running) at (1.63,.88)
+ {{\refHeading Worker}\\[1pt]The operator calls\\\texttt{self.defer()} with\\a trigger and a\\resume method.};
+\node[defer stage,dg logic] (waiting) at (5.41,.88)
+ {{\refHeading Triggerer}\\[1pt]An asynchronous\\trigger waits for a file\\and emits an event\\when it arrives.};
+\node[defer stage,dg infra] (pending) at (9.19,.88)
+ {{\refHeading Scheduler}\\[1pt]Queues the task when\\capacity permits. Pool\\limits and task priority\\affect timing.};
+\node[defer stage,dg component] (resumed) at (12.97,.88)
+ {{\refHeading Worker}\\[1pt]A free worker calls\\the resume method\\on a new instance\\of the operator.};
+\foreach \a/\b/\captiontext in {running/waiting/Register trigger,waiting/pending/Trigger fires,pending/resumed/Queue via executor}{
+ \draw[ref arrow] ([xshift=6mm]\a.north) -- ++(0,-.17) -| node[pos=.25,handoff]{\captiontext} ([xshift=-6mm]\b.north);}
+\node[slot state,fill=dgIce,minimum width=3.24cm] at (1.63,2.085) {Slot in use until deferral};
+\node[slot state,fill=dgSand,minimum width=7.02cm] at (7.30,2.085) {Other tasks can use the released worker slot.};
+\node[slot state,fill=dgMint,minimum width=3.24cm] at (12.97,2.085) {Worker slot in use};
+\end{scope}
+\end{tikzpicture}%
 \source{Apache Airflow asset definitions and deferrable-operator documentation (3.3.x).}
 \end{frame}
 
@@ -62,16 +101,38 @@ Test late, repeated, and missing events. A completed run records the partition, 
 \begin{frame}[label=v7-day02-core-051]{Choosing the Authoritative Orchestrator}
 \begingroup
 \overviewstyle
-\overviewlead{Even when several tools run pipeline steps, use one orchestrator to track run state and decide when to retry.}
+\overviewlead{When several tools run pipeline steps, use one orchestrator to track state and decide when to retry.}
 \trainingledger[standard]{
 \rowcolor{mlBg}
-\trainingrowlabel{Scheduling authority} & Choose one authority for scheduling and run state.\\[\mlopsLedgerGap]
-\trainingrowlabel{Integration boundaries} & Integrate other systems through controlled operators or task boundaries.\\[\mlopsLedgerGap]
+\trainingrowlabel{Scheduling authority} & One orchestrator schedules steps and records run state in a persistent metadata database.\\[\mlopsLedgerGap]
+\trainingrowlabel{Integration boundaries} & Use operators to submit work and track status through polling, callbacks or events.\\[\mlopsLedgerGap]
 \rowcolor{mlBg}
-\trainingrowlabel{Recovery ownership} & Define which component owns retries and cancellation.\\[\mlopsLedgerGap]
-\trainingrowlabel{Workflow identity} & Retain one traceable run identity across the workflow.\\[\mlopsLedgerGap]
+\trainingrowlabel{Recovery ownership} & The orchestrator coordinates workflow retries and cancellation. Tools may retry internally.\\[\mlopsLedgerGap]
+\trainingrowlabel{Workflow identity} & Link each tool's execution ID to the same workflow run ID.\\[\mlopsLedgerGap]
 }
 \endgroup
+\begin{tikzpicture}[remember picture,overlay]
+\begin{scope}[shift={([xshift=\mlopsMargin,yshift=-4.24cm]current page.north west)},x=1cm,y=-1cm]
+\tikzset{exec tool/.style={ref node,dg panel,minimum width=4.57cm,minimum height=1.13cm,text width=4.34cm,inner sep=2pt,font=\refBody},
+ request/.style={ref arrow,draw=dgPlum},report/.style={ref arrow,draw=dgControl,dash pattern=on 2pt off 1.3pt}}
+\path[dg panel,dg logic] (0,0) rectangle (14.60,.91);
+\node[font=\refHeading,text=dgInk,inner sep=0pt] at (7.30,.24) {Authoritative orchestrator (e.g., Apache Airflow)};
+\node[font=\refBody,align=center,text=dgInk,inner sep=0pt] at (7.30,.63)
+ {Before retrying, compare the tool's current status with the saved state. Make each step safe to repeat (idempotent).};
+\node[exec tool,dg input] (prep) at (2.30,2.05) {{\refHeading Apache Spark}\\Prepare and version the dataset.\\{\refSmall Spark application ID}};
+\node[exec tool,dg component] (train) at (7.30,2.05) {{\refHeading Kubeflow Trainer}\\Manage distributed training.\\{\refSmall TrainJob UID}};
+\node[exec tool,dg infra] (check) at (12.30,2.05) {{\refHeading Kubernetes Job}\\Run model validation.\\{\refSmall Job UID}};
+\foreach \tool/\x in {prep/2.30,train/7.30,check/12.30}{
+\draw[request] (\x-2.04,.91) -- node[right,font=\refSmall,text=dgPlum,inner sep=1.5pt] {Submit, retry, cancel} ([xshift=-2.04cm]\tool.north);
+\draw[report] ([xshift=2.04cm]\tool.north) -- node[left,font=\refSmall,text=dgControl,inner sep=1.5pt] {Execution status} (\x+2.04,.91);}
+% Horizontal arrows represent prerequisites, not calls between execution tools.
+\foreach \x/\step in {2.30/Prepare data,7.30/Train model,12.30/Validate model}{
+\node[font=\refBody\bfseries,text=dgInk,inner sep=0pt] at (\x,2.91) {\step};}
+\foreach \x in {2.30,7.30}{\draw[ref arrow,draw=dgSlate] (\x+1.16,2.91)--(\x+3.84,2.91);}
+\node[ref node,dg panel,dg object,inner sep=3pt,minimum height=1.11cm,text width=14.34cm,align=left,font=\refBody] at (7.30,3.78)
+ {{\refHeading Recovery example}\quad If training fails, confirm the attempt has stopped and the policy allows a retry.\\Reuse the same validated dataset version. If supported, the training code restores the latest valid checkpoint.\\Validate the model only after training succeeds.};
+\end{scope}
+\end{tikzpicture}%
 \end{frame}
 
 \mlopsFrameContext{v56-pipeline-backfill-contract}
@@ -79,9 +140,9 @@ Test late, repeated, and missing events. A completed run records the partition, 
 \begin{frame}[label=v56-pipeline-backfill-contract]{Backfill Publication Workflow}
 \begin{referencecanvas}
 \refineLead{A backfill reruns a selected period of past data. Keep its results separate until validation passes and limit its impact on production work.}
-\refineBox{flow0}{0.0}{1.2}{4.45}{2.55}{refPurplePale}{\inlineStepTitle{1}{Bound the replay}}{Choose logical intervals, pin input and transformation versions, and cap parallel work.}
-\refineBox{flow1}{5.075}{1.2}{4.45}{2.55}{refSkyPale}{\inlineStepTitle{2}{Write isolated outputs}}{Stage outputs by interval and make repeated writes for the same interval idempotent. Validate completeness and feature-time semantics.}
-\refineBox{flow2}{10.15}{1.2}{4.45}{2.55}{refGreenPale}{\inlineStepTitle{3}{Publish accepted result}}{Promote an immutable manifest after checks pass. Retain evidence linking superseded and replacement outputs.}
+\refineBox{flow0}{0.0}{1.2}{4.45}{2.55}{dgIce}{\inlineStepTitle{1}{Bound the replay}}{Choose logical intervals, pin input and transformation versions, and cap parallel work.}
+\refineBox{flow1}{5.075}{1.2}{4.45}{2.55}{dgLilac}{\inlineStepTitle{2}{Write isolated outputs}}{Stage outputs by interval and make repeated writes for the same interval idempotent. Validate completeness and feature-time semantics.}
+\refineBox{flow2}{10.15}{1.2}{4.45}{2.55}{dgMint}{\inlineStepTitle{3}{Publish accepted result}}{Promote an immutable manifest after checks pass. Retain evidence linking superseded and replacement outputs.}
 \draw[refine arrow] (flow0.east) -- (flow1.west);
 \draw[refine arrow] (flow1.east) -- (flow2.west);
 \refineText{0}{4.18}{7.0}{Catchup and backfill}{Catchup creates missing scheduled intervals. A backfill is a deliberate historical reprocessing request.}
@@ -119,5 +180,6 @@ def intent_pipeline(raw: str = "/course/data/fixtures/train.parquet", epochs: in
 \end{columns}
 
 \source{Course repository excerpt, C02.1. File and line references are in Code-examples.csv.}
+\courseTerms{227.83}{7.6}{A persistent volume claim \textcolor{termKey}{\textbf{(PVC)}} requests storage that pipeline tasks can mount.}
 \end{frame}
 % <<< generated code frame

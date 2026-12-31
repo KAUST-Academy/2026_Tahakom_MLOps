@@ -33,6 +33,8 @@ Batch: idempotent, partitioned, versioned outputs. Streaming: set latency limits
   \item Uber's online prediction service: \(>\)5{,}000 production models, peak 10 million real-time predictions per second
 \end{itemize}
 \source{Uber engineering, ``From predictive to generative AI'' (2024).}
+\courseTerms{173.38}{7.6}{Set service level objectives \textcolor{termKey}{\textbf{(SLOs)}} before choosing a serving pattern. For example, specify how many requests must}
+\courseTerms{182.50}{7.6}{finish within the latency limit.}
 \end{frame}
 
 \mlopsFrameContext{v7-day05-core-165}
@@ -68,6 +70,8 @@ Streaming & event on a topic; sub-second to seconds & continuous & budget for co
 \trainingcard[\mlopsCardFocusHeight]{Deadline protection}{Reduce unnecessary fan-out and bound downstream deadlines.}
 \end{traininggrid}
 \endgroup
+\courseTerms{217.77}{7.6}{Fan-out occurs when one request starts several downstream calls. If it needs every result, the slowest call can determine}
+\courseTerms{226.89}{7.6}{when it finishes.}
 \end{frame}
 
 \mlopsFrameContext{v30-intro-knative-eventing}
@@ -75,13 +79,13 @@ Streaming & event on a topic; sub-second to seconds & continuous & budget for co
 \begin{frame}[label=v30-intro-knative-eventing,optional]{Knative Eventing Inference Routing}
 \begin{referencecanvas}
 \toolLead{Knative Eventing routes CloudEvents to inference adapters without coupling every producer to every consumer.}
-\toolNode{n0}{0}{1.65}{3.8}{1.45}{refSkyPale}{Event source}{Send a CloudEvent over HTTP}
-\toolNode{n1}{4.65}{1.65}{4.5}{1.45}{refPurplePale}{Broker}{Accept events through the configured broker implementation}
-\toolNode{n2}{10}{1.05}{4.6}{1.18}{refGreenPale}{Inference trigger}{Filter relevant event attributes and deliver to a sink}
-\toolNode{n3}{10}{2.55}{4.6}{1.18}{refPale}{Other trigger}{Route a different event class to another consumer}
+\toolNode{n0}{0}{1.65}{3.8}{1.45}{dgIce}{Event source}{Send a CloudEvent over HTTP}
+\toolNode{n1}{4.65}{1.65}{4.5}{1.45}{dgSand}{Broker}{Accept events through the configured broker implementation}
+\toolNode{n2}{10}{1.05}{4.6}{1.18}{dgLilac}{Inference trigger}{Filter relevant event attributes and deliver to a sink}
+\toolNode{n3}{10}{2.55}{4.6}{1.18}{dgMint}{Other trigger}{Route a different event class to another consumer}
 \draw[tool arrow] (n0.east) -- (n1.west);
-\draw[tool arrow] (n1.east) -- (n2.west);
-\draw[tool arrow] (n1.east) -- (n3.west);
+\draw[tool arrow] (n1.east) -- ++(.4,0) |- (n2.west);
+\draw[tool arrow] ([xshift=4mm]n1.east) |- (n3.west);
 \toolNote{0}{3.9}{7.0}{Model boundary}{The sink or adapter translates the request into the format the runtime expects, invokes the model, and translates the response back.}
 \toolNote{7.6}{3.9}{7.0}{Delivery discipline}{Validate broker guarantees, retry limits and dead-letter handling. Make downstream side effects idempotent.}
 \toolTakeaway{Choose Eventing for reusable Kubernetes event integration, with an explicit delivery contract.}
@@ -103,9 +107,9 @@ Streaming & event on a topic; sub-second to seconds & continuous & budget for co
   \node[queue, minimum width=20mm, right=of a3] (a4) {topic: scores};
   \draw[flow] (a1) -- (a2);
   \draw[flow both] (a2) -- node[edge label, above=3pt]{RPC + timeout} (a3);
-  \draw[flow] (a2.south) -- ++(0,-3mm) -| node[edge label, pos=0.25]{scored events} ([xshift=-2mm]a4.south);
+  \draw[flow] (a2.south) -- ++(0,-3.6mm) coordinate (scoreline) -| node[edge label, pos=0.25]{scored events} ([xshift=-2mm]a4.south);
   % (b) embedded model
-  \node[queue, minimum width=20mm, below=16mm of a1] (b1) {topic: telemetry};
+  \node[queue, minimum width=20mm, below=19mm of a1] (b1) {topic: telemetry};
   \node[box=purple, minimum width=46mm, right=of b1] (b2) {stream task with embedded model\\(ONNX Runtime inside the operator)};
   \node[queue, minimum width=20mm, right=of b2] (b4) {topic: alerts};
   \draw[flow] (b1) -- (b2);
@@ -119,8 +123,8 @@ Streaming & event on a topic; sub-second to seconds & continuous & budget for co
   \draw[flow] (c2) -- node[edge label, above=0.6mm]{CloudEvents} (c3);
   \draw[flow] (c3) -- (c4);
   \begin{scope}[on background layer]
-    \node[group filled, fit=(a1)(a4), inner sep=5pt, label={[group label]north west:(a) RPC to a model server: simple; couples latency and availability}] {};
-    \node[group filled, fit=(b1)(b4), inner sep=5pt, label={[group label]north west:(b) Embedded model: lowest latency in this comparison, with your team responsible for managing the model}] {};
+    \node[group filled, fit=(a1)(a4)(a2)(scoreline), inner sep=5pt, label={[group label]north west:(a) Remote procedure call (RPC) to a model server couples latency and availability}] {};
+    \node[group filled, fit=(b1)(b4), inner sep=5pt, label={[group label]north west:(b) Embedded Open Neural Network Exchange (ONNX) model: lowest latency here. Your team manages it.}] {};
     \node[group filled, fit=(c1)(c4), inner sep=5pt, label={[group label]north west:(c) Kafka-native / eventing: server-side model lifecycle, at-least-once delivery}] {};
   \end{scope}
 \end{tikzpicture}

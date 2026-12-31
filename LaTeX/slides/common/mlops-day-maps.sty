@@ -9,33 +9,33 @@
 \newcommand{\dayMapLead}[1]{\node[ref text,font=\dayMapLeadFont,text=refInk,text width=14.6cm] at (0,0) {\raggedright\hyphenpenalty=10000\emergencystretch=.5em #1};}
 % name, x, y, width, height, fill, heading, body
 \newcommand{\dayMapBox}[8]{%
-  \path[fill=#6,rounded corners=2.5pt] (#2,#3) rectangle (#2+#4,#3+#5);
+  \path[dg panel,dg role=#6] (#2,#3) rectangle (#2+#4,#3+#5);
   \node[anchor=north west,inner sep=0pt,outer sep=0pt,font=\dayMapBodyFont] at (#2+.16,#3+.14) {%
     \sbox{\dayMapContent}{\begin{minipage}{\dimexpr#4cm-.32cm\relax}%
       \raggedright\hyphenpenalty=10000\emergencystretch=.4em
-      {\dayMapHeadingFont\color{refPurpleInk}#7}\mlopsCardBreak%
-      {\dayMapBodyFont\color{refMuted}#8\par}\end{minipage}}%
+      {\dayMapHeadingFont\color{dgInk}#7}\mlopsCardBreak%
+      {\dayMapBodyFont\color{dgInk}#8\par}\end{minipage}}%
     \ifdim\dimexpr\ht\dayMapContent+\dp\dayMapContent\relax>\dimexpr#5cm-.28cm\relax
       \PackageWarning{mlops-day-maps}{Day map box #1 exceeds its height}%
     \fi
     \usebox{\dayMapContent}};
   \node[anchor=north west,inner sep=0pt,outer sep=0pt,minimum width=#4cm,minimum height=#5cm] (#1) at (#2,#3) {};}
 \newcommand{\dayMapLayer}[8]{%
-  \path[fill=#6,rounded corners=2.5pt] (#2,#3) rectangle (#2+#4,#3+#5);
-  \node[ref text,font=\dayMapHeadingFont,text=refPurpleInk,text width=2.45cm] at (#2+.16,#3+.14) {#7};
+  \path[dg panel,dg role=#6] (#2,#3) rectangle (#2+#4,#3+#5);
+  \node[ref text,font=\dayMapHeadingFont,text=dgInk,text width=2.45cm] at (#2+.16,#3+.14) {#7};
   \node[ref text,font=\dayMapBodyFont,text width=#4cm-3.05cm] at (#2+2.89,#3+.14) {\raggedright\hyphenpenalty=10000\emergencystretch=.5em #8};
   \node[anchor=north west,inner sep=0pt,outer sep=0pt,minimum width=#4cm,minimum height=#5cm] (#1) at (#2,#3) {};}
 \newcommand{\dayMapGroup}[7]{%
-  \path[fill=#6,rounded corners=2.5pt] (#2,#3) rectangle (#2+#4,#3+#5);
-  \node[ref text,font=\dayMapHeadingFont,text=refPurpleInk,text width=#4cm-.32cm] at (#2+.16,#3+.14) {#7};
+  \path[dg panel,dg role=#6] (#2,#3) rectangle (#2+#4,#3+#5);
+  \node[ref text,font=\dayMapHeadingFont,text=dgInk,text width=#4cm-.32cm] at (#2+.16,#3+.14) {#7};
   \node[anchor=north west,inner sep=0pt,outer sep=0pt,minimum width=#4cm,minimum height=#5cm] (#1) at (#2,#3) {};}
 \newcommand{\dayMapCaption}[3]{\node[ref text,font=\dayMapCaptionFont,text=refSlate,text width=#2cm] at #1 {\raggedright\hyphenpenalty=10000\emergencystretch=.5em #3};}
 \newcommand{\dayMapKey}{\dayMapCaption{(0,.76)}{14.6}{Solid arrows show data, requests or artifacts. Dashed arrows show control or feedback.}}
 \newcommand{\dayMapHandoff}[2]{%
   \dayMapCaption{(0,6.25)}{7.1}{\textbf{Inputs}\quad #1}%
   \dayMapCaption{(7.55,6.25)}{7.05}{\textbf{Outputs}\quad #2}}
-\tikzset{day map data/.style={-{Stealth[length=1.6mm,width=1mm]},draw=brandaccent,line width=.75pt},
- day map control/.style={-{Stealth[length=1.5mm,width=1mm]},draw=refPurpleInk,dashed,line width=.65pt},
- day map feedback/.style={-{Stealth[length=1.5mm,width=1mm]},draw=refGreenInk,dashed,line width=.65pt},
- day map exchange/.style={{Stealth[length=1.5mm,width=1mm]}-{Stealth[length=1.5mm,width=1mm]},draw=brandaccent,line width=.7pt}}
+\tikzset{day map data/.style={-{Stealth[length=1.6mm,width=1mm]},draw=dgPlum,line width=.75pt},
+ day map control/.style={-{Stealth[length=1.5mm,width=1mm]},draw=dgControl,dashed,line width=.65pt},
+ day map feedback/.style={-{Stealth[length=1.5mm,width=1mm]},draw=dgControl,dashed,line width=.65pt},
+ day map exchange/.style={{Stealth[length=1.5mm,width=1mm]}-{Stealth[length=1.5mm,width=1mm]},draw=dgPlum,line width=.7pt}}
 \endinput

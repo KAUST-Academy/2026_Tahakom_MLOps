@@ -21,6 +21,8 @@
 On-call engineers need to limit harm before they know the root cause. Approve, warm up, and rehearse the fallback before an incident.
 \end{keypoint}
 
+\courseTerms{171.38}{7.6}{Site reliability engineering \textcolor{termKey}{\textbf{(SRE)}} applies engineering practices to keeping a service reliable. Identify who owns service}
+\courseTerms{180.50}{7.6}{targets, incident response and recovery.}
 \end{frame}
 
 \mlopsFrameContext{v7-day09-restored-076}
@@ -45,10 +47,10 @@ Cost & Dollars per 1,000 valid requests, or tokens per resolved task, measured o
 \begin{frame}[label=v7-day09-core-356,optional]{Service Objective Budget Example}
 \begin{referencecanvas}
 \refineLead{Work through an example to check which events count, how to calculate the SLI, and when to respond.}
-\refineBox{f0}{0.000}{1.1}{4.45}{2.5}{refPurplePale}{\inlineStepTitle{1}{Define eligible events}}{Example: 10,000 valid inference requests in a stated window. Capacity-caused errors and timeouts remain eligible.}
-\refineBox{f1}{5.075}{1.1}{4.45}{2.5}{refSkyPale}{\inlineStepTitle{2}{Count good events}}{Target: 99\% succeed within 300 ms. Observed: 9,800 good, 120 slow and 80 timeouts. SLI = 98\%.}
+\refineBox{f0}{0.000}{1.1}{4.45}{2.5}{dgIce}{\inlineStepTitle{1}{Define eligible events}}{Example: 10,000 valid inference requests in a stated window. Capacity-caused errors and timeouts remain eligible.}
+\refineBox{f1}{5.075}{1.1}{4.45}{2.5}{dgLilac}{\inlineStepTitle{2}{Count good events}}{Target: 99\% succeed within 300 ms. Observed: 9,800 good, 120 slow and 80 timeouts. SLI = 98\%.}
 \draw[refine arrow] (f0.east) -- (f1.west);
-\refineBox{f2}{10.150}{1.1}{4.45}{2.5}{refGreenPale}{\inlineStepTitle{3}{Choose an owned response}}{Allowed bad events = 100; observed = 200. Relative burn = 2. Route using the configured multi-window policy and runbook.}
+\refineBox{f2}{10.150}{1.1}{4.45}{2.5}{dgMint}{\inlineStepTitle{3}{Choose an owned response}}{Allowed bad events = 100; observed = 200. Relative burn = 2. Route using the configured multi-window policy and runbook.}
 \draw[refine arrow] (f1.east) -- (f2.west);
 \def\refineBodyFont{\sffamily\fontsize{6.85bp}{7.85bp}\selectfont}
 \refineText{0}{4.08}{7.0}{Catalog beyond latency}{Record owner and window for availability, feature/model freshness and quality. Label estimates remain distinct from observed outcomes.}
@@ -74,6 +76,8 @@ Cost & Dollars per 1,000 valid requests, or tokens per resolved task, measured o
 }
 \endgroup
 \source{Google SRE Workbook, Alerting on SLOs.}
+\courseTerms{191.88}{7.6}{Burn rate compares the current rate of errors with the rate allowed by the service objective. At 2×, the service uses its}
+\courseTerms{201.00}{7.6}{error budget twice as fast as planned.}
 \end{frame}
 
 \mlopsFrameContext{v7-day09-restored-078}
@@ -153,7 +157,7 @@ SLOs on GPU utilization; paging on drift scores; 100\,\% quality targets; alerts
 \begin{frame}[fragile,label=v64-code-07-d09-t07]{In Code: Multiwindow Burn-Rate Alerts}
 \courseIntro{The lab uses a 28-day budget and a ticket for sustained burn above $6\times$. The previous 30-day policy pages at that level.}
 \mlopsCodeProfile{size6p6on7p6}
-\begin{code}[title={\file{labs/C09.2-incident-response/alerts/slo-alerts.yaml}}]{yaml}
+\begin{code}[title={\file{labs/C09.2-incident-response/alerts/slo-alerts.yaml}}]{yamlExpr}
 - alert: IntentErrorBudgetBurnFast
   expr: intent:error_ratio:rate1h > (14.4 * 0.005) and intent:error_ratio:rate5m > (14.4 * 0.005)
   labels: {severity: page, service: icop-intent}

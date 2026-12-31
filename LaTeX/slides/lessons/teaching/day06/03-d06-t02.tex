@@ -53,10 +53,10 @@
 \begin{tikzpicture}[font=\sffamily\scriptsize, x=1.45mm, y=1mm]
   % legend
   \fill[mlNavy] (0,8) rectangle (2,11); \node[anchor=west] at (2.5,9.5) {sign};
-  \fill[mlBlue!35] (10,8) rectangle (12,11); \node[anchor=west] at (12.5,9.5) {exponent};
+  \fill[blue!50!mlNavy!75] (10,8) rectangle (12,11); \node[anchor=west] at (12.5,9.5) {exponent};
   \fill[mlTeal!35] (24,8) rectangle (26,11); \node[anchor=west] at (26.5,9.5) {mantissa};
   \fill[mlGray!35] (38,8) rectangle (40,11); \node[anchor=west] at (40.5,9.5) {integer};
-  \fill[mlAmber!45] (50,8) rectangle (52,11); \node[anchor=west] at (52.5,9.5) {shared block scale};
+  \fill[mlAmber!45] (50,8) rectangle (52,11); \node[anchor=west] at (52.5,9.5) {scale per group};
   \node[anchor=west, font=\sffamily\bfseries\scriptsize\color{mlNavy}] at (53,2) {bytes / weight};
   \node[anchor=west, font=\sffamily\bfseries\scriptsize\color{mlNavy}] at (71,2) {compute path};
   % rows: name, y, sign, exp, mantissa
@@ -69,8 +69,8 @@
       {FP8 E5M2 ($\pm$57{,}344)}/-30/5/2/1/{gradients; SM 8.9+}}{
     \node[anchor=east] at (-1,\y-1.5) {\name};
     \fill[mlNavy] (0,\y-3) rectangle (1,\y);
-    \fill[mlBlue!35] (1,\y-3) rectangle (1+\e,\y);
-    \fill[mlTeal!35] (1+\e,\y-3) rectangle (1+\e+\m,\y);
+    \fill[blue!50!mlNavy!75] (1,\y-3) rectangle (1+\e,\y);
+    \fill[mlTeal!35,draw=mlGray,line width=.25pt] (1+\e,\y-3) rectangle (1+\e+\m,\y);
     \draw[mlGray, line width=0.3pt] (0,\y-3) rectangle (1+\e+\m,\y);
     \node[anchor=west] at (53,\y-1.5) {\bpw};
     \node[anchor=west] at (71,\y-1.5) {\hw};
@@ -83,18 +83,18 @@
   \node[anchor=east] at (-1,-43.5) {INT4 weight-only (group scale)};
   \fill[mlGray!35] (0,-45) rectangle (4,-42); \draw[mlGray, line width=0.3pt] (0,-45) rectangle (4,-42);
   \fill[mlAmber!45] (5,-45) rectangle (21,-42); \draw[mlGray, line width=0.3pt] (5,-45) rectangle (21,-42);
-  \node[anchor=west] at (22,-43.5) {FP16 scale per 128 (+0.125 bit)};
-  \node[anchor=west] at (53,-43.5) {$\approx$0.5}; \node[anchor=west] at (71,-43.5) {dequantized to FP16 for compute};
+  \node[anchor=west] at (22,-43.5) {FP16 per 128};
+  \node[anchor=west] at (53,-43.5) {$\approx$0.516}; \node[anchor=west] at (71,-43.5) {dequantized to FP16 for compute};
   % MXFP4
   \node[anchor=east] at (-1,-49.5) {MXFP4 (E2M1)};
-  \fill[mlNavy] (0,-51) rectangle (1,-48); \fill[mlBlue!35] (1,-51) rectangle (3,-48); \fill[mlTeal!35] (3,-51) rectangle (4,-48);
+  \fill[mlNavy] (0,-51) rectangle (1,-48); \fill[blue!50!mlNavy!75] (1,-51) rectangle (3,-48); \fill[mlTeal!35] (3,-51) rectangle (4,-48);
   \draw[mlGray, line width=0.3pt] (0,-51) rectangle (4,-48);
   \fill[mlAmber!45] (5,-51) rectangle (13,-48); \draw[mlGray, line width=0.3pt] (5,-51) rectangle (13,-48);
   \node[anchor=west] at (14,-49.5) {E8M0 scale per 32};
-  \node[anchor=west] at (53,-49.5) {0.5 (+0.25 bit)}; \node[anchor=west] at (71,-49.5) {Blackwell};
+  \node[anchor=west] at (53,-49.5) {$\approx$0.531}; \node[anchor=west] at (71,-49.5) {Blackwell};
   % NVFP4
   \node[anchor=east] at (-1,-55.5) {NVFP4 (E2M1)};
-  \fill[mlNavy] (0,-57) rectangle (1,-54); \fill[mlBlue!35] (1,-57) rectangle (3,-54); \fill[mlTeal!35] (3,-57) rectangle (4,-54);
+  \fill[mlNavy] (0,-57) rectangle (1,-54); \fill[blue!50!mlNavy!75] (1,-57) rectangle (3,-54); \fill[mlTeal!35] (3,-57) rectangle (4,-54);
   \draw[mlGray, line width=0.3pt] (0,-57) rectangle (4,-54);
   \fill[mlAmber!45] (5,-57) rectangle (13,-54); \draw[mlGray, line width=0.3pt] (5,-57) rectangle (13,-54);
   \node[anchor=west] at (14,-55.5) {E4M3/16 + FP32 ($\approx$4.5 bits/weight)};
@@ -105,6 +105,9 @@
 % --- end figures/day06/slide-numeric-formats.tikz ---
 \end{mlfigure}
 \source{Micikevicius et al., FP8 formats (2022); OCP Microscaling spec; NVIDIA, Introducing NVFP4 (June 24, 2025).}
+\courseTerms{204.15}{7.25}{\textcolor{termKey}{\textbf{FP8}} \textcolor{termKey}{\textbf{E4M3}} uses four exponent bits and three fraction bits. \textcolor{termKey}{\textbf{E5M2}} uses five and two for greater range but less precision.}
+\courseTerms{212.85}{7.25}{\textcolor{termKey}{\textbf{SM}} 8.9 denotes compute capability. A count of \textcolor{termKey}{\textbf{SMs}} refers to streaming multiprocessors.}
+\courseTerms{221.55}{7.25}{\textcolor{termKey}{\textbf{VNNI}} accelerates \textcolor{termKey}{\textbf{CPU}} dot products. \textcolor{termKey}{\textbf{AMX}} accelerates matrix operations. \textcolor{termKey}{\textbf{NPU}} means neural processing unit.}
 \end{frame}
 
 \mlopsFrameContext{v7-day06-core-212}
@@ -162,7 +165,7 @@
 \begin{frame}[label=v7-day06-restored-021]{Quantization Method Selection}
 \lefthyphenmin=3\relax\righthyphenmin=3\relax\uchyph=0\relax
 \begin{referencecanvas}
-\refineLead{Different quantization methods address different sources of numerical error. Choose a quantization method that addresses the measured bottleneck and that the serving runtime supports.}
+\refineLead{Activation-aware weight quantization (AWQ) protects sensitive weights. GPTQ uses calibration examples to limit the effect of weight rounding on layer outputs. Check runtime support.}
 \path[fill=refSkyPale] (0,1.02) rectangle (14.6,1.67);
 \node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=1.92cm] at (0.14,1.18) {Method};
 \node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=4.82cm] at (2.34,1.18) {Error protection};
@@ -198,6 +201,8 @@
 \node[ref text,font=\refineSmallFont,text width=14.6cm] at (0,5.74) {W4A16 stores 4-bit weights with 16-bit activations. W8A8 quantizes both. Validate kernel support, task quality and service latency.};
 \canvasSource{Source: \href{https://arxiv.org/abs/2210.17323}{GPTQ}; \href{https://arxiv.org/abs/2306.00978}{AWQ}; \href{https://arxiv.org/abs/2211.10438}{SmoothQuant}; \href{https://docs.vllm.ai/en/latest/features/quantization/}{vLLM compatibility}}
 \end{referencecanvas}
+\courseTerms{221.65}{7.1}{\textcolor{termKey}{\textbf{ORT}} means \textcolor{termKey}{\textbf{ONNX}} Runtime. Neural Network Compression Framework \textcolor{termKey}{\textbf{(NNCF)}} is a toolkit for compressing models before}
+\courseTerms{230.17}{7.1}{deployment.}
 \end{frame}
 
 \mlopsFrameContext{v30-intro-model-optimizer}
@@ -205,9 +210,9 @@
 \begin{frame}[label=v30-intro-model-optimizer,optional]{Model Optimizer Compression Workflows}
 \begin{referencecanvas}
 \toolLead{NVIDIA Model Optimizer creates compressed model candidates for compatible downstream inference runtimes.}
-\toolNode{n0}{0.0}{1.35}{4.467}{1.65}{refSkyPale}{Baseline and recipe}{Select supported quantization or sparsity methods}
-\toolNode{n1}{5.067}{1.35}{4.467}{1.65}{refPurplePale}{Transform and export}{Use calibration or training as required by the recipe}
-\toolNode{n2}{10.133}{1.35}{4.467}{1.65}{refGreenPale}{Evaluate the artifact}{Measure task quality, memory and target-runtime performance}
+\toolNode{n0}{0.0}{1.35}{4.467}{1.65}{dgIce}{Baseline and recipe}{Select supported quantization or sparsity methods}
+\toolNode{n1}{5.067}{1.35}{4.467}{1.65}{dgLilac}{Transform and export}{Use calibration or training as required by the recipe}
+\toolNode{n2}{10.133}{1.35}{4.467}{1.65}{dgCloud}{Evaluate the artifact}{Measure task quality, memory and target-runtime performance}
 \draw[tool arrow] (n0.east) -- (n1.west);
 \draw[tool arrow] (n1.east) -- (n2.west);
 \toolNote{0}{3.8}{7.0}{Artifact preparation}{The library operates before deployment. Exported formats and precision must match the selected execution backend.}
@@ -225,9 +230,9 @@
 \hyphenpenalty=10000\relax
 \toolLead{torchao supports low precision and sparsity in PyTorch on compatible backends.}
 \path[fill=refSkyPale,rounded corners=2.5pt] (0.0,1.25) rectangle (7.0,3.12);
-\toolNote{0.25}{1.55}{6.5}{Model transformation}{Quantization and tensor representations reduce storage or arithmetic cost}
+\toolNote{0.25}{1.55}{6.5}{\color{mlCodeKeyword}Model transformation}{Quantization and tensor representations reduce storage or arithmetic cost}
 \path[fill=refPurplePale,rounded corners=2.5pt] (7.6,1.25) rectangle (14.6,3.12);
-\toolNote{7.85}{1.55}{6.5}{Runtime realization}{The serving backend needs compatible kernels to run the transformed model}
+\toolNote{7.85}{1.55}{6.5}{\color{mlCodeKeyword}Runtime realization}{The serving backend needs compatible kernels to run the transformed model}
 \toolNote{0}{3.8}{7.0}{Compatibility chain}{The model, chosen precision, device and kernel implementation must all support the same path.}
 \toolNote{7.6}{3.8}{7.0}{Benchmark discipline}{Compare quality, resident memory and latency against the original model under representative inputs.}
 \toolTakeaway{Choose torchao when native PyTorch integration and a validated low-precision backend fit the application.}
@@ -242,10 +247,10 @@
 \lefthyphenmin=3\relax\righthyphenmin=3\relax\uchyph=0\relax
 \begin{referencecanvas}
 \refineLead{Check three things before deployment: how the model was quantized, how it is stored, and whether the runtime supports that representation.}
-\refineBox{compat0}{0.0}{1.1}{4.45}{1.4}{refPurplePale}{Method}{AWQ / GPTQ / SmoothQuant choose how to reduce numerical error.}
-\refineBox{compat1}{5.075}{1.1}{4.45}{1.4}{refSkyPale}{Checkpoint representation}{Tensor layout, scales and metadata encode the prepared model.}
+\refineBox{compat0}{0.0}{1.1}{4.45}{1.4}{dgIce}{Method}{AWQ / GPTQ / SmoothQuant choose how to reduce numerical error.}
+\refineBox{compat1}{5.075}{1.1}{4.45}{1.4}{dgSand}{Checkpoint representation}{Tensor layout, scales and metadata encode the prepared model.}
 \draw[refine arrow] (compat0.east) -- (compat1.west);
-\refineBox{compat2}{10.15}{1.1}{4.45}{1.4}{refGreenPale}{Runtime and kernels}{The selected backend executes a supported model on compatible hardware.}
+\refineBox{compat2}{10.15}{1.1}{4.45}{1.4}{dgCloud}{Runtime and kernels}{The selected backend executes a supported model on compatible hardware.}
 \draw[refine arrow] (compat1.east) -- (compat2.west);
 \path[fill=refSkyPale] (0,2.98) rectangle (14.6,3.56);
 \node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=3.20cm] at (0.15,3.12) {Deployment path};
@@ -265,6 +270,7 @@
 \node[ref text,font=\refineSmallFont,text width=14.6cm] at (0,5.51) {\textbf{Release measurement} Compare RAM/VRAM including KV cache, TTFT, per-token latency, throughput and task quality against FP16/BF16. Smaller files alone establish no latency gain.};
 \canvasSource{Source: \href{https://docs.vllm.ai/en/latest/features/quantization/}{vLLM}; \href{https://github.com/ggml-org/llama.cpp}{GGUF / llama.cpp}; \href{https://nvidia.github.io/TensorRT-LLM/latest/features/quantization.html}{TensorRT-LLM}}
 \end{referencecanvas}
+\courseTerms{226.83}{7.6}{\textcolor{termKey}{\textbf{GGUF}} files contain model tensors and metadata. Check that the runtime supports the quantization used in the file.}
 \end{frame}
 
 \mlopsFrameContext{v7-day06-core-216}

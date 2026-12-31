@@ -26,9 +26,9 @@
 \begin{frame}[label=v56-intro-optimization-scenario]{Optimization Acceptance Scenario}
 \begin{referencecanvas}
 \refineLead{Repeat the same workload before and after optimization. Check whether the target metric improves while model quality stays within the agreed limits.}
-\refineBox{flow0}{0.0}{1.2}{4.45}{2.55}{refPurplePale}{\inlineStepTitle{1}{Freeze the workload}}{Use the same request mix, shapes, concurrency, data identity and measurement conditions.}
-\refineBox{flow1}{5.075}{1.2}{4.45}{2.55}{refSkyPale}{\inlineStepTitle{2}{Change one mechanism}}{Use the measured bottleneck to decide whether to change the runtime, precision, batching, data transfers or execution settings.}
-\refineBox{flow2}{10.15}{1.2}{4.45}{2.55}{refGreenPale}{\inlineStepTitle{3}{Accept the operating point}}{Compare quality, latency distribution, useful throughput, memory and cost against agreed gates.}
+\refineBox{flow0}{0.0}{1.2}{4.45}{2.55}{dgIce}{\inlineStepTitle{1}{Freeze the workload}}{Use the same request mix, shapes, concurrency, data identity and measurement conditions.}
+\refineBox{flow1}{5.075}{1.2}{4.45}{2.55}{dgLilac}{\inlineStepTitle{2}{Change one mechanism}}{Use the measured bottleneck to decide whether to change the runtime, precision, batching, data transfers or execution settings.}
+\refineBox{flow2}{10.15}{1.2}{4.45}{2.55}{dgMint}{\inlineStepTitle{3}{Accept the operating point}}{Compare quality, latency distribution, useful throughput, memory and cost against agreed gates.}
 \draw[refine arrow] (flow0.east) -- (flow1.west);
 \draw[refine arrow] (flow1.east) -- (flow2.west);
 \refineText{0}{4.18}{7.0}{Running example}{A smaller model fits the device, but slower preprocessing keeps end-to-end latency unchanged.}

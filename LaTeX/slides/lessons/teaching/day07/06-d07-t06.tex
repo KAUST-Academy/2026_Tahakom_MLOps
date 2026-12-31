@@ -26,14 +26,15 @@ Exhaust single-GPU levers first - quantization, KV quantization, offloading - be
 \begin{referencecanvas}
 \refineLead{Identify the bottleneck first. Add distributed communication and recovery mechanisms only when measurements justify their cost.}
 \def\refineBodyFont{\sffamily\fontsize{7bp}{8.0bp}\selectfont}
-\refineBox{fit}{0}{1.1}{4.3}{2.1}{refSkyPale}{Weights exceed capacity}{Consider TP across fast links or PP across layer stages. Inspect the resulting latency, memory layout and topology.}
-\refineBox{demand}{5.15}{1.1}{4.3}{2.1}{refGreenPale}{Requests exceed SLO capacity}{Use DP to replicate a fitting model and split requests. Each replica has its own KV-cache capacity. Specify when to add or remove replicas.}
-\refineBox{experts}{10.3}{1.1}{4.3}{2.1}{refPurplePale}{MoE experts dominate memory}{Evaluate EP and expert load balancing. Account for all-to-all traffic, skew and attention/KV placement.}
+\refineBox{fit}{0}{1.1}{4.3}{2.1}{dgIce}{Weights exceed capacity}{Consider TP across fast links or PP across layer stages. Inspect the resulting latency, memory layout and topology.}
+\refineBox{demand}{5.15}{1.1}{4.3}{2.1}{dgIce}{Requests exceed SLO capacity}{Use DP to replicate a fitting model and split requests. Each replica has its own KV-cache capacity. Specify when to add or remove replicas.}
+\refineBox{experts}{10.3}{1.1}{4.3}{2.1}{dgMint}{MoE experts dominate memory}{Evaluate EP and expert load balancing. Account for all-to-all traffic, skew and attention/KV placement.}
 \refineText{0}{3.75}{7.0}{Choose an experiment order}{Quantize and tune a single GPU first. Then test TP, DP, EP or PP against the stated bottleneck. Inspect KV layout before disaggregating prefill/decode.}
 \refineText{7.6}{3.75}{7.0}{Accept the complete result}{Compare latency, goodput per cost, cache capacity and worker-group recovery. Communication can reverse a kernel-level gain.}
 \refineBand{5.32}{TP/PP can combine with DP or EP. This selection path is a workload-dependent heuristic, not a universal topology or performance law.}
 \canvasSource{Source: vLLM parallelism scaling and expert-parallel documentation.}
 \end{referencecanvas}
+\courseTerms{226.58}{7.6}{Here, \textcolor{termKey}{\textbf{EP}} means expert parallelism. Each device hosts a subset of experts and receives tokens routed to those experts.}
 \end{frame}
 
 \mlopsFrameContext{v7-day07-restored-059}
@@ -41,8 +42,8 @@ Exhaust single-GPU levers first - quantization, KV quantization, offloading - be
 \begin{frame}[label=v7-day07-restored-059]{Dense Model Parallelism Placement}
 \begin{referencecanvas}
 \refineLead{An illustrative 32-layer GQA model combines two pipeline stages with four-way tensor parallelism inside each node.}
-\refineBox{stagea}{0}{1.12}{7.0}{1.9}{refSkyPale}{Node A with TP4}{Pipeline stage 1 owns layers 1-16. Four GPU ranks split each layer's matrices and frequently exchange data through collectives over fast local links.}
-\refineBox{stageb}{7.6}{1.12}{7.0}{1.9}{refPurplePale}{Node B with TP4}{Pipeline stage 2 owns layers 17-32. Stage-to-stage activations use point-to-point transfer. Microbatches help fill the pipeline.}
+\refineBox{stagea}{0}{1.12}{7.0}{1.9}{dgCloud}{Node A with TP4}{Pipeline stage 1 owns layers 1-16. Four GPU ranks split each layer's matrices and frequently exchange data through collectives over fast local links.}
+\refineBox{stageb}{7.6}{1.12}{7.0}{1.9}{dgCloud}{Node B with TP4}{Pipeline stage 2 owns layers 17-32. Stage-to-stage activations use point-to-point transfer. Microbatches help fill the pipeline.}
 \draw[refine arrow] (stagea.east)--(stageb.west);
 \refineText{0}{3.6}{7.0}{KV arithmetic per GPU}{TP4 splits 8 KV heads evenly. Per token, 2 (K and V) $\times$ 16 layers $\times$ 2 local heads $\times$ 128 elements $\times$ 2 B (BF16) = 16 KiB per GPU.}
 \refineText{7.6}{3.6}{7.0}{Layout and service checks}{GQA can replicate KV if TP ranks exceed KV~heads. Plain TP can duplicate MLA KV, while supported DCP changes the layout. Verify the pinned engine and compare latency and throughput per cost.}
@@ -56,10 +57,10 @@ Exhaust single-GPU levers first - quantization, KV quantization, offloading - be
 \begin{frame}[label=v7-day07-restored-059-b,optional]{MoE Attention and Expert Placement}
 \begin{referencecanvas}
 \refineLead{With wide expert parallelism, attention groups hold request-specific state and route tokens to a separate pool of experts.}
-\refineBox{a}{0}{1.08}{7.0}{1.55}{refSkyPale}{DP attention group A}{Owns an assigned set of requests and its KV pool. Attention may use tensor parallelism within the group.}
-\refineBox{b}{7.6}{1.08}{7.0}{1.55}{refPurplePale}{DP attention group B}{Processes another request set. DP adds throughput and cache capacity without cross-replica per-token attention synchronization.}
-\refineBox{pool}{0}{3.35}{9.2}{1.5}{refGreenPale}{Shared EP expert pool}{Route tokens to their selected experts through all-to-all communication. DeepEP offers supported high-throughput and low-latency kernels. EPLB addresses skewed expert load.}
-\draw[refine arrow] (a.south)--(a.south|-pool.north);\draw[refine arrow] (b.south)--(11.1,2.98)--(7.5,2.98)--(7.5,3.35);
+\refineBox{a}{0}{1.08}{7.0}{1.55}{dgIce}{DP attention group A}{Owns an assigned set of requests and its KV pool. Attention may use tensor parallelism within the group.}
+\refineBox{b}{7.6}{1.08}{7.0}{1.55}{dgLilac}{DP attention group B}{Processes another request set. DP adds throughput and cache capacity without cross-replica per-token attention synchronization.}
+\refineBox{pool}{0}{3.35}{9.2}{1.5}{dgCloud}{Shared EP expert pool}{Route tokens to their selected experts through all-to-all communication. DeepEP offers supported high-throughput and low-latency kernels. EPLB addresses skewed expert load.}
+\draw[refine arrow] (a.south)--(a.south|-pool.north);\draw[refine arrow] (b.south)--(11.1,3.08)--(7.5,3.08)--(7.5,3.35);
 \refineText{9.8}{3.35}{4.8}{Engine-specific sizing}{In the stated vLLM EP configuration, EP size = TP times DP. Verify support, topology and group restart behavior.}
 \refineBand{5.32}{Compare plain-TP MLA cache replication with supported DCP. A cited wide-EP write-up reports about 2.2k tok/s per H200 for its configuration, not a general capacity promise.}
 \canvasSource{Source: vLLM wide-EP and expert-parallel documentation. Optional prefill/decode disaggregation adds a separate KV-transfer contract.}
@@ -89,12 +90,13 @@ Ideal BF16 KV token pool & no fit & 387.6k & 156.9k\\
 \bottomrule
 \end{tabularx}
 {\mlopsfont{detail}\raggedright
-\(B_{\mathrm{KV,rank}}=uM-W/\mathrm{TP}-R\), \quad
-\(b_{\mathrm{KV,rank}}=320\,\mathrm{KiB}/\mathrm{TP}\) for evenly sharded GQA with \(\mathrm{TP}\leq8\).\par
-8k means 8,192 total context tokens. These memory estimates exclude block rounding and latency limits. Replace \(R\) with measured peak overhead; validate FP8 KV quality.\par}
+\textbf{Per GPU rank}\quad \(B_{\mathrm{KV}}=uM-W/\mathrm{TP}-R\), \quad
+\(b_{\mathrm{KV}}=320\,\mathrm{KiB}/\mathrm{TP}\) for evenly sharded GQA, \(\mathrm{TP}\leq8\).\par
+8k = 8,192 tokens. Excludes block rounding and latency limits. Measure peak \(R\) and validate FP8 KV quality.\par}
 \endgroup
 \source{\href{https://vllm.ai/blog/2026-08-07-decode-context-parallelism}{vLLM KV-head sharding}; \href{https://docs.vllm.ai/en/latest/configuration/engine_args/}{vLLM engine memory limits}; illustrative course arithmetic.}
 
+\courseTerms{230.35}{6.85}{\textcolor{termKey}{\textbf{TP2}} and \textcolor{termKey}{\textbf{TP4}} split a replica across two and four \textcolor{termKey}{\textbf{GPUs.}} Each rank has its own memory budget.}
 \end{frame}
 
 \mlopsFrameContext{v7-day07-restored-063}
@@ -106,8 +108,8 @@ Ideal BF16 KV token pool & no fit & 387.6k & 156.9k\\
 \begin{coursevisual}[dense]{1}
 \visualbar{n1}{(0,0)}{Operators}{Compatible KServe multi-node and NIM Operator paths can use LWS; the selected service and release determine the implementation.}
 \visualbar{n2}{([yshift=-\mlopsVisualBarGap]n1.south west)}{LWS group}{\emphk{LeaderWorkerSet}: one leader plus $n-1$ workers that scale, roll and fail as one group}
-\visualbar{n3}{([yshift=-\mlopsVisualBarGap]n2.south west)}{Network fabrics}{Fabrics: NVLink/NVSwitch in-node; InfiniBand, RoCE or EFA between nodes; \tool{NIXL} for KV movement}
-\visualbar{n4}{([yshift=-\mlopsVisualBarGap]n3.south west)}{Disaggregation}{The Endpoint Picker pairs prefill and decode pools. Choose the ratio of prefill to decode workers (xPyD) based on prompt and output lengths.}
+\visualbar{n3}{([yshift=-\mlopsVisualBarGap]n2.south west)}{Network fabrics}{NVLink/NVSwitch within nodes. InfiniBand, RoCE or AWS Elastic Fabric Adapter (EFA) between nodes. \tool{NIXL} for KV movement}
+\visualbar{n4}{([yshift=-\mlopsVisualBarGap]n3.south west)}{Disaggregation}{The Endpoint Picker pairs pools. In xPyD, x workers prefill and y decode. Size each pool for measured prompt and output lengths.}
 \visualbar{n5}{([yshift=-\mlopsVisualBarGap]n4.south west)}{Measured tradeoff}{Compare one pool with chunked prefill against P/D separation. Use measured TTFT/ITL, KV-transfer cost, workload mix and recovery overhead.}
 \visualedge{n1.south}{n2.north}{}
 \draw[course connector] (n2.south) -- (n3.north);
@@ -148,7 +150,7 @@ Ideal BF16 KV token pool & no fit & 387.6k & 156.9k\\
 \mlopsFrameContext{v7-day07-restored-065}
 
 \begin{frame}[label=v7-day07-restored-065,optional]{Sequencing Distributed LLM Deployment Decisions}
-\twocol[0.5]{%
+\pairedcards[0.5]{%
 \begin{bestpractice}
 \begin{itemize}
   \item If the model fits on one device, establish a baseline that meets the quality requirements there. Add parallelism when memory or measured SLO capacity requires it.
@@ -192,5 +194,6 @@ Measure both with:
 \column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Repeat both loads for DP2 with distinct output names. Compare tokens/s, latency and usable KV capacity.\par}
 \end{columns}
 \source{Course repository excerpt, C07.1. File and line references are in Code-examples.csv.}
+\courseTerms{182.88}{7.6}{\textcolor{termKey}{\textbf{DP2}} runs two independent data-parallel replicas. \textcolor{termKey}{\textbf{TP2}} divides one replica’s tensor operations between two \textcolor{termKey}{\textbf{GPUs.}}}
 \end{frame}
 % <<< generated code frame

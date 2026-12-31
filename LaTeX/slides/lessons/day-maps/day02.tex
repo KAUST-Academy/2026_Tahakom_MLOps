@@ -4,12 +4,12 @@
 \dayMapLead{A production pipeline validates incoming data and produces versioned features. Orchestration and recovery controls let teams repeat the run.}
 \dayMapKey
 
-\dayMapLayer{orchestrate}{0}{1.15}{14.6}{.85}{refPurplePale}{Orchestration}{Kubeflow Pipelines / Airflow manage dependencies, schedules and data-event triggers.}
-\dayMapBox{ingest}{0}{2.35}{4.3}{1.95}{refSkyPale}{Batch and stream ingestion}{Collect files, changes or Kafka events. Specify how fresh the data must be and what delivery guarantees apply.}
-\dayMapBox{feature}{5.15}{2.35}{4.3}{1.95}{refGreenPale}{Feature transformation}{Spark / Flink transform data; feature definitions preserve historical availability and online/offline parity.}
-\dayMapBox{valid}{10.3}{2.35}{4.3}{1.95}{refSkyPale}{Validation gates}{Schema, quality and freshness checks accept, quarantine or reject data before downstream use.}
-\dayMapBox{version}{0}{4.60}{7.0}{1.35}{refPale}{Dataset and artifact identity}{DVC / lakeFS; Iceberg or Delta snapshots. Pin retained raw inputs, feature states and produced artifacts.}
-\dayMapBox{reliable}{7.6}{4.60}{7.0}{1.35}{refPurplePale}{Reliable execution}{Idempotent steps, bounded retries, declared cache inputs and lineage support safe replay and reproducibility.}
+\dayMapLayer{orchestrate}{0}{1.15}{14.6}{.85}{dgLilac}{Orchestration}{Kubeflow Pipelines / Airflow manage dependencies, schedules and data-event triggers.}
+\dayMapBox{ingest}{0}{2.35}{4.3}{1.95}{dgIce}{Batch and stream ingestion}{Collect files, changes or Kafka events. Specify how fresh the data must be and what delivery guarantees apply.}
+\dayMapBox{feature}{5.15}{2.35}{4.3}{1.95}{dgSand}{Feature transformation}{Spark / Flink transform data; feature definitions preserve historical availability and online/offline parity.}
+\dayMapBox{valid}{10.3}{2.35}{4.3}{1.95}{dgMint}{Validation gates}{Schema, quality and freshness checks accept, quarantine or reject data before downstream use.}
+\dayMapBox{version}{0}{4.60}{7.0}{1.35}{dgSand}{Dataset and artifact identity}{Record the Data Version Control (DVC) revision, lakeFS commit or Iceberg/Delta snapshot used.}
+\dayMapBox{reliable}{7.6}{4.60}{7.0}{1.35}{dgMint}{Reliable execution}{Idempotent steps, bounded retries, declared cache inputs and lineage support safe replay and reproducibility.}
 \draw[day map data] (ingest.east)--(feature.west);
 \draw[day map data] (feature.east)--(valid.west);
 \foreach \a in {ingest,feature,valid}{\draw[day map control] (orchestrate.south-|\a.north)--(\a.north);}

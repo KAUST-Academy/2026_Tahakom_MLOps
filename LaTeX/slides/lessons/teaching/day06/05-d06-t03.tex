@@ -9,7 +9,7 @@
 \mlopsFrameContext{v7-day06-restored-032}
 
 \begin{frame}[label=v7-day06-restored-032]{Diagnosing GPU Roofline Bottlenecks}
-\courseIntro{Compare arithmetic intensity with the ridge point to identify the limiting resource.}
+\courseIntro{Compare arithmetic intensity with each device’s ridge point, shown in parentheses in FLOP/byte.}
 \renewcommand{\mlopsFigureMaxHeight}{156bp}\begin{mlfigure}[1.0]% --- inlined from figures/day06/slide-roofline.tikz ---
 % Slide variant of day06/roofline.tikz: the legend moves into the empty upper-left
 % region and drops the peak/bandwidth text (it is on the GPU reference table two
@@ -34,19 +34,19 @@
 ]
 % A100: 2.04 TB/s, 312 TF (ridge 153)
 \addplot coordinates {(0.5,1.02) (153,312) (5000,312)};
-\addlegendentry{A100 BF16}
+\addlegendentry{A100 BF16 (153)}
 % H100 SXM: 3.35 TB/s, 989 TF (ridge 295)
 \addplot coordinates {(0.5,1.675) (295,989) (5000,989)};
-\addlegendentry{H100 SXM BF16}
+\addlegendentry{H100 SXM BF16 (295)}
 % H200: 4.8 TB/s, 989 TF (ridge 206)
 \addplot coordinates {(0.5,2.4) (206,989) (5000,989)};
-\addlegendentry{H200 BF16}
+\addlegendentry{H200 BF16 (206)}
 % B200 FP8: 8 TB/s, 4500 TF (ridge 562)
 \addplot coordinates {(0.5,4) (562,4500) (5000,4500)};
-\addlegendentry{B200 FP8 dense}
+\addlegendentry{B200 FP8 dense (562)}
 % B200 FP4: 8 TB/s, 9000 TF (ridge 1125)
 \addplot coordinates {(0.5,4) (1125,9000) (5000,9000)};
-\addlegendentry{B200 FP4 dense}
+\addlegendentry{B200 FP4 dense (1,125)}
 % ridge markers
 \addplot[only marks, mark=*, mark size=1.4pt, mlNavy] coordinates {(153,312) (295,989) (206,989) (562,4500) (1125,9000)};
 % workload regions
@@ -55,12 +55,14 @@
 \node[font=\sffamily\fontsize{9.65bp}{10.5bp}\selectfont, text=mlRed, anchor=south west, align=left] at (axis cs:4.2,730) {LLM decode, batch 1\\Arithmetic intensity\\$\approx$1--4 FLOP/byte\\(memory-bound)};
 \draw[mlTeal!80!black, dashed, line width=0.7pt] (axis cs:300,1) -- (axis cs:300,20000);
 \node[font=\sffamily\fontsize{9.65bp}{10.5bp}\selectfont, text=mlTeal!80!black, anchor=south west, align=left] at (axis cs:540,1.4) {convs, prefill,\\batch GEMM:\\check the ridge};
-\node[font=\sffamily\fontsize{9.65bp}{10.5bp}\selectfont, text=mlNavy, align=left, anchor=north west] at (axis cs:14,17) {ridge points\\153 / 295 / 206 / 562 / 1,125};
+
 \end{axis}
 \end{tikzpicture}
 % --- end figures/day06/slide-roofline.tikz ---
 \end{mlfigure}
 \source{Williams, Waterman, Patterson (2009); H100, H200 and B200 datasheets (Aug 2026).}
+\courseTerms{221.96}{6.9}{General matrix multiplication \textcolor{termKey}{\textbf{(GEMM)}} is a common dense layer operation. The bandwidth of high-bandwidth memory \textcolor{termKey}{\textbf{(HBM)}} limits}
+\courseTerms{230.24}{6.9}{performance when each byte transferred supports little computation.}
 \end{frame}
 
 \mlopsFrameContext{v7-day06-restored-033}
@@ -115,6 +117,8 @@ MIG + MPS & MPS clients inside a MIG instance & MIG boundary plus MPS sharing co
 \bottomrule
 \end{tabularx}
 \begin{keypoint}Use dedicated GPUs when memory, trust or measured SLO requirements exceed the sharing design.\end{keypoint}
+\courseTerms{215.27}{7.6}{Multi-Process Service \textcolor{termKey}{\textbf{(MPS)}} shares \textcolor{termKey}{\textbf{GPU}} execution among processes. Multi-Instance \textcolor{termKey}{\textbf{GPU}} \textcolor{termKey}{\textbf{(MIG)}} partitions supported}
+\courseTerms{224.39}{7.6}{hardware into separate instances.}
 \end{frame}
 
 \mlopsFrameContext{v7-day06-restored-037}
@@ -144,6 +148,8 @@ MIG + MPS & MPS clients inside a MIG instance & MIG boundary plus MPS sharing co
 % --- end figures/day06/gpu-util-vs-sm-active.tikz ---
 \end{mlfigure}
 \source{NVIDIA DCGM feature overview; Beyond nvidia-smi: Tools for Real GPU Performance Metrics, FOSDEM 2026.}
+\courseTerms{213.27}{7.6}{A streaming multiprocessor \textcolor{termKey}{\textbf{(SM)}} runs \textcolor{termKey}{\textbf{GPU}} threads. \textcolor{termKey}{\textbf{GPU}} activity and activity across \textcolor{termKey}{\textbf{SMs}} answer different questions}
+\courseTerms{222.39}{7.6}{about how much of the chip is busy.}
 \end{frame}
 
 \mlopsFrameContext{v7-day06-restored-038}
@@ -173,6 +179,8 @@ MIG + MPS & MPS clients inside a MIG instance & MIG boundary plus MPS sharing co
 \source{NVIDIA DCGM 4.6.1 feature overview (Aug 2026).}
 
 \endgroup
+\courseTerms{211.52}{7.6}{\textcolor{termKey}{\textbf{NVIDIA}} Data Center \textcolor{termKey}{\textbf{GPU}} Manager \textcolor{termKey}{\textbf{(DCGM)}} exposes profiling counters that help distinguish compute activity from}
+\courseTerms{220.64}{7.6}{memory traffic.}
 \end{frame}
 
 \mlopsFrameContext{v19-tool-bridge-28}
@@ -260,7 +268,7 @@ fi
 \vspace{5.5pt}
 \begin{columns}[T,onlytextwidth]
 \column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{1}\enspace Time the mixed FP16 build. Benchmark the saved plan at batches 1, 16 and 64. Measure its size in bytes.\par}
-\column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{2}\enspace Supply calibration data for INT8. Use Polygraphy to check TensorRT outputs against ONNX Runtime.\par}
+\column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{2}\enspace Calibrate INT8. Polygraphy compares both runtimes on the same graph. Test the saved INT8 plan separately and check task quality against FP32.\par}
 \end{columns}
 \source{TensorRT 11.x migration guide. See the Version 4.0 script in lab-updates/ and Code-examples.csv.}
 \end{frame}

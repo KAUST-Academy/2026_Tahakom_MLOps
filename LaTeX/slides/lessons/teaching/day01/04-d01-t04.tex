@@ -12,14 +12,61 @@
 \begingroup
 \trainingintrostyle
 \begin{referencecanvas}
-\fill[white] (0,0) rectangle (14.55,6.00);
-\node[ref text,font=\refLead,text width=14.45cm] at (0,.10) {To run a model across multiple Kubernetes nodes, use the framework's distributed launch settings, synchronize the workers, and coordinate how Kubernetes Jobs start, run, and stop.};
-\refineBox{trainer-overview}{0}{1.50}{7.05}{2.50}{refPurplePale}{\inlineStepTitle{1}{Kubeflow Trainer}}{\textbf{Unified APIs and training runtimes}\\Define reusable settings for launching distributed training and fine-tuning across supported frameworks.}
-\refineBox{jobset-overview}{7.50}{1.50}{7.05}{2.50}{refSkyPale}{\inlineStepTitle{2}{JobSet Controller}}{\textbf{Multi-job coordinated workloads}\\Group related Kubernetes Jobs and apply shared startup, completion, and failure policies.}
-\refineText{0}{4.62}{14.55}{Distributed training architecture}{Trainer defines the launch contract; JobSet coordinates Job lifecycles. Admission, Pod placement, framework synchronization, and checkpoint recovery remain distinct responsibilities.}
+\node[ref text,font=\refLead,text width=14.45cm] at (0,.10) {Kubeflow Trainer coordinates distributed Jobs. In PyTorch DistributedDataParallel (DDP), each worker holds a model replica and synchronizes gradients with its peers.};
+\refineBox{trainer-overview}{0}{.96}{6.67}{1.58}{dgIce}{\inlineStepTitle{1}{Kubeflow Trainer}}{\textbf{Unified APIs and training runtimes}\\Submit a TrainJob via the software development kit (SDK). runtimeRef selects the runtime.}
+\refineBox{jobset-overview}{0}{2.90}{6.67}{1.58}{dgLilac}{\inlineStepTitle{2}{JobSet Controller}}{\textbf{Multi-job coordinated workloads}\\Group related Kubernetes Jobs and apply shared startup, completion, and failure policies.}
+\refineText{0}{4.81}{6.67}{Distributed training architecture}{Trainer sets launch options for training or fine-tuning. JobSet coordinates Jobs. Pods run the code. Admission, Pod placement, framework synchronization, and checkpoint recovery remain distinct responsibilities.}
+% Solid arrows show submission and resource creation. Dashed arrows show configuration.
+\begin{scope}[shift={(6.94,0)}]
+\tikzset{card/.style={rounded corners=2pt,line width=.5pt,dg component},
+  action/.style={draw=dgPlum,line width=.68pt,-{Stealth[length=1.2mm,width=.97mm]}},
+  config/.style={action,draw=dgControl,dash pattern=on 1.45pt off .9pt},
+  txt/.style={inner sep=0pt,text=refInk,font=\refBody},
+  lab/.style={txt,font=\refSmall,text=refMuted,anchor=west},
+  head/.style={txt,font=\refBody\bfseries,text=dgInk}}
+\path[card,dg input,rounded corners=5pt] (0,.92) rectangle (7.61,1.33);
+\node[txt] at (3.805,1.125) {{\bfseries\color{dgInk}Kubeflow Trainer SDK / API} (high-level ML API)};
+\draw[action] (1.70,1.33)--(1.70,1.66);
+\node[lab] at (1.84,1.49) {Submit};
+\path[card,dg object] (0,1.66) rectangle (3.4,2.95);
+\node[head] at (1.70,1.85) {TrainJob};
+\node[txt] at (1.70,2.16) {Training code and model};
+\node[txt] at (1.70,2.47) {Optional dataset initializer};
+\node[txt] at (1.70,2.78) {GPU and CPU requests};
+\path[card,dg object] (4.05,1.66) rectangle (7.61,2.95);
+\node[head,text=dgInk] at (5.83,1.85) {TrainingRuntime or};
+\node[head,text=dgInk] at (5.83,2.16) {ClusterTrainingRuntime};
+\node[txt] at (5.83,2.47) {JobSet template and};
+\node[txt] at (5.83,2.78) {strategy (e.g., PyTorch DDP)};
+\draw[config] (3.08,1.66)--(3.08,1.49)--(5.83,1.49)--(5.83,1.66);
+\node[lab,anchor=center,fill=white,inner xsep=2pt,font=\refSmall\ttfamily,text=dgInk] at (4.46,1.49) {runtimeRef};
+\draw[action] (1.7,2.95)--(1.7,3.36);
+\node[lab] at (1.84,3.155) {Reconciled by};
+\draw[config] (5.83,2.95)--(5.83,3.36);
+\node[lab,anchor=east] at (5.7,3.155) {Template and policies};
+\path[card,dg logic,rounded corners=5pt] (0,3.36) rectangle (7.61,3.69);
+\node[head,text=dgInk] at (3.805,3.525) {Kubeflow Trainer Controller};
+\draw[action] (3.805,3.69)--(3.805,4.10);
+\node[lab] at (3.95,3.895) {Creates};
+\path[card,dg logic] (0,4.10) rectangle (7.61,5.60);
+\node[head] at (3.805,4.25) {JobSet \enspace (example ReplicatedJobs)};
+\node[txt] at (3.805,4.61) {Worker Jobs and an optional launcher Job};
+\node[txt] at (3.805,4.94) {Optional dataset and model initialization Jobs};
+\draw[dgTeal!45] (.17,5.12)--(7.44,5.12);
+\node[txt] at (3.805,5.37) {Configured startup dependencies and ordering};
+\draw[action] (1.7,5.60)--(1.7,5.96);
+\node[lab] at (1.84,5.78) {JobSet controller creates};
+\path[card] (0,5.96) rectangle (3.4,6.42);
+\node[head] at (1.7,6.19) {Kubernetes Jobs};
+\draw[action] (3.4,6.19)--(5.32,6.19);
+\node[txt,font=\refSmall] at (4.36,6.015) {Job controller};
+\node[txt,font=\refSmall] at (4.36,6.36) {creates};
+\path[card,dg component] (5.32,5.96) rectangle (7.61,6.42);
+\node[head,text=dgInk] at (6.465,6.19) {Kubernetes Pods};
+\end{scope}
 \end{referencecanvas}
 \endgroup
-\source{\href{https://trainer.kubeflow.org/en/latest/operator-guides/job-template.html}{Kubeflow Trainer architecture}; \href{https://jobset.sigs.k8s.io/docs/overview/}{JobSet}}
+\source{\href{https://trainer.kubeflow.org/en/latest/operator-guides/job-template.html}{Kubeflow Trainer architecture}; \href{https://trainer.kubeflow.org/en/latest/operator-guides/runtime.html}{Training runtimes}; \href{https://jobset.sigs.k8s.io/docs/overview/}{JobSet}; \href{https://kubernetes.io/docs/concepts/workloads/controllers/job/}{Kubernetes Jobs}}
 \end{frame}
 
 \mlopsFrameContext{v30-intro-kubeflow-trainer}
@@ -28,10 +75,10 @@
 \begingroup
 \trainingintrostyle
 \begin{referencecanvas}
-\path[fill=refPaper,rounded corners=4pt] (-.10,-.10) rectangle (14.65,6.08);
+\path[fill=white,rounded corners=4pt] (-.10,-.10) rectangle (14.65,6.08);
 \node[ref text,text width=14.3cm,font=\refLead] at (0,.10) {A Kubeflow training runtime defines how to launch workers so multiple TrainJobs can reuse the same setup.};
 \trainingcontractdiagram
-\node[ref text,font=\evidenceHeading,text=refPurpleInk] at (0,3.13) {One training API, explicit execution responsibilities};
+\node[ref text,font=\evidenceHeading,text=dgInk] at (0,3.13) {One training API, explicit execution responsibilities};
 \trainingEvidenceRow{3.55}{TrainJob intent}{Describe the training or fine-tuning workload and select an approved runtime.}
 \trainingEvidenceRow{4.25}{Reusable runtime}{TrainingRuntime and ClusterTrainingRuntime define launch settings.}
 \trainingEvidenceRow{4.95}{Managed execution}{The Trainer creates a JobSet. Framework workers still synchronize the training computation.}
@@ -48,7 +95,7 @@
 \begingroup
 \trainingintrostyle
 \begin{referencecanvas}
-\path[fill=refPaper,rounded corners=4pt] (-.10,-.10) rectangle (14.65,6.08);
+\path[fill=white,rounded corners=4pt] (-.10,-.10) rectangle (14.65,6.08);
 \node[ref text,text width=14.3cm,font=\refLead] at (0,.10) {When one worker group fails, the entire computation may fail. Shared rules determine how the related Jobs respond.};
 \jobsetcomparison
 \evidenceCell{0}{3.62}{8.75}{.60}{refSkyPale}{\textbf{Failure policy}\quad First matching rule determines the action. Examples below.}{failure-policy}
@@ -117,7 +164,7 @@
 \begingroup
 \overviewstyle
 \overviewlead{Admit the training gang only if all its workers can run within the required network topology, such as the same rack.}
-\small
+\small\def\mlopsConceptCardHeight{52bp}\vspace{-7bp}
 \begin{columns}[T,onlytextwidth]
 \column{0.317\textwidth}
 \begin{conceptcard}
@@ -138,37 +185,169 @@
 \source{Kueue topology-aware scheduling documentation; Volcano release notes.}
 
 \endgroup
+%
+% Teaching diagram 48 | local coordinates in bp, increasing downwards
+\begin{tikzpicture}[remember picture,overlay]
+\begin{scope}[shift={([xshift=20bp,yshift=-174bp]current page.north west)},x=1bp,y=-1bp,
+ every node/.style={font=\refSmall,text=dgInk,inner sep=0pt,align=center},
+ tile/.style={rounded corners=2pt,line width=.5pt,inner sep=1pt},
+ alert/.style={draw=refRose,fill=refRosePale},
+ path arrow/.style={draw=dgPlum,line width=.72pt,-{Stealth[length=3.6bp,width=3bp]}},
+ signal/.style={path arrow,draw=dgControl,dash pattern=on 2.5bp off 1.6bp}]
+\node[] at (100,0) {\textbf{Four workers fit in rack A}};
+\node[tile,dg outside,minimum width=96bp,minimum height=19bp] at (48,17) {};
+\node[] at (17,17) {Rack A};
+\node[tile,dg component,minimum width=12bp,minimum height=12bp] at (40,17) {1};
+\node[tile,dg component,minimum width=12bp,minimum height=12bp] at (55,17) {1};
+\node[tile,dg component,minimum width=12bp,minimum height=12bp] at (70,17) {1};
+\node[tile,dg component,minimum width=12bp,minimum height=12bp] at (85,17) {1};
+\node[tile,dg outside,minimum width=96bp,minimum height=19bp] at (151,17) {};
+\node[] at (120,17) {Rack B};
+\node[tile,dg neutral,minimum width=12bp,minimum height=12bp] at (143,17) {0};
+\node[tile,dg neutral,minimum width=12bp,minimum height=12bp] at (158,17) {0};
+\node[tile,dg neutral,minimum width=12bp,minimum height=12bp] at (173,17) {0};
+\node[tile,dg neutral,minimum width=12bp,minimum height=12bp] at (188,17) {0};
+\node[] at (312,0) {\textbf{Same total, no single rack fits}};
+\node[tile,dg outside,minimum width=96bp,minimum height=19bp] at (260,17) {};
+\node[] at (229,17) {Rack A};
+\node[tile,dg component,minimum width=12bp,minimum height=12bp] at (252,17) {1};
+\node[tile,dg component,minimum width=12bp,minimum height=12bp] at (267,17) {1};
+\node[tile,dg neutral,minimum width=12bp,minimum height=12bp] at (282,17) {0};
+\node[tile,dg neutral,minimum width=12bp,minimum height=12bp] at (297,17) {0};
+\node[tile,dg outside,minimum width=96bp,minimum height=19bp] at (363,17) {};
+\node[] at (332,17) {Rack B};
+\node[tile,dg component,minimum width=12bp,minimum height=12bp] at (355,17) {1};
+\node[tile,dg component,minimum width=12bp,minimum height=12bp] at (370,17) {1};
+\node[tile,dg neutral,minimum width=12bp,minimum height=12bp] at (385,17) {0};
+\node[tile,dg neutral,minimum width=12bp,minimum height=12bp] at (400,17) {0};
+\node[] at (207,34) {Each worker needs one GPU. Each box shows the number of free GPUs on one host.};
+\end{scope}
+\end{tikzpicture}
 \end{frame}
 
 \mlopsFrameContext{v7-day01-restored-034}
 
-\begin{frame}[label=v7-day01-restored-034]{Prioritizing Training and Inference Placement}
-\courseIntro{Training workers often benefit from fast local links, while serving replicas may need separate failure domains to stay available.}
-\begin{itemize}
-  \item Training: bin-pack (\inlinecode{MostAllocated} / \inlinecode{RequestedToCapacityRatio} scoring) to keep whole NVLink sets free
-  \item Inference: spread across nodes/zones with \inlinecode{PodTopologySpread} + PDBs; pack \emph{within} MIG/MPS pools for utilization
-  \item Fragmentation KPI: GPUs left idle because no node has enough free GPUs for the smallest job
-  \item Example PriorityClass policy: \inlinecode{prod-inference} \(>\) \inlinecode{prod-training} \(>\) \inlinecode{dev-interactive} \(>\) \inlinecode{best-effort}
-  \item Kueue adds queue-level preemption and fair sharing (weights, usage-over-time)
-\end{itemize}
-\begin{keypoint}
-Guarantee = configured entitlement; borrowing = opportunistic. Preempt a workload only if its approved recovery plan allows it to resume from a durable checkpoint or restart safely and idempotently. Protect non-recoverable work through explicit policy.
-\end{keypoint}
+\begin{frame}[label=v7-day01-restored-034]{\texorpdfstring{\fontsize{12.4bp}{13.5bp}\selectfont}{}Prioritizing Training and Inference Placement}
+\begingroup
+\trainingintrostyle
+\begin{referencecanvas}
+\node[ref text,font=\refLead,text width=6.90cm] at (0,.02) {Training workers often benefit from fast local links. Serving replicas may need separate failure domains to stay available.};
+\foreach \y/\body in {
+1.04/{\textbf{Training:} Bin-packing favors fuller nodes. Use topology-aware allocation to keep NVLink domains intact.},
+2.05/{\textbf{Inference:} Spread replicas across nodes or zones. Pack within MIG or MPS pools for efficiency.},
+2.79/{\textbf{Key performance indicator (KPI):} Count idle GPUs if no eligible node fits the smallest waiting job.},
+3.52/{\textbf{Example Pod priorities:} \inlinecode{prod-inference} \(>\) \inlinecode{prod-training} \(>\) \inlinecode{dev-interactive} \(>\) \inlinecode{best-effort}},
+4.24/{\textbf{Kueue:} Fair Sharing uses weighted shares. Admission Fair Sharing uses past LocalQueue resource usage.}}{
+\fill[brandaccent] (0,\y+.08) rectangle ++(.105,.105);
+\node[ref text,text=refInk,text width=6.64cm] at (.22,\y) {\body};}
+\path[rounded corners=2pt,fill=brandaccent!14] (0,5.15) rectangle (6.90,6.47);
+\node[ref text,text=refInk,text width=6.65cm,font=\sffamily\fontsize{6.8bp}{8bp}\selectfont] at (.12,5.24) {{\bfseries\color{refGreenInk}Key point}\quad The guarantee is the configured quota. Borrowing depends on spare capacity. Preempt only if the approved plan allows durable checkpoint recovery or a safe, idempotent restart. Protect non-recoverable work by policy.};
+% The direct path bypasses Kueue. Dashed arrows denote references or policy inputs.
+\begin{scope}[shift={(7.13,0)}]
+\tikzset{card/.style={rounded corners=2pt,line width=.5pt,dg component},
+  policy/.style={card,dg outside,dash pattern=on 2pt off 1pt},
+  action/.style={draw=dgPlum,line width=.68pt,-{Stealth[length=1.2mm,width=.97mm]}},
+  config/.style={action,draw=dgControl,dash pattern=on 1.45pt off .9pt},
+  txt/.style={inner sep=0pt,text=refInk,font=\refBody},
+  code/.style={txt,font=\refSmall\ttfamily},
+  lab/.style={txt,font=\refSmall,text=refMuted,anchor=west},
+  head/.style={txt,font=\refBody\bfseries,text=dgInk}}
+\path[card,dg input] (0,.02) rectangle (3.77,1.02);
+\node[head] at (1.885,.21) {Workloads};
+\node[txt] at (1.885,.52) {GPU-intensive training Job};
+\node[txt] at (1.885,.83) {HA inference Deployment};
+\path[policy] (4.30,.02) rectangle (7.42,1.02);
+\node[code,text=dgInk] at (5.86,.21) {PriorityClass};
+\node[code] at (5.86,.52) {priorityClassName};
+\node[txt] at (5.86,.83) {sets Pod priority};
+\draw[config] (3.77,.52)--(4.3,.52);
+\draw[action] (1.885,1.02)--(1.885,1.39);
+\node[lab] at (2.02,1.20) {Kueue-managed};
+\path[card,dg object] (0,1.39) rectangle (3.77,3.07);
+\node[head] at (1.885,1.57) {Kueue admission};
+\node[txt,font=\refSmall] at (1.885,1.85) {Reserve quota and run checks.};
+\node[txt,font=\refSmall] at (1.885,2.10) {Apply fair sharing and};
+\node[txt,font=\refSmall] at (1.885,2.35) {preemption per queue policy.};
+\node[txt,font=\refSmall] at (1.885,2.62) {Plain Pod integration admits};
+\node[txt,font=\refSmall] at (1.885,2.87) {each Deployment Pod separately.};
+\path[policy] (4.3,1.39) rectangle (7.42,2.41);
+\node[code,text=dgInk] at (5.86,1.59) {WorkloadPriorityClass};
+\node[txt] at (5.86,1.91) {Optional independent};
+\node[txt] at (5.86,2.22) {admission priority};
+\draw[config] (4.30,1.90)--(3.77,1.90);
+\draw[action] (1.885,3.07)--(1.885,3.45);
+\node[lab] at (2.03,3.26) {Admitted};
+\draw[action] (3.77,.87)--(4.035,.87)--(4.035,1.20)--(7.52,1.20)--(7.52,3.26)--(6.8,3.26)--(6.8,3.45);
+\node[lab,anchor=east,fill=white,inner xsep=2pt] at (6.82,1.20) {Without Kueue};
+\path[card,dg logic,rounded corners=5pt] (0,3.45) rectangle (7.42,5.11);
+\node[head] at (3.71,3.64) {kube-scheduler places eligible Pods};
+\node[code] at (3.71,3.96) {\textnormal{Config file: }KubeSchedulerConfiguration};
+\draw[dgTeal!45] (.14,4.13)--(7.28,4.13);
+\node[txt] at (3.71,4.30) {\inlinecode{NodeResourcesFit} scoring: set GPU resource weights};
+\node[code] at (3.71,4.61) {MostAllocated or RequestedToCapacityRatio};
+\node[txt] at (3.71,4.96) {\inlinecode{PodTopologySpread} for inference replicas};
+\draw[action] (1.885,5.11)--(1.885,5.53);
+\node[lab] at (2.02,5.32) {Binds Pod to node};
+\path[card,dg component] (0,5.53) rectangle (4.32,6.47);
+\node[head,text=dgInk] at (2.16,5.68) {Node and GPU placement};
+\node[txt] at (2.16,6.00) {Expose GPUs and label};
+\node[txt] at (2.16,6.31) {nodes by rack and zone.};
+\path[policy] (4.54,5.53) rectangle (7.42,6.47);
+\node[head,text=dgInk] at (5.98,5.68) {\fontsize{6.7bp}{7bp}\selectfont Pod disruption budget};
+\node[txt] at (5.98,6.00) {A PDB limits voluntary};
+\node[txt] at (5.98,6.31) {Pod evictions.};
+\end{scope}
+\end{referencecanvas}
+\endgroup
+\source{\href{https://kubernetes.io/docs/concepts/scheduling-eviction/resource-bin-packing/}{Kubernetes bin packing}; \href{https://kubernetes.io/docs/concepts/workloads/pods/disruptions/}{Pod disruptions}; \href{https://kueue.sigs.k8s.io/docs/concepts/admission/}{Kueue admission}; \href{https://kueue.sigs.k8s.io/docs/tasks/run/deployment/}{Deployments}; \href{https://kueue.sigs.k8s.io/docs/concepts/workload_priority_class/}{Workload priority}}
 \end{frame}
 
 \mlopsFrameContext{v7-day01-core-015}
 
 \begin{frame}[label=v7-day01-core-015]{Controlling Queueing and Admission}
 \begingroup
-\overviewstyle
-\overviewlead{Admission determines which workloads may start, so measure time in the queue separately from time spent running.}
-\begin{traininggrid}{2}
-\trainingcard[\mlopsCardGridHeight]{Queue decision}{A queue decides which waiting workload may consume capacity next.}
-\trainingcard[\mlopsCardGridHeight]{Sharing policy}{Quotas and priorities express the policy for sharing a cluster.}
-\trainingcard[\mlopsCardGridHeight]{Whole workload admission}{Check whether enough resources are available for the workload to make progress before admitting it.}
-\trainingcard[\mlopsCardGridHeight]{Queue wait}{Track submission to admission, admission to start and start to finish.}
-\end{traininggrid}
+\trainingintrostyle
+\begin{referencecanvas}
+\node[ref text,text=refInk,font=\refLead] at (0,.01) {Measure queue wait, startup time and execution time separately to identify where delays occur.};
+\foreach \top/\bottom/\heading/\detail in {
+.49/1.93/{Queue decision}/{Kueue selects the next eligible workload using the policies of the ClusterQueue referenced by the LocalQueue.},
+2.04/3.17/{Sharing policy}/{Quotas and priorities govern how workloads share cluster capacity.},
+3.28/4.72/{Whole workload admission}/{Kueue checks quota for the requested workload. Admission does not guarantee that suitable nodes are free.},
+4.83/6.48/{Workload timing}/{Measure queue wait from submission to admission, startup from admission to start, and execution from start to finish.}}{
+\path[fill=refPale,rounded corners=2.5pt] (0,\top) rectangle (5.48,\bottom);
+\node[ref text,text=dgInk,font=\refHeading] at (.16,\top+.10) {\heading};
+\node[ref text,text width=5.17cm] at (.16,\top+.46) {\detail};}
+\begin{scope}[shift={(5.66,0)}]
+\tikzset{phase/.style={rounded corners=2.5pt,line width=.45pt},
+  phase title/.style={ref text,font=\refHeading},
+  phase text/.style={ref text,text=refInk,text width=7.83cm},
+  interval/.style={anchor=north east,inner sep=0pt,font=\refSmall\bfseries,text=refMuted},
+  milestone/.style={circle,inner sep=0pt,minimum size=.44cm,text=white,font=\refHeading},
+  later/.style={draw=dgPlum,line width=.8pt,-{Stealth[length=1.5mm,width=1.25mm]}}}
+\path[phase,dg input] (.72,.49) rectangle (8.89,1.56);
+\node[phase title,text=dgInk] at (.89,.57) {Submission};
+\node[interval] at (8.72,.61) {Queue wait};
+\node[phase text] at (.89,.91) {A user creates a Job, TrainJob or Pod through the Kubernetes API and specifies a Kueue LocalQueue.};
+\path[phase,dg object] (.72,1.67) rectangle (8.89,3.02);
+\node[phase title,text=dgInk] at (.89,1.75) {Admission};
+\node[phase text] at (.89,2.09) {Kueue considers priority and any enabled fair-sharing policies. It reserves quota for a matching resource flavor and checks topology if enabled. Required admission checks must pass.};
+\path[phase,dg logic] (.72,3.13) rectangle (8.89,5.30);
+\node[phase title,text=dgInk] at (.89,3.21) {Scheduling};
+\node[interval] at (8.72,3.25) {Scheduling and startup};
+\node[phase text] at (.89,3.52) {Controllers release admitted work and create Jobs or Pods as needed. The scheduler selects nodes. NVLink and MIG need compatible GPU allocation. MostAllocated favors fuller nodes.};
+\node[ref text,text width=7.83cm,font=\refSmall] at (.89,4.66) {RequestedToCapacityRatio maps the requested share of capacity to a score using a configured curve. Inference: PodTopologySpread.};
+\path[phase,dg component] (.72,5.41) rectangle (8.89,6.48);
+\node[phase title,text=dgInk] at (.89,5.49) {Readiness};
+\node[interval] at (8.72,5.53) {Initialization};
+\node[phase text] at (.89,5.82) {Training workers initialize and synchronize as needed. Inference replicas can serve traffic after configured readiness checks pass.};
+\foreach \n/\y/\c in {1/.73/dgBlue,2/1.91/dgGold,3/3.37/dgViolet,4/5.65/dgTeal}
+  \node[milestone,fill=\c] (phase\n) at (.35,\y-.022) {\n};
+\foreach \a/\b in {1/2,2/3,3/4}
+  \draw[later,shorten <=1pt,shorten >=1pt] (phase\a.south)--(phase\b.north);
+\end{scope}
+\end{referencecanvas}
 \endgroup
+\source{\href{https://kueue.sigs.k8s.io/docs/concepts/admission/}{Kueue admission}; \href{https://kubernetes.io/docs/concepts/scheduling-eviction/resource-bin-packing/}{Kubernetes resource bin packing}; \href{https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/}{Pod lifecycle}}
 \end{frame}
 
 \mlopsFrameContext{v7-day01-core-016}
@@ -178,9 +357,11 @@ Guarantee = configured entitlement; borrowing = opportunistic. Preempt a workloa
 \overviewstyle
 \overviewlead{Make retries safe, publish outputs atomically, and test that the job can resume from a checkpoint after an interruption.}
 \begin{coursevisual}[standard]{3}
+\visualrow{%
 \visualnode{r1}{(0,0)}{1 Safe retry}{A retry is safe when repeated work produces a consistent final state.}
 \visualnode{r2}{(4.95,0)}{2 Atomic outputs}{Store intermediate artifacts under a unique run ID and publish the completed outputs atomically.}
 \visualnode{r3}{(9.9,0)}{3 Resumable state}{A checkpoint must include the state needed to resume the work.}
+}
 \visualanchor{inputrow}{(r1)(r2)(r3)}
 \visualbar{r4}{([yshift=-\mlopsVisualRowGap]inputrow.south west)}{4 Recovery verification}{Verify recovery by interrupting a run and checking the resumed result.}
 \coordinate (verificationjoin) at ([yshift=-0.14cm]inputrow.south);
@@ -199,9 +380,9 @@ Guarantee = configured entitlement; borrowing = opportunistic. Preempt a workloa
 \begin{referencecanvas}
 \hyphenpenalty=10000\relax
 \refineLead{Slurm allocates resources to queued HPC jobs and launches their training processes.}
-\refineBox{flow0}{0.0}{1.2}{4.45}{2.55}{refPurplePale}{\inlineStepTitle{1}{Queue and prioritize}}{Apply configured job priorities, fair-share accounting and queue policy.}
-\refineBox{flow1}{5.075}{1.2}{4.45}{2.55}{refSkyPale}{\inlineStepTitle{2}{Reserve requested resources}}{Allocate the requested CPU/GPU resources across nodes. Partial-node allocation is supported; exclusivity is optional.}
-\refineBox{flow2}{10.15}{1.2}{4.45}{2.55}{refGreenPale}{\inlineStepTitle{3}{Launch parallel workers}}{Start distributed tasks inside the allocation. The training framework coordinates model state and synchronization.}
+\refineBox{flow0}{0.0}{1.2}{4.45}{2.55}{dgIce}{\inlineStepTitle{1}{Queue and prioritize}}{Apply configured job priorities, fair-share accounting and queue policy.}
+\refineBox{flow1}{5.075}{1.2}{4.45}{2.55}{dgLilac}{\inlineStepTitle{2}{Reserve requested resources}}{Allocate the requested CPU/GPU resources across nodes. Partial-node allocation is supported; exclusivity is optional.}
+\refineBox{flow2}{10.15}{1.2}{4.45}{2.55}{dgMint}{\inlineStepTitle{3}{Launch parallel workers}}{Start distributed tasks inside the allocation. The training framework coordinates model state and synchronization.}
 \draw[refine arrow] (flow0.east) -- (flow1.west);
 \draw[refine arrow] (flow1.east) -- (flow2.west);
 \refineText{0}{4.18}{7.0}{Architectural role}{Slurm manages the job lifecycle. The application restores its training state after a failure.}
@@ -210,6 +391,7 @@ Guarantee = configured entitlement; borrowing = opportunistic. Preempt a workloa
 \end{referencecanvas}
 
 
+\courseTerms{222.83}{7.6}{High-performance computing \textcolor{termKey}{\textbf{(HPC)}} clusters use schedulers such as Slurm to allocate nodes and accelerators to jobs.}
 \end{frame}
 
 \mlopsFrameContext{v7-day01-restored-046}
@@ -222,8 +404,8 @@ Guarantee = configured entitlement; borrowing = opportunistic. Preempt a workloa
 \fill[refSkyPale] (3.25,1.00) rectangle (8.925,1.65);
 \fill[refPurplePale] (8.925,1.00) rectangle (14.60,1.65);
 \node[ref text,font=\refHeading] at (0.15,1.22) {Dimension};
-\node[ref text,font=\refHeading,text=refSky] at (3.40,1.22) {Slurm};
-\node[ref text,font=\refHeading,text=refPurpleInk] at (9.075,1.22) {Kubernetes};
+\node[ref text,font=\refHeading,text=dgInk] at (3.40,1.22) {Slurm};
+\node[ref text,font=\refHeading,text=dgInk] at (9.075,1.22) {Kubernetes};
 \fill[refPale] (3.25,1.65) rectangle (14.60,4.30);
 \node[ref text,font=\refHeading,text width=2.80cm] at (0.15,1.90) {Primary Workload};
 \node[ref text,text width=5.25cm] at (3.40,1.90) {Batch HPC and monolithic model training};
@@ -235,7 +417,7 @@ Guarantee = configured entitlement; borrowing = opportunistic. Preempt a workloa
 \node[ref text,text width=5.25cm] at (3.40,3.57) {HPC-literate research and supercomputing teams};
 \node[ref text,text width=5.20cm] at (9.075,3.57) {Cloud-native enterprise platform operations};
 \infraPanel{0}{4.60}{14.60}{1.20}{refGreenPale}
-\node[ref text,font=\refHeading,text=refGreenInk] at (0.20,4.76) {Selection Rule of Thumb};
+\node[ref text,font=\refHeading,text=dgInk] at (0.20,4.76) {Selection Rule of Thumb};
 \node[ref text,font=\refBody,text width=14.20cm] at (0.20,5.19) {Illustrative workload mix: over 80\% of GPU-hours in batch training with HPC-focused teams favors Slurm. A mix of training, continuous inference, data pipelines, and web services favors Kubernetes with queueing.};
 \canvasSource{Sources: Slurm overview; Kubernetes concepts. The 80\% example is an instructional heuristic.}
 \end{referencecanvas}
@@ -269,5 +451,6 @@ containers:
 \column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Check CPU, memory and GPU quotas before submission. The job requests 8 CPUs and 32 GiB.\par}
 \end{columns}
 \source{Course repository excerpt, C03.1. File and line references are in Code-examples.csv.}
+\courseTerms{222.08}{7.6}{A rank identifies one process in a distributed run. Two ranks can run on the same node.}
 \end{frame}
 % <<< generated code frame

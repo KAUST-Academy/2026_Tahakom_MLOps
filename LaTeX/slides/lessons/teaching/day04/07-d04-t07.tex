@@ -98,7 +98,7 @@
 \begin{referencecanvas}
 \hyphenpenalty=10000\relax
 \refineLead{Before rolling back or applying a forward fix, check which data has already changed and what downstream consumers now require.}
-\path[fill=refSkyPale] (0,1.1) rectangle (14.6,1.72);
+\begin{scope}[yshift=7bp]\path[fill=refSkyPale] (0,1.1) rectangle (14.6,1.72);
 \node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.860cm] at (0.170,1.28) {Change type};
 \node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=4.910cm] at (3.370,1.28) {Compatible rollback};
 \node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=5.810cm] at (8.620,1.28) {Forward recovery alternative};
@@ -113,8 +113,26 @@
 \node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.860cm] at (0.170,4.337) {Written data or side effect};
 \node[ref text,font=\refineBodyFont,text=refMuted,text width=4.910cm] at (3.370,4.337) {Restore a verified snapshot only when the recovery contract permits it};
 \node[ref text,font=\refineBodyFont,text=refMuted,text width=5.810cm] at (8.620,4.337) {Assign an owner to reconcile outputs or compensate for effects that have already been committed.};
-\refineBand{5.65}{Select the recovery path before release. Model rollback, data restoration and compensation have different effects and timing.}
+\end{scope}\path[fill=refSkyPale,rounded corners=2pt] (0,5.24) rectangle (14.6,5.69);\node[ref text,font=\refineSmallFont] at (.17,5.34) {Select the recovery path before release. Model rollback, data restoration and compensation have different effects and timing.};
 \end{referencecanvas}
+%
+% Teaching diagram 285 | local coordinates in bp, increasing downwards
+\begin{tikzpicture}[remember picture,overlay]
+\begin{scope}[shift={([xshift=20bp,yshift=-225bp]current page.north west)},x=1bp,y=-1bp,
+ every node/.style={font=\refSmall,text=dgInk,inner sep=0pt,align=center},
+ tile/.style={rounded corners=2pt,line width=.5pt,inner sep=1pt},
+ alert/.style={draw=refRose,fill=refRosePale},
+ path arrow/.style={draw=dgPlum,line width=.72pt,-{Stealth[length=3.6bp,width=3bp]}},
+ signal/.style={path arrow,draw=dgControl,dash pattern=on 2.5bp off 1.6bp}]
+\node[tile,dg logic,minimum width=178bp,minimum height=22bp] at (90,0) {Can the previous release safely use the\\current data and interfaces?};
+\draw[path arrow] (179, 0) -- (189, 0) -- (189, -9) -- (219, -9);
+\node[fill=white,inner sep=1bp] at (204,-9) {Yes};
+\node[tile,dg component,minimum width=194bp,minimum height=13bp] at (316,-9) {Roll back if safe. Verify restored data separately.};
+\draw[path arrow] (179, 0) -- (189, 0) -- (189, 9) -- (219, 9);
+\node[fill=white,inner sep=1bp] at (204,9) {No};
+\node[tile,dg object,minimum width=194bp,minimum height=13bp] at (316,9) {Fix forward. Reconcile committed side effects.};
+\end{scope}
+\end{tikzpicture}
 \end{frame}
 
 \mlopsFrameContext{v7-day04-core-157}
@@ -124,7 +142,7 @@
 \twocol[0.52]{%
 \begin{itemize}
   \item Six parts: detect, decide, execute, verify, communicate, post-mortem
-  \item Rehearse the rollback outside emergencies and measure MTTR each time.
+  \item Record the time from rollback initiation to verified service restoration for each drill.
   \item Keep break-glass access separate and audited
 \end{itemize}
 }{%
@@ -133,6 +151,8 @@
 \end{warning}
 }
 \source{ML Test Score guidance on practicing rollback; expand-migrate-contract schema evolution (Day 2).}
+\courseTerms{161.88}{7.6}{Average comparable drills to get mean time to restore \textcolor{termKey}{\textbf{(MTTR).}} Incident resolution can take longer.}
+\courseTerms{171.00}{7.6}{Break-glass access grants emergency permissions. Record who used them, why and when access ended.}
 \end{frame}
 
 % >>> generated code frame (gen_codeframes.py)

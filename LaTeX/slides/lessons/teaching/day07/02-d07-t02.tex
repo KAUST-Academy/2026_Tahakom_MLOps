@@ -9,9 +9,9 @@
 \mlopsFrameContext{v7-day07-core-245}
 
 \begin{frame}[label=v7-day07-core-245]{Separating LLM Application Service Tiers}
-\courseIntro{Follow a request from the client to the model to see where authentication, application logic and token generation belong.}
+\courseIntro{Trace a request through authentication, application logic and token generation.}
 \begin{mlfigure}% --- inlined from figures/day07/reference-architecture.tikz ---
-\begin{tikzpicture}[node distance=5mm and 7mm, font=\sffamily\scriptsize]
+\begin{tikzpicture}[node distance=5mm and 5mm, font=\sffamily\fontsize{9.8bp}{10.5bp}\selectfont]
   % main request path, left to right
   \node[actor] (client) {\faUser\ client app};
   \node[svc, right=of client, align=center, minimum width=26mm] (gw) {AI gateway\\authN/Z, token budgets,\\routing, PII, audit};
@@ -23,26 +23,33 @@
   \draw[flow] (orch) -- (rails);
   \draw[flow] (rails) -- (engines);
   % fallback
-  \node[external, above=9mm of engines, align=center] (saas) {fallback provider\\(SaaS)};
-  \draw[flow red, dashed] (gw.north) |- node[edge label,font=\sffamily\small, pos=0.75]{fallback on 5xx / 429 / policy} (saas.west);
+  \node[external, above=6mm of engines, align=center] (saas) {fallback provider\\(SaaS)};
+  \node[bad,above=6mm of rails,align=center] (deny) {Policy denial\\Stop request};
+  \draw[flow red] (rails.north) -- (deny.south);
+  \draw[flow teal,dashed] (engines.north) -- (saas.south);
+
   % caches row
-  \node[storage, below=9mm of gw, align=center] (c2) {gateway cache\\exact / semantic};
-  \node[storage, below=9mm of engines, align=center] (c3) {engine KV / prefix cache\\(PagedAttention, radix)};
-  \node[storage, right=of saas, align=center] (c1) {provider prompt cache\\reads $\approx 0.1\times$ input price};
+  \node[storage, below=6mm of gw, align=center] (c2) {gateway cache\\exact / semantic};
+  \node[storage, below=6mm of engines, align=center] (c3) {engine KV / prefix cache\\(PagedAttention, radix)};
+  \node[storage, right=of saas, align=center] (c1) {Prompt cache\\Example read cost\\$0.1\times$ input price};
   \draw[flow both, thin] (gw) -- (c2);
   \draw[flow both, thin] (engines) -- (c3);
   \draw[flow both, thin] (saas) -- (c1);
   % retrieval
-  \node[db, below=9mm of orch] (vdb) {vector DB\\+ reranker};
+  \node[db, below=6mm of orch] (vdb) {vector DB\\+ reranker};
   \draw[flow both, thin] (orch) -- (vdb);
   % observability bus
-  \node[layer, below=8mm of vdb, minimum width=118mm, align=center] (obs) {observability plane: one trace per request tree \(\cdot\) tokens and cost per span \(\cdot\) prompt version \(\cdot\) fallback and block events};
+  \node[layer, below=5mm of vdb, minimum width=118mm, align=center] (obs) {observability plane: one trace per request tree \(\cdot\) tokens and cost per span \(\cdot\) prompt version \(\cdot\) fallback and block events};
   \draw[flow gray, thin] (c2.south) -- (obs.north -| c2.south);
   \draw[flow gray, thin] (vdb.south) -- (obs.north -| vdb.south);
   \draw[flow gray, thin] (c3.south) -- (obs.north -| c3.south);
 \end{tikzpicture}
 % --- end figures/day07/reference-architecture.tikz ---
 \end{mlfigure}
+\courseTerms{204.5}{7.6}{\textcolor{termKey}{\textbf{Fallback}} Retry eligible 5xx or 429 responses only when policy permits. Apply the same input and output checks}
+\courseTerms{213.62}{7.6}{to every fallback call.}
+\courseTerms{227.0}{7.6}{Retrieval-augmented generation \textcolor{termKey}{\textbf{(RAG)}} adds retrieved context to the prompt before generation.}
+
 \end{frame}
 
 \mlopsFrameContext{v7-day07-core-248}
@@ -75,6 +82,7 @@
 \refineText{0}{4.05}{8.1}{Reject or degrade explicitly}{If no approved backend can respond before the deadline, return a documented error or switch to an approved degraded mode.}
 \refineBand{5.65}{Record alias, tenant, policy revision, selected backend, actual usage, fallback reason and final outcome. Treat fallback rate as an SLI.}
 \end{referencecanvas}
+\courseTerms{234.33}{7.6}{A service level indicator \textcolor{termKey}{\textbf{(SLI)}} measures service behavior. Fallback rate measures how often requests switch backends.}
 \end{frame}
 
 \mlopsFrameContext{v30-intro-litellm}
@@ -82,13 +90,13 @@
 \begin{frame}[label=v30-intro-litellm,optional]{LiteLLM Model Gateway}
 \begin{referencecanvas}
 \toolLead{LiteLLM Proxy routes application requests to approved models and enforces access and spending policies.}
-\toolNode{n0}{0}{1.65}{3.8}{1.45}{refSkyPale}{Application call}{Use a shared API and a configured model alias}
-\toolNode{n1}{4.65}{1.65}{4.5}{1.45}{refPurplePale}{LiteLLM gateway}{Apply access, routing, usage and budget policies}
-\toolNode{n2}{10}{1.05}{4.6}{1.18}{refGreenPale}{Hosted provider}{Forward to an approved external model API}
-\toolNode{n3}{10}{2.55}{4.6}{1.18}{refPale}{Self-hosted engine}{Forward to a compatible private serving endpoint}
+\toolNode{n0}{0}{1.65}{3.8}{1.45}{dgIce}{Application call}{Use a shared API and a configured model alias}
+\toolNode{n1}{4.65}{1.65}{4.5}{1.45}{dgLilac}{LiteLLM gateway}{Apply access, routing, usage and budget policies}
+\toolNode{n2}{10}{1.05}{4.6}{1.18}{dgMint}{Hosted provider}{Forward to an approved external model API}
+\toolNode{n3}{10}{2.55}{4.6}{1.18}{dgMint}{Self-hosted engine}{Forward to a compatible private serving endpoint}
 \draw[tool arrow] (n0.east) -- (n1.west);
-\draw[tool arrow] (n1.east) -- (n2.west);
-\draw[tool arrow] (n1.east) -- (n3.west);
+\draw[tool arrow] (n1.east) -- ++(.4,0) |- (n2.west);
+\draw[tool arrow] ([xshift=4mm]n1.east) |- (n3.west);
 \toolNote{0}{3.9}{7.0}{Central operations}{Maintain model aliases, routing and fallback behavior once rather than separately in every application.}
 \toolNote{7.6}{3.9}{7.0}{Compatibility and privacy}{Validate provider-specific semantics, streaming and data handling. The gateway does not execute model kernels.}
 \toolTakeaway{Choose a shared gateway when teams need consistent access and spending controls across multiple backends.}
@@ -121,10 +129,10 @@ Apply Day 3's model release process to prompts. Evaluate the new version before 
 \lefthyphenmin=3\relax\righthyphenmin=3\relax\uchyph=0\relax
 \begin{referencecanvas}
 \refineLead{One pipeline builds a versioned index from documents. A second uses that index to retrieve context for each query. Evaluate both before release.}
-\refineBox{rag0}{0.0}{1.15}{4.45}{2.0}{refPurplePale}{Prepare trusted content}{Ingest authorized documents. Clean, chunk and retain document/chunk identities.}
-\refineBox{rag1}{5.075}{1.15}{4.45}{2.0}{refSkyPale}{Publish an index revision}{Embed with a pinned encoder. Build and validate a corpus/index snapshot.}
+\refineBox{rag0}{0.0}{1.15}{4.45}{2.0}{dgLilac}{Prepare trusted content}{Ingest authorized documents. Clean, chunk and retain document/chunk identities.}
+\refineBox{rag1}{5.075}{1.15}{4.45}{2.0}{dgMint}{Publish an index revision}{Embed with a pinned encoder. Build and validate a corpus/index snapshot.}
 \draw[refine arrow] (rag0.east) -- (rag1.west);
-\refineBox{rag2}{10.15}{1.15}{4.45}{2.0}{refGreenPale}{Resolve query context}{Use a query encoder compatible with the index. Retrieve and rerank authorized chunks, then fit them into the context budget.}
+\refineBox{rag2}{10.15}{1.15}{4.45}{2.0}{dgLilac}{Resolve query context}{Use a query encoder compatible with the index. Retrieve and rerank authorized chunks, then fit them into the context budget.}
 \draw[refine arrow] (rag1.east) -- (rag2.west);
 \refineText{0}{3.85}{7.0}{Retrieval relevance}{Recall@k measures the fraction of known relevant items retrieved in the top k. Context precision measures the relevant fraction of the supplied context under the chosen item/judgment definition.}
 \refineText{7.55}{3.85}{7.05}{Release contract}{Record the corpus snapshot, chunking settings, encoder and access policy for each index revision. Test representative queries, tenant isolation and freshness before a controlled swap.}
@@ -135,7 +143,7 @@ Apply Day 3's model release process to prompts. Evaluate the new version before 
 \mlopsFrameContext{v7-day07-core-250}
 
 \begin{frame}[label=v7-day07-core-250,optional]{Budgeting Retrieval Latency Within TTFT}
-\courseIntro{Retrieval consumes part of the time-to-first-token budget before the model can begin responding.}\vspace{6bp}
+\courseIntro{Approximate nearest neighbor (ANN) search finds likely matches and adds to the time to first token (TTFT).}\vspace{6bp}
 \twocol[0.56]{%
 \begin{mlfigure}% --- inlined from figures/day07/rag-pipeline.tikz ---
 \begin{tikzpicture}[x=1mm,y=-1mm,
@@ -164,7 +172,7 @@ Apply Day 3's model release process to prompts. Evaluate the new version before 
   \item Include queueing, prompt assembly and prefill in the full TTFT budget.
   \item Bind index revision to encoder, chunking, corpus snapshot and access policy. Verify query/document embedding compatibility.
   \item Prefer validated blue/green index swaps; use controlled alternatives only with consistent query/version semantics
-  \item Per-tenant collections with ACLs (OWASP LLM08)
+  \item Per-tenant collections with access control lists (ACLs) (OWASP LLM08)
 \end{itemize}
 }
 \source{OWASP Top 10 for LLM Applications (2025).}
@@ -176,13 +184,13 @@ Apply Day 3's model release process to prompts. Evaluate the new version before 
 \hyphenpenalty=10000\relax\exhyphenpenalty=10000\relax
 \begin{referencecanvas}
 \toolLead{NeMo Guardrails lets you program checks for an LLM application's inputs, dialogue, retrieved content, tool calls and outputs.}
-\toolNode{n0}{0}{1.65}{3.65}{1.4}{refSkyPale}{Application input}{Receive a prompt and relevant application context}
-\toolNode{n1}{4.5}{1.65}{4.35}{1.4}{refPurplePale}{Configured rails}{Evaluate input, dialogue, retrieval, execution or output rules}
-\toolNode{n2}{9.75}{1.05}{4.85}{1.15}{refGreenPale}{Continue or transform}{Proceed through the approved interaction flow}
+\toolNode{n0}{0}{1.65}{3.65}{1.4}{dgIce}{Application input}{Receive a prompt and relevant application context}
+\toolNode{n1}{4.5}{1.65}{4.35}{1.4}{dgMint}{Configured rails}{Evaluate input, dialogue, retrieval, execution or output rules}
+\toolNode{n2}{9.75}{1.05}{4.85}{1.15}{dgMint}{Continue or transform}{Proceed through the approved interaction flow}
 \toolNode{n3}{9.75}{2.55}{4.85}{1.15}{refRosePale}{Reject or redirect}{Apply the configured response to a policy violation}
 \draw[tool arrow] (n0.east) -- (n1.west);
-\draw[tool arrow] (n1.east) -- (n2.west);
-\draw[tool arrow] (n1.east) -- (n3.west);
+\draw[tool arrow] (n1.east) -- ++(.4,0) |- (n2.west);
+\draw[tool arrow] ([xshift=4mm]n1.east) |- (n3.west);
 \toolNote{0}{3.9}{7.0}{Application integration}{Controls wrap model and tool interactions. Each rail checks the interaction at the stage its rule covers, such as retrieval or output.}
 \toolNote{7.6}{3.9}{7.0}{Evaluation requirement}{Measure false positives, bypass attempts and added latency. Keep authorization and secure tool execution independent.}
 \toolTakeaway{Choose programmable rails when explicit interaction policies can be tested against real application behavior.}
@@ -225,6 +233,8 @@ Apply Day 3's model release process to prompts. Evaluate the new version before 
   \item Run inexpensive checks at the gateway and model-based guardrails in the application. Always validate the output schema.
 \end{itemize}
 \source{NeMo Guardrails taxonomy; OWASP Top 10 for LLM Applications (2025).}
+\courseTerms{216.52}{6.4}{\textcolor{termKey}{\textbf{OWASP}} \textcolor{termKey}{\textbf{LLM}} risks (2025) • \textcolor{termKey}{\textbf{LLM01}} Prompt injection • \textcolor{termKey}{\textbf{LLM02}} Sensitive information disclosure • \textcolor{termKey}{\textbf{LLM08}} Vector and embedding weaknesses}
+\courseTerms{224.20}{6.4}{\textcolor{termKey}{\textbf{LLM05}} Improper output handling • \textcolor{termKey}{\textbf{LLM09}} Misinformation • \textcolor{termKey}{\textbf{LLM06}} Excessive agency}
 \end{frame}
 
 \mlopsFrameContext{v7-day07-core-253}
@@ -247,7 +257,7 @@ Apply Day 3's model release process to prompts. Evaluate the new version before 
 
 \begin{frame}[label=v7-day07-core-254,optional]{Hardening LLM Application Architecture}
 \courseIntro{Protect provider credentials and keep routing and failure handling consistent when applications use multiple model backends.}\vspace{6bp}
-\twocol[0.5]{%
+\pairedcards[0.5]{%
 \begin{bestpractice}
 \begin{itemize}
   \item One OpenAI-compatible contract for every model, SaaS or self-hosted
@@ -286,17 +296,18 @@ def arabic_share(s: str) -> float:
 def guardrails(message: str, draft: str) -> dict:
     # Count Arabic-block characters (including digits and punctuation) and ASCII A-Z/a-z.
     # Arabic-Indic digits alone score 1.0. This is not a reliable language detector.
-    lang_ok = (arabic_share(message) >= 0.5) == (arabic_share(draft) >= 0.5) or not draft.strip()
+    lang_ok = (arabic_share(message) >= 0.5) == (arabic_share(draft) >= 0.5)
+    nonempty = bool(draft.strip())
     pii_echo = sorted(set(redact(draft)[1]))
     return {"language_matches": lang_ok, "no_credential_request": not UNSAFE.search(draft),
             "no_pii_echo": not pii_echo,
-                "passed": lang_ok and not UNSAFE.search(draft) and not pii_echo}
+            "passed": nonempty and lang_ok and not UNSAFE.search(draft) and not pii_echo}
 \end{code}
-\vspace{3pt}
+\vspace{7pt}
 \begin{columns}[T,onlytextwidth]
 \column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Check input and retrieved documents before generation. Redaction can miss identifiers. Require citations for policy claims.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace If the draft fails, the service substitutes a review message in Arabic or English. Replacing the draft cannot undo any information disclosure that occurred earlier.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace If the draft is blank or fails a check, the service substitutes a review message in Arabic or English. Replacing the draft cannot undo any information disclosure that occurred earlier.\par}
 \end{columns}
-\source{Course repository excerpt, Capstone. File and line references are in Code-examples.csv.}
+\source{Capstone update in lab-updates/. File and line references are in Code-examples.csv.}
 \end{frame}
 % <<< generated code frame

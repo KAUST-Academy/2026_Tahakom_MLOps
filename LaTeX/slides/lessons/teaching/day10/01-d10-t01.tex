@@ -11,25 +11,25 @@
 \begin{frame}[label=v7-day10-core-364]{Separating Model Deployment from Release}
 \courseIntro{A new version can run before it serves users. Compare when each strategy sends traffic to it and how to switch back.}
 \begin{mlfigure}% --- inlined from figures/day10/deployment-strategies.tikz ---
-\begin{tikzpicture}[node distance=5mm and 7mm, font=\sffamily\scriptsize]
-  \node[box=teal, wide] (shadow) {shadow / dark launch\\Mirror requests.\\Compare predictions offline.\\Discard shadow responses.};
-  \node[box=blue, wide, right=of shadow] (canary) {canary\\1-5-25-50\,\%\\metric gates};
-  \node[box=sky, wide, right=of canary] (bg) {blue-green\\Switch traffic.\\Verify you can\\switch back.};
-  \node[box=amber, wide, right=of bg] (rolling) {rolling\\pod by pod,\\readiness / rollout limits};
-  \node[box=red, wide, right=of rolling] (recreate) {recreate\\stop old, start new\\downtime};
-  \node[tag teal, font=\sffamily\bfseries\footnotesize, below=2mm of shadow] {exposure 0\,\%};
-  \node[tag, font=\sffamily\bfseries\footnotesize, below=2mm of canary] {bounded share};
-  \node[tag, font=\sffamily\bfseries\footnotesize, below=2mm of bg] {100\,\% after flip};
-  \node[tag amber, font=\sffamily\bfseries\footnotesize, below=2mm of rolling] {rises per Pod};
-  \node[tag red, font=\sffamily\bfseries\footnotesize, below=2mm of recreate] {100\,\% + outage};
-  \node[lbl dark, font=\sffamily\footnotesize, below=8mm of shadow] {capacity $2\times$ (mirrored share)};
-  \node[lbl dark, font=\sffamily\footnotesize, below=8mm of canary] {$1\times$ + canary share};
-  \node[lbl dark, font=\sffamily\footnotesize, below=8mm of bg] {$2\times$ during cutover};
-  \node[lbl dark, font=\sffamily\footnotesize, below=8mm of rolling] {$1\times$ + surge};
-  \node[lbl dark, font=\sffamily\footnotesize, below=8mm of recreate] {$1\times$};
+\begin{tikzpicture}[node distance=5mm and 5mm, font=\sffamily\scriptsize]
+  \node[box=teal, wide, minimum height=17.8mm] (shadow) {shadow / dark launch\\Mirror requests.\\Compare predictions offline.\\Discard shadow responses.};
+  \node[box=blue, wide, minimum height=17.8mm, right=of shadow] (canary) {canary\\1-5-25-50\,\%\\metric gates};
+  \node[box=sky, wide, minimum height=17.8mm, right=of canary] (bg) {blue-green\\Switch traffic.\\Verify you can\\switch back.};
+  \node[box=amber, wide, minimum height=17.8mm, right=of bg] (rolling) {rolling\\pod by pod,\\readiness / rollout limits};
+  \node[box=red, wide, minimum height=17.8mm, right=of rolling] (recreate) {recreate\\stop old, start new\\downtime};
+  \node[tag teal, font=\sffamily\bfseries\fontsize{9.6bp}{10.5bp}\selectfont, below=2mm of shadow] {exposure 0\,\%};
+  \node[tag, font=\sffamily\bfseries\fontsize{9.6bp}{10.5bp}\selectfont, below=2mm of canary] {bounded share};
+  \node[tag, font=\sffamily\bfseries\fontsize{9.6bp}{10.5bp}\selectfont, below=2mm of bg] {100\,\% after flip};
+  \node[tag amber, font=\sffamily\bfseries\fontsize{9.6bp}{10.5bp}\selectfont, below=2mm of rolling] {rises per Pod};
+  \node[tag red, font=\sffamily\bfseries\fontsize{9.6bp}{10.5bp}\selectfont, below=2mm of recreate] {100\,\% + outage};
+  \node[lbl dark, font=\sffamily\fontsize{9.6bp}{10.5bp}\selectfont, below=8mm of shadow] {capacity $2\times$ (mirrored share)};
+  \node[lbl dark, font=\sffamily\fontsize{9.6bp}{10.5bp}\selectfont, below=8mm of canary] {$1\times$ + canary share};
+  \node[lbl dark, font=\sffamily\fontsize{9.6bp}{10.5bp}\selectfont, below=8mm of bg] {$2\times$ during cutover};
+  \node[lbl dark, font=\sffamily\fontsize{9.6bp}{10.5bp}\selectfont, below=8mm of rolling] {$1\times$ + surge};
+  \node[lbl dark, font=\sffamily\fontsize{9.6bp}{10.5bp}\selectfont, below=8mm of recreate] {$1\times$};
   \draw[flow gray] ([yshift=5mm]shadow.north west) -- ([yshift=5mm]shadow.north west -| recreate.east)
-    node[edge label, font=\sffamily\footnotesize, pos=0.5]{Exposure and capacity depend on routing, readiness and recovery resources};
-  \node[note, font=\sffamily\footnotesize, below=13mm of bg, align=center] {A/B tests and bandits are experiments on a business KPI,\\not safety mechanisms: sticky cohorts, weeks, statistical power};
+    node[edge label, font=\sffamily\fontsize{9.6bp}{10.5bp}\selectfont, pos=0.5]{Exposure and capacity depend on routing, readiness and recovery resources};
+  \node[note, font=\sffamily\fontsize{9.6bp}{10.5bp}\selectfont, below=13mm of bg, align=center] {A/B tests and bandits are experiments on a business KPI,\\not safety mechanisms: sticky cohorts, weeks, statistical power};
 \end{tikzpicture}
 % --- end figures/day10/deployment-strategies.tikz ---
 \end{mlfigure}
@@ -79,12 +79,12 @@ A canary gate must be measurable inside the pause window. If the metric needs 45
   \draw[flow] (git) -- (cd);
   \draw[flow] (cd) -- (ctl);
   \draw[flow] (ctl) -- (gw);
-  \draw[flow] (gw) -- (stable);
-  \draw[flow] (gw) -- (canary);
-  \draw[flow teal] (canary) -- (met);
-  \draw[flow teal] (stable) -- (met);
+  \draw[flow] ([xshift=-7mm]gw.south) -- ++(0,5) -| (stable.north);
+  \draw[flow] ([xshift=7mm]gw.south) -- ++(0,5) -| (canary.north);
+  \draw[flow teal] (canary.south) -- ++(0,5) -| ([xshift=7mm]met.north);
+  \draw[flow teal] (stable.south) -- ++(0,5) -| ([xshift=-7mm]met.north);
   \draw[flow teal] (met) -- (p);
-  \draw[flow dashed] (ctl.south west) -- (ar.north east);
+  \draw[flow dashed] ([xshift=-9mm]ctl.south) -- ++(0,5.5) -| node[edge label,pos=.25]{Starts analysis} (ar.north);
   \draw[flow] (ar) -- (ver);
   \draw[flow] (ver) -- (ctl);
   \draw[flow gray] (ar) -- (log);
@@ -106,9 +106,11 @@ A canary gate must be measurable inside the pause window. If the metric needs 45
 \visualbar{constraints}{(0,0)}{Constraints}{Fraud scorer at 400 rps, p95 SLO 120\,ms, error SLO 0.5\,\%, policy cap 5\,\% unvalidated}
 \begin{scope}
 \def\mlopsVisualWidth{\mlopsVisualThreeWidth}
+\visualrow{%
 \visualnode{stage1}{([yshift=-\mlopsVisualRowGap]constraints.south west)}{1 5 percent}{\(0.05 \times 400 \times 600 \approx 12{,}000\) canary requests in 10 minutes - enough for a 99\,\% success rate to about \(\pm 0.2\) points. 99\% fails the 99.5\% success gate}
 \visualnode{stage2}{([xshift=1*\mlopsVisualThreeStep,yshift=-\mlopsVisualRowGap]constraints.south west)}{2 25 percent}{Once the 5\% stage passes, route 25\% of traffic to the canary for 30 minutes. The resulting 180,000 requests support a high-power comparison of the uncertain-band share (6\% baseline, 8\% threshold).}
 \visualnode{stage3}{([xshift=2*\mlopsVisualThreeStep,yshift=-\mlopsVisualRowGap]constraints.south west)}{3 50 percent}{After a passed 25\,\% gate: 50\,\% with a manual pause for the fraud-operations lead, who reads the shadow-agreement report}
+}
 \end{scope}
 \visualanchor{stagerow}{(stage1)(stage2)(stage3)}
 \visualbar{baseline}{([yshift=-\mlopsVisualRowGap]stagerow.south west)}{Baseline}{Use a comparable contemporaneous control with representative assignment. Increase traffic only after every gate passes. Pause if results are inconclusive and abort if you detect harm. Control sample sizes may differ}
@@ -117,6 +119,10 @@ A canary gate must be measurable inside the pause window. If the metric needs 45
 \end{coursevisual}
 \endgroup
 
+\courseTerms{203.15}{7.6}{Statistical power is the chance of detecting a change of a specified size if it exists. A small canary may need more time to}
+\courseTerms{212.27}{7.6}{collect enough observations.}
+\courseTerms{221.39}{7.6}{The service level objective \textcolor{termKey}{\textbf{(SLO)}} defines the reliability target the canary must meet while enough requests are collected}
+\courseTerms{230.51}{7.6}{for comparison.}
 \end{frame}
 
 \mlopsFrameContext{v7-day10-core-371}
@@ -202,7 +208,7 @@ strategy:
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-01-d10-t01}
 \begin{frame}[fragile,label=v64-code-01-d10-t01]{In Code: A Canary Rollout with Analysis}
-\courseIntro{The step index sets when analysis begins. Query filters and the lookback window select the traffic measured.}
+\courseIntro{Analysis starts at step 1 during the two-minute pause at 10\%. An abort routes traffic back to the stable version.}
 \mlopsCodeProfile{size7on8}
 \renewcommand{\mlopsCodeGap}{1.5pt}
 \renewcommand{\mlopsCodeVerticalPadding}{2pt}
@@ -226,8 +232,8 @@ strategy:
 \end{code}
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Analysis starts at step 1, the pause after setting the canary weight to 10\%. Check actual request counts separately (slide 716).\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Aborting the rollout automatically routes traffic back to the stable version.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace With four checks 30 seconds apart, analysis can finish before traffic reaches 50\%. Check request counts too (slide 716).\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace To check later traffic levels, keep background analysis running or add an analysis step at each required weight.\par}
 \end{columns}
 \source{Course repository excerpt, C10.1. File and line references are in Code-examples.csv.}
 \end{frame}

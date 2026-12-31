@@ -1,3 +1,13 @@
+# Version 6.4 · Slides 118, 423 and 558
+
+From lab-updates, merge Code/ into the repository root. The stream service requires the course dependencies. Run python -m unittest discover -s tests -p test_stream_delivery.py from Code/ for offline checks. The DeepStream template changes comments only.
+
+Replay returns the enqueue count and reports broker delivery outcomes separately. A failed or incomplete flush stops the consumer before offset commit. Restart with the same group and deduplicate outputs by message_id. Retry records carry their count through consumer changes. A crash before commit may replay an earlier attempt. The three-attempt policy applies to each retry chain. The lab model returns predictions in request order. When IDs are provided they must also match.
+ 
+## Version 6.1 · Slide 459
+
+Copy Code/capstone/services/assist.py over the same path in the course repository. This update rejects empty and whitespace-only drafts, including empty content after removal of reasoning tags. The existing review message is returned when the checks fail. The remaining capstone dependencies and prompt file come from the course repository.
+
 # Version 4.0 lab files
 
 The lab files for slides 240 and 651 were carried forward from Version 3.3. The slides compile independently of these files. For labs, merge the Code folder into a working copy of 2026_Tahakom_MLOps-slides-fix at the repository root. Keep the original dependencies and review local changes before merging. Code-examples.csv maps excerpts to their files.

@@ -11,9 +11,9 @@
 \begin{frame}[label=v30-intro-llm-compressor,optional]{LLM Compressor Quantization Workflows}
 \begin{referencecanvas}
 \toolLead{LLM Compressor applies a supported compression recipe to a model and exports it in a format the target runtime can use.}
-\toolNode{n0}{0.0}{1.35}{4.467}{1.65}{refSkyPale}{Choose the recipe}{Match quantization method and precision to engine support}
-\toolNode{n1}{5.067}{1.35}{4.467}{1.65}{refPurplePale}{Calibrate or transform}{Use representative data when the method requires it}
-\toolNode{n2}{10.133}{1.35}{4.467}{1.65}{refGreenPale}{Export and evaluate}{Test the compressed artifact on the real serving path}
+\toolNode{n0}{0.0}{1.35}{4.467}{1.65}{dgIce}{Choose the recipe}{Match quantization method and precision to engine support}
+\toolNode{n1}{5.067}{1.35}{4.467}{1.65}{dgLilac}{Calibrate or transform}{Use representative data when the method requires it}
+\toolNode{n2}{10.133}{1.35}{4.467}{1.65}{dgMint}{Export and evaluate}{Test the compressed artifact on the real serving path}
 \draw[tool arrow] (n0.east) -- (n1.west);
 \draw[tool arrow] (n1.east) -- (n2.west);
 \toolNote{0}{3.8}{7.0}{Versioned transformation}{Record the original checkpoint, recipe, calibration sample and export metadata with the candidate.}
@@ -28,11 +28,11 @@
 
 \begin{frame}[label=v7-day07-restored-048]{Matching Quantization to Serving Bottlenecks}
 \courseIntro{Choose what to quantize according to whether weights, cache memory or computation limits the service.}
-\begin{mlfigurefit}[1.0]% --- inlined from figures/day07/quant-decision.tikz ---
-\begin{tikzpicture}[node distance=3mm and 6mm, font=\sffamily\scriptsize]
+\renewcommand{\mlopsFigureMaxHeight}{.75\textheight}\begin{mlfigurefit}[1.0]% --- inlined from figures/day07/quant-decision.tikz ---
+\mlopsReadableLabels\begin{tikzpicture}[node distance=3mm and 6mm, font=\sffamily\scriptsize]
   \node[box=navy, align=center, minimum width=34mm] (root) {serving traffic profile?};
-  \node[box=blue, align=center, minimum width=34mm, below left=4mm and 6mm of root] (lat) {latency-bound, low concurrency,\\decode-dominated};
-  \node[box=blue, align=center, minimum width=34mm, below right=4mm and 6mm of root] (thr) {throughput-bound, high concurrency\\or prefill-heavy};
+  \node[box=blue, align=center, minimum width=34mm, below left=5mm and 3mm of root] (lat) {latency-bound, low concurrency,\\decode-dominated};
+  \node[box=blue, align=center, minimum width=34mm, below right=5mm and 3mm of root] (thr) {throughput-bound, high concurrency\\or prefill-heavy};
   \node[box=teal, align=center, minimum width=34mm, below=of lat] (w4) {W4A16 (AWQ / GPTQ / NVFP4-W4A16)\\2-4$\times$ fewer weight bytes; potential decode gain;\\measure prefill (dequant overhead)};
   \node[box=teal, align=center, minimum width=34mm, below=of thr] (w8) {W8A8: FP8 (Hopper+), INT8 (Ampere)\\NVFP4 / W4A4 on Blackwell after eval;\\FP8 quality depends on calibration and workload};
   \node[box=amber, align=center, minimum width=34mm] (kvq) at ($(w4.south)!0.5!(w8.south)+(0,-11mm)$) {KV pressure? (long context, reasoning)\\$\to$ FP8 KV: about 2$\times$ KV token capacity; decode\\KV cost $\approx$ 54\,\% of BF16};
@@ -49,6 +49,7 @@
 \end{tikzpicture}
 % --- end figures/day07/quant-decision.tikz ---
 \end{mlfigurefit}
+\courseTerms{233.33}{7.6}{\textcolor{termKey}{\textbf{W4A16}} uses 4-bit weights and 16-bit activations. \textcolor{termKey}{\textbf{W8A8}} uses 8 bits for both. Neither specifies the \textcolor{termKey}{\textbf{KV}} cache format.}
 \end{frame}
 
 \mlopsFrameContext{v7-day07-restored-049}
@@ -106,6 +107,7 @@ With default scales of 1.0, 128k needle-in-a-haystack accuracy collapsed from \t
 }
 \source{vLLM, ``The State of FP8 KV-Cache and Attention Quantization'' (2026).}
 
+\courseTerms{181.38}{7.6}{A needle-in-a-haystack test places a known fact inside a long prompt and checks whether the model can retrieve it.}
 \end{frame}
 
 \mlopsFrameContext{v7-day07-restored-053}
@@ -127,7 +129,7 @@ Ship the recipe and the evaluation report as one registry artifact with the chec
 \mlopsFrameContext{v7-day07-restored-054}
 
 \begin{frame}[label=v7-day07-restored-054,optional]{Avoiding LLM Quantization Failure Modes}
-\twocol[0.5]{%
+\pairedcards[0.5]{%
 \begin{bestpractice}
 \begin{itemize}
   \item Choose a quantization method based on measured traffic patterns.

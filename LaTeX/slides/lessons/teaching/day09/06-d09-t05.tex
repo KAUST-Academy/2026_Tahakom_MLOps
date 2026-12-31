@@ -34,6 +34,8 @@
 \end{adjustbox}\end{mlfigure}
 \source{Evidently and Alibi Detect documentation (August 2026).}
 
+\courseTerms{218.65}{7.1}{Black box shift estimation \textcolor{termKey}{\textbf{(BBSE)}} uses predictions and a reference confusion matrix to estimate changes in class proportions}
+\courseTerms{227.17}{7.1}{under label shift. \textcolor{termKey}{\textbf{SHapley}} Additive \textcolor{termKey}{\textbf{exPlanations}} \textcolor{termKey}{\textbf{(SHAP)}} show how much each feature contributes to a prediction.}
 \end{frame}
 
 \mlopsFrameContext{v7-day09-core-352}
@@ -42,16 +44,21 @@
 \courseIntro{Choose a drift statistic that suits the data type and the change you need to detect.}
 \slidetablesmall
 \begin{tabularx}{\linewidth}{@{}lYY@{}}\toprule
-\headrow \colhead{Statistic} & \colhead{Regime and default} & \colhead{Caveat}\\ \midrule
-PSI & binned numeric or categorical, any $N$; bands 0.10 / 0.25 & bin choice; smooth empty bins\\
-\lightrow KS & continuous, $\le$ 1{,}000 rows, $p < 0.05$ & With large samples, the test can reject the null hypothesis even for very small differences.\\
-Wasserstein-1 & numeric, $>$ 1{,}000 rows, threshold 0.1 & normalize by reference std\\
-\lightrow JS distance & categorical or binned, $>$ 1{,}000 rows, 0.1 & keep the log base consistent\\
+\headrow \colhead{Statistic} & \colhead{Example settings} & \colhead{Caveat}\\ \midrule
+Stability index (PSI) & binned numeric or categorical, any $N$; bands 0.10 / 0.25 & bin choice; smooth empty bins\\
+\lightrow Kolmogorov–Smirnov (KS) & continuous, $\le$ 1{,}000 rows, $p < 0.05$ & large samples detect even tiny shifts\\
+Wasserstein-1 & numeric, $>$ 1{,}000 rows, 0.1 & normalize by reference std\\
+\lightrow Jensen–Shannon (JS) & categorical or binned, $>$ 1{,}000 rows, 0.1 & keep the log base consistent\\
 MMD (RBF, permutation) & multivariate and embeddings, $p < 0.05$ & kernel bandwidth; compute cost\\
 \lightrow Domain classifier & Evidently text: ROC-AUC $>0.55$ for $N_{ref}>1{,}000$ & otherwise use the random AUC 95th percentile\\
 \bottomrule
 \end{tabularx}
 \source{Evidently text drift uses reference size. Check separate tabular and embedding methods. Alibi Detect; ``Failing Loudly'' (NeurIPS 2019).}
+\courseTerms{173.53}{7.05}{Choose thresholds for the sample size, binning and cost of false alerts. The table gives examples. Check the defaults in your tool}
+\courseTerms{181.99}{7.05}{version. The population stability index \textcolor{termKey}{\textbf{(PSI)}} compares bin proportions. \textcolor{termKey}{\textbf{KS}} measures the largest gap between cumulative}
+\courseTerms{190.45}{7.05}{distributions. \textcolor{termKey}{\textbf{JS}} distance compares probability distributions. Maximum mean discrepancy \textcolor{termKey}{\textbf{(MMD)}} compares distributions using a}
+\courseTerms{198.91}{7.05}{kernel. A radial basis function \textcolor{termKey}{\textbf{(RBF)}} gives more weight to nearby points. Area under the receiver operating characteristic curve}
+\courseTerms{207.37}{7.05}{\textcolor{termKey}{\textbf{(ROC-AUC)}} measures how well a classifier separates current and reference data.}
 \end{frame}
 
 \mlopsFrameContext{v7-day09-core-353}
@@ -126,8 +133,8 @@ Versioned reference; seasonality-aligned windows with a minimum $N$; importance-
 \begin{frame}[label=v56-drift-diagnostic-scenario]{Drift Diagnosis Scenarios}
 \begin{referencecanvas}
 \refineLead{A distribution alert identifies a change to investigate. Labeled outcomes and pipeline evidence establish whether the service has degraded.}
-\refineBox{shift}{0}{1.25}{7.0}{2.3}{refSkyPale}{Input distribution changes}{A new tenant changes how often feature values occur, but performance on a representative labeled sample still meets the agreed thresholds. Diagnose data drift and inspect slices before retraining.}
-\refineBox{quality}{7.55}{1.25}{7.05}{2.3}{refPurplePale}{Labeled quality deteriorates}{Feature histograms look stable, but error metrics have worsened for a cohort whose labels have had time to arrive. Investigate conditional behavior, label integrity, transformations and release changes.}
+\refineBox{shift}{0}{1.25}{7.0}{2.3}{dgIce}{Input distribution changes}{A new tenant changes how often feature values occur, but performance on a representative labeled sample still meets the agreed thresholds. Diagnose data drift and inspect slices before retraining.}
+\refineBox{quality}{7.55}{1.25}{7.05}{2.3}{dgMint}{Labeled quality deteriorates}{Feature histograms look stable, but error metrics have worsened for a cohort whose labels have had time to arrive. Investigate conditional behavior, label integrity, transformations and release changes.}
 \refineText{0}{4.1}{7.0}{Separate the hypotheses}{Data drift concerns P(X). Concept drift concerns a change in P(Y given X), which an unlabeled feature test alone cannot establish.}
 \refineText{7.55}{4.1}{7.05}{Choose an evidence-driven response}{Validate the measurement, localize affected cohorts, assess impact, and then repair, recalibrate or retrain as appropriate.}
 \refineBand{5.65}{A drift score is neither a retraining command nor a direct measure of model accuracy.}

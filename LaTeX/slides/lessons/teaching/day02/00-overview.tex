@@ -9,20 +9,22 @@
 
 \begin{frame}[label=v7-day02-core-044]{Mapping Data Sources to Serving}
 \begin{referencecanvas}
-\refineLead{A pipeline DAG coordinates containerized steps from ingestion through training and serving. Shared metadata helps teams rerun selected steps consistently.}
-\dayMapLayer{orchestration}{0}{1.08}{14.6}{.65}{refPurplePale}{Orchestration}{DAGs, triggers, retries and backfills: Airflow / KFP / Argo or peers.}
-\refineBox{source}{0}{2.05}{2.2}{1.55}{refPale}{Sources}{OLTP, files and events}
-\refineBox{ingest}{2.65}{2.05}{2.2}{1.55}{refSkyPale}{Ingestion}{CDC, Kafka and batch}
-\refineBox{lake}{5.3}{2.05}{2.35}{1.55}{refPurplePale}{Lake tables}{Bronze / silver / gold}
-\refineBox{features}{8.1}{2.05}{2.5}{1.55}{refGreenPale}{Features}{Transform offline and online values}
-\refineBox{train}{11.05}{2.05}{3.55}{1.55}{refSkyPale}{Model candidate}{Validate, train, evaluate and register}
+\refineLead{A directed acyclic graph (DAG) connects pipeline steps without loops. Kubeflow Pipelines (KFP) runs these steps and records metadata for repeatable runs.}
+\dayMapLayer{orchestration}{0}{1.08}{14.6}{.65}{dgLilac}{Orchestration}{DAGs, triggers, retries and backfills: Airflow / KFP / Argo or peers.}
+\refineBox{source}{0}{2.05}{2.2}{1.55}{dgIce}{Sources}{OLTP, files and events}
+\refineBox{ingest}{2.65}{2.05}{2.2}{1.55}{dgIce}{Ingestion}{CDC, Kafka and batch}
+\refineBox{lake}{5.3}{2.05}{2.35}{1.55}{dgCloud}{Lake tables}{Bronze / silver / gold}
+\refineBox{features}{8.1}{2.05}{2.5}{1.55}{dgIce}{Features}{Transform offline and online values}
+\refineBox{train}{11.05}{2.05}{3.55}{1.55}{dgLilac}{Model candidate}{Validate, train, evaluate and register}
 \foreach \a/\b in {source/ingest,ingest/lake,lake/features,features/train}{\draw[refine arrow] (\a.east)--(\b.west);}
-\refineBox{online}{8.1}{4.12}{2.5}{.9}{refPale}{Online store}{Entity values}
-\refineBox{serving}{11.05}{4.12}{3.55}{.9}{refGreenPale}{Serving}{Day 5 runtime}
+\refineBox{online}{8.1}{4.12}{2.5}{.9}{dgSand}{Online store}{Entity values}
+\refineBox{serving}{11.05}{4.12}{3.55}{.9}{dgCloud}{Serving}{Day 5 runtime}
 \draw[refine arrow] (features.south)--(online.north);\draw[refine arrow] (train.south)--(serving.north);\draw[refine arrow] (online.east)--(serving.west);
 \draw[refine control] (orchestration.south-|ingest.north)--(ingest.north);\draw[refine control] (orchestration.south-|train.north)--(train.north);
-\dayMapLayer{metadata}{0}{5.53}{14.6}{.65}{refPale}{Metadata}{Lineage, validation, dataset identity and pipeline versions.}
+\dayMapLayer{metadata}{0}{5.53}{14.6}{.65}{dgSand}{Metadata}{Lineage, validation, dataset identity and pipeline versions.}
 \end{referencecanvas}
+\courseTerms{228.15}{7.1}{Change data capture \textcolor{termKey}{\textbf{(CDC)}} sends updates from online transaction processing \textcolor{termKey}{\textbf{(OLTP)}} systems. Backfills rerun past intervals.}
+\courseTerms{236.67}{7.1}{Bronze holds raw data, silver holds cleaned data and gold holds data prepared for a specific use.}
 \end{frame}
 
 \mlopsFrameContext{v56-intro-pipeline-contract}
@@ -30,9 +32,9 @@
 \begin{frame}[label=v56-intro-pipeline-contract]{Pipeline Publication Contract}
 \begin{referencecanvas}
 \refineLead{For each source interval, the pipeline publishes validated data with a version that both training and serving can identify.}
-\refineBox{flow0}{0.0}{1.2}{4.45}{2.55}{refPurplePale}{\inlineStepTitle{1}{Identify source work}}{Record which source snapshot or event offsets and which transformation version belong to each data interval.}
-\refineBox{flow1}{5.075}{1.2}{4.45}{2.55}{refSkyPale}{\inlineStepTitle{2}{Validate and publish}}{Transform features, enforce data contracts, and publish only an accepted output version.}
-\refineBox{flow2}{10.15}{1.2}{4.45}{2.55}{refGreenPale}{\inlineStepTitle{3}{Use the approved version}}{Training pins the dataset version. Serving uses the approved feature definitions and checks that values meet the freshness target.}
+\refineBox{flow0}{0.0}{1.2}{4.45}{2.55}{dgIce}{\inlineStepTitle{1}{Identify source work}}{Record which source snapshot or event offsets and which transformation version belong to each data interval.}
+\refineBox{flow1}{5.075}{1.2}{4.45}{2.55}{dgLilac}{\inlineStepTitle{2}{Validate and publish}}{Transform features, enforce data contracts, and publish only an accepted output version.}
+\refineBox{flow2}{10.15}{1.2}{4.45}{2.55}{dgMint}{\inlineStepTitle{3}{Use the approved version}}{Training pins the dataset version. Serving uses the approved feature definitions and checks that values meet the freshness target.}
 \draw[refine arrow] (flow0.east) -- (flow1.west);
 \draw[refine arrow] (flow1.east) -- (flow2.west);
 \refineText{0}{4.18}{7.0}{Daily scenario}{A late source partition must be replayed without creating duplicate accepted features.}

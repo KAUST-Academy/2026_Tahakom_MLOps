@@ -12,7 +12,7 @@
 \hyphenpenalty=10000\relax\exhyphenpenalty=10000\relax
 \begin{referencecanvas}
 
-\canvasIntro{refPaper}{\refLead}{14.4}{0.04}{Use stored logs to trace a change in a metric to a request path or release.}
+\canvasIntro{white}{\refLead}{14.4}{0.04}{Use stored logs to trace a change in a metric to a request path or release.}
 \evidenceIntro{Loki separates a selective label index from compressed log-message chunks.}
 \evidenceText{0}{1.80}{2.70}{Index labels}{Stable namespace, service and environment fields.}
 \evidenceText{3.15}{1.80}{2.70}{Message content}{Diagnostic events and request IDs.}
@@ -20,14 +20,14 @@
 \evidenceCell{3.20}{3.22}{2.70}{.78}{refGreenPale}{\textbf{Inspect messages}\par Filter with LogQL}{inspect-messages}
 \draw[ref arrow] (select-streams.east) -- (inspect-messages.west);
 \evidenceText{0}{4.30}{5.80}{Controlled retention}{Define retention, tenant access and payload redaction. Keep request IDs in log fields instead of high-cardinality index labels.}
-\obsPanel{LABEL INDEX AND COMPRESSED CONTENT}
-\obsNode{10.36}{1.93}{6.80}{0.72}{refPurplePale}{Application stdout and stderr}{Container events and structured diagnostic records}
-\obsNode{10.36}{2.94}{6.80}{0.72}{refSkyPale}{Grafana Alloy or Fluent Bit}{Attach consistent, low-cardinality Kubernetes labels}
-\obsNode{10.36}{3.94}{6.80}{0.72}{refGreenPale}{Grafana Loki}{LogQL queries and a selective metadata label index}
-\obsNode{10.36}{4.93}{6.80}{0.72}{refPale}{Object Storage}{Compressed log chunks and index data}
-\obsEdge{10.36}{1.93}{south}{10.36}{2.94}{north}
-\obsEdge{10.36}{2.94}{south}{10.36}{3.94}{north}
-\obsEdge{10.36}{3.94}{south}{10.36}{4.93}{north}
+\obsPanel{Label index and compressed content}
+\obsNode{10.36}{1.93}{6.80}{0.72}{dgIce}{Application stdout and stderr}{Container events and structured diagnostic records}
+\obsNode{10.36}{3.04}{6.80}{0.72}{dgLilac}{Grafana Alloy or Fluent Bit}{Attach consistent, low-cardinality Kubernetes labels}
+\obsNode{10.36}{4.16}{6.80}{0.72}{dgMint}{Grafana Loki}{LogQL queries and a selective metadata label index}
+\obsNode{10.36}{5.28}{6.80}{0.72}{dgSand}{Object Storage}{Compressed log chunks and index data}
+\obsEdge{10.36}{1.93}{south}{10.36}{3.04}{north}
+\obsEdge{10.36}{3.04}{south}{10.36}{4.16}{north}
+\obsEdge{10.36}{4.16}{south}{10.36}{5.28}{north}
 \canvasSource{Source: Grafana Loki overview; Promtail migration and end-of-life notice}
 
 \end{referencecanvas}
@@ -40,9 +40,9 @@
 \begin{frame}[label=v30-intro-tempo,optional]{Tempo Distributed Trace Storage}
 \begin{referencecanvas}
 \toolLead{Tempo stores distributed traces so operators can follow a prediction request through the application and model services.}
-\toolNode{n0}{0.0}{1.35}{4.467}{1.65}{refSkyPale}{Instrumented services}{Emit correlated spans and propagate trace context}
-\toolNode{n1}{5.067}{1.35}{4.467}{1.65}{refPurplePale}{Collector and Tempo}{Ingest and retain distributed trace data}
-\toolNode{n2}{10.133}{1.35}{4.467}{1.65}{refGreenPale}{Trace investigation}{Inspect the critical path in a compatible analysis interface}
+\toolNode{n0}{0.0}{1.35}{4.467}{1.65}{dgMint}{Instrumented services}{Emit correlated spans and propagate trace context}
+\toolNode{n1}{5.067}{1.35}{4.467}{1.65}{dgIce}{Collector and Tempo}{Ingest and retain distributed trace data}
+\toolNode{n2}{10.133}{1.35}{4.467}{1.65}{dgMint}{Trace investigation}{Inspect the critical path in a compatible analysis interface}
 \draw[tool arrow] (n0.east) -- (n1.west);
 \draw[tool arrow] (n1.east) -- (n2.west);
 \toolNote{0}{3.8}{7.0}{Latency attribution}{Separate gateway, retrieval, queueing and model execution time when the instrumentation exposes those spans.}
@@ -51,6 +51,7 @@
 \canvasSource{Source: \href{https://grafana.com/docs/tempo/latest/}{official Tempo Distributed Trace Storage documentation}}
 \end{referencecanvas}
 
+\courseTerms{227.08}{7.6}{A trace \textcolor{termKey}{\textbf{ID}} groups spans from a single request. A span \textcolor{termKey}{\textbf{ID}} identifies one operation within that trace.}
 \end{frame}
 
 \mlopsFrameContext{v7-day09-core-331}
@@ -82,6 +83,8 @@ The \inlinecode{trace\_id} field is not optional - it is the join key from a log
 \begin{securitynote}
 Logging full prompts and completions by default can expose PII, increase costs, and create legal risks. Omitting them can slow diagnosis. Before an incident, decide which log fields to redact and who may replay recorded requests. Day 10 covers the policy requirements.
 \end{securitynote}
+\courseTerms{194.38}{7.6}{Named entity recognition \textcolor{termKey}{\textbf{(NER)}} can flag names and locations for redaction. Other checks are still needed for personally}
+\courseTerms{203.50}{7.6}{identifiable information \textcolor{termKey}{\textbf{(PII)}} it misses.}
 \end{frame}
 
 \mlopsFrameContext{v7-day09-core-333}
@@ -91,13 +94,34 @@ Logging full prompts and completions by default can expose PII, increase costs, 
 \overviewstyle
 \overviewlead{Propagate trace context across services so operators can follow a prediction request from start to finish. Include safe model metadata so operators can locate delays in dependencies.}
 \begin{traininggrid}{3}
-\trainingcard[\mlopsCardChainHeight]{Span coverage}{Link gateway, feature access, preprocessing, prediction, and response spans.}
-\trainingcard[\mlopsCardChainHeight]{Request correlation}{Keep the trace ID. Give each span its own ID and link it to its parent.}
-\trainingcard[\mlopsCardChainHeight]{Safe model metadata}{Record model version and status without exposing sensitive payloads.}
+\trainingcard[56bp]{Span coverage}{Link gateway, feature access, preprocessing, prediction, and response spans.}
+\trainingcard[56bp]{Request correlation}{Keep the trace ID. Give each span its own ID and link it to its parent.}
+\trainingcard[56bp]{Safe model metadata}{Record model version and status without exposing sensitive payloads.}
 \end{traininggrid}
-\vspace{\mlopsGapBlock}
+\vspace{4bp}
 \trainingband{Delay diagnosis}{Use the trace to locate queueing and dependency delays.}
 \endgroup
+%
+% Teaching diagram 639 | local coordinates in bp, increasing downwards
+\begin{tikzpicture}[remember picture,overlay]
+\begin{scope}[shift={([xshift=20bp,yshift=-181bp]current page.north west)},x=1bp,y=-1bp,
+ every node/.style={font=\refSmall,text=dgInk,inner sep=0pt,align=center},
+ tile/.style={rounded corners=2pt,line width=.5pt,inner sep=1pt},
+ alert/.style={draw=refRose,fill=refRosePale},
+ path arrow/.style={draw=dgPlum,line width=.72pt,-{Stealth[length=3.6bp,width=3bp]}},
+ signal/.style={path arrow,draw=dgControl,dash pattern=on 2.5bp off 1.6bp}]
+\node[anchor=west] at (0,0) {Gateway / trace 7};
+\node[tile,dg infra,minimum width=304bp,minimum height=10bp] at (256.0,0) {Parent span   /   76 ms};
+\node[anchor=west] at (0,12) {Feature lookup};
+\node[tile,dg input,minimum width=76bp,minimum height=10bp] at (142.0,12) {19 ms};
+\node[anchor=west] at (0,24) {Preprocessing};
+\node[tile,dg logic,minimum width=48bp,minimum height=10bp] at (204.0,24) {12 ms};
+\node[anchor=west] at (0,36) {Prediction};
+\node[tile,dg object,minimum width=152bp,minimum height=10bp] at (304.0,36) {38 ms};
+\node[anchor=west] at (0,48) {Response};
+\node[tile,dg component,minimum width=28bp,minimum height=10bp] at (394.0,48) {7 ms};
+\end{scope}
+\end{tikzpicture}
 \end{frame}
 
 \mlopsFrameContext{v7-day09-core-337}
@@ -110,21 +134,21 @@ Logging full prompts and completions by default can expose PII, increase costs, 
 \begin{tikzpicture}[font=\sffamily\scriptsize]
   \node[llm, minimum width=52mm, anchor=west] (root) at (0,0)
     {root span \texttt{invoke\_agent support-bot}\\gen\_ai.operation.name=invoke\_agent, gen\_ai.agent.name,\\gen\_ai.conversation.id, error.type};
-  \draw[link] (0.35,-0.55) -- (0.35,-6.4);
-  \node[llm, small,font=\sffamily\footnotesize, minimum width=50mm, anchor=west] (chat1) at (0.9,-1.7)
+  \draw[link] (0.35,-0.55) -- (0.35,-6.3);
+  \node[llm, small,font=\sffamily\fontsize{9.1bp}{10.4bp}\selectfont, minimum width=50mm, anchor=west] (chat1) at (0.9,-1.7)
     {child span \texttt{chat gpt-4.1}\\gen\_ai.provider.name=openai, gen\_ai.request.model,\\gen\_ai.usage.input\_tokens=812, output\_tokens=143,\\gen\_ai.response.finish\_reasons=[tool\_calls]};
-  \node[comp, small, font=\sffamily\footnotesize, minimum width=44mm, anchor=west] (tool) at (0.9,-3.4)
+  \node[comp, small, font=\sffamily\fontsize{9.1bp}{10.4bp}\selectfont, minimum width=44mm, anchor=west] (tool) at (0.9,-3.4)
     {child span \texttt{execute\_tool lookup\_order}\\gen\_ai.tool.name, gen\_ai.tool.call.id, error.type};
-  \node[storage, small, font=\sffamily\footnotesize, minimum width=44mm, anchor=west] (ret) at (0.9,-4.75)
+  \node[storage, small, font=\sffamily\fontsize{9.1bp}{10.4bp}\selectfont, minimum width=44mm, anchor=west] (ret) at (0.9,-4.75)
     {child span \texttt{retrieval kb-policies}\\documents returned, top-k, index version};
-  \node[llm, small,font=\sffamily\footnotesize, minimum width=50mm, anchor=west] (chat2) at (0.9,-6.3)
+  \node[llm, small,font=\sffamily\fontsize{9.1bp}{10.4bp}\selectfont, minimum width=50mm, anchor=west] (chat2) at (0.9,-6.3)
     {child span \texttt{chat gpt-4.1}\\input\_tokens=1,940, output\_tokens=210,\\finish\_reasons=[stop], server.address};
-  \foreach \y in {-1.7,-3.4,-4.75,-6.3}{\draw[flow] (0.35,\y) -- (0.9,\y);}
-  \node[box=blue, small, font=\sffamily\footnotesize, minimum width=50mm, anchor=west] (met) at (9.5,-1.7)
+  \foreach \y in {-1.7,-3.4,-4.75,-6.3}{\draw[flow,shorten <=0pt] (0.35,\y) -- (0.9,\y);}
+  \node[box=blue, small, font=\sffamily\fontsize{9.1bp}{10.4bp}\selectfont, minimum width=50mm, anchor=west] (met) at (11.15,-1.7)
     {metrics emitted per call\\\texttt{gen\_ai.client.token.usage} (histogram by\\input / output token type) and\\\texttt{gen\_ai.client.operation.duration}};
-  \node[note, align=left, anchor=west] (n) at (9.5,-4.1)
+  \node[note, align=left, anchor=west] (n) at (11.15,-4.1)
     {opt-in only: gen\_ai.input.messages, gen\_ai.output.messages,\\gen\_ai.system\_instructions - content capture is a\\PII, cost and legal decision, off by default};
-  \node[box=teal, small, font=\sffamily\footnotesize, minimum width=50mm, anchor=west] (ev) at (9.5,-6.3)
+  \node[box=teal, small, font=\sffamily\fontsize{9.1bp}{10.4bp}\selectfont, minimum width=50mm, anchor=west] (ev) at (11.15,-6.3)
     {event \texttt{gen\_ai.evaluation.result}\\name=faithfulness, score=0.92, label=pass,\\judge model + judge prompt hash\\Attach the explanation to the evaluation event};
   \draw[flow blue] (chat1.east) -- node[edge label,above]{emitted} (met.west);
   \draw[flow teal] (chat2.east) -- node[edge label,above]{attached} (ev.west);
@@ -172,6 +196,7 @@ Logging full prompts and completions by default can expose PII, increase costs, 
 \end{mlfigure}
 \source{OpenTelemetry Collector 0.158.0; Prometheus 3.x OTLP receiver; Prometheus Operator v0.93.0.}
 
+\courseTerms{229.50}{7.35}{An \textcolor{termKey}{\textbf{OpenTelemetry}} \textcolor{termKey}{\textbf{(OTel)}} Collector receives, processes and forwards telemetry. \textcolor{termKey}{\textbf{OTLP}} is the protocol used to transmit it.}
 \end{frame}
 
 % >>> generated code frame (gen_codeframes.py)

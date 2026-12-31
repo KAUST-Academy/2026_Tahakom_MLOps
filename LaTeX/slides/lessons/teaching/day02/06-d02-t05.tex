@@ -27,6 +27,8 @@
 \end{antipattern}
 }
 
+\courseTerms{223.27}{7.6}{Copy-on-write lets versions share unchanged data. A new version stores changes separately so earlier versions remain}
+\courseTerms{232.39}{7.6}{available.}
 \end{frame}
 
 \mlopsFrameContext{v7-day02-core-070}
@@ -50,9 +52,9 @@
 \begin{frame}[label=v30-intro-dvc]{DVC Dataset Version Control}
 \begin{referencecanvas}
 \toolLead{DVC links a Git revision to retrievable data and model artifacts stored outside the repository.}
-\toolNode{n0}{0}{1.18}{8.6}{0.98}{refSkyPale}{Git metadata}{Track artifact identities and pipeline dependencies}
-\toolNode{n1}{0}{2.41}{8.6}{0.98}{refPurplePale}{DVC resolution}{Resolve the selected revision to cached or remote content}
-\toolNode{n2}{0}{3.6399999999999997}{8.6}{0.98}{refGreenPale}{Artifact storage}{Keep large datasets and model files outside Git}
+\toolNode{n0}{0}{1.18}{8.6}{0.98}{dgSand}{Git metadata}{Track artifact identities and pipeline dependencies}
+\toolNode{n1}{0}{2.41}{8.6}{0.98}{dgIce}{DVC resolution}{Resolve the selected revision to cached or remote content}
+\toolNode{n2}{0}{3.6399999999999997}{8.6}{0.98}{dgSand}{Artifact storage}{Keep large datasets and model files outside Git}
 \draw[tool control] (n0.south) -- (n1.north);
 \draw[tool control] (n1.south) -- (n2.north);
 \toolNote{9.25}{1.2}{5.25}{Reproducible run}{Check out code and DVC metadata together, retrieve the referenced artifacts, then execute the declared stages.}
@@ -70,10 +72,10 @@
 \lefthyphenmin=3\relax\righthyphenmin=3\relax\uchyph=0\relax
 \begin{referencecanvas}
 \toolLead{lakeFS keeps changes on a separate branch until the data passes validation and is ready to share.}
-\toolNode{n0}{0}{1.15}{3.95}{1.35}{refSkyPale}{Branch}{Create an isolated logical view of object data}
-\toolNode{n1}{4.8}{1.15}{3.95}{1.35}{refPurplePale}{Transform}{Write candidate datasets without changing the shared view}
-\toolNode{n2}{4.8}{3.35}{3.95}{1.35}{refGreenPale}{Validate and commit}{Record a reproducible data state}
-\toolNode{n3}{0}{3.35}{3.95}{1.35}{refPale}{Merge}{Publish the approved change to the shared branch}
+\toolNode{n0}{0}{1.15}{3.95}{1.35}{dgIce}{Branch}{Create an isolated logical view of object data}
+\toolNode{n1}{4.8}{1.15}{3.95}{1.35}{dgLilac}{Transform}{Write candidate datasets without changing the shared view}
+\toolNode{n2}{4.8}{3.35}{3.95}{1.35}{dgMint}{Validate and commit}{Record a reproducible data state}
+\toolNode{n3}{0}{3.35}{3.95}{1.35}{dgMint}{Merge}{Publish the approved change to the shared branch}
 \draw[tool arrow] (n0.east) -- (n1.west);
 \draw[tool arrow] (n1.south) -- (n2.north);
 \draw[tool arrow] (n2.west) -- (n3.east);
@@ -91,12 +93,12 @@
 \begin{frame}[label=v7-day02-core-072]{lakeFS Publication and Training Identity}
 \begin{referencecanvas}
 \refineLead{A failed validation must leave the shared dataset and existing training references unchanged.}
-\refineBox{main}{0}{1.08}{4.3}{1.7}{refSkyPale}{Accepted state C0}{The shared branch points to C0. An accepted tag resolves to C0 and a training manifest records its commit ID.}
-\refineBox{candidate}{5.15}{1.08}{4.3}{1.7}{refPurplePale}{Candidate branch C1}{Ingest and transform on an isolated logical branch. Commit the candidate and evaluate the versioned validation suite.}
+\refineBox{main}{0}{1.08}{4.3}{1.7}{dgIce}{Accepted state C0}{The shared branch points to C0. An accepted tag resolves to C0 and a training manifest records its commit ID.}
+\refineBox{candidate}{5.15}{1.08}{4.3}{1.7}{dgIce}{Candidate branch C1}{Ingest and transform on an isolated logical branch. Commit the candidate and evaluate the versioned validation suite.}
 \refineBox{fail}{10.3}{1.08}{4.3}{1.7}{refRosePale}{Rejected candidate}{A quality rule fails. Keep validation results on C1 and let other consumers continue reading C0.}
 \draw[refine arrow] (main.east)--(candidate.west);\draw[refine arrow] (candidate.east)--(fail.west);
-\refineBox{pass}{0}{3.45}{7.0}{1.45}{refGreenPale}{Controlled publication C2}{Correct the data, validate C2 and follow the required approval process before merging it. Tag the accepted state and record the resolved commit in new training runs.}
-\refineBox{identity}{7.6}{3.45}{7.0}{1.45}{refPale}{Branch versus training reference}{The branch can advance. Pin the immutable commit for reproduction and protect accepted tags and retained objects under policy.}
+\refineBox{pass}{0}{3.45}{7.0}{1.45}{dgLilac}{Controlled publication C2}{Correct the data, validate C2 and follow the required approval process before merging it. Tag the accepted state and record the resolved commit in new training runs.}
+\refineBox{identity}{7.6}{3.45}{7.0}{1.45}{dgLilac}{Branch versus training reference}{The branch can advance. Pin the immutable commit for reproduction and protect accepted tags and retained objects under policy.}
 \refineBand{5.32}{Logical branching avoids an up-front copy of the full dataset. lakeFS can version mixed object trees; validate engine integration, retention and edition-specific controls.}
 \canvasSource{Source: lakeFS branching, commits, merges and reproducible reads.}
 \end{referencecanvas}
@@ -161,7 +163,7 @@ ls published                                                   # 01 03 06 only
 \end{code}
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Git keeps a 1 KB pointer per version; the bytes live in the DVC cache and remote.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Git tracks a small \inlinecode{published.dvc} metadata file for each version. DVC stores the data in its cache and pushes it to the remote.\par}
 \column{0.48\textwidth}{\scriptsize\textbf{2}\enspace The \inlinecode{dataset\_version.py} script checks that restoring v1 reproduces the original data exactly and that the remote stores both versions.\par}
 \end{columns}
 \source{Course repository excerpt, C02.2. File and line references are in Code-examples.csv.}

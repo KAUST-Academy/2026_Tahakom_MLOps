@@ -28,15 +28,36 @@
 \slidetablesmall
 \begin{coursevisual}[dense]{1}
 \visualcaption{(0,0)}{Failure class $\rightarrow$ Right response / Mechanism}
-\visualbar{r1}{(0,-0.32)}{Transient infra (pod eviction, 503)}{$\rightarrow$ automatic retry, exponential backoff + jitter, bounded 3-5\par Airflow \inlinecode{retries}; KFP \inlinecode{set\_retry}; Argo \inlinecode{retryStrategy}}
+\visualbar{r1}{(0,-0.32)}{Transient infra (pod eviction, 503)}{$\rightarrow$ retry idempotent steps with backoff and jitter (3--5 retries)\par Airflow \inlinecode{retries}; KFP \inlinecode{set\_retry}; Argo \inlinecode{retryStrategy}}
 \visualbar{r2}{([yshift=-\mlopsVisualBarGap]r1.south west)}{Data error (same input, same failure)}{$\rightarrow$ \emph{never} blind-retry; quarantine + page owner\par Data Validation gates; rejects tables}
 \visualbar{r3}{([yshift=-\mlopsVisualBarGap]r2.south west)}{Poison event in a stream}{$\rightarrow$ route aside, keep the stream flowing\par Kafka Streams DLQ (KIP-1034); Flink side outputs}
 \end{coursevisual}
 \begin{itemize}
   \item When retries reach the limit, page the owner and include the partition key in the alert.
-  \item Airflow 3.3 adds pluggable retry policies; Flyte 2 markets infra-failure recovery as ``durable execution'' - vendor framing, real mechanism (checkpointed task graphs)
+  \item Airflow 3.3 supports pluggable retry policies. The lab uses Airflow 3.1. Flyte 2 can use saved workflow progress to recover after an infrastructure failure.
 \end{itemize}
 \source{Kafka KIP-1034; Airflow 3.3 release notes.}
+\courseTerms{221.38}{7.6}{A dead-letter queue \textcolor{termKey}{\textbf{(DLQ)}} keeps records that could not be processed so the team can investigate and replay them}
+\courseTerms{230.50}{7.6}{separately.}
+%
+% Teaching diagram 148 | local coordinates in bp, increasing downwards
+\begin{tikzpicture}[remember picture,overlay]
+\begin{scope}[shift={([xshift=20bp,yshift=-190bp]current page.north west)},x=1bp,y=-1bp,
+ every node/.style={font=\refSmall,text=dgInk,inner sep=0pt,align=center},
+ tile/.style={rounded corners=2pt,line width=.5pt,inner sep=1pt},
+ alert/.style={draw=refRose,fill=refRosePale},
+ path arrow/.style={draw=dgPlum,line width=.72pt,-{Stealth[length=3.6bp,width=3bp]}},
+ signal/.style={path arrow,draw=dgControl,dash pattern=on 2.5bp off 1.6bp}]
+\node[tile,dg logic,minimum width=88bp,minimum height=16bp] at (45,6) {\textbf{What failed?}};
+\draw[dgPlum,line width=.72pt] (89, 6) -- (97, 6) -- (97, -5) -- (367, -5);
+\node[tile,dg input,minimum width=116bp,minimum height=19bp] at (158,13) {Transient error (503)\\Retry only if safe, within limits};
+\draw[path arrow] (158, -5) -- (158, 3.5);
+\node[tile,dg object,minimum width=94bp,minimum height=19bp] at (267,13) {Bad input data\\Isolate and alert owner};
+\draw[path arrow] (267, -5) -- (267, 3.5);
+\node[tile,alert,minimum width=90bp,minimum height=19bp] at (367,13) {Poison event\\Route to the DLQ};
+\draw[path arrow] (367, -5) -- (367, 3.5);
+\end{scope}
+\end{tikzpicture}
 \end{frame}
 
 \mlopsFrameContext{v7-day02-core-076}
@@ -61,12 +82,12 @@
 \lefthyphenmin=3\relax\righthyphenmin=3\relax\uchyph=0\relax
 \begin{referencecanvas}
 \toolLead{OpenLineage connects processing runs to the datasets they read and produce using a shared metadata standard.}
-\toolNode{n0}{0.0}{1.15}{4.4}{1.2}{refSkyPale}{Input dataset}{Stable namespace and dataset identity}
-\toolNode{n1}{5.1}{1.15}{4.4}{1.2}{refPurplePale}{Job and run}{A job definition plus a unique execution identity}
-\toolNode{n2}{10.2}{1.15}{4.4}{1.2}{refGreenPale}{Output dataset}{Published data linked to its producing run}
+\toolNode{n0}{0.0}{1.15}{4.4}{1.2}{dgSand}{Input dataset}{Stable namespace and dataset identity}
+\toolNode{n1}{5.1}{1.15}{4.4}{1.2}{dgIce}{Job and run}{A job definition plus a unique execution identity}
+\toolNode{n2}{10.2}{1.15}{4.4}{1.2}{dgSand}{Output dataset}{Published data linked to its producing run}
 \draw[tool arrow] (n0.east) -- (n1.west);
 \draw[tool arrow] (n1.east) -- (n2.west);
-\toolNode{n3}{5.1}{2.8}{4.4}{0.85}{refPale}{Lineage backend}{Collect events and expose the dependency graph}
+\toolNode{n3}{5.1}{2.8}{4.4}{0.85}{dgIce}{Lineage backend}{Collect events and expose the dependency graph}
 \draw[tool control] (n1.south) -- (n3.north);
 \toolNote{0}{3.9}{7.0}{Recorded evidence}{Run events describe execution state. Extensible facets add schema, quality or other metadata.}
 \toolNote{7.6}{3.9}{7.0}{Operational use}{Trace a bad feature table upstream to the responsible run, then identify downstream consumers at risk.}
@@ -74,6 +95,7 @@
 \canvasSource{Source: \href{https://openlineage.io/docs/}{official OpenLineage Pipeline Metadata documentation}}
 \end{referencecanvas}
 
+\courseTerms{226.91}{7.1}{\textcolor{termKey}{\textbf{OpenLineage}} calls each structured set of extra details a facet. A schema facet, for example, lists a dataset’s columns and types.}
 \end{frame}
 
 \mlopsFrameContext{v7-day02-core-077}
@@ -119,8 +141,8 @@ def with_retry(fn, *args, retries: int = 2, backoff_s: float = 1.0, attempts_log
 \end{code}
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace A RuntimeError is retried with backoff; a ValueError (bad data) fails at once.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Retries are safe because every step is idempotent and content-addressed.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace The lab uses \inlinecode{RuntimeError} to simulate a temporary failure. A \inlinecode{ValueError} stops the run immediately.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace In production, retry only transient failures. The lab’s idempotent, content-addressed steps make retries safe.\par}
 \end{columns}
 \source{Course repository excerpt, C02.1. File and line references are in Code-examples.csv.}
 \end{frame}

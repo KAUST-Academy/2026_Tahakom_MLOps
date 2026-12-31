@@ -12,11 +12,13 @@
 \courseIntro{Estimate how many streams each resource can support, then apply the headroom allowance to the lowest limit.}
 \begingroup
 \begin{coursevisual}[dense]{4}
-\tikzset{course node/.append style={minimum height=2.62cm,text height=.26cm,text depth=2.04cm}}
+\tikzset{course node/.append style={minimum height=2.62cm}}
+\visualrow{%
 \visualnode{a1}{(0,0)}{Decode}{2 engines at 600 fps each, 30 fps per camera.\\\(\lfloor 2\times600/30\rfloor=40\) streams.}
 \visualnode{a2}{(3.66,0)}{Inference}{450 fps measured, 15 fps required per camera.\\\(450/15=30\) streams.}
 \visualnode{a4}{(7.32,0)}{Surface memory}{2,976 MB free, 10 surfaces at 3.1 MB each per stream.\\\(2976/31=96\) streams.}
 \visualnode{a5}{(10.98,0)}{Shared limits}{For each shared resource, divide its per-GPU budget by usage per stream and round down. CPU/tracker: 50 streams. PCIe: 80.}
+}
 \tikzset{course node/.append style={minimum height=0.64cm,text height=,text depth=}}
 \visualanchor{constraints}{(a1)(a2)(a4)(a5)}
 \visualbar{a3}{([yshift=-5mm]constraints.south west)}{Bottleneck}{The smallest limit sets capacity. \(\min(40,30,96,50,80)=30\) streams per GPU.}
@@ -26,6 +28,8 @@
 \end{coursevisual}
 \endgroup
 \source{Illustrative inputs. See NVIDIA Video Codec SDK 13.0, NVDEC Application Note. Benchmark the full pipeline.}
+\courseTerms{211.77}{7.6}{A surface is a buffer that holds a video frame. Divide the available memory by the memory needed for all surfaces used}
+\courseTerms{220.89}{7.6}{by one stream.}
 \end{frame}
 
 \mlopsFrameContext{v7-day06-restored-058}
@@ -33,15 +37,44 @@
 \begin{frame}[label=v7-day06-restored-058]{Batching Video Streams Across Cameras}
 \begingroup
 \overviewstyle
-\overviewlead{Batch frames from different cameras within each stream’s latency budget and keep each frame linked to its source.}
+\def\mlopsVisualRowGap{5bp}\compactIntro{Batch frames from different cameras within each stream’s latency budget and keep each frame linked to its source.}
 \begin{coursevisual}[small]{2}
-\visualnode{a1}{(0,0)}{Mux policy}{\inlinecode{nvstreammux} pushes a batch when it fills \emphk{or} the formation timeout expires. Benchmark batch size against source count, rates and inference capacity.\par\medskip\emphk{Wait time} A finite \inlinecode{batched-push-timeout} starts with the first buffer. A full batch can leave earlier. The illustrative 33\,ms is a formation budget, not a minimum delay.\par\medskip\emphk{Roofline} On the roofline, a single 640 $\times$ 640 frame represents a small GEMM. Batching 32 frames can use the Tensor Cores more efficiently.}
-\visualnode{a4}{(\mlopsVisualTwoStep,0)}{Partitions}{For hundreds of cameras, split into several muxes or pipelines - for example \(4 \times 32\)\par\medskip\emphk{Fault isolation} Splitting limits the sources affected by jitter or a backlogged pipeline. Use finite formation timeouts.\par\medskip\emphk{End-to-end delay} Backpressure and downstream queues can add delay beyond the formation budget.}
+\visualrow{%
+\visualnode{a1}{(0,0)}{Mux policy}{\inlinecode{nvstreammux} pushes a batch when it fills \emphk{or} the formation timeout expires. Benchmark batch size against source count, rates and inference capacity.\par\smallskip\emphk{Wait time} A finite \inlinecode{batched-push-timeout} starts with the first buffer. A full batch can leave earlier. The illustrative 33\,ms is a formation budget, not a minimum delay.\par\smallskip\emphk{GPU utilization} Batching frames can increase the size of matrix operations and improve Tensor Core utilization. Gains depend on the model and GPU.}
+\visualnode{a4}{(\mlopsVisualTwoStep,0)}{Partitions}{For hundreds of cameras, split into several muxes or pipelines - for example \(4 \times 32\)\par\smallskip\emphk{Fault isolation} Splitting limits the sources affected by jitter or a backlogged pipeline. Use finite formation timeouts.\par\smallskip\emphk{End-to-end delay} Backpressure and downstream queues can add delay beyond the formation budget.}
+}
 \visualanchor{batching}{(a1)(a4)}
 \visualbar{a6}{([yshift=-\mlopsVisualRowGap]batching.south west)}{Source lifecycle}{\inlinecode{nvmultiurisrcbin} with \inlinecode{max-batch-size} adds and removes sources through REST}
 \end{coursevisual}
 \endgroup
 \source{\href{https://docs.nvidia.com/metropolis/deepstream/dev-guide/text/DS_plugin_gst-nvstreammux.html}{DeepStream Gst-nvstreammux batch formation}; DeepStream REST server documentation.}
+%
+% Teaching diagram 426 | local coordinates in bp, increasing downwards
+\begin{tikzpicture}[remember picture,overlay]
+\begin{scope}[shift={([xshift=20bp,yshift=-186bp]current page.north west)},x=1bp,y=-1bp,
+ every node/.style={font=\refSmall,text=dgInk,inner sep=0pt,align=center},
+ tile/.style={rounded corners=2pt,line width=.5pt,inner sep=1pt},
+ alert/.style={draw=refRose,fill=refRosePale},
+ path arrow/.style={draw=dgPlum,line width=.72pt,-{Stealth[length=3.6bp,width=3bp]}},
+ signal/.style={path arrow,draw=dgControl,dash pattern=on 2.5bp off 1.6bp}]
+\node[anchor=west] at (1,-3) {\textbf{Three-frame batch limit  /  33 ms timeout}};
+\node[anchor=west] at (172,-3) {Elapsed time};
+\draw[path arrow] (218, -3) -- (410, -3);
+\node[anchor=west] at (1,11) {\textbf{Full batch}};
+\node[tile,dg input,minimum width=67bp,minimum height=14bp] at (87,11) {A at 0 ms};
+\node[tile,dg logic,minimum width=67bp,minimum height=14bp] at (163,11) {B at 6 ms};
+\node[tile,dg object,minimum width=67bp,minimum height=14bp] at (239,11) {C at 9 ms};
+\draw[path arrow] (273, 11) -- (292, 11);
+\node[tile,dg component,minimum width=120bp,minimum height=14bp] at (353,11) {Send 3 at 9 ms};
+\node[anchor=west] at (1,29) {\textbf{Timeout}};
+\node[tile,dg input,minimum width=67bp,minimum height=14bp] at (87,29) {A at 0 ms};
+\node[tile,dg logic,minimum width=67bp,minimum height=14bp] at (163,29) {B at 6 ms};
+\node[tile,dg outside,minimum width=92bp,minimum height=14bp] at (250,29) {No additional frame arrives};
+\draw[signal] (87,36) -- (87,42) -- (357,42) -- (357,36);
+\node[fill=white,inner xsep=2bp,text=dgControl] at (222,42) {Timer starts at the first frame (0 ms) and expires at 33 ms};
+\node[tile,dg component,minimum width=110bp,minimum height=14bp] at (357,29) {Send 2 at 33 ms};
+\end{scope}
+\end{tikzpicture}
 \end{frame}
 
 \mlopsFrameContext{v7-day06-restored-059}
@@ -66,7 +99,7 @@ MaskTracker & SAM2-based mask tracking & segmentation cases; expensive\\
 \mlopsFrameContext{v7-day06-restored-060}
 
 \begin{frame}[label=v7-day06-restored-060]{Designing Large Camera Fleets}
-\compactIntro{Follow a camera stream from its site to the GPU worker and downstream services to see where capacity must scale.}
+\compactIntro{Video Storage Toolkit (VST) relays streams. Sticky placement returns each stream to its worker to reuse state.}
 \renewcommand{\mlopsFigureMaxHeight}{152bp}\begin{mlfigure}[1.0]% --- inlined from figures/day06/slide-multistream-architecture.tikz ---
 % Slide variant of day06/multistream-architecture.tikz: the health/metrics edge
 % enters the observability box from the left instead of crossing its label, and
@@ -94,8 +127,8 @@ MaskTracker & SAM2-based mask tracking & segmentation cases; expensive\\
   \draw[flow] (gpu) -- (bus);
   \draw[flow] (bus) -- (mt);
   \draw[flow] (bus.south) |- (vss.west);
-  \draw[flow] (relay.south east) -- (edge.north west);
-  \draw[flow] (edge.north east) -- (bus.south west);
+  \draw[flow] ([xshift=6mm]relay.south) -- ++(0,4) -| ([xshift=-6mm]edge.north);
+  \draw[flow] (edge.east) -| ([xshift=-6mm]bus.south);
   \draw[flow dashed] (edge) -- (obs);
   \draw[flow dashed] (relay) -- (obs);
 \node[lbl] at (60,52) {Solid arrows carry video or events. Dashed arrows show registration, placement and telemetry.};
@@ -103,6 +136,8 @@ MaskTracker & SAM2-based mask tracking & segmentation cases; expensive\\
 % --- end figures/day06/slide-multistream-architecture.tikz ---
 \end{mlfigure}
 \source{DeepStream REST server and 9.1 release documentation (Aug 2026).}
+\courseTerms{218.59}{7.35}{Multi-target multi-camera \textcolor{termKey}{\textbf{(MTMC)}} tracking links detections across cameras. Multi-view 3D tracking \textcolor{termKey}{\textbf{(MV3DT)}} estimates paths}
+\courseTerms{227.41}{7.35}{in 3D. Video Search and Summarization \textcolor{termKey}{\textbf{(VSS)}} can use a vision-language model \textcolor{termKey}{\textbf{(VLM)}} to answer questions about video.}
 \end{frame}
 
 \mlopsFrameContext{v7-day06-restored-061}
@@ -141,13 +176,17 @@ MaskTracker & SAM2-based mask tracking & segmentation cases; expensive\\
 \slidetablesmall
 \begin{coursevisual}[standard]{3}
 \visualcaption{(0,0)}{Segment / Typical}
+\visualrow{%
 \visualnode{a1}{(0.0,-0.38)}{RTSP capture and jitter buffer}{100-300\,ms}
 \visualnode{a2}{(4.95,-0.38)}{NVDEC decode}{5-15\,ms}
 \visualnode{a3}{(9.9,-0.38)}{\inlinecode{nvstreammux} formation}{Example timeout 33\,ms; dispatch on full batch or expiry}
+}
 \visualanchor{r1}{(a1)(a2)(a3)}
+\visualrow{%
 \visualnode{a4}{([xshift=9.9cm,yshift=-\mlopsVisualRowGap]r1.south west)}{Primary inference}{5-30\,ms}
 \visualnode{a5}{([xshift=4.95cm,yshift=-\mlopsVisualRowGap]r1.south west)}{Tracker}{2-10\,ms}
 \visualnode{a6}{([xshift=0.0cm,yshift=-\mlopsVisualRowGap]r1.south west)}{Message conversion and brokering}{a few ms}
+}
 \visualanchor{r2}{(a4)(a5)(a6)}
 \draw[course flow] (a1.east) -- (a2.west |- a1.east);
 \draw[course flow] (a2.east) -- (a3.west |- a2.east);
@@ -192,6 +231,8 @@ Avoid a single 200-source \inlinecode{nvstreammux} unless you have bounded and t
 \end{antipattern}
 \source{DeepStream 9.1 release notes and performance page (Aug 2026).}
 
+\courseTerms{193.88}{7.6}{Network Time Protocol \textcolor{termKey}{\textbf{(NTP)}} and Precision Time Protocol \textcolor{termKey}{\textbf{(PTP)}} synchronize clocks. Check clock offsets before}
+\courseTerms{203.00}{7.6}{comparing timestamps from different devices.}
 \end{frame}
 
 % >>> generated code frame (gen_codeframes.py)

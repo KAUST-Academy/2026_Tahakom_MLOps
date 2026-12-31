@@ -65,6 +65,8 @@
   \item System metrics: \inlinecode{mlflow.enable\_system\_metrics\_logging()}
   \item Checkpoints as LoggedModels with \inlinecode{step}; signature; parent-run links for HPO
 \end{checklist}
+\courseTerms{178.88}{7.6}{For hyperparameter optimization \textcolor{termKey}{\textbf{(HPO),}} link each trial’s settings and scores to the parent search run.}
+\courseTerms{188.00}{7.6}{Record the full Git commit identifier \textcolor{termKey}{\textbf{(SHA)}} so another run can retrieve the same code revision.}
 \end{frame}
 
 \mlopsFrameContext{v7-day03-core-091}
@@ -119,13 +121,15 @@
   \item SQLite supports multiple readers but serializes writes. Use PostgreSQL for concurrent writers.
 \end{itemize}
 \source{MLflow self-hosting documentation; MLflow 3.13-3.15 release notes.}
+\courseTerms{222.27}{6.65}{Role-based access control \textcolor{termKey}{\textbf{(RBAC)}} sets permissions. Single sign-on \textcolor{termKey}{\textbf{(SSO)}} uses a shared identity provider.}
+\courseTerms{230.25}{6.65}{A Horizontal Pod Autoscaler \textcolor{termKey}{\textbf{(HPA)}} adjusts the tracking service’s replica count as demand changes.}
 \end{frame}
 
 \mlopsFrameContext{v7-day03-core-094}
 
 \begin{frame}[label=v7-day03-core-094]{Maintaining Immutable Experiment Identities}
 \courseIntro{Shared experiment tracking needs stable identifiers so results remain traceable when names or locations change.}\vspace{6bp}
-\twocol[0.5]{%
+\pairedcards[0.5]{%
 \begin{bestpractice}
 \begin{itemize}
   \item One org server; workspaces + RBAC; SSO in front

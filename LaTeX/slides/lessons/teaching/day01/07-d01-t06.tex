@@ -11,26 +11,27 @@
 \begin{frame}[label=v30-intro-dcgm]{DCGM GPU Health Management}
 \begin{referencecanvas}
 
-\canvasIntro{refPaper}{\refLead}{14.4}{0.04}{Device-level data helps determine how GPU health and temperature affect decisions about when and how to resume workloads.}
+\canvasIntro{white}{\refLead}{14.4}{0.04}{Device-level data helps determine how GPU health and temperature affect decisions about when and how to resume workloads.}
 \evidenceIntro{DCGM supplies device diagnostics and activity measurements for supported NVIDIA data-center GPUs.}
-\evidenceCell{0}{2.13}{1.83}{.78}{refPurplePale}{\textbf{Errors}\par Memory and ECC}{gpu-errors}
-\evidenceCell{2.03}{2.13}{1.83}{.78}{refSkyPale}{\textbf{Thermals}\par Heat and throttling}{gpu-thermals}
-\evidenceCell{4.06}{2.13}{1.83}{.78}{refGreenPale}{\textbf{Activity}\par Device utilization}{gpu-activity}
+\evidenceCell{0}{2.13}{1.72}{.78}{refPurplePale}{\textbf{Errors}\par Memory and ECC}{gpu-errors}
+\evidenceCell{1.84}{2.13}{1.96}{.78}{refSkyPale}{\textbf{Thermals}\par Heat and\par throttling}{gpu-thermals}
+\evidenceCell{3.92}{2.13}{2.05}{.78}{refGreenPale}{\textbf{Activity}\par Device\par utilization}{gpu-activity}
 \evidenceText{0}{3.20}{5.80}{Interpret the symptom}{Correlate these signals with affected workloads before treating degraded throughput as a model regression.}
 \evidenceBand{4.57}{1.10}{Validate driver support and diagnostic safety. Use a separate, tested policy to decide when to quarantine or repair a GPU and when to resume workloads.}
-\obsPanel{GPU TELEMETRY PIPELINE}
-\obsNode{10.36}{1.93}{6.80}{0.72}{refPurplePale}{NVIDIA GPU Hardware}{Device activity, memory errors, ECC and thermal signals}
-\obsNode{10.36}{2.94}{6.80}{0.72}{refSkyPale}{DCGM Engine}{Device health, diagnostics and management}
-\obsNode{10.36}{3.94}{6.80}{0.72}{refGreenPale}{dcgm-exporter}{Expose selected measurements at /metrics}
-\obsNode{10.36}{4.93}{6.80}{0.72}{refPale}{Prometheus and Alertmanager}{Evaluate alert rules; a separate controller owns remediation}
-\obsEdge{10.36}{1.93}{south}{10.36}{2.94}{north}
-\obsEdge{10.36}{2.94}{south}{10.36}{3.94}{north}
-\obsEdge{10.36}{3.94}{south}{10.36}{4.93}{north}
+\obsPanel{GPU telemetry pipeline}
+\obsNode{10.36}{1.93}{6.80}{0.72}{dgCloud}{NVIDIA GPU Hardware}{Device activity, memory errors, ECC and thermal signals}
+\obsNode{10.36}{3.04}{6.80}{0.72}{dgLilac}{DCGM Engine}{Device health, diagnostics and management}
+\obsNode{10.36}{4.16}{6.80}{0.72}{dgMint}{dcgm-exporter}{Expose selected measurements at /metrics}
+\obsNode{10.36}{5.28}{6.80}{0.72}{dgLilac}{Prometheus and Alertmanager}{Evaluate alert rules; a separate controller owns remediation}
+\obsEdge{10.36}{1.93}{south}{10.36}{3.04}{north}
+\obsEdge{10.36}{3.04}{south}{10.36}{4.16}{north}
+\obsEdge{10.36}{4.16}{south}{10.36}{5.28}{north}
 \canvasSource{Source: NVIDIA DCGM and dcgm-exporter documentation}
 
 \end{referencecanvas}
 
 
+\courseTerms{227.75}{7.35}{Error-correcting code \textcolor{termKey}{\textbf{(ECC)}} detects and corrects some memory errors. Separate corrected errors from uncorrectable ones.}
 \end{frame}
 
 \mlopsFrameContext{v30-intro-node-problem-detector}
@@ -38,19 +39,19 @@
 \begin{frame}[label=v30-intro-node-problem-detector,optional]{Node Problem Detector}
 \begin{referencecanvas}
 
-\canvasIntro{refPaper}{\refLead}{14.4}{0.04}{Report operating-system faults as Kubernetes conditions or events so a remediation policy can determine how to respond.}
+\canvasIntro{white}{\refLead}{14.4}{0.04}{Report operating-system faults as Kubernetes conditions or events so a remediation policy can determine how to respond.}
 \evidenceIntro{Node Problem Detector turns configured host faults into Kubernetes conditions and events.}
 \evidenceCell{0}{1.90}{5.90}{.98}{refSkyPale}{\textbf{Node Ready}\par A node can report Ready even while kernel or filesystem faults persist.}{ready-signal}
 \evidenceCell{0}{3.10}{5.90}{.98}{refPurplePale}{\textbf{Additional problem evidence}\par Tested rules tell Node Problem Detector which operating-system and hardware symptoms to report.}{problem-signal}
 \evidenceText{0}{4.35}{5.80}{Reporting does not isolate a node}{A separate policy must cordon, drain or repair it. Test detectors and assign explicit remediation ownership.}
-\obsPanel{DETECTION AND REMEDIATION LOOP}
-\obsNode{10.36}{1.93}{6.80}{0.72}{refPurplePale}{Kernel Logs and System Faults}{Kernel symptoms, drivers and file-system errors}
-\obsNode{10.36}{2.94}{6.80}{0.72}{refSkyPale}{Node Problem Detector}{Publish configured conditions and events to Kubernetes}
-\obsNode{10.36}{3.94}{6.80}{0.72}{refGreenPale}{Kubernetes Conditions and Events}{KernelDeadlock is an example configured condition}
-\obsNode{10.36}{4.93}{6.80}{0.72}{refPale}{Configured Remediation Controller}{Policy decides isolation, drain, repair or reboot}
-\obsEdge{10.36}{1.93}{south}{10.36}{2.94}{north}
-\obsEdge{10.36}{2.94}{south}{10.36}{3.94}{north}
-\obsEdge{10.36}{3.94}{south}{10.36}{4.93}{north}
+\obsPanel{Detection and remediation loop}
+\obsNode{10.36}{1.93}{6.80}{0.72}{dgSand}{Kernel Logs and System Faults}{Kernel symptoms, drivers and file-system errors}
+\obsNode{10.36}{3.04}{6.80}{0.72}{dgCloud}{Node Problem Detector}{Publish configured conditions and events to Kubernetes}
+\obsNode{10.36}{4.16}{6.80}{0.72}{dgCloud}{Kubernetes Conditions and Events}{KernelDeadlock is an example configured condition}
+\obsNode{10.36}{5.28}{6.80}{0.72}{dgLilac}{Configured Remediation Controller}{Policy decides isolation, drain, repair or reboot}
+\obsEdge{10.36}{1.93}{south}{10.36}{3.04}{north}
+\obsEdge{10.36}{3.04}{south}{10.36}{4.16}{north}
+\obsEdge{10.36}{4.16}{south}{10.36}{5.28}{north}
 \canvasSource{Source: Kubernetes Node Problem Detector documentation}
 
 \end{referencecanvas}
@@ -63,9 +64,9 @@
 \begin{frame}[label=v7-day01-core-032]{GPU Maintenance Decision Framework}
 \begin{referencecanvas}
 \refineLead{Planned maintenance and unexpected faults require different initial actions. In both cases, verify the node before returning it to service.}
-\refineBox{planned}{0}{1.1}{6.7}{1.15}{refPurplePale}{Planned maintenance}{Cordon first. Confirm spare capacity, workload recovery and disruption rules before draining.}
-\refineBox{degraded}{0}{2.70}{6.7}{1.37}{refSkyPale}{Unexpected degradation}{Capture first-failure evidence. Isolate affected nodes and decide which ones to drain, reset or escalate for investigation.}
-\refineBox{verified}{7.8}{1.85}{6.8}{1.7}{refGreenPale}{Verified return}{Repair or upgrade. Repeat supported diagnostics and a representative workload. Authorize production admission only after checks pass.}
+\refineBox{planned}{0}{1.1}{6.7}{1.15}{dgIce}{Planned maintenance}{Cordon first. Confirm spare capacity, workload recovery and disruption rules before draining.}
+\refineBox{degraded}{0}{2.70}{6.7}{1.37}{dgLilac}{Unexpected degradation}{Capture first-failure evidence. Isolate affected nodes and decide which ones to drain, reset or escalate for investigation.}
+\refineBox{verified}{7.8}{1.85}{6.8}{1.7}{dgLilac}{Verified return}{Repair or upgrade. Repeat supported diagnostics and a representative workload. Authorize production admission only after checks pass.}
 \draw[refine arrow] (planned.east) -- ++(.55,0) |- ([yshift=4mm]verified.west);
 \draw[refine arrow] (degraded.east) -- ++(.55,0) |- ([yshift=-4mm]verified.west);
 \refineText{0}{4.55}{7.0}{Example decision}{Before draining a node during a long run with no recent durable checkpoint, obtain approval to pause the run or accept the loss of progress.}
@@ -78,17 +79,17 @@
 
 \begin{frame}[label=v7-day01-restored-060]{Operating the Node Lifecycle}
 \begin{referencecanvas}
-\refineLead{Test new nodes before admitting workloads, isolate degraded nodes and verify repairs before returning them to service.}
-\refineBox{provision}{0}{.65}{4.3}{1.7}{refSkyPale}{Provisioning}{Allocate the reviewed node configuration. Keep production workloads off new nodes until validation passes.}
-\refineBox{burn}{5.15}{.65}{4.3}{1.7}{refPurplePale}{Burn-in}{Run supported dcgmi diagnostics, nccl-tests and HBM stress. Validate the node before admission.}
-\refineBox{service}{10.3}{.65}{4.3}{1.7}{refGreenPale}{In service}{After all checks pass, uncordon the node and admit approved workloads.}
-\refineBox{repair}{0}{3.12}{4.3}{1.94}{refPale}{Repair or RMA}{Reboot, repair or replace as indicated. Revalidate before capacity returns to service.}
-\refineBox{drain}{5.15}{3.12}{4.3}{1.94}{refSkyPale}{Drained}{Cordon before a safe, approved drain. Record the maintenance owner and evidence. Keep flapping nodes quarantined.}
-\refineBox{degraded}{10.3}{3.12}{4.3}{1.94}{refRosePale}{Degraded}{Compare Xid events with health indicators and bandwidth measurements. Decide which nodes or GPUs to isolate and when to escalate the fault.}
+\refineLead{Test new nodes before admitting workloads, isolate degraded nodes and\\verify repairs before returning them to service.}
+\refineBox{provision}{0}{.81}{4.3}{1.7}{dgLilac}{Provisioning}{Allocate the reviewed node configuration. Keep production workloads off new nodes until validation passes.}
+\refineBox{burn}{5.15}{.81}{4.3}{1.7}{dgLilac}{Burn-in}{Run supported dcgmi diagnostics, nccl-tests and HBM stress. Validate the node before admission.}
+\refineBox{service}{10.3}{.81}{4.3}{1.7}{refGreenPale}{In service}{After all checks pass, uncordon the node and admit approved workloads.}
+\refineBox{repair}{0}{3.12}{4.3}{1.94}{dgMint}{Repair or RMA}{Reboot or repair the node, or request return merchandise authorization (RMA). Retest before reuse.}
+\refineBox{drain}{5.15}{3.12}{4.3}{1.94}{dgCloud}{Drained}{Cordon before a safe, approved drain. Record the maintenance owner and evidence. Keep flapping nodes quarantined.}
+\refineBox{degraded}{10.3}{3.12}{4.3}{1.94}{refRosePale}{Degraded}{Check the kernel log for NVIDIA driver messages marked NVRM. Xid codes identify GPU errors. Compare health and bandwidth before isolation.}
 \draw[refine arrow] (provision.east)--(burn.west);\draw[refine arrow] (burn.east)--(service.west);
 \draw[refine arrow] (service.south)--(degraded.north);\draw[refine arrow] (degraded.west)--(drain.east);\draw[refine arrow] (drain.west)--(repair.east);
-\draw[refine control] (repair.north)--(2.15,2.86)--(7.3,2.86)--(burn.south);
-\refineText{0}{5.38}{14.6}{Evidence and admission}{Use DCGM health watches, NVRM Xid logs, thermal/NIC events and BMC/Redfish. A supported burn-in example includes dcgmi diag -r 3. Preserve evidence and block re-admission until checks pass.}
+\draw[refine control] (repair.north)--(2.15,2.93)--(7.3,2.93)--(burn.south);
+\refineText{0}{5.53}{14.6}{Evidence and admission}{Redfish exposes hardware health from the baseboard management controller (BMC) independently of the host OS. Save DCGM, thermal and NIC evidence. Require supported checks such as dcgmi diag -r 3 to pass.}
 \end{referencecanvas}
 \end{frame}
 
@@ -99,16 +100,40 @@
 \overviewlead{Use the Xid code as a starting point, then check logs and device health before choosing a recovery action.}
 \trainingledger[dense]{
 \rowcolor{mlBg}
-\trainingrowlabel{13 / 31 / 43 / 45} & Engine/page/processing errors; 45 can be cleanup Correlate first failure, rank/app logs and driver events. App defects, driver or device faults can contribute.\\[\mlopsLedgerGap]
-\trainingrowlabel{48 / 94 / 95} & Uncorrectable or contained/uncontained memory errors Use platform-specific recovery guidance. Contain the affected workloads. Determine which workloads need a restart and which devices need a reset.\\[\mlopsLedgerGap]
+\trainingrowlabel{13 / 31 / 43 / 45} & Engine, page or processing errors. Xid 45 can indicate cleanup. Compare the first failure with rank, application and driver logs. Check the application, driver and device.\\[\mlopsLedgerGap]
+\trainingrowlabel{48 / 94 / 95} & Memory errors (uncorrectable, contained or uncontained). Isolate affected workloads. Follow platform guidance to decide which workloads to restart and which devices to reset.\\[\mlopsLedgerGap]
 \rowcolor{mlBg}
-\trainingrowlabel{63 / 64 / 92} & Remap event/failure; corrected-error-rate signal Check remap state, recurrence and diagnostics before choosing maintenance or escalation.\\[\mlopsLedgerGap]
-\trainingrowlabel{74 / 79} & NVLink error; device lost from PCIe Inspect fabric, PCIe, power, driver and peer evidence. Quarantine unsafe capacity and follow recovery guidance.\\[\mlopsLedgerGap]
+\trainingrowlabel{63 / 64 / 92} & Remap event, remap failure or high corrected error rate. Check remap state, recurrence and diagnostics before choosing maintenance or escalation.\\[\mlopsLedgerGap]
+\trainingrowlabel{74 / 79} & NVLink error or device lost from PCIe. Inspect fabric, PCIe, power, driver and peer evidence. Quarantine unsafe capacity and follow recovery guidance.\\[\mlopsLedgerGap]
 \rowcolor{mlBg}
-\trainingrowlabel{119 / 120} & GSP RPC timeout/error Capture driver/firmware context and diagnostics. Escalate recurrent failures with the evidence bundle.\\[\mlopsLedgerGap]
+\trainingrowlabel{119 / 120} & GSP RPC timeout or error. Capture driver/firmware context and diagnostics. Escalate recurrent failures with the evidence bundle.\\[\mlopsLedgerGap]
 }
 \endgroup
 \source{NVIDIA Xid catalog and GPU node triage guide.}
+\courseTerms{226.38}{7.6}{An Xid is an \textcolor{termKey}{\textbf{NVIDIA}} driver error code. Use it with the \textcolor{termKey}{\textbf{GPU}} identity and recent logs to decide what to investigate.}
+%
+% Teaching diagram 82 | local coordinates in bp, increasing downwards
+\begin{tikzpicture}[remember picture,overlay]
+\begin{scope}[shift={([xshift=20bp,yshift=-190bp]current page.north west)},x=1bp,y=-1bp,
+ every node/.style={font=\refSmall,text=dgInk,inner sep=0pt,align=center},
+ tile/.style={rounded corners=2pt,line width=.5pt,inner sep=1pt},
+ alert/.style={draw=refRose,fill=refRosePale},
+ path arrow/.style={draw=dgPlum,line width=.72pt,-{Stealth[length=3.6bp,width=3bp]}},
+ signal/.style={path arrow,draw=dgControl,dash pattern=on 2.5bp off 1.6bp}]
+\node[tile,dg input,minimum width=66bp,minimum height=21bp] at (34,3) {Xid + device ID\\Collect logs};
+\draw[path arrow] (67, 3) -- (78, 3);
+\node[tile,dg logic,minimum width=130bp,minimum height=21bp] at (143,3) {Do diagnostics and recovery\\guidance permit continued use?};
+\draw[dgPlum,line width=.72pt] (208, 3) -- (218, 3);
+\draw[path arrow] (218, 3) -- (218, -5) -- (272, -5);
+\node[fill=white,inner sep=1bp] at (245,-5) {Yes};
+\node[tile,dg component,minimum width=140bp,minimum height=13bp] at (342,-5) {Monitor for recurrence};
+\draw[path arrow] (218, 3) -- (218, 11) -- (272, 11);
+\node[fill=white,inner sep=1bp] at (245,11) {No / unsure};
+\node[tile,alert,minimum width=140bp,minimum height=13bp] at (342,11) {Isolate, diagnose and retest};
+\draw[signal] (342, 17.5) -- (342, 24) -- (143, 24) -- (143, 13.5);
+\node[fill=white,inner sep=1bp] at (242,24) {Reassess after testing};
+\end{scope}
+\end{tikzpicture}
 \end{frame}
 
 \mlopsFrameContext{v7-day01-restored-064}
@@ -117,7 +142,7 @@
 \begingroup
 \overviewstyle
 \overviewlead{To limit disruption, drain selected nodes, upgrade a canary pool, and expand the rollout only after workload checks pass.}
-\small
+\small\def\mlopsConceptCardHeight{54bp}\vspace{-7bp}
 \begin{columns}[T,onlytextwidth]
 \column{0.317\textwidth}
 \begin{conceptcard}
@@ -138,6 +163,28 @@
 \source{NVIDIA GPU Operator driver upgrade documentation.}
 
 \endgroup
+%
+% Teaching diagram 83 | local coordinates in bp, increasing downwards
+\begin{tikzpicture}[remember picture,overlay]
+\begin{scope}[shift={([xshift=20bp,yshift=-190bp]current page.north west)},x=1bp,y=-1bp,
+ every node/.style={font=\refSmall,text=dgInk,inner sep=0pt,align=center},
+ tile/.style={rounded corners=2pt,line width=.5pt,inner sep=1pt},
+ alert/.style={draw=refRose,fill=refRosePale},
+ path arrow/.style={draw=dgPlum,line width=.72pt,-{Stealth[length=3.6bp,width=3bp]}},
+ signal/.style={path arrow,draw=dgControl,dash pattern=on 2.5bp off 1.6bp}]
+\node[tile,dg input,minimum width=76bp,minimum height=17bp] at (39,0) {\textbf{Drain canary}};
+\node[tile,dg logic,minimum width=78bp,minimum height=17bp] at (131,0) {\textbf{Update driver}};
+\node[tile,dg object,minimum width=86bp,minimum height=17bp] at (228,0) {\textbf{Checks pass?}};
+\draw[path arrow] (77, 0) -- (92, 0);
+\draw[path arrow] (170, 0) -- (185, 0);
+\draw[path arrow] (271, 0) -- (281, 0) -- (281, -9) -- (309, -9);
+\node[] at (295,-13) {Yes};
+\node[tile,dg component,minimum width=104bp,minimum height=14bp] at (361,-9) {Restore service, then expand};
+\draw[path arrow] (271, 0) -- (281, 0) -- (281, 9) -- (309, 9);
+\node[] at (295,5) {No};
+\node[tile,alert,minimum width=104bp,minimum height=14bp] at (361,9) {Pause, roll back and retest};
+\end{scope}
+\end{tikzpicture}
 \end{frame}
 
 \mlopsFrameContext{v19-tool-bridge-7}
@@ -209,6 +256,8 @@ p6-b300 (8x B300) & 112.32 & 14.04\\
 \trainingrowlabel{Failure evidence} & During a planned failure test, record whether the service meets its objective.\\[\mlopsLedgerGap]
 }
 \endgroup
+\courseTerms{130.88}{7.6}{A service level objective \textcolor{termKey}{\textbf{(SLO)}} sets a measurable target, such as the proportion of jobs that must start within the agreed}
+\courseTerms{140.00}{7.6}{waiting time.}
 \end{frame}
 
 \mlopsFrameContext{v7-day01-core-035}

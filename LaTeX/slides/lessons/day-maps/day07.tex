@@ -1,22 +1,22 @@
 \mlopsFrameContext{v54-day07-architecture}
 \begin{frame}[label=v54-day07-architecture]{Production LLM Architecture}
 \begin{referencecanvas}
-\dayMapLead{Trace an LLM request to see how policy, memory and GPU resources limit generation.}
+\dayMapLead{Low-rank adaptation (LoRA) customizes a shared model with small trainable updates. Data parallelism (DP) runs replicas on separate inputs. Prefill processes prompts and decode generates tokens.}
 \dayMapKey
 
-\dayMapLayer{release}{0}{1.10}{14.6}{.72}{refPale}{Deployment}{Versioned weights, prompts, LoRA adapters, configuration and service objectives.}
-\dayMapBox{app}{0}{2.05}{4.3}{1.65}{refPurplePale}{Application entry}{Gateway, prompt versions, guardrails, caching and approved fallbacks shape each request.}
-\dayMapBox{engine}{5.15}{2.05}{4.3}{1.65}{refSkyPale}{Serving engine choices}{vLLM / TensorRT-LLM / TGI. Prefill processes prompts; decode generates tokens.}
-\dayMapBox{gpu}{10.3}{2.05}{4.3}{1.65}{refGreenPale}{Distributed execution}{TP / PP / DP and context sharding place weights and cache across GPU workers.}
-\dayMapBox{context}{0}{4.20}{4.3}{1.85}{refGreenPale}{Retrieval and memory}{Supply the application with authorized context and approved memory records while meeting quality and latency targets.}
-\dayMapBox{efficiency}{5.15}{4.20}{4.3}{1.85}{refPale}{Token and KV efficiency}{KV blocks, continuous batching and quantization trade memory, latency and model quality.}
-\dayMapBox{agent}{10.3}{4.20}{4.3}{1.85}{refPurplePale}{Agent operations}{LangGraph / MCP; tool permissions, memory, task budgets and traces govern the agent loop.}
+\dayMapLayer{release}{0}{1.10}{14.6}{.72}{dgMint}{Deployment}{Versioned weights, prompts, LoRA adapters, configuration and service objectives.}
+\dayMapBox{app}{0}{2.05}{4.3}{1.65}{dgLilac}{Application entry}{Gateway, prompt versions, guardrails, caching and approved fallbacks shape each request.}
+\dayMapBox{engine}{5.15}{2.05}{4.3}{1.65}{dgMint}{Serving engine choices}{Serve with vLLM, TensorRT-LLM or Text Generation Inference (TGI).}
+\dayMapBox{gpu}{10.3}{2.05}{4.3}{1.65}{dgCloud}{Distributed execution}{Tensor parallelism (TP) splits operations. Pipeline parallelism (PP) groups layers into stages.}
+\dayMapBox{context}{0}{4.06}{4.3}{1.85}{dgSand}{Retrieval and memory}{Supply the application with authorized context and approved memory records while meeting quality and latency targets.}
+\dayMapBox{efficiency}{5.15}{4.06}{4.3}{1.85}{dgIce}{Token and KV efficiency}{The key–value (KV) cache holds attention state. Its size, batching and quantization affect capacity.}
+\dayMapBox{agent}{10.3}{4.06}{4.3}{1.85}{dgLilac}{Agent operations}{Model Context Protocol (MCP) connects agents to tools. Limit tool access and budgets in LangGraph.}
 \draw[day map exchange] (app.east)--(engine.west);
 \draw[day map exchange] (engine.east)--(gpu.west);
 \draw[day map data] (context.north)--(app.south);
 \draw[day map control] (efficiency.north)--(engine.south);
 \draw[day map control] (release.south-|engine.north)--(engine.north);
-\draw[day map data] (agent.south)--(12.45,6.15)--(-.10,6.15)--(-.10,2.875)--(app.west);
+\draw[day map data] (agent.south)--(12.45,6.09)--(-.23,6.09)--(-.23,2.875)--(app.west);
 
 \dayMapHandoff{A versioned LLM application and workload/quality contract}{A controlled token-serving and agent system with measured SLOs and cost}
 \end{referencecanvas}

@@ -9,7 +9,7 @@
 \mlopsFrameContext{v7-day09-restored-086}
 
 \begin{frame}[label=v7-day09-restored-086]{AI Incident Response Lifecycle}
-\courseIntro{Start with the user impact, choose a mitigation that limits harm and verify recovery before closing the incident.}
+\courseIntro{The incident commander (IC) leads. Subject matter experts (SMEs) investigate. The scribe logs decisions.}
 \begin{mlfigure}\begin{adjustbox}{max totalheight=0.66\textheight}%
 % --- inlined from figures/day09/incident-lifecycle.tikz ---
 \begin{tikzpicture}[node distance=5mm and 6mm, font=\sffamily\scriptsize]
@@ -34,11 +34,13 @@
       label={[group label]north west:Rehearsed mitigation playbook}] (pb) {};
   \end{scope}
   \draw[flow red] (mit.south) -- (pb.north -| mit.south);
-  \node[lbl dark, below=2mm of pb, align=center] {clock: MTTD (start $\rightarrow$ detect) $\cdot$ MTTA (acknowledge) $\cdot$ MTTM (mitigate) $\cdot$ MTTR (resolve); ML MTTD is dominated by \emph{silent} failures};
+  \node[lbl dark, below=2mm of pb, align=center] {Assess the blast radius across users, tenants, services and regions. Silent failures can delay detection.};
 \end{tikzpicture}
 % --- end figures/day09/incident-lifecycle.tikz ---
 \end{adjustbox}\end{mlfigure}
 \source{MTTD, MTTA, MTTM, MTTR per incident class.}
+\courseTerms{220.02}{6.7}{Example mean times • Detect \textcolor{termKey}{\textbf{(MTTD)}} from onset to detection • Acknowledge \textcolor{termKey}{\textbf{(MTTA)}} from alert to acknowledgement}
+\courseTerms{228.06}{6.7}{Mitigate \textcolor{termKey}{\textbf{(MTTM)}} from onset to impact reduction • Resolve \textcolor{termKey}{\textbf{(MTTR)}} from onset to verified resolution, which may follow service restoration.}
 \end{frame}
 
 \mlopsFrameContext{v7-day09-restored-087}
@@ -49,28 +51,36 @@
 \overviewlead{Assign an incident lead, technical responders and a communications owner so the response can continue across shifts.}
 \begin{coursevisual}[dense]{3}
 \visualbar{severity}{(0,0)}{Severity}{SEV-1 critical and customer-facing; SEV-2 major impact; SEV-3 minor, needs attention now}
+\visualrow{%
 \visualnode{commander}{([yshift=-\mlopsVisualRowGap]severity.south west)}{Commander}{\emphk{Incident commander} runs the response and does not debug; a deputy manages escalation}
 \visualnode{scribe}{([xshift=\mlopsVisualThreeStep,yshift=-\mlopsVisualRowGap]severity.south west)}{Scribe and SMEs}{\emphk{Scribe} keeps the timeline the postmortem will need; SMEs do the technical work}
 \visualnode{liaison}{([xshift=2*\mlopsVisualThreeStep,yshift=-\mlopsVisualRowGap]severity.south west)}{Liaison}{\emphk{Liaison} handles customers, support, and executives on a fixed cadence}
+}
 \visualanchor{roles}{(commander)(scribe)(liaison)}
 \visualbar{quality}{([yshift=-\mlopsVisualRowGap]roles.south west)}{Quality incidents}{ML overlay: quality incidents run for days, so communication must survive shift changes}
 \visualbar{cost}{([yshift=-\mlopsVisualBarGap]quality.south west)}{Cost incidents}{Set a separate alert threshold for cost incidents so teams can detect them before the invoice arrives.}
 \end{coursevisual}
 \endgroup
 \source{PagerDuty public severity ladder, adapted for ML incidents.}
+\courseTerms{207.88}{7.6}{\textcolor{termKey}{\textbf{SEV}} identifies incident severity. Read \textcolor{termKey}{\textbf{SEV-1}} as the highest severity in this scheme and classify incidents by the user}
+\courseTerms{217.00}{7.6}{impact described below.}
 \end{frame}
 
 \mlopsFrameContext{v7-day09-restored-088}
 
 \begin{frame}[label=v7-day09-restored-088]{Choosing Safe Incident Mitigations}
 \courseIntro{Check that the fallback is safe for the affected workload before using it to reduce user impact.}
-\begin{coursevisual}[dense]{2}
+\vspace{-1pt}\begin{coursevisual}[dense]{2}
 \visualcaption{(0,0)}{Question / Mitigation (minutes) / Precondition}
+\visualrow{%
 \visualnode{n1}{(0.0,-0.38)}{Is the serving tier consuming its error budget too quickly?}{\textbf{Precondition:} N$-$1 warm and schema-compatible\par\textcolor{mlBlue}{\(\rightarrow\)}\ \textbf{Mitigation (minutes):} roll back the deploy \emph{or the retrain}; scale; shed load}
 \visualnode{n2}{(7.35,-0.38)}{Quality bad, service up?}{\textbf{Precondition:} freeze switch wired; flags per tool and source\par\textcolor{mlBlue}{\(\rightarrow\)}\ \textbf{Mitigation (minutes):} freeze retrains and promotions; route to N$-$1 or fallback provider; disable a tool or source}
+}
 \visualanchor{row1}{(n1)(n2)}
+\visualrow{%
 \visualnode{n3}{([xshift=0*\mlopsVisualTwoStep,yshift=-\mlopsVisualRowGap]row1.south west)}{Data stale or corrupt?}{\textbf{Precondition:} snapshots addressable; null-tolerant contract\par\textcolor{mlBlue}{\(\rightarrow\)}\ \textbf{Mitigation (minutes):} last-known-good feature snapshot; disable dependent features; pause backfills}
 \visualnode{n4}{([xshift=1*\mlopsVisualTwoStep,yshift=-\mlopsVisualRowGap]row1.south west)}{GPU fault or capacity?}{\textbf{Precondition:} budgets and spare capacity; smaller-model route\par\textcolor{mlBlue}{\(\rightarrow\)}\ \textbf{Mitigation (minutes):} cordon and drain; cut batch size; spill to CPU or a smaller model}
+}
 \visualanchor{row2}{(n3)(n4)}
 \visualnode{n5}{([xshift=0*\mlopsVisualTwoStep,yshift=-\mlopsVisualRowGap]row2.south west)}{Provider outage or 429s?}{\textbf{Precondition:} multi-provider gateway; degraded modes tested\par\textcolor{mlBlue}{\(\rightarrow\)}\ \textbf{Mitigation (minutes):} circuit breaker; failover; degrade context and tools; queue the rest}
 \visualanchor{row3}{(n5)}
@@ -126,11 +136,15 @@ Impact 09:12-11:40 UTC: 41k transactions wrongly declined (0.9\,\% of volume), s
 \courseIntro{Different LLM failures can produce similar user complaints, so use the observed signal to choose the first response.}
 \begin{coursevisual}[dense]{2}
 \visualcaption{(0,0)}{Incident / Signal / First response}
+\visualrow{%
 \visualnode{n1}{(0.0,-0.38)}{Jailbreak wave}{\textbf{Signal:} guardrail hit rate per 1k spikes; new intent clusters\par\textcolor{mlBlue}{\(\rightarrow\)}\ \textbf{First response:} tighten filters by flag; rate-limit; page security if exfiltration is plausible}
 \visualnode{n2}{(7.35,-0.38)}{Cost spike}{\textbf{Signal:} spend rate, tokens per task, agent steps per session\par\textcolor{mlBlue}{\(\rightarrow\)}\ \textbf{First response:} per-tenant caps; kill loops; downgrade tier; then read the trace}
+}
 \visualanchor{row1}{(n1)(n2)}
+\visualrow{%
 \visualnode{n3}{([xshift=0*\mlopsVisualTwoStep,yshift=-\mlopsVisualRowGap]row1.south west)}{Provider 429s}{\textbf{Signal:} gateway 429 and 5xx ratio, TTFT\par\textcolor{mlBlue}{\(\rightarrow\)}\ \textbf{First response:} circuit breaker; failover; degrade context and tools}
 \visualnode{n4}{([xshift=1*\mlopsVisualTwoStep,yshift=-\mlopsVisualRowGap]row1.south west)}{Latency spike}{\textbf{Signal:} TTFT p95, queue time, KV usage, preemptions\par\textcolor{mlBlue}{\(\rightarrow\)}\ \textbf{First response:} admission control; context limits; smaller model for low tiers}
+}
 \visualanchor{row2}{(n3)(n4)}
 \visualnode{n5}{([xshift=0*\mlopsVisualTwoStep,yshift=-\mlopsVisualRowGap]row2.south west)}{Provider model update}{\textbf{Signal:} judge scores, refusal rate, format failures\par\textcolor{mlBlue}{\(\rightarrow\)}\ \textbf{First response:} pin the version; run the golden set; route to the pinned model}
 \visualanchor{row3}{(n5)}
@@ -143,10 +157,10 @@ Impact 09:12-11:40 UTC: 41k transactions wrongly declined (0.9\,\% of volume), s
 \begin{frame}[label=v7-day09-restored-093]{Measuring Detection and Pruning Alerts}
 \courseIntro{Compare detection and recovery times by incident type to identify alerts that arrive too late or prompt no useful action.}
 \begin{itemize}
-  \item MTTD, MTTA, MTTM, MTTR reported \emph{per incident class}, not as one average
-  \item Share of incidents detected by monitoring rather than by users - the best observability proxy
+  \item Report detection, acknowledgement, mitigation and resolution times by incident class using the same event boundaries.
+  \item Track the share of incidents detected by monitoring before users report them.
   \item Repeat incidents, action-item completion, pages per shift, night pages, ``no action'' pages
-  \item Monthly alert review deletes or downgrades what nobody acted on
+  \item Review alerts that prompted no action. Check which failures they cover before retiring them.
   \item 30\,\% of Grafana's 2026 survey respondents named alert fatigue the top obstacle to faster response
 \end{itemize}
 \begin{antipattern}[Debugging before limiting user impact]
@@ -157,8 +171,8 @@ Diagnosing before mitigating; rolling forward a retrain to fix a retrain; silenc
 
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-08-d09-t08}
-\begin{frame}[fragile,label=v64-code-08-d09-t08]{In Code: Predicting When the Page Fires}
-\courseIntro{Replay an error burst against the alert rules to estimate how long users are affected before the on-call engineer is paged.}
+\begin{frame}[fragile,label=v64-code-08-d09-t08]{In Code: Predicting When Alert Conditions Are Met}
+\courseIntro{Replay an error burst to find the first minute when both windows exceed their thresholds. Evaluation and delivery delays can postpone the notification.}
 \mlopsCodeProfile{size6p45on7p6}
 \begin{code}[title={\file{labs/C09.2-incident-response/incident/predict\_alert.py}}]{python}
 def window_ratio(series: list[float], t: int, w: int) -> float:
@@ -179,8 +193,8 @@ def window_ratio(series: list[float], t: int, w: int) -> float:
 \end{code}
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Predict the first minute when both windows exceed the threshold.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Compare the prediction with the observed alert time.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace The first matching minute has a zero-based index. Compare it with the observed alert time.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace This simulation assumes steady traffic. If traffic varies, divide total failures by total requests in each window.\par}
 \end{columns}
 \source{Course repository excerpt, C09.2. File and line references are in Code-examples.csv.}
 \end{frame}

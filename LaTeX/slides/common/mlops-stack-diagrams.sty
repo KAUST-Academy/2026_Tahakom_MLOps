@@ -13,16 +13,16 @@
   \begin{tikzpicture}[x=1cm,y=-1cm,
     stack stage/.style={anchor=north west,align=center,draw=none,
       rounded corners=2pt,inner xsep=2pt,inner ysep=1.5pt,
-      font=\sffamily\mlopsStackFont,text=refMuted},
-    stack edge/.style={-{Stealth[length=1.5mm,width=1mm]},draw=mlBlue,line width=.7pt},
+      font=\sffamily\mlopsStackFont,text=dgInk},
+    stack edge/.style={-{Stealth[length=1.5mm,width=1mm]},draw=dgPlum,line width=.7pt},
     stack note/.style={anchor=north west,align=left,inner sep=0pt,
-      font=\sffamily\mlopsfont{stack-caption},text=refMuted,text width=14.55cm}]
+      font=\sffamily\mlopsfont{stack-caption},text=dgInk,text width=14.55cm}]
 }{\end{tikzpicture}\end{adjustbox}\par\endgroup}
 \newcommand{\stacknote}[2]{\node[stack note] at (0,#1) {#2};}
 % Named elements support conditional gates while keeping prose editable.
 \newcommand{\stacknode}[7]{%
-  \mlopsSelectStepPalette{#6}%
-  \node[stack stage,fill=\mlopsActiveCardFill,text width=#4cm-4pt,
+  \dgChoose{#6}%
+  \node[stack stage,dg panel,dg step,text width=#4cm-4pt,
     minimum height=#5cm] (#1) at (#2,#3) {\stackText{#7}};}
 \ExplSyntaxOn
 \seq_new:N \l_mlops_stack_nodes_seq
@@ -53,8 +53,8 @@
   \int_zero:N\l_mlops_stack_index_int
   \seq_map_inline:Nn\l_mlops_stack_nodes_seq{
     \int_incr:N\l_mlops_stack_index_int
-    \mlopsSelectStepPalette{\int_use:N\l_mlops_stack_index_int}
-    \node[stack~stage,fill=\mlopsActiveCardFill,
+    \dgChoose{\int_use:N\l_mlops_stack_index_int}
+    \node[stack~stage,dg~panel,dg~step,
       text~width=\fp_eval:n{\l_mlops_stack_width_fp}cm-4pt,
       minimum~height=#2cm]
       (stack\int_use:N\l_mlops_stack_index_int)

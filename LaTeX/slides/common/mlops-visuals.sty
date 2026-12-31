@@ -21,14 +21,20 @@
 \tikzset{
   course node/.style={anchor=north west,draw=none,
     rounded corners=\mlopsCardRadius,inner sep=\mlopsVisualPadding,
-    align=left,font=\sffamily\mlopsVisualBody,mlops unified node,fill=refPale},
+    align=left,font=\sffamily\mlopsVisualBody,dg panel},
   course flow/.style={-{Stealth[length=1.8mm,width=1.2mm]},draw=mlBlue,line width=0.7pt},
   course dependency/.style={course flow,dashed},
   course connector/.style={draw=mlBlue,line width=0.7pt},
   course label/.style={font=\sffamily\mlopsfont{visual-label},text=mlGray,fill=white,inner sep=1pt,align=center},
 }
+\newcount\dgCardIndex
+\newcommand{\dgCardStyle}[1]{%
+  \advance\dgCardIndex by 1\relax
+  \ifnum\dgCardIndex>4 \dgCardIndex=1\relax\fi
+  \mlopsChooseCardPalette{#1}%
+  \ifdefstring{\mlopsActiveCardFill}{refPale}{\dgChoose{\the\dgCardIndex}}{}}
 \NewDocumentEnvironment{coursevisual}{O{standard} m}{%
-  \par\begingroup\visualprofile{#1}%
+  \par\begingroup\diagramStepColors\dgCardIndex=0\relax\visualprofile{#1}%
   \ifcase#2\relax\or\def\mlopsVisualWidth{\mlopsVisualWideWidth}%
     \or\def\mlopsVisualWidth{\mlopsVisualTwoWidth}%
     \or\def\mlopsVisualWidth{\mlopsVisualThreeWidth}%
@@ -36,17 +42,36 @@
   \centering\begin{adjustbox}{max width=\linewidth,center}%
   \begin{tikzpicture}[x=1cm,y=1cm,>={Stealth[length=1.8mm,width=1.2mm]}]
 }{\end{tikzpicture}\end{adjustbox}\par\endgroup}
+\newdimen\mlopsRowMax
+\newsavebox{\mlopsRowMeasure}
+\newcommand{\mlopsVisualText}[2]{%
+    \spaceskip=0pt\xspaceskip=0pt\raggedright\hyphenpenalty=700%
+    {\mlopsVisualHeading\bfseries\color{dgInk}\mlopsStyledHeading{#1}}\mlopsCardBreak%
+    {\mlopsVisualBody #2\par}}
+\newcommand{\mlopsMeasureCard}[4]{%
+  \setbox\mlopsRowMeasure=\vbox{\hsize=\mlopsVisualWidth\linewidth=\hsize
+    \normalfont\sffamily\mlopsVisualBody\mlopsVisualText{#3}{#4}}%
+  \ifdim\dimexpr\ht\mlopsRowMeasure+\dp\mlopsRowMeasure\relax>\mlopsRowMax
+    \global\mlopsRowMax=\dimexpr\ht\mlopsRowMeasure+\dp\mlopsRowMeasure\relax\fi}
+\newcommand{\visualrow}[1]{%
+  \global\mlopsRowMax=0pt\relax
+  \begin{pgfinterruptpicture}\let\visualnode\mlopsMeasureCard
+  #1%
+  \end{pgfinterruptpicture}
+  #1%
+  \global\mlopsRowMax=0pt\relax}
 \newcommand{\visualnode}[4]{%
-  \mlopsChooseCardPalette{#3}%
-  \node[course node,fill=\mlopsActiveCardFill,text width=\mlopsVisualWidth] (#1) at #2 {%
-    \spaceskip=0pt\xspaceskip=0pt\raggedright\hyphenpenalty=700%
-    {\mlopsVisualHeading\bfseries\color{refPurpleInk}\mlopsStyledHeading{#3}}\mlopsCardBreak%
-    {\mlopsVisualBody #4\par}};}
+  \dgCardStyle{#3}%
+  \node[course node,dg step,text width=\mlopsVisualWidth] (#1) at #2 {%
+    \ifdim\mlopsRowMax>0pt
+      \vbox to \mlopsRowMax{\hsize=\mlopsVisualWidth\linewidth=\hsize
+        \mlopsVisualText{#3}{#4}\vfil}%
+    \else\mlopsVisualText{#3}{#4}\fi};}
 \newcommand{\visualbar}[4]{%
-  \mlopsChooseCardPalette{#3}%
-  \node[course node,fill=\mlopsActiveCardFill,text width=\mlopsVisualWideWidth] (#1) at #2 {%
+  \dgCardStyle{#3}%
+  \node[course node,dg step,text width=\mlopsVisualWideWidth] (#1) at #2 {%
     \spaceskip=0pt\xspaceskip=0pt\raggedright\hyphenpenalty=700%
-    {\mlopsVisualHeading\bfseries\color{refPurpleInk}\mlopsStyledHeading{#3}}\mlopsBarBodyGap{#3}{\mlopsVisualBody #4}\par};}
+    {\mlopsVisualHeading\bfseries\color{dgInk}\mlopsStyledHeading{#3}}\mlopsBarBodyGap{#3}{\mlopsVisualBody #4}\par};}
 \newcommand{\visualanchor}[2]{\node[fit=#2,inner sep=0pt,draw=none,fill=none] (#1) {};}
 \newcommand{\visualedge}[3]{%
   \ifblank{#3}{\draw[course flow] (#1) -- (#2);}{%

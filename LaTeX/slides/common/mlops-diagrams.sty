@@ -1,0 +1,85 @@
+% Architecture and pipeline palette. Does not recolor the classroom theme or charts.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{common/mlops-diagrams}[2026/12/31 v4.4 Editable system diagrams]
+\definecolor{dgInk}{HTML}{192329}
+\definecolor{dgTeal}{HTML}{056467}
+\definecolor{dgMint}{HTML}{E0F1EF}
+\definecolor{dgGold}{HTML}{906A19}
+\definecolor{dgSand}{HTML}{F1E6CA}
+\definecolor{dgSlate}{HTML}{596472}
+\definecolor{dgMist}{HTML}{E7EBF0}
+\definecolor{dgPlum}{HTML}{79546D}
+\definecolor{dgControl}{HTML}{006E6E}
+\definecolor{dgBlue}{HTML}{325F89}
+\definecolor{dgIce}{HTML}{E2EFFB}
+\definecolor{dgViolet}{HTML}{65528C}
+\definecolor{dgLilac}{HTML}{EEE9F9}
+\definecolor{dgSteel}{HTML}{455D73}
+\definecolor{dgCloud}{HTML}{E8EEF4}
+\tikzset{
+ dg input/.style={draw=dgBlue,fill=dgIce,text=dgInk},
+ dg logic/.style={draw=dgViolet,fill=dgLilac,text=dgInk},
+ dg infra/.style={draw=dgSteel,fill=dgCloud,text=dgInk},
+ dg step/.style={draw=\mlopsActiveStepInk,fill=\mlopsActiveCardFill},
+ dg role/dgIce/.style={dg input},dg role/dgLilac/.style={dg logic},dg role/dgCloud/.style={dg infra},
+ dg component/.style={draw=dgTeal,fill=dgMint,text=dgInk},
+ dg object/.style={draw=dgGold,fill=dgSand,text=dgInk},
+ dg neutral/.style={draw=dgSlate,fill=dgMist,text=dgInk},
+ dg outside/.style={dg neutral,dash pattern=on 2.6pt off 2pt},
+ dg panel/.style={dg component,line width=.48pt,rounded corners=2pt},
+ box blue/.style={mlbox,dg input},
+ box sky/.style={mlbox,dg input},
+ box teal/.style={mlbox,dg component},
+ box purple/.style={mlbox,dg logic},
+ box navy/.style={mlbox,dg infra,font=\sffamily\small\bfseries},
+ box amber/.style={mlbox,dg object},
+ box gray/.style={mlbox,dg neutral},
+ box white/.style={mlbox,draw=dgSlate,fill=white,text=dgInk},
+ external/.style={mlbox,dg outside},
+ db/.append style={dg object},
+ queue/.append style={dg object},
+ note/.append style={dg object},
+ knode/.append style={dg input,align=center,font=\sffamily\scriptsize},
+ gpu/.append style={dg logic,font=\sffamily\scriptsize},
+ cpu/.append style={dg infra,font=\sffamily\scriptsize},
+ pod/.append style={dg component},
+ layer/.append style={dg component},
+ group/.append style={draw=dgSlate},
+ group filled/.append style={fill=dgMist!48},
+ good/.append style={fill=refGreenPale,draw=refGreenInk},
+ flow/.append style={draw=dgPlum},
+ flow both/.append style={draw=dgPlum},
+ flow dashed/.append style={draw=dgControl},
+ flow dotted/.append style={draw=dgControl},
+ flow teal/.append style={draw=dgControl},
+ link/.append style={draw=dgPlum},
+ link dashed/.append style={draw=dgControl},
+ ref node/.append style={dg component},
+ ref arrow/.append style={draw=dgPlum},
+ tool arrow/.append style={draw=dgPlum},
+ tool exchange/.append style={draw=dgPlum},
+ tool control/.append style={draw=dgControl},
+ refine arrow/.append style={draw=dgPlum},
+ refine control/.append style={draw=dgControl},
+ course flow/.append style={draw=dgPlum},
+ course connector/.append style={draw=dgPlum},
+ course dependency/.append style={draw=dgControl}
+}
+\tikzset{dg role/.is choice,
+ dg role/dgMint/.style={dg component},dg role/dgSand/.style={dg object},
+ dg role/dgMist/.style={dg outside},
+ dg role/refRosePale/.style={fill=refRosePale,draw=refRose},
+ dg role/refGreenPale/.style={fill=refGreenPale,draw=refGreenInk},
+ dg role/.unknown/.code={\pgfkeysalso{dg component}}}
+\newcommand{\dgChoose}[1]{%
+  \ifcase\numexpr#1\relax
+   \def\mlopsActiveStepInk{dgSteel}\def\mlopsActiveCardFill{dgCloud}%
+  \or\def\mlopsActiveStepInk{dgBlue}\def\mlopsActiveCardFill{dgIce}%
+  \or\def\mlopsActiveStepInk{dgViolet}\def\mlopsActiveCardFill{dgLilac}%
+  \or\def\mlopsActiveStepInk{dgTeal}\def\mlopsActiveCardFill{dgMint}%
+  \or\def\mlopsActiveStepInk{dgSteel}\def\mlopsActiveCardFill{dgCloud}%
+  \or\def\mlopsActiveStepInk{dgBlue}\def\mlopsActiveCardFill{dgIce}%
+  \or\def\mlopsActiveStepInk{dgViolet}\def\mlopsActiveCardFill{dgLilac}%
+  \else\def\mlopsActiveStepInk{dgTeal}\def\mlopsActiveCardFill{dgMint}\fi}
+\newcommand{\diagramStepColors}{\let\mlopsSelectStepPalette\dgChoose}
+\endinput

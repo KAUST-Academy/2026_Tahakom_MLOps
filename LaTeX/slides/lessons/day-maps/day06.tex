@@ -1,16 +1,16 @@
 \mlopsFrameContext{v54-day06-architecture}
 \begin{frame}[label=v54-day06-architecture]{Inference Optimization Workflow}
 \begin{referencecanvas}
-\dayMapLead{Profile a representative workload to find the bottleneck. Choose a configuration only after checking model quality and end-to-end performance.}
+\dayMapLead{Open Neural Network Exchange (ONNX) stores the exported model. Profile it with ONNX Runtime or TensorRT and verify quality and end-to-end performance.}
 \dayMapKey
 
 \def\dayMapBodyFont{\sffamily\fontsize{6.3bp}{7.05bp}\selectfont}
-\dayMapBox{baseline}{0}{1.35}{4.3}{1.85}{refSkyPale}{Benchmark contract}{Fix model, inputs, precision, load and latency targets. Record representative baseline latency and throughput.}
-\dayMapBox{profile}{5.15}{1.35}{4.3}{1.85}{refPurplePale}{Bottleneck evidence}{Nsight Systems / Compute distinguish host, transfer, memory and kernel limits before tuning.}
-\dayMapBox{optimize}{10.3}{1.35}{4.3}{1.85}{refGreenPale}{Runtime and GPU tuning}{ONNX Runtime / TensorRT, quantization, compression, fusion, graphs and concurrency produce candidate settings.}
-\dayMapBox{video}{0}{4.05}{4.3}{1.95}{refGreenPale}{Video workload branch}{GStreamer / DeepStream connect decode, batching, inference and tracking across multiple camera streams.}
-\dayMapBox{validate}{5.15}{4.05}{4.3}{1.95}{refSkyPale}{Quality and SLO gates}{Compare task quality, tails, memory and full-pipeline performance under the intended workload.}
-\dayMapBox{capacity}{10.3}{4.05}{4.3}{1.95}{refPale}{Capacity and cost}{Estimate the cost of meeting the SLO using measured capacity and the required headroom. Validate stream counts or request rates before committing.}
+\dayMapBox{baseline}{0}{1.35}{4.3}{1.85}{dgIce}{Benchmark contract}{Fix model, inputs, precision, load and latency targets. Record representative baseline latency and throughput.}
+\dayMapBox{profile}{5.15}{1.35}{4.3}{1.85}{dgCloud}{Bottleneck evidence}{Nsight Systems / Compute distinguish host, transfer, memory and kernel limits before tuning.}
+\dayMapBox{optimize}{10.3}{1.35}{4.3}{1.85}{dgCloud}{Runtime and GPU tuning}{ONNX Runtime / TensorRT, quantization, compression, fusion, graphs and concurrency produce candidate settings.}
+\dayMapBox{video}{0}{4.05}{4.3}{1.95}{dgCloud}{Video workload branch}{GStreamer / DeepStream connect decode, batching, inference and tracking across multiple camera streams.}
+\dayMapBox{validate}{5.15}{4.05}{4.3}{1.95}{dgIce}{Quality and SLO gates}{Compare task quality, tails, memory and full-pipeline performance under the intended workload.}
+\dayMapBox{capacity}{10.3}{4.05}{4.3}{1.95}{dgLilac}{Capacity and cost}{Estimate the cost of meeting the SLO using measured capacity and the required headroom. Validate stream counts or request rates before committing.}
 \draw[day map data] (baseline.east)--(profile.west);
 \draw[day map data] (profile.east)--(optimize.west);
 \draw[day map data] (baseline.south)--(video.north);

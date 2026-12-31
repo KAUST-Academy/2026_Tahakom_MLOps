@@ -33,9 +33,9 @@
 \begin{frame}[label=v30-intro-triton]{Serving Models with Triton}
 \begin{referencecanvas}
 \toolLead{Triton Inference Server centralizes model loading, scheduling and execution behind standard inference APIs.}
-\toolNode{n0}{0}{1.18}{8.6}{0.98}{refSkyPale}{HTTP or gRPC interface}{Clients submit inference requests through a shared serving API}
-\toolNode{n1}{0}{2.41}{8.6}{0.98}{refPurplePale}{Triton scheduling and model management}{Select a model, queue requests and apply supported batching}
-\toolNode{n2}{0}{3.6399999999999997}{8.6}{0.98}{refGreenPale}{Execution backends}{Run supported model formats on CPU or GPU hardware}
+\toolNode{n0}{0}{1.18}{8.6}{0.98}{dgIce}{HTTP or gRPC interface}{Clients submit inference requests through a shared serving API}
+\toolNode{n1}{0}{2.41}{8.6}{0.98}{dgLilac}{Triton scheduling and model management}{Select a model, queue requests and apply supported batching}
+\toolNode{n2}{0}{3.6399999999999997}{8.6}{0.98}{dgCloud}{Execution backends}{Run supported model formats on CPU or GPU hardware}
 \draw[tool arrow] (n0.south) -- (n1.north);
 \draw[tool arrow] (n1.south) -- (n2.north);
 \toolNote{9.25}{1.2}{5.25}{Artifact contract}{A model repository supplies versioned artifacts and runtime configuration. Validate tensor names, shapes and backend support.}
@@ -49,8 +49,8 @@
 \mlopsFrameContext{v7-day05-restored-018}
 
 \begin{frame}[label=v7-day05-restored-018]{Managing Models and Schedulers with Triton}
-\courseIntro{Follow a request inside Triton to see how the server selects a loaded model and schedules its execution.}
-\begin{mlfigure}[0.78]% --- inlined from figures/day05/triton-architecture.tikz ---
+\courseIntro{Business Logic Scripting (BLS) lets a Triton Python model call other models and branch on results.}
+\begin{mlfigure}[0.87]% --- inlined from figures/day05/triton-architecture.tikz ---
 \mlopsReadableLabels
 \begin{tikzpicture}[node distance=4mm and 9mm, font=\sffamily\scriptsize]
   \node[svc, minimum width=24mm] (http) {HTTP/REST :8000\\JSON + binary tensors};
@@ -64,12 +64,12 @@
   \node[cpu, minimum width=18mm, right=of be2] (g1) {CPU / GPU 1\\KIND\_CPU or\\KIND\_GPU};
   \node[storage, minimum width=26mm, below=9mm of sched] (repo) {model repository\\name/config.pbtxt\\name/1/model.*};
   \node[box=gray, minimum width=24mm, below=of capi] (met) {metrics :8002\\(Prometheus)};
-  \draw[flow] (http) -- (sched);
-  \draw[flow] (grpc) -- (sched);
-  \draw[flow] (oai) -- (sched);
-  \draw[flow] (capi) -- (sched);
-  \draw[flow] (sched) -- (be1);
-  \draw[flow] (sched) -- (be2);
+  \draw[flow] (http.east) -- ($(sched.west |- http.east)+(-3.6mm,0)$) |- ([yshift=4mm]sched.west);
+  \draw[flow] (grpc.east) -- ($(sched.west |- grpc.east)+(-7mm,0)$) |- ([yshift=1.4mm]sched.west);
+  \draw[flow] (oai.east) -- ($(sched.west |- oai.east)+(-7mm,0)$) |- ([yshift=-1.4mm]sched.west);
+  \draw[flow] (capi.east) -- ($(sched.west |- capi.east)+(-3.6mm,0)$) |- ([yshift=-4mm]sched.west);
+  \draw[flow] ([yshift=3mm]sched.east) -- ++(4mm,0) |- (be1.west);
+  \draw[flow] ([yshift=-3mm]sched.east) -- ++(4mm,0) |- (be2.west);
   \draw[flow] (be1) -- (g0);
   \draw[flow] (be2) -- (g1);
   \draw[flow dashed] (repo) -- node[edge label]{load / unload} (sched);
@@ -92,8 +92,10 @@
 \overviewlead{A consistent repository layout lets serving automation find the right model files and load the intended version.}
 \begin{coursevisual}[standard]{2}
 \visualbar{a1}{(0,0)}{Stable model identity}{Store each version under a stable model identity.}
+\visualrow{%
 \visualnode{a2}{([yshift=-\mlopsVisualRowGap]a1.south west)}{Artifact contract}{Declare the artifact format, input schema, and output meaning.}
 \visualnode{a3}{([xshift=\mlopsVisualTwoStep,yshift=-\mlopsVisualRowGap]a1.south west)}{Linked configuration}{Record which runtime configuration goes with each model version.}
+}
 \visualanchor{contracts}{(a2)(a3)}
 \visualbar{a4}{([yshift=-\mlopsVisualRowGap]contracts.south west)}{Publication gate}{Publish only a version whose evaluation and serving checks passed.}
 \end{coursevisual}
@@ -106,12 +108,12 @@
 \lefthyphenmin=3\relax\righthyphenmin=3\relax\uchyph=0\relax
 \begin{referencecanvas}
 \refineLead{Before routing traffic, verify the model files, confirm that loading succeeded and test a representative prediction.}
-\refineBox{load0}{0.00}{1.1}{3.2}{2.30}{refPurplePale}{\inlineStepTitle{1}{Publish model}}{Resolve signed digests. Complete and verify the model version before publication.}
-\refineBox{load1}{3.80}{1.1}{3.2}{2.30}{refSkyPale}{\inlineStepTitle{2}{Load model}}{Use the selected control mode and an authorized controller to load the approved version.}
+\refineBox{load0}{0.00}{1.1}{3.2}{2.30}{dgIce}{\inlineStepTitle{1}{Publish model}}{Resolve signed digests. Complete and verify the model version before publication.}
+\refineBox{load1}{3.80}{1.1}{3.2}{2.30}{dgLilac}{\inlineStepTitle{2}{Load model}}{Use the selected control mode and an authorized controller to load the approved version.}
 \draw[refine arrow] (load0.east) -- (load1.west);
-\refineBox{load2}{7.60}{1.1}{3.2}{2.30}{refGreenPale}{\inlineStepTitle{3}{Verify the model}}{Check model readiness. Run representative warmup and a golden inference request.}
+\refineBox{load2}{7.60}{1.1}{3.2}{2.30}{dgMint}{\inlineStepTitle{3}{Verify the model}}{Check model readiness. Run representative warmup and a golden inference request.}
 \draw[refine arrow] (load1.east) -- (load2.west);
-\refineBox{load3}{11.40}{1.1}{3.2}{2.30}{refPale}{\inlineStepTitle{4}{Admit traffic}}{Route to verified ready capacity. Drain work before unloading or replacing models.}
+\refineBox{load3}{11.40}{1.1}{3.2}{2.30}{dgCloud}{\inlineStepTitle{4}{Admit traffic}}{Route to verified ready capacity. Drain work before unloading or replacing models.}
 \draw[refine arrow] (load2.east) -- (load3.west);
 \refineText{0}{3.95}{7.05}{Control-mode choice}{NONE loads once at startup. EXPLICIT uses load/unload requests. Avoid POLL in production as it can read partial updates.}
 \refineText{7.55}{3.95}{7.05}{Failure and recovery}{Do not route traffic to a candidate that fails to load or fails a quality check. Preserve a verified serving version and a compatible rollback tuple.}
@@ -126,9 +128,9 @@
 \begin{referencecanvas}
 \hyphenpenalty=10000\relax
 \toolLead{KServe defines the Kubernetes service contract. The runtime handles model requests.}
-\toolNode{n0}{0}{1.18}{8.6}{0.98}{refSkyPale}{InferenceService and runtime configuration}{Declare model location, serving requirements and lifecycle policy}
-\toolNode{n1}{0}{2.41}{8.6}{0.98}{refPurplePale}{KServe controllers}{Reconcile the configured deployment mode and platform resources}
-\toolNode{n2}{0}{3.6399999999999997}{8.6}{0.98}{refGreenPale}{Predictor runtime Pods}{Load approved artifacts and process inference requests}
+\toolNode{n0}{0}{1.18}{8.6}{0.98}{dgLilac}{InferenceService and runtime configuration}{Declare model location, serving requirements and lifecycle policy}
+\toolNode{n1}{0}{2.41}{8.6}{0.98}{dgLilac}{KServe controllers}{Reconcile the configured deployment mode and platform resources}
+\toolNode{n2}{0}{3.6399999999999997}{8.6}{0.98}{dgCloud}{Predictor runtime Pods}{Load approved artifacts and process inference requests}
 \draw[tool control] (n0.south) -- (n1.north);
 \draw[tool control] (n1.south) -- (n2.north);
 \toolNote{9.25}{1.2}{5.25}{Platform contract}{Teams use shared APIs to define model services without rebuilding the deployment setup for each model.}
@@ -175,20 +177,21 @@
 \begin{frame}[label=v29-nvidia-nim-inference-services]{NVIDIA NIM Inference Services}
 \begin{referencecanvas}
 \refineLead{NVIDIA NIM provides a documented inference API for a supported model. Check that the model, hardware and runtime profile meet your service requirements.}
-\refineBox{nim0}{0.0}{1.18}{3.2}{1.48}{refSkyPale}{Client or gateway}{Send requests through the documented API.}
-\refineBox{nim1}{3.8}{1.18}{3.2}{1.48}{refPurplePale}{NIM API service}{Expose the model's inference API and operational interfaces.}
+\refineBox{nim0}{0.0}{1.18}{3.2}{1.48}{dgIce}{Client or gateway}{Send requests through the documented API.}
+\refineBox{nim1}{3.8}{1.18}{3.2}{1.48}{dgMint}{NIM API service}{Expose the model's inference API and operational interfaces.}
 \draw[refine arrow] (nim0.east) -- (nim1.west);
-\refineBox{nim2}{7.6}{1.18}{3.2}{1.48}{refGreenPale}{Supported engine}{Execute the backend selected by the model profile.}
+\refineBox{nim2}{7.6}{1.18}{3.2}{1.48}{dgMint}{Supported engine}{Execute the backend selected by the model profile.}
 \draw[refine arrow] (nim1.east) -- (nim2.west);
-\refineBox{nim3}{11.4}{1.18}{3.2}{1.48}{refPale}{NVIDIA GPU}{Provide compatible compute and memory capacity.}
+\refineBox{nim3}{11.4}{1.18}{3.2}{1.48}{dgCloud}{NVIDIA GPU}{Provide compatible compute and memory capacity.}
 \draw[refine arrow] (nim2.east) -- (nim3.west);
 \refineText{0}{3.6}{4.45}{Select a supported profile}{Validate the model, GPU memory, precision, parallelism and API behavior. Pin the image and profile identity; benchmark the actual request mix.}
-\refineBox{operator}{5.075}{3.6}{4.45}{1.5}{refPurplePale}{NIM Operator}{Reconcile supported Kubernetes deployments, model caching and service lifecycle resources.}
+\refineBox{operator}{5.075}{3.6}{4.45}{1.5}{dgMint}{NIM Operator}{Reconcile supported Kubernetes deployments, model caching and service lifecycle resources.}
 \draw[refine control] (operator.north) -- (7.3,3.13) -| (nim1.south);
 \refineText{10.15}{3.6}{4.45}{Retain service ownership}{The platform still owns authorization, rollout gates, capacity and SLOs. APIs, engines and multi-node controllers vary by service and release.}
 \canvasSource{Source: \href{https://docs.nvidia.com/nim/large-language-models/latest/deployment/model-profiles-and-selection.html}{NVIDIA NIM model profiles, support matrix and NIM Operator documentation}}
 \end{referencecanvas}
 
+\courseTerms{216.88}{7.6}{\textcolor{termKey}{\textbf{NVIDIA}} \textcolor{termKey}{\textbf{NIM}} packages an inference service with a model-serving runtime and an \textcolor{termKey}{\textbf{API}} so clients can request predictions.}
 \end{frame}
 
 \mlopsFrameContext{v30-intro-ray-serve}
@@ -196,10 +199,10 @@
 \begin{frame}[label=v30-intro-ray-serve]{Ray Serve Python Applications}
 \begin{referencecanvas}\hyphenpenalty=10000\relax
 \toolLead{Ray Serve composes a Python inference application from deployments that can scale independently.}
-\toolNode{n0}{0.0}{1.35}{3.2}{1.65}{refSkyPale}{Ingress deployment}{Validate requests and route each call}
-\toolNode{n1}{3.8}{1.35}{3.2}{1.65}{refPurplePale}{Preprocessing}{Prepare inputs on CPU replicas}
-\toolNode{n2}{7.6}{1.35}{3.2}{1.65}{refGreenPale}{Model deployment}{Run inference on the reserved GPUs}
-\toolNode{n3}{11.399999999999999}{1.35}{3.2}{1.65}{refPale}{Response}{Return results in the agreed format}
+\toolNode{n0}{0.0}{1.35}{3.2}{1.65}{dgMint}{Ingress deployment}{Validate requests and route each call}
+\toolNode{n1}{3.8}{1.35}{3.2}{1.65}{dgLilac}{Preprocessing}{Prepare inputs on CPU replicas}
+\toolNode{n2}{7.6}{1.35}{3.2}{1.65}{dgCloud}{Model deployment}{Run inference on the reserved GPUs}
+\toolNode{n3}{11.399999999999999}{1.35}{3.2}{1.65}{dgCloud}{Response}{Return results in the agreed format}
 \draw[tool arrow] (n0.east) -- (n1.west);
 \draw[tool arrow] (n1.east) -- (n2.west);
 \draw[tool arrow] (n2.east) -- (n3.west);
@@ -226,8 +229,8 @@
   \node[knode, below=16mm of proxy, minimum width=26mm] (kr) {KubeRay RayService\\zero-downtime upgrades};
   \draw[flow] (c) -- (proxy);
   \draw[flow] (proxy) -- (ing);
-  \draw[flow] (ing.north east) -- node[edge label, above, sloped]{embed.remote()} (emb.west);
-  \draw[flow] (ing.south east) -- node[edge label, below, sloped]{ranker.remote()} (rank.west);
+  \draw[flow] ([yshift=2mm]ing.east) -- ++(3mm,0) |- node[edge label,pos=.75,above=.5mm]{embed.remote()} (emb.west);
+  \draw[flow] ([yshift=-2mm]ing.east) -- ++(3mm,0) |- node[edge label,pos=.75,below=.5mm]{ranker.remote()} (rank.west);
   \draw[flow dashed] (ctrl) -- (ing);
   \draw[flow dashed] (ctrl.east) -| node[edge label, pos=0.25]{scale replicas} (rank.south);
   \draw[flow gray] (kr) -- (ctrl);
@@ -250,7 +253,7 @@
 
 \begingroup
 \begin{traininggrid}{2}
-\trainingcard[\mlopsCardGridHeight]{GPU scheduling hint}{\inlinecode{num\_gpus=0.5} is a logical resource allocation; Ray assigns visible GPUs, while VRAM/SM shares remain unenforced}
+\trainingcard[\mlopsCardGridHeight]{GPU scheduling hint}{\inlinecode{num\_gpus=0.5} requests a logical share. Ray does not enforce shares of video memory or streaming multiprocessors (SMs).}
 \trainingcard[\mlopsCardGridHeight]{Batched execution}{\inlinecode{@serve.batch} turns single-item calls into batched execution}
 \trainingcard[\mlopsCardGridHeight]{Service composition}{\inlinecode{.bind()} composes; \inlinecode{.remote()} returns an awaitable response}
 \trainingcard[\mlopsCardGridHeight]{Managed upgrades}{RayService (KubeRay) can coordinate upgrades. Whether service is interrupted depends on ready capacity, health checks, draining, and long-lived streams.}
@@ -260,6 +263,7 @@
 
 
 \endgroup
+\courseTerms{230.33}{7.6}{Video \textcolor{termKey}{\textbf{RAM}} \textcolor{termKey}{\textbf{(VRAM)}} is memory on the \textcolor{termKey}{\textbf{GPU.}} Model weights, active requests and temporary buffers all use it.}
 \end{frame}
 
 % >>> generated code frame (gen_codeframes.py)

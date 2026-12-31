@@ -57,15 +57,15 @@
 \begin{frame}[label=v7-day05-core-169]{Defining Asynchronous Inference Contracts}
 \courseIntro{After accepting a job, the service must give callers a reliable way to check its status and retrieve the result.}\vspace{6bp}
 \begin{columns}[T,onlytextwidth]
-\column{0.47\textwidth}
-\begin{itemize}
+\column{0.44\textwidth}
+\refBody\begin{itemize}\setlength{\itemsep}{1bp}
   \item \inlinecode{POST /v1/jobs} \(\rightarrow\) \inlinecode{202 Accepted}, job id, \inlinecode{Location}
   \item Poll \inlinecode{GET /v1/jobs/\{id\}} for status. In C05.1 a full submission queue returns 429 with \inlinecode{Retry-After}.
   \item For production, specify expiry, a dead-letter queue and polling backoff.
   \item Sign optional webhooks and deduplicate retries.
 \end{itemize}
-\column{0.49\textwidth}
-\slidetablesmall
+\column{0.54\textwidth}
+\slidetablesmall\renewcommand{\arraystretch}{1.0}\fontsize{7bp}{8bp}\selectfont
 \begin{tabularx}{\linewidth}{@{}lY@{}}\toprule
 \headrow \colhead{Reference} & \colhead{Envelope}\\ \midrule
 SageMaker Async & 1\,GB payload, 1\,h processing, S3 in/out, SNS notify, scale to zero\\
@@ -75,6 +75,54 @@ OpenAI Batch API & 24\,h window, 50\,\% discount, at most 50{,}000 requests and 
 \end{tabularx}
 \end{columns}
 \source{AWS SageMaker AI inference options and InvokeEndpoint API reference (regular response within 60 s). OpenAI Batch API guide.}
+\courseTerms{137.38}{7.6}{Amazon Simple Notification Service \textcolor{termKey}{\textbf{(SNS)}} can notify a subscriber when an asynchronous inference job finishes or fails.}
+%
+% Teaching diagram 305 | local coordinates in bp, increasing downwards
+\begin{tikzpicture}[remember picture,overlay]
+\begin{scope}[shift={([xshift=20bp,yshift=-149bp]current page.north west)},x=1bp,y=-1bp,
+ every node/.style={font=\refSmall,text=dgInk,inner sep=0pt,align=center},
+ tile/.style={rounded corners=2pt,line width=.5pt,inner sep=1pt},
+ alert/.style={draw=refRose,fill=refRosePale},
+ path arrow/.style={draw=dgPlum,line width=.72pt,-{Stealth[length=3.6bp,width=3bp]}},
+ signal/.style={path arrow,draw=dgControl,dash pattern=on 2.5bp off 1.6bp}]
+\node[tile,dg input,minimum width=54bp,minimum height=12bp] at (27,0) {\textbf{Client}};
+\draw[dgSlate!65,dashed] (27, 7) -- (27, 81);
+\node[tile,dg logic,minimum width=54bp,minimum height=12bp] at (129,0) {\textbf{Job API}};
+\draw[dgSlate!65,dashed] (129, 7) -- (129, 81);
+\node[tile,dg infra,minimum width=54bp,minimum height=12bp] at (215,0) {\textbf{Queue}};
+\draw[dgSlate!65,dashed] (215, 7) -- (215, 81);
+\node[tile,dg component,minimum width=54bp,minimum height=12bp] at (299,0) {\textbf{Worker}};
+\draw[dgSlate!65,dashed] (299, 7) -- (299, 81);
+\path[draw=dgGold,fill=dgSand] (357.5,-5.0) -- (357.5,5.0) .. controls (357.5,7.7) and (412.5,7.7) .. (412.5,5.0) -- (412.5,-5.0) -- cycle;
+\draw[dgGold,fill=dgSand] (385,-5.0) ellipse[x radius=27.5bp,y radius=2bp];
+\node[] at (385,1) {Results};
+\draw[dgSlate!65,dashed] (385, 7) -- (385, 81);
+\draw[path arrow] (27, 16) -- (129, 16);
+\node[fill=white] at (78.0,11.8) {POST job};
+\draw[path arrow] (129, 21) -- (215, 21);
+\node[fill=white] at (172.0,16.8) {Enqueue};
+\draw[signal] (129, 25) -- (27, 25);
+\node[fill=white] at (78.0,20.8) {202 + ID};
+\draw[path arrow] (215, 29) -- (299, 29);
+\node[fill=white] at (257.0,24.8) {Deliver job};
+\draw[path arrow] (27, 34) -- (129, 34);
+\node[fill=white] at (78.0,29.8) {Poll status};
+\draw[signal] (129, 43) -- (27, 43);
+\node[fill=white] at (78.0,38.8) {Pending};
+\draw[path arrow] (299, 37) -- (385, 37);
+\node[fill=white] at (342.0,32.8) {Save result};
+\draw[signal] (299, 48) -- (129, 48);
+\node[fill=white] at (214.0,43.8) {Report completion + result link};
+\draw[path arrow] (27, 54) -- (129, 54);
+\node[fill=white] at (78.0,49.8) {Poll again};
+\draw[signal] (129, 63) -- (27, 63);
+\node[fill=white] at (78.0,58.8) {Complete + link};
+\draw[path arrow] (27, 72) -- (385, 72);
+\node[fill=white] at (250.0,67.8) {GET result};
+\draw[signal] (385, 81) -- (27, 81);
+\node[fill=white] at (250.0,76.8) {Return result data};
+\end{scope}
+\end{tikzpicture}
 \end{frame}
 
 \mlopsFrameContext{v7-day05-core-182}
@@ -91,6 +139,8 @@ OpenAI Batch API & 24\,h window, 50\,\% discount, at most 50{,}000 requests and 
 Design the gateway so OIP for tensors and OpenAI-compatible endpoints for generation coexist behind one host and one policy layer. Streaming semantics (SSE, WebSocket, gRPC streaming) and engine internals are Day 7.
 \end{llmnote}
 \source{Triton OpenAI frontend; KServe 0.20 release notes; Agent Router documentation.}
+\courseTerms{194.88}{7.6}{Server-sent events \textcolor{termKey}{\textbf{(SSE)}} stream a response over \textcolor{termKey}{\textbf{HTTP.}} The Open Inference Protocol \textcolor{termKey}{\textbf{(OIP)}} defines inference requests}
+\courseTerms{204.00}{7.6}{and responses. \textcolor{termKey}{\textbf{HF}} denotes Hugging Face.}
 \end{frame}
 
 \mlopsFrameContext{v7-day05-core-183}

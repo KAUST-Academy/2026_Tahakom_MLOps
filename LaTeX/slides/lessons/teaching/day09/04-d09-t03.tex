@@ -18,16 +18,18 @@
   \item Outcome events join by that ID into labeled cohorts keyed by prediction date
 \end{itemize}
 \begin{keypoint}
-\emphk{Label latency} and \emphk{label coverage} are metrics in their own right: an AUC on a cohort with 15\,\% coverage is a different quantity from the same AUC at 95\,\%.
+Report \emphk{label latency} and \emphk{label coverage} with the estimate. At 15\,\% coverage, labeled cases may differ systematically from the full cohort. Even 95\,\% coverage does not rule out bias.
 \end{keypoint}
 
+\courseTerms{182.38}{7.6}{Label coverage is the share of predictions with known outcomes. For area under the curve \textcolor{termKey}{\textbf{(AUC),}} identify the curve}
+\courseTerms{191.50}{7.6}{used, such as receiver operating characteristic \textcolor{termKey}{\textbf{(ROC)}} or precision–recall.}
 \end{frame}
 
 \mlopsFrameContext{v30-intro-nannyml}
 
 \begin{frame}[label=v30-intro-nannyml,optional]{NannyML Production Performance Estimation}
 \begin{referencecanvas}
-\refineLead{Choose a performance estimator for the prediction task and check its assumptions against labeled reference data.}
+\refineLead{Use confidence-based performance estimation (CBPE) for classification and direct loss estimation (DLE) for regression. Check assumptions against labeled data.}
 \path[fill=refSkyPale] (0,1.05) rectangle (14.6,1.67);
 \node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.760cm] at (0.170,1.20) {Method};
 \node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=5.410cm] at (3.270,1.20) {Required evidence};
@@ -69,8 +71,8 @@
   \node[box=amber, small, minimum width=30mm] (proxy) at (10.7,-3.4) {proxies + KPIs\\decline rate, review\\queue, approvals};
   \node[box=navy, small, minimum width=34mm] (dash) at (18.1,-0.85) {SLO dashboard\\and alerts\\estimates: ticket\\outcomes: report\\KPI breach: page};
   \draw[flow] (srv) -- (log);
-  \draw[flow] (log) -- (join);
-  \draw[flow] (out) -- (join);
+  \draw[flow] (log.east) -- ++(3mm,0) |- ([yshift=2.5mm]join.west);
+  \draw[flow] (out.east) -- ++(3mm,0) |- ([yshift=-2.5mm]join.west);
   \draw[flow] (join) -- (coh);
   \draw[flow] (coh) -- (real);
   \draw[flow purple] (log.north) |- (cbpe.west);
@@ -78,7 +80,7 @@
   \draw[flow] (est.east) -| (dash.north);
   \draw[flow] (real) -- (dash);
   \draw[flow amber] (proxy.east) -| (dash.south);
-  \draw[flow dashed] (real.north west) -- node[edge label, pos=0.5]{recalibrate} (cbpe.south east);
+  \draw[flow dashed] (real.north) -- ++(0,6mm) -| node[edge label,pos=.25,above=.3mm]{recalibrate} (cbpe.south);
   \node[lbl dark, below=2mm of out, align=center] {Report label delay and coverage\\for approved transactions.};
 \end{tikzpicture}
 % --- end figures/day09/delayed-labels.tikz ---
@@ -110,9 +112,9 @@ Booking.com's KDD 2019 retrospective on 150 production models found that offline
 \begin{referencecanvas}
 \toolLead{Evidently compares production data with a reference dataset or predefined checks to show what has changed.}
 \path[fill=refSkyPale,rounded corners=2.5pt] (0.0,1.25) rectangle (7.0,3.12);
-\toolNote{0.25}{1.55}{6.5}{Reference or expectations}{Choose the baseline dataset and task-specific tests}
+\toolNote{0.25}{1.55}{6.5}{\color{mlCodeKeyword}Reference or expectations}{Choose the baseline dataset and task-specific tests}
 \path[fill=refPurplePale,rounded corners=2.5pt] (7.6,1.25) rectangle (14.6,3.12);
-\toolNote{7.85}{1.55}{6.5}{Current production window}{Evaluate captured data, predictions and available outcomes}
+\toolNote{7.85}{1.55}{6.5}{\color{mlCodeKeyword}Current production window}{Evaluate captured data, predictions and available outcomes}
 \toolNote{0}{3.8}{7.0}{Reports and metrics}{Configure data-quality checks, drift comparisons and supported model or application evaluation.}
 \toolNote{7.6}{3.8}{7.0}{Interpretation}{A distribution change is an investigation signal. Use labels and business context to determine whether task quality changed.}
 \toolTakeaway{Use Evidently when a designated team needs repeatable dataset evaluations to make production decisions.}
@@ -143,7 +145,7 @@ A model can improve on every slice while the traffic mix shifts to its worst sli
 \begingroup
 \overviewstyle
 \overviewlead{Treat quality estimates based on unlabeled data as provisional. When labels arrive, compare the estimates with measured performance.}
-\small
+\small\def\mlopsConceptCardHeight{68bp}\vspace{-7bp}
 \begin{columns}[T,onlytextwidth]
 \column{0.317\textwidth}
 \begin{conceptcard}
@@ -163,6 +165,24 @@ A model can improve on every slice while the traffic mix shifts to its worst sli
 \end{conceptcheck}
 
 \endgroup
+%
+% Teaching diagram 659 | local coordinates in bp, increasing downwards
+\begin{tikzpicture}[remember picture,overlay]
+\begin{scope}[shift={([xshift=20bp,yshift=-200bp]current page.north west)},x=1bp,y=-1bp,
+ every node/.style={font=\refSmall,text=dgInk,inner sep=0pt,align=center},
+ tile/.style={rounded corners=2pt,line width=.5pt,inner sep=1pt},
+ alert/.style={draw=refRose,fill=refRosePale},
+ path arrow/.style={draw=dgPlum,line width=.72pt,-{Stealth[length=3.6bp,width=3bp]}},
+ signal/.style={path arrow,draw=dgControl,dash pattern=on 2.5bp off 1.6bp}]
+\node[tile,dg input,minimum width=82bp,minimum height=25bp] at (42,0) {Save predictions\\and IDs};
+\node[tile,dg logic,minimum width=90bp,minimum height=25bp] at (143,0) {Estimate quality\\with uncertainty};
+\draw[path arrow] (83.0, 0) -- (98.0, 0);
+\node[tile,dg object,minimum width=92bp,minimum height=25bp] at (249,0) {Join delayed labels\\by prediction ID};
+\draw[path arrow] (188.0, 0) -- (203.0, 0);
+\node[tile,dg component,minimum width=102bp,minimum height=25bp] at (362,0) {Compare estimate with\\measured quality};
+\draw[path arrow] (295.0, 0) -- (311.0, 0);
+\end{scope}
+\end{tikzpicture}
 \end{frame}
 
 \mlopsFrameContext{v7-day09-core-346}
@@ -205,5 +225,7 @@ responses:
 \column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{2}\enspace A macro-F1 drop of at least 0.03 takes priority and triggers retraining and evaluation.\par}
 \end{columns}
 \source{Course repository excerpt, C09.1. File and line references are in Code-examples.csv.}
+\courseTerms{211.52}{7.6}{The population stability index \textcolor{termKey}{\textbf{(PSI)}} compares reference and current proportions across fixed bins. Use the same bin}
+\courseTerms{220.64}{7.6}{boundaries for both samples.}
 \end{frame}
 % <<< generated code frame

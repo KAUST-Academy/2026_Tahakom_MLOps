@@ -19,6 +19,7 @@
 \trainingflowcard{4 Promote unchanged}{Promote the reviewed artifact without rebuilding it for each environment.}
 \end{trainingflowrow}
 \endgroup
+\courseTerms{197.88}{7.6}{An immutable image stays unchanged after the build. To update it, build a new image and deploy its new digest.}
 \end{frame}
 
 \mlopsFrameContext{v7-day01-core-018}
@@ -43,7 +44,7 @@
 \twocol[0.46]{%
 \begin{itemize}
   \item Host owns \inlinecode{nvidia.ko} and \inlinecode{libcuda.so} (driver 580.x/595.x branches)
-  \item The image provides the CUDA runtime (\inlinecode{libcudart}) and cuBLAS. This training image also includes cuDNN, NCCL and PyTorch.
+  \item The image includes the CUDA runtime (\inlinecode{libcudart}), cuBLAS for matrix operations, cuDNN for neural networks, NCCL and PyTorch.
   \item The host driver must meet the CUDA version's minimum driver requirement (see the next slide).
   \item Manage driver upgrades across the fleet and CUDA upgrades in the container image.
 \end{itemize}
@@ -51,15 +52,15 @@
 \begin{mlfigure}
 \begin{tikzpicture}[node distance=2.8mm, font=\sffamily\scriptsize]
   \node[box=purple, wide] (app) {application code};
-  \node[comp, wide, below=of app] (fw) {NGC 26.07: PyTorch\\2.13.0a0+9186a08b2c};
+  \node[comp, wide, below=of app] (fw) {PyTorch from NVIDIA’s NGC catalog\\Release 26.07\\2.13.0a0+9186a08b2c};
   \node[comp, wide, below=of fw] (cuda) {CUDA 13.3 runtime + cuDNN + NCCL};
-  \node[box=teal, wide, below=7mm of cuda] (drv) {kernel driver 580.x + libcuda};
+  \node[box=teal, wide, below=9mm of cuda] (drv) {kernel driver 580.x + libcuda};
   \node[gpu, wide, below=of drv] (hw) {GPU hardware};
   \begin{scope}[on background layer]
     \node[group, fit=(app)(fw)(cuda), label={[group label]north east:container image}] {};
     \node[group filled, fit=(drv)(hw), label={[group label]south east:host}] {};
   \end{scope}
-  \draw[flow red] (cuda) -- node[edge label]{needs driver >= floor} (drv);
+  \draw[flow red] (cuda) -- node[edge label,right=.6mm]{needs driver >= floor} (drv);
 \end{tikzpicture}
 \end{mlfigure}
 }
@@ -81,6 +82,8 @@
 \endgroup
 \source{NVIDIA CUDA compatibility guides. Floors are family guidance, not proof that every feature is supported.}
 
+\courseTerms{183.88}{7.6}{Parallel Thread Execution \textcolor{termKey}{\textbf{(PTX)}} is an intermediate representation of \textcolor{termKey}{\textbf{GPU}} code. The installed driver must understand its}
+\courseTerms{193.00}{7.6}{version to compile it for the \textcolor{termKey}{\textbf{GPU.}}}
 \end{frame}
 
 \mlopsFrameContext{v19-tool-bridge-3}
@@ -132,21 +135,23 @@
 \end{mlfigure}
 }
 \source{NVIDIA Container Toolkit release notes (v1.18-v1.20).}
+\courseTerms{204.88}{7.6}{The Node Resource Interface \textcolor{termKey}{\textbf{(NRI)}} lets a plugin adjust container settings as the runtime creates containers.}
+\courseTerms{214.00}{7.6}{In just-in-time \textcolor{termKey}{\textbf{CDI}} mode, the toolkit generates the device information when the container needs it.}
 \end{frame}
 
 \mlopsFrameContext{v7-day01-restored-021}
 
 \begin{frame}[label=v7-day01-restored-021]{Understanding GPU Operator Components}
-\compactIntro{Trace how the GPU Operator prepares each node so you can identify which component to check when GPUs are unavailable.}
-\renewcommand{\mlopsFigureMaxHeight}{143bp}\begin{mlfigure}
+\compactIntro{The GPU Operator uses custom resources (CRs) to configure nodes. A custom resource definition (CRD) defines each type.}
+\renewcommand{\mlopsFigureMaxHeight}{121bp}\begin{mlfigure}
 \begin{tikzpicture}[font=\sffamily\scriptsize]
   \node[svc,text width=28mm,minimum height=14mm] (op) at (0,0) {GPU Operator\\reconciles \inlinecode{ClusterPolicy}\\+ \inlinecode{NVIDIADriver} CRs};
-  \node[comp,text width=32mm,minimum height=10mm] (drv) at (4.9,1.5) {driver DaemonSet\\(or host-installed)};
+  \node[comp,text width=32mm,minimum height=10mm] (drv) at (4.9,1.5) {Driver DaemonSet\\One Pod per eligible\\node unless the driver\\is preinstalled};
   \node[comp,text width=32mm,minimum height=10mm] (tk) at (4.9,0) {container toolkit + CDI};
-  \node[comp,text width=32mm,minimum height=10mm] (dp) at (4.9,-1.5) {device plugin + GFD};
-  \node[comp,text width=35mm,minimum height=10mm] (dcgm) at (9.4,1.5) {DCGM + exporter};
-  \node[comp,text width=35mm,minimum height=10mm] (mig) at (9.4,0) {MIG Manager (mig-parted)};
-  \node[comp,text width=35mm,minimum height=10mm] (misc) at (9.4,-1.5) {GDS/GDRCopy, node status, sandbox/vGPU};
+  \node[comp,text width=32mm,minimum height=10mm] (dp) at (4.9,-1.5) {Device plugin + GPU\\Feature Discovery (GFD)\\GFD labels GPU nodes};
+  \node[comp,dg logic,text width=35mm,minimum height=10mm] (dcgm) at (9.4,1.5) {DCGM + exporter};
+  \node[comp,dg logic,text width=35mm,minimum height=10mm] (mig) at (9.4,0) {Multi-Instance GPU (MIG)\\Manager configures GPU\\partitions via mig-parted};
+  \node[comp,dg logic,text width=35mm,minimum height=10mm] (misc) at (9.4,-1.5) {GPUDirect Storage (GDS),\\GDRCopy, node status,\\sandbox/vGPU};
   \node[external,text width=28mm] (nfd) at (0,-1.9) {NFD (auto-installed):\\hardware labels};
   \draw[link] (op.east) -- (2.6,0);
   \draw[link] (2.6,1.5) -- (2.6,-1.5);
@@ -157,6 +162,7 @@
 \end{tikzpicture}
 \end{mlfigure}
 \begin{itemize}
+  \item GDS moves data between storage and GPU memory. GDRCopy gives the CPU low-latency access to GPU memory.
   \item 26.3.0 (Mar 2026): \inlinecode{NVIDIADriver} CRD for per-pool driver versions; NRI plugin injects GPUs into management pods without a RuntimeClass
 \end{itemize}
 \source{NVIDIA GPU Operator 26.3 release notes.}
@@ -166,7 +172,7 @@
 
 \begin{frame}[label=v7-day01-restored-023,optional]{Hardening GPU Container Images}
 \courseIntro{A production GPU image must run on the target hardware and be traceable to a trusted build.}\vspace{6bp}
-\twocol[0.5]{%
+\pairedcards[0.5]{%
 \begin{bestpractice}
 \begin{itemize}
   \item Pin \inlinecode{@sha256} digests; mirror NGC; scan (Trivy/Grype) and sign (cosign) in CI
@@ -184,6 +190,7 @@
 \end{antipattern}
 }
 
+\courseTerms{204.38}{7.6}{\textcolor{termKey}{\textbf{NGC}} is \textcolor{termKey}{\textbf{NVIDIA’s}} catalog of \textcolor{termKey}{\textbf{GPU}} software and container images. A digest identifies the exact image approved for use.}
 \end{frame}
 
 % >>> generated code frame (gen_codeframes.py)

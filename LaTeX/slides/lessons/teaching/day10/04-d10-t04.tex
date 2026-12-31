@@ -23,11 +23,13 @@
   \draw[flow gray] (doc.south) |- (audit.west);
   \draw[flow gray] (appr.south) |- (audit.east);
   \draw[flow gray, dashed] (reg.west) -- ++(-19mm,0) |- ([yshift=-3mm]audit.west);
-  \draw[flow both] (aud) -- node[edge label]{query} (inv);
+  \draw[flow both] (aud) -- node[edge label,above=1mm,font=\sffamily\fontsize{10bp}{11bp}\selectfont]{Auditor query} (inv);
 \end{tikzpicture}
 % --- end figures/day10/governance-record.tikz ---
 \end{mlfigurefit}
 
+\courseTerms{222.77}{7.6}{Write once, read many \textcolor{termKey}{\textbf{(WORM)}} storage protects retained records from modification.}
+\courseTerms{231.89}{7.6}{Model risk management \textcolor{termKey}{\textbf{(MRM)}} assigns responsibility for reviewing a model’s risks and monitoring them after approval.}
 \end{frame}
 
 \mlopsFrameContext{v7-day10-core-388}
@@ -78,6 +80,8 @@
 \endgroup
 \source{Federal Reserve SR 26-2 (2026); ISO/IEC 42001:2023; NIST AI RMF 1.0.}
 
+\courseTerms{191.38}{7.6}{The National Institute of Standards and Technology \textcolor{termKey}{\textbf{(NIST)}} \textcolor{termKey}{\textbf{AI}} Risk Management Framework \textcolor{termKey}{\textbf{(AI}} \textcolor{termKey}{\textbf{RMF)}} helps teams}
+\courseTerms{200.50}{7.6}{organize how they identify, assess and manage \textcolor{termKey}{\textbf{AI}} risks.}
 \end{frame}
 
 \mlopsFrameContext{v7-day10-core-390}
@@ -183,5 +187,9 @@ decision = "PROMOTE" if ok else "BLOCK"
 \column{0.48\textwidth}{\scriptsize\textbf{2}\enspace The final decision also depends on the other checks, including the model card and access drill.\par}
 \end{columns}
 \source{Course repository excerpt, C10.1. File and line references are in Code-examples.csv.}
+\courseTerms{197.90}{7.6}{A record of processing activities \textcolor{termKey}{\textbf{(RoPA)}} documents how personal data is processed. Check that the release links to the}
+\courseTerms{207.02}{7.6}{applicable record.}
+\courseTerms{216.14}{7.6}{Personally identifiable information \textcolor{termKey}{\textbf{(PII)}} can identify a person directly or when combined with other information. Record}
+\courseTerms{225.26}{7.6}{how the release handles it.}
 \end{frame}
 % <<< generated code frame

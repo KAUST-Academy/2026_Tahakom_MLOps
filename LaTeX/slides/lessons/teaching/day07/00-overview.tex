@@ -35,9 +35,9 @@
 \lefthyphenmin=3\relax\righthyphenmin=3\relax\uchyph=0\relax
 \begin{referencecanvas}
 \refineLead{A policy assistant retrieves authorized documents and generates a response. It applies additional checks before a tool can change enterprise records or systems.}
-\refineBox{request}{0}{1.3}{3.8}{1.45}{refPurplePale}{Authorized request}{Bind tenant, user intent and prompt/configuration version.}
-\refineBox{retrieve}{4.55}{1.3}{4.0}{1.45}{refSkyPale}{Retrieve and generate}{Read authorized documents, fit text to the context budget, and run the chosen model.}
-\refineBox{response}{9.3}{1.3}{5.3}{1.45}{refGreenPale}{Answer or controlled action}{Return supported content. Authorize and approve consequential writes.}
+\refineBox{request}{0}{1.3}{3.8}{1.45}{dgIce}{Authorized request}{Bind tenant, user intent and prompt/configuration version.}
+\refineBox{retrieve}{4.55}{1.3}{4.0}{1.45}{dgLilac}{Retrieve and generate}{Read authorized documents, fit text to the context budget, and run the chosen model.}
+\refineBox{response}{9.3}{1.3}{5.3}{1.45}{dgMint}{Answer or controlled action}{Return supported content. Authorize and approve consequential writes.}
 \draw[refine arrow] (request.east) -- (retrieve.west);
 \draw[refine arrow] (retrieve.east) -- (response.west);
 \refineText{0}{4.1}{7.0}{Protect the request path}{Separate retrieved data and cache entries according to who is allowed to access them. Bound retries, fallback behavior and token demand.}
