@@ -36,6 +36,7 @@ lab_begin() {                                  # lab_begin C01.1 "Title" folder-
   T0=$(date +%s); ROWS=$LOGS/steps.tsv; : > "$ROWS"; BLOCKED=
   [ "$LAB" = SETUP ] || sync_code
   echo; echo "== $LAB $TITLE"
+  command -v ss > /dev/null && [ "$(id -u)" = 0 ] && bash "$TESTS/net_watch.sh" $$ >> "$LOGS/net_watch.log" 2>&1 < /dev/null &
   trap lab_end EXIT
   trap 'interrupt' INT TERM
 }

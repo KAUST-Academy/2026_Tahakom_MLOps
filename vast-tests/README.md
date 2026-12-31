@@ -20,6 +20,7 @@ After a fix: `git pull`, then run that lab again.
 - A failed step never stops the run. Steps and labs that need its result are marked `SKIP` or `BLOCKED`, with the reason.
 - Steps run as the README writes them. Where we expect a problem, a second step (`1b`, `1c`) runs the corrected version.
 - The running step shows its last lines; they disappear when it ends. The full log is in `reports/RUN/logs/`. Ctrl+C stops the run.
+- `net_watch.sh` runs beside every script: Docker and the kind nodes hang on a stalled download, this restarts it.
 - Every step records its peak GPU memory; each lab says whether it fits a 24 GB card.
 - `MANUAL`: reading, GitHub or a decision; a script cannot do it.
 

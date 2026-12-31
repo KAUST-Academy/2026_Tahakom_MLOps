@@ -23,7 +23,7 @@ step 2 "Packages and system limits" 900 needs=1 <<'X'
 export DEBIAN_FRONTEND=noninteractive
 sudo dpkg --configure -a                       # after an interrupted run
 sudo apt-get update -q
-sudo apt-get install -yq git jq make curl unzip tar sqlite3 kafkacat gettext-base time pciutils build-essential openssl
+sudo apt-get install -yq git jq make curl unzip tar sqlite3 kafkacat gettext-base time pciutils build-essential openssl iproute2 iptables
 # Many pods in kind run out of file watches with the defaults.
 printf 'fs.inotify.max_user_watches=1048576\nfs.inotify.max_user_instances=8192\n' | sudo tee /etc/sysctl.d/99-kind.conf > /dev/null
 sudo sysctl -q --system
@@ -36,15 +36,20 @@ X
 step 3 "Command-line tools" 1800 needs=2 <<'X'
 B=$WORK/bin; cd "$(mktemp -d)"; G=https://github.com
 # All downloads at once. One that stalls for 30 s is started again; one that keeps failing is named.
+dl() { curl -fsSL --connect-timeout 20 --speed-limit 20000 --speed-time 30 --retry 4 --retry-delay 3 --retry-all-errors -o "$1" "$2"; }
 fetch() {                                      # fetch NAME URL [path inside the archive]
   local n=$1 u=$2 f=$1.d/file; mkdir -p "$n.d"
-  curl -fsSL --connect-timeout 20 --speed-limit 20000 --speed-time 30 --retry 4 --retry-delay 3 --retry-all-errors -o "$f" "$u" || { echo "error: $n: cannot download $u"; return 1; }
+  dl "$f" "$u" || { echo "error: $n: cannot download $u"; return 1; }
   case $u in *.tar.gz) tar xzf "$f" -C "$n.d"; f=$n.d/${3:-$n};; *.zip) unzip -oq "$f" -d "$n.d"; f=$n.d/$n;; esac
   install -m 755 "$f" "$B/$n" && echo "$n: installed"
 }
 get() { [ -x "$B/$1" ] && return 0; touch "$1.run"; { fetch "$@" || true; rm -f "$1.run"; } & }
-build_nvkind() {
-  docker pull golang:1.26-bookworm && docker run --rm -v "$B:/go/bin" golang:1.26-bookworm sh -c "go install github.com/NVIDIA/nvkind/cmd/nvkind@b2a7778f014079daefdd81c13257540cf399fe45 && chown $(id -u):$(id -g) /go/bin/nvkind" && echo "nvkind: installed" || echo "error: nvkind: build failed"
+build_nvkind() {                               # compiled here; a stalled module download is tried again
+  dl go.tgz https://go.dev/dl/go1.26.12.linux-amd64.tar.gz && echo "625e6b3f7170876645a980a9c5813c1bba8b3182ba2d06f002b8dcbb599b9f1f  go.tgz" | sha256sum -c && mkdir go.d && tar xzf go.tgz -C go.d || { echo "error: nvkind: no Go compiler"; return 0; }
+  local i; for i in 1 2 3 4; do
+    echo "nvkind: compiling (try $i)"
+    GOTOOLCHAIN=local GOBIN=$B timeout 240 go.d/go/bin/go install github.com/NVIDIA/nvkind/cmd/nvkind@b2a7778f014079daefdd81c13257540cf399fe45 && { echo "nvkind: installed"; return 0; }
+  done; echo "error: nvkind: build failed"
 }
 [ -d ~/.ct ] || rm -f "$B/ct"
 get kind $G/kubernetes-sigs/kind/releases/download/v0.30.0/kind-linux-amd64
@@ -90,7 +95,7 @@ docker run --rm --gpus all ubuntu:24.04 nvidia-smi -L | tee gpus.txt; [ "$(grep 
 docker run --rm -v /dev/null:/var/run/nvidia-container-devices/all ubuntu:24.04 nvidia-smi -L        # how nvkind passes the GPUs
 X
 
-step 5 "Course code, Python environment, fixtures" 1800 needs=3 <<'X'
+step 5 "Course code, Python environment, fixtures" 3600 needs=3 <<'X'
 mkdir -p "$CODE/assets" "$CODE/adapters"
 cd "$CODE"
 # The labs run in this scratch copy with its own git history: C04.1 and C04.2 commit into it, never into your clone.
@@ -119,7 +124,7 @@ curl -sf localhost:5001/v2/
 echo "export REGISTRY=localhost:5001" > "$WORK/env.sh"
 X
 
-step 7 "Course image (CPU)" 1800 needs=6 <<'X'
+step 7 "Course image (CPU)" 3600 needs=6 <<'X'
 cd "$CODE"
 docker build -t $REGISTRY/mlops-labs:dev . && docker push -q $REGISTRY/mlops-labs:dev
 D=$(crane digest --insecure $REGISTRY/mlops-labs:dev)
@@ -127,22 +132,23 @@ sed -i '/COURSE_IMAGE=/d' "$WORK/env.sh"; echo "export COURSE_IMAGE=$REGISTRY/ml
 fact "course image $(docker images --format '{{.Size}}' $REGISTRY/mlops-labs:dev)"
 X
 
-step 8 "Platform: bootstrap.sh (GPU route)" 3600 needs=6 <<'X'
+step 8 "Platform: bootstrap.sh (GPU route)" 7200 needs=6 <<'X'
 cd "$CODE"
 # The GPU Operator chart starts its pods on the tainted node only with its own tolerations; values are the repo's.
-platform/bootstrap.sh
+platform/bootstrap.sh || { fact "bootstrap.sh needed a second run (see the log)"; platform/bootstrap.sh; }
 X
 
-step 9 "Kubernetes sees 2 GPUs, platform check" 900 needs=8 <<'X'
+step 9 "Kubernetes sees 2 GPUs, platform check" 3000 needs=8 <<'X'
 cd "$CODE"
 NODE=$(kubectl get nodes -l course.mlops/pool=gpu -o jsonpath='{.items[0].metadata.name}')
 for i in $(seq 1 60); do N=$(kubectl get node "$NODE" -o jsonpath='{.status.allocatable.nvidia\.com/gpu}'); [ "${N:-0}" = 2 ] && break; sleep 10; done
 kubectl -n gpu-operator get pods; echo "allocatable GPUs: ${N:-0}"; [ "${N:-0}" = 2 ]
 fact "GPU label: $(kubectl get node "$NODE" -o jsonpath='{.metadata.labels.nvidia\.com/gpu\.product}')"
+for n in argocd argo-rollouts keda kserve kubeflow mlops; do kubectl -n $n wait --for=condition=Available deploy --all --timeout=600s || true; done     # still pulling images
 platform/verify-platform.sh
 X
 
-step 10 "Course GPU image" 2400 needs=6 <<'X'
+step 10 "Course GPU image" 5400 needs=6 <<'X'
 cd "$CODE"
 docker build -f Dockerfile.gpu -t $REGISTRY/mlops-labs-gpu:dev . && docker push -q $REGISTRY/mlops-labs-gpu:dev
 D=$(crane digest --insecure $REGISTRY/mlops-labs-gpu:dev)
@@ -161,7 +167,7 @@ sed -i '/VLLM_IMAGE=/d' "$WORK/env.sh"; echo "export VLLM_IMAGE=$(docker inspect
 exit $ok
 X
 
-step 12 "Models: DistilBERT, Qwen3-0.6B" 1800 needs=5 <<'X'
+step 12 "Models: DistilBERT, Qwen3-0.6B" 3600 needs=5 <<'X'
 cd "$CODE"; pip install -q huggingface_hub
 python scripts/fetch_assets.py --only distilbert qwen3-0.6b
 chmod -R a+rX assets; du -sh assets/*

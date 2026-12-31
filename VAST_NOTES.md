@@ -1,6 +1,6 @@
 # Vast.ai test notes
 
-VM: 2 x RTX 4090, 24 GB each. Status words: **confirmed** = checked by running code or reading the exact lines;
+VM: 2 x RTX 4090, modified cards with 48 GB each; the reports say what fits 24 GB. Status words: **confirmed** = checked by running code or reading the exact lines;
 **check on VM** = from reading only.
 
 ## Changes made
@@ -15,6 +15,18 @@ VM: 2 x RTX 4090, 24 GB each. Status words: **confirmed** = checked by running c
 | 31 Dec | C03.1 | `manifests/course-assets.yaml` (new), README | how to build the GPU image, fill the model volume and run both strategies |
 
 The lab PDFs are not rebuilt yet: `LaTeX/build.sh` does that from the sources.
+
+## Tag, after each part
+
+The tag keeps the scripts, these notes and the reports, also after the cleaning commit.
+
+```powershell
+git add -f vast-tests/reports/first5/*.md
+git commit -m "test: reports of the first 5 labs"
+git push
+git tag -a tested-4090-part1 -m "C01.1, C01.2, C02.1, C02.2, C03.1 tested on 2 x RTX 4090 (Vast.ai)"
+git push origin tested-4090-part1
+```
 
 ## Cleaning commit, when all labs are clean
 
