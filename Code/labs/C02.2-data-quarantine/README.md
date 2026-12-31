@@ -13,6 +13,20 @@ name the data it was trained on.
 Route: identical on CPU and GPU (pure data work). Time on a laptop: under a minute per run.
 Your own Windows PC: set it up with [C01.1's OWN_GPU.md](../C01.1-gpu-container-isolation/OWN_GPU.md) (prerequisites and Python environment).
 
+## Requirements and run times
+
+No GPU, no cluster: only `make venv` and git. Tested on 31 December 2026: 46 vCPU, 98 GB RAM, Ubuntu 22.04.
+Command time only, without reading:
+
+| Step | Time |
+|---|---|
+| 2 inject and gate | 10 s |
+| 4 snapshot, repair, rerun | 25 s |
+| 5 version and restore | 5 s |
+| 6 decision | 5 s |
+
+Step 3 is your own rule: not timed.
+
 ## Step 1 - Read the contract (10 min)
 
 Open `gate/run_gate.py` and `gate/suite.py`. Answer before running anything:
