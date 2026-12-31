@@ -8,6 +8,13 @@ VM: 2 x RTX 4090, 24 GB each. Status words: **confirmed** = checked by running c
 | Date | Lab | File | Change |
 |---|---|---|---|
 | 31 Dec | - | `vast-tests/`, `VAST_NOTES.md` | added for the tests, removed by the cleaning commit |
+| 31 Dec | C01.2 | `workloads/util-pods.yaml`, README, lab PDF source | the empty `gpu-load` ConfigMap is gone, the Jobs run the real script |
+| 31 Dec | C01.2 | `manifests/io-bench-job.yaml`, README | storage class filled in by the README, no longer fixed to `gp3` |
+| 31 Dec | C03.1 | `train/train.py` | FSDP2 + DistilBERT no longer hangs at the evaluation |
+| 31 Dec | C03.1 | `manifests/ddp-single-node.yaml` | 3 CPU / 12Gi (fits the quota), checkpoint every 20 steps, one Job name per strategy |
+| 31 Dec | C03.1 | `manifests/course-assets.yaml` (new), README | how to build the GPU image, fill the model volume and run both strategies |
+
+The lab PDFs are not rebuilt yet: `LaTeX/build.sh` does that from the sources.
 
 ## Cleaning commit, when all labs are clean
 

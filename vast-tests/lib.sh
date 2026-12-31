@@ -41,7 +41,11 @@ lab_begin() {                                  # lab_begin C01.1 "Title" folder-
 }
 
 status_of() { awk -F'\t' -v i="$1" '$1==i {s=$3} END {print s}' "$ROWS"; }
-row() { printf '%s\t%s\t%s\t%s\t%s\n' "$1" "$2" "$3" "$4" "$5" >> "$ROWS"; printf '  %-8s %-58s %-7s %5ss  %s\n' "$1" "${2:0:58}" "$3" "$4" "${5:0:60}"; }
+row() { printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$1" "$2" "$3" "$4" "${VRAM:--}" "$5" >> "$ROWS"; printf '  %-8s %-58s %-7s %5ss  %-14s %s\n' "$1" "${2:0:58}" "$3" "$4" "${VRAM:--}" "${5:0:60}"; }
+
+# GPU memory during a step, read every second. Prints the peak of each GPU in GB, like "3.1 / 3.0".
+vram_watch() { while :; do nvidia-smi --query-gpu=index,memory.used --format=csv,noheader,nounits >> "$1" 2> /dev/null; sleep 1; done; }
+vram_peak() { awk -F', *' 'NF==2 {if (!($1 in m) || $2 > m[$1]) m[$1] = $2 + 0; if ($1 + 0 > n) n = $1 + 0} END {if (length(m)) for (i = 0; i <= n; i++) printf "%s%.1f", (i ? " / " : ""), m[i] / 1024; else printf "-"}' "$@" 2> /dev/null; }
 
 require() {                                    # require "what" "made by" 'test command' : blocks the lab if it is missing
   [ -n "$BLOCKED" ] && return 0
@@ -66,12 +70,15 @@ step() {                                       # step ID "Title" SECONDS [needs=
   { echo '. "$TESTS/step.sh"'; echo "$body"; } > "$LOGS/$id.sh"
   [ -t 1 ] && printf '  %-8s %s ...\r' "$id" "$title"
   t=$(date +%s)
+  local watch=; if command -v nvidia-smi > /dev/null; then vram_watch "$LOGS/$id.vram" & watch=$!; fi
   timeout -k 20 "$tmo" bash "$LOGS/$id.sh" > "$LOGS/$id.log" 2>&1 < /dev/null; rc=$?
+  [ -z "$watch" ] || { kill "$watch"; wait "$watch"; } 2> /dev/null
   t=$(( $(date +%s) - t ))
   case $rc in 0) s=PASS;; 124|137) s=TIMEOUT; echo "[timeout] still running after $tmo s" >> "$LOGS/$id.log";; *) s=FAIL;; esac
   [ $s = PASS ] || { diag > "$LOGS/$id.diag" 2>&1; [ -n "$known" ] && echo "$known" > "$LOGS/$id.known"; }
   [ $s = PASS ] && [ -n "$known" ] && known="passed, although a problem was expected: $known"
-  row "$id" "$title" "$s" "$t" "$known"
+  [ -f "$LOGS/$id.vram" ] && VRAM=$(vram_peak "$LOGS/$id.vram")
+  row "$id" "$title" "$s" "$t" "$known"; VRAM=
   return 0
 }
 
@@ -96,23 +103,25 @@ lab_end() {
   fi
   bad=$(awk -F'\t' '$3=="FAIL"||$3=="TIMEOUT"' "$ROWS" | wc -l); skipped=$(awk -F'\t' '$3=="SKIP"' "$ROWS" | wc -l)
   if [ -n "$BLOCKED" ]; then result=BLOCKED; elif [ "$bad" -gt 0 ]; then result=FAILED; else result=PASSED; fi
+  PEAK=$(cat "$LOGS"/*.vram 2> /dev/null | awk -F', *' '$2 > m {m = $2 + 0} END {if (NR) printf "%.1f", m / 1024}')     # the busiest GPU
   report "$result" "$ev" > "$OUT/$LAB.md"
   local f; for f in "$LOGS"/*.log "$LOGS"/*.out "$LOGS"/*.diag; do [ -f "$f" ] && { mask < "$f" > "$f.tmp" && mv "$f.tmp" "$f"; }; done
-  printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$LAB" "$TITLE" "$result" "$(awk -F'\t' '$3=="PASS"' "$ROWS" | wc -l)" "$bad" "$skipped" > "$LOGS/result.tsv"
+  printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$LAB" "$TITLE" "$result" "$(awk -F'\t' '$3=="PASS"' "$ROWS" | wc -l)" "$bad" "$skipped" "${PEAK:--}" > "$LOGS/result.tsv"
   echo "  -> $result, report: reports/$RUN_ID/$LAB.md"
   case $result in PASSED) exit 0;; FAILED) exit 1;; *) exit 3;; esac
 }
 
 report() {
-  local id title st sec note
+  local id title st sec vram note
   echo "# $LAB $TITLE: $1"; echo
   echo "Run $RUN_ID, $(( ($(date +%s) - T0) / 60 )) min. Code: $(cat "$CODE/.source-commit" 2> /dev/null || echo unknown)."
   [ -f "$WORK/machine.txt" ] && { echo; cat "$WORK/machine.txt"; }
-  echo; echo "| Step | What | Result | Seconds | Note |"; echo "|---|---|---|---|---|"
-  while IFS=$'\t' read -r id title st sec note; do echo "| $id | $title | $st | $sec | $note |"; done < "$ROWS"
+  [ -n "$PEAK" ] && { echo; echo "Peak GPU memory: **$PEAK GB** on one GPU, $(awk -v p="$PEAK" 'BEGIN {print (p < 23.5) ? "fits a 24 GB card." : "does not fit a 24 GB card as it ran here."}') vLLM reserves a fixed share of the card, so its number follows the card's size."; }
+  echo; echo "| Step | What | Result | Seconds | Peak GB, GPU 0 / 1 | Note |"; echo "|---|---|---|---|---|---|"
+  while IFS=$'\t' read -r id title st sec vram note; do echo "| $id | $title | $st | $sec | $vram | $note |"; done < "$ROWS"
   if grep -qP '\t(FAIL|TIMEOUT)\t' "$ROWS"; then
     echo; echo "## Problems"
-    while IFS=$'\t' read -r id title st sec note; do
+    while IFS=$'\t' read -r id title st sec vram note; do
       case $st in FAIL|TIMEOUT) ;; *) continue;; esac
       echo; echo "### Step $id, $title: $st after $sec s"; echo
       [ -f "$LOGS/$id.known" ] && { echo "Expected problem: $(cat "$LOGS/$id.known")"; echo; }

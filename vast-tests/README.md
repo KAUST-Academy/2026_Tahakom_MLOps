@@ -19,6 +19,7 @@ After a fix: `git pull`, then run that lab again.
 - The labs run in a copy, `~/lab-work/Code`; the clone stays clean.
 - A failed step never stops the run. Steps and labs that need its result are marked `SKIP` or `BLOCKED`, with the reason.
 - Steps run as the README writes them. Where we expect a problem, a second step (`1b`, `1c`) runs the corrected version.
+- Every step records its peak GPU memory; each lab says whether it fits a 24 GB card.
 - `MANUAL`: reading, GitHub or a decision; a script cannot do it.
 
 Reports to the PC (PowerShell, main repo folder):

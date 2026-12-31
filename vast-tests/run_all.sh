@@ -19,10 +19,10 @@ trap 'STOP=1' INT
 
 summary() {
   { echo "# Test run $RUN_ID"; echo; cat "${WORK:-$HOME/lab-work}/machine.txt" 2> /dev/null; echo
-    echo "| Lab | Result | Passed | Failed | Skipped | Report |"; echo "|---|---|---|---|---|---|"
-    for l in SETUP $LABS; do f=$OUT/logs/$l/result.tsv; [ -f "$f" ] && awk -F'\t' '{printf "| %s %s | %s | %s | %s | %s | [%s.md](%s.md) |\n",$1,$2,$3,$4,$5,$6,$1,$1}' "$f"; done
+    echo "| Lab | Result | Passed | Failed | Skipped | Peak GPU GB | Report |"; echo "|---|---|---|---|---|---|---|"
+    for l in SETUP $LABS; do f=$OUT/logs/$l/result.tsv; [ -f "$f" ] && awk -F'\t' '{printf "| %s %s | %s | %s | %s | %s | %s | [%s.md](%s.md) |\n",$1,$2,$3,$4,$5,$6,($7==""?"-":$7),$1,$1}' "$f"; done
     echo; echo "## Every step that failed"; echo; echo "| Lab | Step | What | Result | Expected problem |"; echo "|---|---|---|---|---|"
-    for l in SETUP $LABS; do f=$OUT/logs/$l/steps.tsv; [ -f "$f" ] && awk -F'\t' -v l=$l '$3=="FAIL"||$3=="TIMEOUT"||$3=="BLOCKED" {printf "| %s | %s | %s | %s | %s |\n",l,$1,$2,$3,($5==""?"**no, new**":$5)}' "$f"; done
+    for l in SETUP $LABS; do f=$OUT/logs/$l/steps.tsv; [ -f "$f" ] && awk -F'\t' -v l=$l '$3=="FAIL"||$3=="TIMEOUT"||$3=="BLOCKED" {printf "| %s | %s | %s | %s | %s |\n",l,$1,$2,$3,($6==""?"**no, new**":$6)}' "$f"; done
   } > "$OUT/SUMMARY.md"
 }
 if [ -n "$SETUP" ]; then
