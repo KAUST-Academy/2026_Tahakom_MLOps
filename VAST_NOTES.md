@@ -23,6 +23,8 @@ VM: 2 x RTX 4090, modified cards with 48 GB each; the reports say what fits 24 G
 | 31 Dec | C03.1 | `train/train.py` | throughput numbers are reduced on the GPU (NCCL refuses CPU tensors); a restart no longer reads the dead attempt's addresses |
 | 31 Dec | C03.1 | `train/hpo.py`, `manifests/hpo-workers.yaml` | `postgresql+psycopg2://` (SQLAlchemy 2.1 changed its default driver), the workers retry when both create the tables |
 | 31 Dec | C03.1 | `manifests/ddp-single-node.yaml` | CPU limit added: the namespace default of 1 refused the Job |
+| 31 Dec | C01.2 | `tools/util_report.py`, `tools/showback.py`, README | the exporter's own pod is no longer listed as a workload; note on `tiny` and `onesm` |
+| 31 Dec | C03.1 | README Step 2 | the command that copies the PostgreSQL secret can be repeated |
 
 The lab PDFs are not rebuilt yet: `LaTeX/build.sh` does that from the sources.
 

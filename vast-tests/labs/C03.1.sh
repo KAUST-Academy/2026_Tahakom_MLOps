@@ -53,7 +53,8 @@ wait $A; wait $B
 python train/hpo.py confirm --study c031 --seeds 1 2 3
 X
 step 2b "Parallel HPO in the cluster" 1200 <<'X'
-kubectl get secret postgres-auth -n mlops -o yaml | sed 's/namespace: mlops/namespace: team-a/' | kubectl apply -f -
+kubectl -n team-a delete secret postgres-auth --ignore-not-found
+for i in 1 2; do kubectl get secret postgres-auth -n mlops -o json | jq '.metadata = {name: "postgres-auth", namespace: "team-a"}' | kubectl apply -f -; done      # twice: a student may repeat it
 kubectl -n team-a delete job --all
 sed "s#COURSE_IMAGE#$COURSE_IMAGE#" manifests/hpo-workers.yaml | kubectl apply -f -
 wait_job team-a c031-hpo 1000; kubectl -n team-a logs -l job-name=c031-hpo --tail=3
