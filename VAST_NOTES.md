@@ -13,6 +13,7 @@ VM: 2 x RTX 4090, modified cards with 48 GB each; the reports say what fits 24 G
 | 31 Dec | C03.1 | `train/train.py` | FSDP2 + DistilBERT no longer hangs at the evaluation |
 | 31 Dec | C03.1 | `manifests/ddp-single-node.yaml` | 3 CPU / 12Gi (fits the quota), checkpoint every 20 steps, one Job name per strategy |
 | 31 Dec | C03.1 | `manifests/course-assets.yaml` (new), README | how to build the GPU image, fill the model volume and run both strategies |
+| 31 Dec | platform | `helm-values/gpu-operator.yaml` | metric `DCGM_FI_DEV_CLOCK_THROTTLE_REASONS` renamed to `DCGM_FI_DEV_CLOCKS_EVENT_REASONS`: the old name stops dcgm-exporter 4.8 |
 
 The lab PDFs are not rebuilt yet: `LaTeX/build.sh` does that from the sources.
 
@@ -41,6 +42,7 @@ git push
 - The GPU route expects AWS EKS. On the VM: a kind cluster that sees the real GPUs (`nvkind`), same registry and names. Check on VM.
 - `course-assets` and `c071-adapters` volumes are used but created nowhere (C03.1, C07.1, X2). Confirmed.
 - `Dockerfile.gpu`: `onnxruntime-gpu` is not pinned; from 1.27 it needs CUDA 13, the image has 12.8. Pin `<1.27`. Check on VM.
+- `versions.env` says `DCGM_EXPORTER=4.4.0-4.6.0`, the GPU Operator v26.3.0 installs 4.5.1-4.8.0. Nothing reads the line. Confirmed.
 - Ubuntu 22.04 has Python 3.10, the course needs 3.11 or newer. `setup.sh` installs 3.12.
 
 ## To fix, per lab
@@ -50,7 +52,7 @@ git push
 | C01.1 | 1.4 | `--device` may skip the `NVIDIA_REQUIRE_CUDA` check: use `--gpus all` | check on VM |
 | C01.1 | 4 | 2 GPUs: allocatable goes 2 -> 8, not 1 -> 4; the 4 pods can land on two UUIDs | check on VM |
 | C01.2 | 1 | `util-pods.yaml` overwrites the `gpu-load` script with a comment: the Jobs do nothing | confirmed |
-| C01.2 | 1 | live `SM_ACTIVE` is for data center GPUs: use power draw, as in OWN_GPU.md | check on VM |
+| C01.2 | 1 | live `SM_ACTIVE` is for data center GPUs: use power draw, as in OWN_GPU.md. The exporter on the 4090 says "Profiling is not supported" | confirmed |
 | C01.2 | 3 | storage class `gp3` is AWS only | confirmed |
 | C03.1 | 1 | FSDP2 + DistilBERT hangs at the evaluation. Fix tested on 2 CPU processes | confirmed |
 | C03.1 | 1, 3 | the Job asks 8 CPU / 32Gi, team-a's quota is 4 / 16Gi | confirmed |
