@@ -36,6 +36,7 @@ VM: 2 x RTX 4090, modified cards with 48 GB each; the reports say what fits 24 G
 | 31 Dec | C05.1 | `triton/icop_intent_onnx/config.pbtxt` | warm-up with ids inside the vocabulary: on the CPU Triton and KServe did not start |
 | 31 Dec | C05.2 | `triton/ma.yaml`, README Step 1 | Model Analyzer in Docker launch mode, on a repository it can search |
 | 31 Dec | C05.2 | `triton/slow_intent/` (new), `tools/triton_priority.py`, README Step 3 | priorities against a 10 ms model: the real one is too fast for a queue |
+| 31 Dec | C03.2 to C05.2 | the five READMEs | requirements, tested machine, time per step, measured results |
 
 The lab PDFs are not rebuilt yet: `LaTeX/build.sh` does that from the sources.
 
@@ -55,6 +56,8 @@ git push
 git tag -a tested-4090-part1 -m "C01.1, C01.2, C02.1, C02.2, C03.1 tested on 2 x RTX 4090 (Vast.ai)"
 git push origin tested-4090-part1
 ```
+
+Part 2 (C03.2, C04.1, C04.2, C05.1, C05.2): reports `next5`, `next5b`, `next5c`, tag `tested-4090-part2`.
 
 ## Cleaning commit, when all labs are clean
 
