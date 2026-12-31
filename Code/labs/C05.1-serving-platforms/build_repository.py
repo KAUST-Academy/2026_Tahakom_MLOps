@@ -38,7 +38,6 @@ def main() -> None:
     ap.add_argument("--device", choices=["cpu", "gpu"], default="cpu")
     ap.add_argument("--trt", action="store_true", help="GPU only: TensorRT execution accelerator")
     ap.add_argument("--instances", type=int, default=2)
-    ap.add_argument("--batching", help="file whose dynamic_batching block replaces the default (C05.2: triton/priority.pbtxt)")
     ap.add_argument("--out", default="model_repository")
     a = ap.parse_args()
     out = Path(a.out)
@@ -51,11 +50,6 @@ def main() -> None:
     text = cfg.read_text()
     kind = "KIND_GPU" if a.device == "gpu" else "KIND_CPU"
     text = re.sub(r"instance_group \[.*?\]\s*(#.*)?\n", f"instance_group [ {{ count: {a.instances}, kind: {kind} }} ]\n", text)
-    if a.batching:
-        block = Path(a.batching).read_text()
-        block = block[block.index("dynamic_batching {"):].rstrip() + "\n"
-        text, n = re.subn(r"dynamic_batching \{.*?\n\}\n", lambda _: block, text, flags=re.S)
-        assert n == 1, "no dynamic_batching block in config.pbtxt"
     if a.trt:
         text += TRT
     cfg.write_text(text)
