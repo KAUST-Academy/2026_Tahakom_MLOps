@@ -1,0 +1,23 @@
+# platform/kind/cluster.yaml with the real GPUs on the "gpu" worker (nvkind reads this template).
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: mlops
+containerdConfigPatches:
+  - |-
+    [plugins."io.containerd.grpc.v1.cri".registry]
+      config_path = "/etc/containerd/certs.d"
+nodes:
+  - role: control-plane
+    image: kindest/node:v1.34.0
+    extraPortMappings:
+      - {containerPort: 30080, hostPort: 8088}
+  - role: worker
+    image: kindest/node:v1.34.0
+    labels: {course.mlops/pool: cpu}
+  - role: worker
+    image: kindest/node:v1.34.0
+    labels: {course.mlops/pool: gpu}
+    extraMounts:
+      - {hostPath: /dev/null, containerPath: /var/run/nvidia-container-devices/all}
+      - {hostPath: CODE_FOLDER/assets, containerPath: /course-assets}
+      - {hostPath: CODE_FOLDER/adapters, containerPath: /course-adapters}

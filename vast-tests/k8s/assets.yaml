@@ -1,0 +1,32 @@
+# The volumes C03.1, C07.1 and X2 mount. The course repo uses them but does not create them.
+apiVersion: v1
+kind: PersistentVolume
+metadata: {name: course-assets}
+spec:
+  capacity: {storage: 60Gi}
+  accessModes: [ReadOnlyMany, ReadWriteOnce]
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: ""
+  claimRef: {namespace: team-a, name: course-assets}
+  hostPath: {path: /course-assets}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: course-assets, namespace: team-a}
+spec: {accessModes: [ReadWriteOnce], storageClassName: "", volumeName: course-assets, resources: {requests: {storage: 60Gi}}}
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata: {name: c071-adapters}
+spec:
+  capacity: {storage: 5Gi}
+  accessModes: [ReadOnlyMany, ReadWriteOnce]
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: ""
+  claimRef: {namespace: team-a, name: c071-adapters}
+  hostPath: {path: /course-adapters}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: c071-adapters, namespace: team-a}
+spec: {accessModes: [ReadWriteOnce], storageClassName: "", volumeName: c071-adapters, resources: {requests: {storage: 5Gi}}}

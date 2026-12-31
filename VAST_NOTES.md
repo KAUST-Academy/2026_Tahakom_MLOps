@@ -1,0 +1,60 @@
+# Vast.ai test notes
+
+VM: 2 x RTX 4090, 24 GB each. Status words: **confirmed** = checked by running code or reading the exact lines;
+**check on VM** = from reading only.
+
+## Changes made
+
+| Date | Lab | File | Change |
+|---|---|---|---|
+| 31 Dec | - | `vast-tests/`, `VAST_NOTES.md` | added for the tests, removed by the cleaning commit |
+
+## Cleaning commit, when all labs are clean
+
+```powershell
+git rm -r vast-tests VAST_NOTES.md
+git commit -m "chore: remove the Vast.ai test files"
+git push
+```
+
+## Setup
+
+- The GPU route expects AWS EKS. On the VM: a kind cluster that sees the real GPUs (`nvkind`), same registry and names. Check on VM.
+- `course-assets` and `c071-adapters` volumes are used but created nowhere (C03.1, C07.1, X2). Confirmed.
+- `Dockerfile.gpu`: `onnxruntime-gpu` is not pinned; from 1.27 it needs CUDA 13, the image has 12.8. Pin `<1.27`. Check on VM.
+- Ubuntu 22.04 has Python 3.10, the course needs 3.11 or newer. `setup.sh` installs 3.12.
+
+## To fix, per lab
+
+| Lab | Step | Problem | Status |
+|---|---|---|---|
+| C01.1 | 1.4 | `--device` may skip the `NVIDIA_REQUIRE_CUDA` check: use `--gpus all` | check on VM |
+| C01.1 | 4 | 2 GPUs: allocatable goes 2 -> 8, not 1 -> 4; the 4 pods can land on two UUIDs | check on VM |
+| C01.2 | 1 | `util-pods.yaml` overwrites the `gpu-load` script with a comment: the Jobs do nothing | confirmed |
+| C01.2 | 1 | live `SM_ACTIVE` is for data center GPUs: use power draw, as in OWN_GPU.md | check on VM |
+| C01.2 | 3 | storage class `gp3` is AWS only | confirmed |
+| C03.1 | 1 | FSDP2 + DistilBERT hangs at the evaluation. Fix tested on 2 CPU processes | confirmed |
+| C03.1 | 1, 3 | the Job asks 8 CPU / 32Gi, team-a's quota is 4 / 16Gi | confirmed |
+| C03.1 | 3 | 92 steps in total, `--ckpt-every 100`: no checkpoint is ever saved | confirmed |
+| C03.1 | 3 | restart fails with `Gloo connectFullMesh failed` on torch 2.16 (README command too), 4 of 4 tries in a cloud sandbox | check on VM |
+| C05.1 | 2 | GPU route: `docker run` has no `--gpus`; Ray code is CPU only | confirmed |
+| C05.2 | 1 | Model Analyzer: `ma.yaml` uses local mode, the sdk image needs docker mode | check on VM |
+| C05.2 | 3 | nothing in the lab sends Triton a priority | confirmed |
+| C06.1 | 1 | TensorRT is not in the course GPU image; the ladder does not notice a fallback | check on VM |
+| C06.2 | 2 | `parse_run.py` drops every dcgmi line and halves DEC % with 2 GPUs | confirmed on sample lines |
+| C06.2 | 2 | `int8-calib-file` is in the wrong section | confirmed |
+| C06.2 | 2 | `sync=0` runs faster than 30 fps, which breaks the capacity formula | check on VM |
+| C06.2 | 4 | the drill needs DeepStream and Docker in the same place | confirmed |
+| C07.1 | 2-4 | no `securityContext`: team-a (`restricted`) refuses the pod | confirmed |
+| C07.1 | 3 | DP2 asks 8 CPU / 32Gi, quota 4 / 16Gi | confirmed |
+| C02.1, C06.2, capstone | - | topics for a Kafka cluster named `course`, but no manifest creates that cluster | confirmed |
+| C05.1 | 3 | the `bench` pod has no `securityContext`: team-a (`restricted`) refuses it | confirmed |
+| C05.2 | 2 | Envoy route needs a `jwks` Service that is not in the repo | confirmed |
+| C07.1 | 2, 4 | the manifest loads adapters that are only made in Step 4 | check on VM |
+| C07.2 | - | C07.1's vLLM has no `--enable-auto-tool-choice`, the agent needs tool calls | check on VM |
+| X2 | 3 | same `securityContext` problem; asks 24Gi, quota 16Gi | confirmed |
+
+## Cannot run on 2 x RTX 4090
+
+- C04.2: Terraform plan/apply on AWS. Use the offline plan.
+- C01.2, C06.2, C09.1, C09.2: live DCGM profiling metrics (`SM_ACTIVE`). Check on VM.
