@@ -36,6 +36,29 @@ SRV_PIN=(taskset -c 0,1); LOAD_PIN=(taskset -c 2,3); CPUS=2        # Linux
 # macOS:  SRV_PIN=(); LOAD_PIN=(); CPUS=unpinned
 ```
 
+## Requirements and run times
+
+| Need | Value |
+|---|---|
+| CPU | 4 cores: 2 for the server, 2 for the load generator |
+| GPU | only for the GPU sweep of Step 2: 1, under 1 GB of memory used |
+| Driver | 580 or newer for the Triton image on a GPU (CUDA 13) |
+| Cluster, Step 3 | 3 CPU and 5 GB of memory free in `team-a`, `COURSE_IMAGE` (C02.1 Step 3) |
+| Disk | 15 GB for the Triton image, again in the cluster for Step 3 |
+
+Tested on 31 December 2026: 2 x RTX 4090 (48 GB each), driver 580.95.05 (CUDA 13.0), 46 vCPU, 98 GB RAM,
+Ubuntu 22.04, a kind cluster with the real GPUs (nvkind). Command time only, without reading:
+
+| Step | Time |
+|---|---|
+| 1 build the repository | 1 s |
+| 2 Triton sweep, CPU | 7 min |
+| 2 Triton sweep, GPU | 7 min |
+| 3 KServe start and sweep | 8 min, with the image already pulled |
+| 4 Ray Serve sweep | 8 min |
+| 5 contracts | 5 s |
+| 6 compare | 1 s |
+
 ## Step 1 - Build the repository and read it (15 min)
 
 ```bash
@@ -167,6 +190,15 @@ the repeats, against lines of configuration and the features you got without
 code (batching, versioning, metrics, warm-up). If two knees' ranges overlap,
 the honest statement is "no difference at this load", not a ranking.
 
+On the test machine (Triton on the GPU and KServe ran under other conditions, so `compare.py` does not rank them with the rest):
+
+| Platform | Knee | Requests/s | p99 |
+|---|---|---|---|
+| Triton, CPU | 1 | 212 | 5.5 ms |
+| Ray Serve, CPU | 2 | 115 | 39.9 ms |
+| KServe, CPU, ClusterIP | 1 | 191 | 6.3 ms |
+| Triton, GPU | 8 | 1204 | 11.4 ms |
+
 ## Evidence
 
 `platforms`, `contracts` in `evidence/C05.1/`.
@@ -178,6 +210,8 @@ the registry version) and the KServe manifest into your deploy repository.
 
 ## Troubleshooting
 
+- Triton stops with `indices element out of data bounds` while it warms up: `random_data` ids lie outside the vocabulary and the CPU provider refuses them. Keep `zero_data` for `input_ids`.
+- `violates PodSecurity "restricted"` for a load test pod: use `kserve/bench-pod.yaml`, not `kubectl run`.
 - `icop_tokenizer` fails to load: the Triton Python backend image must match the server image; use the full `-py3` image, not `-min`.
 - KServe `storageUri pvc://...` not found: the path is `<pvc-name>/<dir>`; the repository root must contain the model folders.
 - Load generator saturates before the server: the protocol pins the generator to other cores (`taskset -c 2,3`); on a 2-vCPU machine run it on another machine. Do not lower the levels for one platform only.
