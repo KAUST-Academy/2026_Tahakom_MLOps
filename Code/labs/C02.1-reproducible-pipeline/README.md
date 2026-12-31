@@ -20,6 +20,26 @@ The training here is CPU-only by design: orchestration is the subject, not FLOPs
 **Your own Windows PC:** set it up with [C01.1's OWN_GPU.md](../C01.1-gpu-container-isolation/OWN_GPU.md) (prerequisites and
 Python environment), then follow the CPU route. If you use conda, run `make venv-feast PY=/usr/bin/python3` in Step 5.
 
+## Requirements and run times
+
+| Need | Value |
+|---|---|
+| GPU | none (`run_local.py` puts under 1 GB on a GPU if it finds one) |
+| Cluster route | `platform/bootstrap.sh` with `kfp` and `strimzi`, `COURSE_IMAGE` (3.2 GB), 2.3 GB of memory for the three Kafka brokers |
+| CPU route | Docker, see [Two routes](../../README.md#two-routes-through-every-lab) |
+
+Tested on 31 December 2026: 46 vCPU, 98 GB RAM, Ubuntu 22.04, a kind cluster. Command time only, without reading:
+
+| Step | Time |
+|---|---|
+| 1 local run with a retry | 30 s |
+| 2 repeat | 25 s |
+| 3 KFP run | 3 min (5 min the first time) |
+| 3 Airflow, with the image build | 4 min |
+| 4 stream, local | 10 s |
+| 4 stream, Kafka in the cluster | 2 min |
+| 5 Feast | 40 s, with the install |
+
 ## Read first (10 min)
 
 `pipeline/steps.py`. Find, for each step: its typed inputs, its outputs, the
@@ -134,10 +154,11 @@ kubectl -n kafka wait kafka/course-kafka --for=condition=Ready --timeout=10m
 kubectl apply -f streaming/topic.yaml
 kubectl -n kafka run stream --image=$COURSE_IMAGE --env=KAFKA_BOOTSTRAP=course-kafka-kafka-bootstrap.kafka:9092 --command -- sleep 7200
 kubectl -n kafka wait pod/stream --for=condition=Ready --timeout=5m
-kubectl -n kafka exec -it stream -- bash                 # then: cd labs/C02.1-reproducible-pipeline
-# after the five commands, outside the pod: copy the record, delete the pod
+kubectl -n kafka exec -it stream -- bash                 # then: cd labs/C02.1-reproducible-pipeline; run the five commands; exit
+# back outside the pod: copy the record, delete the pod and the brokers
 kubectl -n kafka cp stream:evidence/C02.1/stream_ingest.json ../../evidence/C02.1/stream_ingest.json
 kubectl -n kafka delete pod stream
+kubectl delete -f streaming/topic.yaml -f streaming/kafka-cluster.yaml
 ```
 
 Read `consume()` and `land()` first, then predict and check:
@@ -228,6 +249,9 @@ choose your orchestrator for the capstone in `docs/decisions/0001-orchestrator.m
 - KFP retry loops forever on `transform`: the PVC is not mounted, so the fail-once flag is lost with each pod.
 - Airflow DAG import error `No module named steps`: the compose file mounts `steps.py` next to the DAG; check the volume paths.
 - `verify` reports `lost` after a clean run: an earlier `--commit-before-write` run used the same root; `reset` and start again.
+- Kafka producer prints `Coordinator load in progress`: the brokers have just started; it retries by itself.
+- `consume` waits about 10 s after a crash: Kafka holds the dead consumer's partition until its session ends.
+- Airflow image build fails on package versions: usually PyPI did not answer for one package; run the build again.
 - Kafka route replays old events: the topic keeps a day of history. Delete and re-create `support.raw`, or use a new `--root` and group.
 - Feast `ModuleNotFoundError`: run Feast commands with `.venv-feast/bin/python`, not the course venv.
 - Digests differ between your laptop and the cluster: different torch/numpy builds. That is a finding: pin the image, not the laptop.
