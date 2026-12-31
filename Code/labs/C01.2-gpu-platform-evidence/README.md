@@ -32,7 +32,9 @@ python tools/util_report.py --csv fixtures/recorded_dcgm.csv
 ```
 
 Both Jobs show GPU_UTIL near 100 %. Only `matmul` has high SM_ACTIVE.
-GeForce and RTX cards do not report SM_ACTIVE: the live report then compares power draw.
+GeForce and RTX cards do not report SM_ACTIVE: the live report then compares power draw. On a fast card `tiny` can read
+far below 100 % (18 % on an RTX 4090), because the GPU waits between kernels: put `onesm` instead of `tiny` in
+`util-pods.yaml` (100 % busy at 95 W; `matmul` draws 449 W).
 Checkpoint: which metric would you put on a capacity dashboard, and which on an
 alert for "a team is holding a GPU it does not use"?
 

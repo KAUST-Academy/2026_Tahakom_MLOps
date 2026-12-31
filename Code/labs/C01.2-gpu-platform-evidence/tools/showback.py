@@ -19,11 +19,12 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 from mlopslab.evidence import record  # noqa: E402
 
+# A GPU that no pod holds is reported under the exporter's own pod: leave it out.
 QUERIES = {
     "allocated_gpu_h": 'sum by (namespace) (sum_over_time(sum by (namespace) '
                        '(kube_pod_container_resource_requests{resource="nvidia_com_gpu"})[{r}:1m])) / 60',
-    "used_gpu_h": 'sum by (namespace) (sum_over_time(count by (namespace) (DCGM_FI_DEV_FB_USED{pod!=""} > 0)[{r}:1m])) / 60',
-    "busy_gpu_h": 'sum by (namespace) (sum_over_time(sum by (namespace) (DCGM_FI_PROF_SM_ACTIVE{pod!=""})[{r}:1m])) / 60',
+    "used_gpu_h": 'sum by (namespace) (sum_over_time(count by (namespace) (DCGM_FI_DEV_FB_USED{pod!~"|nvidia-dcgm-exporter.*"} > 0)[{r}:1m])) / 60',
+    "busy_gpu_h": 'sum by (namespace) (sum_over_time(sum by (namespace) (DCGM_FI_PROF_SM_ACTIVE{pod!~"|nvidia-dcgm-exporter.*"})[{r}:1m])) / 60',
 }
 
 

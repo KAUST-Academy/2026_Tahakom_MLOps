@@ -37,7 +37,7 @@ def from_prom(window: str) -> dict[str, dict]:
     out: dict[str, dict] = defaultdict(dict)
     for metric, field in [("DCGM_FI_DEV_GPU_UTIL", "gpu_util_pct"), ("DCGM_FI_PROF_SM_ACTIVE", "sm_active"),
                           ("DCGM_FI_DEV_FB_USED", "fb_used_mib"), ("DCGM_FI_DEV_POWER_USAGE", "power_w")]:
-        for s in query(f'avg by (namespace, pod) (avg_over_time({metric}{{pod!=""}}[{window}]))'):
+        for s in query(f'avg by (namespace, pod) (avg_over_time({metric}{{pod!~"|nvidia-dcgm-exporter.*"}}[{window}]))'):
             key = f"{s['metric'].get('namespace')}/{s['metric'].get('pod')}"
             out[key][field] = float(s["value"][1])
     return dict(out)
