@@ -13,6 +13,20 @@ and records who approved what.
 | Cloud | GitHub-hosted runners (CPU training is ~1 min) | course MLflow exposed with basic auth (instructor provides URL and credentials) |
 | Offline / restricted | `act` on your laptop, same workflow file | port-forwarded course MLflow, or local SQLite |
 
+## Requirements and run times
+
+No GPU, no cluster. Offline route: Docker and `act`. Tested on 31 December 2026: 46 vCPU, 98 GB RAM, Ubuntu 22.04.
+Command time only, without reading:
+
+| Step | Time |
+|---|---|
+| 0 local chain | 30 s |
+| `act`, fast checks | 3 min the first time |
+| `act`, red run and green run | 5 min |
+| register and record | 5 s |
+
+Steps 1-4 need your GitHub fork: not timed.
+
 ## Step 0 - Run the chain locally first (15 min)
 
 ```bash
