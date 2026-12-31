@@ -71,7 +71,7 @@ python train/hpo.py confirm --study c031 --seeds 1 2 3
 ```
 
 GPU/cluster route: copy the PostgreSQL secret into your namespace
-(`kubectl get secret postgres-auth -n mlops -o yaml | sed 's/namespace: mlops/namespace: team-a/' | kubectl apply -f -`)
+(`kubectl get secret postgres-auth -n mlops -o json | jq '.metadata = {name: "postgres-auth", namespace: "team-a"}' | kubectl apply -f -`)
 and run `manifests/hpo-workers.yaml` with `COURSE_IMAGE` substituted.
 
 Look at: pruned versus complete trials, the nested runs under each worker in
