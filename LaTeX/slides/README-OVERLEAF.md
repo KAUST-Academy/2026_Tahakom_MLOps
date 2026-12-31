@@ -23,9 +23,8 @@ Student edition: the sources contain no speaker notes. Cross-day links in a sing
 
 For local compilation run `latexmk -xelatex main.tex` from this directory. The first pass collects positions and navigation targets. Let latexmk finish all passes. Use a daily entry point if the combined build exceeds the available compile time.
 
-The project bundles the original fonts and artwork. XeLaTeX embeds each logo once and reuses it on the remaining pages. No shell escape is needed. Review-notes.md lists the technical and layout changes. Code-examples.csv maps 86 excerpts to the supplied snapshot and the bundled lab updates through Version 6.4. Use the complete repository files to run the labs.
+The project bundles the original fonts and artwork. XeLaTeX embeds each logo once and reuses it on the remaining pages. No shell escape is needed.
 
-
-For slides 118, 423, 558, 235, 240, 414, 433, 459, 575, 583, 600, 651 and 707 see lab-updates/README.md. The slide build does not run the labs.
+Code examples cite file paths relative to the repository root. Use the files under `Code/` to run the labs and make code changes there. The slides display excerpts and compile independently of the lab environment.
 
 The shared TikZ palette in common/mlops-diagrams.sty combines soft blue, lavender, teal and slate. Related components share colors. Numbered processes use the same sequence for cards and badges. Sand highlights data and storage. Dashed outlines mark optional or external elements. Local legends and status colors take priority.

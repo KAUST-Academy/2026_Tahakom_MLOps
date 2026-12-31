@@ -29,14 +29,19 @@
 \renewcommand{\mlopscodesize}{\fontsize{6.4bp}{7.6bp}\selectfont}
 \begin{shell}
 cd labs/C04.2-gpu-infrastructure-delivery/starter/terraform/modules/gpu-node-pool
+$EDITOR main.tf   # complete the five starter tasks first
 terraform init -backend=false && terraform validate && trivy config .
-cd ../../../.. && kyverno test policies/tests && kubectl apply -f policies/
+cd ../../../..  # Set the team repo, signer, registry, digest and card URL in the files below.
+$EDITOR policies/verify-image-signature.yaml argocd/*.yaml deploy/serving/values-staging.yaml
+kyverno test policies/tests && kubectl apply -f policies/  # commit and push reviewed changes before sync
 kubectl -n team-a run tagged --image=nginx:latest          # denied: tag, not digest
-cosign verify --new-bundle-format=false "$REF" --certificate-identity ... > verify.json
+ID="https://github.com/$GH_REPO/.github/workflows/image.yml@refs/heads/main"
+cosign verify --new-bundle-format=false "$REF" --certificate-identity "$ID" \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com > verify.json
 helm template x charts/intent-serving --set image.digest=latest   # schema rejects it
 kubectl apply -f argocd/project.yaml -f argocd/application.yaml
-tools/selfheal_timer.sh team-a-staging team-a-intent-staging-intent
-git revert --no-edit HEAD && git push
+tools/selfheal_timer.sh team-a-staging team-a-intent-staging-intent  # after sync and health checks
+git revert --no-edit "$RELEASE_COMMIT" && git push  # team fork: use the reviewed release commit
 \end{shell}
 {\scriptsize Every command, expected output and troubleshooting: \file{labs/C04.2-gpu-infrastructure-delivery/README.md}.}
 \end{frame}

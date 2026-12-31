@@ -21,12 +21,52 @@ Falcon-H1 Arabic (TII, 3B, 7B, 34B, hybrid Mamba-Transformer), Fanar (QCRI).
 Compare models on the Open Arabic LLM Leaderboard v2 (native Arabic
 benchmarks only) and, above all, on your own evaluation set.
 
+## Day 7 quota and image setup
+
+Run the GPU examples one at a time. In `team-a`, the instructor must reserve 4 CPUs,
+one GPU and 16 GiB for Qwen3 or 24 GiB for ALLaM, in addition to any existing usage.
+The Day 1 g6.xlarge has insufficient allocatable resources. Use the Day 7
+g6.2xlarge single profile or g6.12xlarge multi profile in `platform/terraform/sandbox`.
+Reserve one GPU node, export DAY7_NODE if several are ready, and stop competing
+workloads. Use the preflight renderer with --render to pin to the selected node
+in a multi-node pool. TP2 requests 4 CPUs, 16 GiB and two GPUs. DP2 needs
+8 CPUs, 32 GiB and two GPUs in total, with `platform/day7-dp2-quota.yaml`.
+From `Code/`, run `kubectl apply -f platform/day7-quota.yaml` only if the sandbox uses the supplied
+Day 1 quota. Save any custom quota first. Release the previous model before switching
+and restore the original quota at the end. The original sandbox configuration is
+`labs/C01.1-gpu-container-isolation/manifests/10-quota.yaml`.
+
+Export `VLLM_IMAGE` as the approved full repository name with `@sha256:` and its
+64-digit digest for the vLLM version in `platform/versions.env`. Use an image that
+runs as UID 10001 and readable assets on the course PVCs. Verify adapter access
+for Qwen3. The renderer checks digest syntax. Verify provenance separately.
+The staging image needs Python, tar, PyTorch, Transformers and PEFT. From `Code/`,
+run `python scripts/fetch_assets.py --only qwen3-0.6b allam-7b` with approved access
+or mirror the authorized models under `assets/`. Stage only the model being served.
+Use the default storage class with a compatible zone and writable fsGroup 10001.
+The loader reuses the 40 GiB course-assets claim and checks model file sizes.
+Verify the locked revision before reusing a volume. A changed revision requires
+a fresh claim or a separately reviewed migration. Never overwrite another lab's data.
+For Qwen3, the CPU Job builds three rank-8 timing adapters on the 2 GiB
+c071-adapters claim before rollout. Random adapters test scheduling only.
+Keep the printed weight digests for the draft service. Inspect a failed Job
+with `kubectl -n team-a logs job/day7-build` and remove the failed Job before retrying.
+Use `kubectl describe node` access for preflight and check Pod events after applying.
+
+From the X2 lab folder, deploy ALLaM after the Qwen3 exercises.
+
+```bash
+bash ../C07.1-llm-serving/tools/stage.sh allam || exit 1
+python ../C07.1-llm-serving/tools/preflight.py allam --render | kubectl apply -f -
+kubectl -n team-a rollout status deploy/vllm-allam --timeout=15m
+```
+
 ## Step 1 - Tokens per word (20 min)
 
 ```bash
 cd labs/X2-arabic-llm
 python fertility.py                                          # CPU route
-python fertility.py --hf /assets/qwen3-0.6b /assets/allam-7b # GPU route
+python fertility.py --hf ../../assets/qwen3-0.6b ../../assets/allam-7b # GPU route
 ```
 
 Reference result (CPU route, labelled `demonstrated`): with the same 1,200-token
@@ -81,9 +121,11 @@ handling? How would you keep the test questions out of the corpus?
 ```bash
 # terminal 1: an LLM (vLLM, llama-server, or for mechanics the mock)
 uvicorn mlopslab.mock_llm:app --port 8000
-# terminal 2: the capstone assist service
+# terminal 2: for named adapters export ADAPTER_DIGESTS from the verified C07.1 staging output first.
 cd ../.. && LLM_URL=http://localhost:8000/v1 uvicorn capstone.services.assist:app --port 8200
 # terminal 3 (from the Code/ folder, where terminal 2 is)
+python labs/X2-arabic-llm/arabic_llm_eval.py --adapters Qwen/Qwen3-0.6B
+# For a real Qwen3 server with registered adapter weights only:
 python labs/X2-arabic-llm/arabic_llm_eval.py --adapters Qwen/Qwen3-0.6B tone-arabic
 ```
 
@@ -98,7 +140,7 @@ correctness about 0.74: the mock is grounded, it quotes the policy line of the
 top-ranked document in the question's language, so its fact correctness is
 Arabic top-1 retrieval precision (below the capstone's 0.80 Arabic gate: a
 mock-route team passes that gate only as `demonstrated`). It ignores the model
-name, so both adapters score the same. The record is labelled `demonstrated`
+name, so use only the base model for this rehearsal. The record is labelled `demonstrated`
 automatically when the LLM at `LLM_URL` is the mock. To see the guardrail work,
 point the assist service at a model that answers in English: the draft is
 replaced by the Arabic safe template and the fallback rate rises.

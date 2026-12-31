@@ -5,9 +5,9 @@
 \slidetablesmall
 \begin{tabularx}{\linewidth}{@{}rlrY@{}}\toprule
 \headrow \colhead{\#} & \colhead{Step} & \colhead{Min} & \colhead{What you prove}\\ \midrule
-1 & Choose the signal and the bounds & 20 & in-flight per replica, threshold from the C05.2 knee, floor and ceiling\\
+1 & Choose the signal and the bounds & 20 & in-flight requests per replica, including queued requests once. Test the target of 8 against C05.2.\\
 \lightrow 2 & Demand and capacity trace & 35 & replicas vs ready vs p95; the startup gap\\
-3 & Take the metric away & 25 & Fallback condition, at least 6 replicas held, recovery\\
+3 & Take the metric away & 25 & fallback target of 6 or current count if higher, ready replicas and recovery\\
 \lightrow 4 & Compare policies & 20 & freeze, missing-as-zero, fallback in the simulator\\
 5 & Discussion: the price of being blind & 20 & replica-minutes vs SLO seconds\\
 \bottomrule
@@ -21,20 +21,23 @@
 \slidetablesmall
 \begin{tabularx}{\linewidth}{@{}lY@{}}\toprule
 \headrow \colhead{Route} & \colhead{What runs}\\ \midrule
-\textbf{Cluster} & KEDA ScaledObjects on Prometheus, \inlinecode{tools/step\_load.py} against the C04.2 release.\\
-\lightrow \textbf{CPU} & \inlinecode{sim/autoscale\_sim.py} (same policy: bounded, fast up, slow down, fallback); \inlinecode{missing\_metric} labelled analyzed.\\
+\textbf{Cluster} & KEDA on concurrency, 300 s stabilization and at most one removal per minute, \inlinecode{tools/step\_load.py} against the C04.2 release.\\
+\lightrow \textbf{CPU} & \inlinecode{sim/autoscale\_sim.py} (arrival rate, fallback floor 10, 300 s between scale-down steps); \inlinecode{missing\_metric} labelled analyzed.\\
 \bottomrule
 \end{tabularx}
 \renewcommand{\mlopscodesize}{\fontsize{6.4bp}{7.6bp}\selectfont}
 \begin{shell}
 cd labs/C08.2-autoscaling-recovery
 kubectl apply -f keda/scaledobject-intent.yaml
-python tools/trace_replicas.py --minutes 13 --out results/trace.csv &
-# the generator runs in a pod (a port-forward breaks at about 100 rps); the full command is in the README
+# Set PROM_URL and start the monitoring port-forward as in README Step 2
+python tools/trace_replicas.py --minutes 13 --out results/trace.csv & TRACE_PID=$!
 kubectl -n team-a-staging run steploader --image "$COURSE_IMAGE" --restart=Never --command -- sh -c \
-  "cd /course/labs/C08.2-autoscaling-recovery && python tools/step_load.py --url http://team-a-intent-staging-intent.team-a-staging --out /tmp/load.csv"
+  "cd /course/labs/C08.2-autoscaling-recovery && python tools/step_load.py \
+   --url http://team-a-intent-staging-intent --out /tmp/load.csv && cat /tmp/load.csv"
+kubectl -n team-a-staging wait pod/steploader --for=jsonpath='{.status.phase}'=Succeeded --timeout=20m
+wait "$TRACE_PID" && python tools/trace_replicas.py --record --out results/trace.csv
 tools/break_metric.sh team-a-staging intent-model | tee break.log
-python tools/record_missing.py --log break.log
+python tools/record_missing.py --log break.log   # separate missing_metric_cluster record
 python sim/autoscale_sim.py --compare --out results/sim.csv          # every route
 \end{shell}
 {\scriptsize Every command, expected output and troubleshooting: \file{labs/C08.2-autoscaling-recovery/README.md}.}

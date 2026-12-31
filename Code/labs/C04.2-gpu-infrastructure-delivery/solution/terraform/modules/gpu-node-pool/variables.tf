@@ -11,8 +11,13 @@ variable "instance_types" {
   type    = list(string)
   default = ["g6.xlarge"]
   validation {
-    condition     = alltrue([for t in var.instance_types : can(regex("^(g4dn|g5|g6|g6e|p4d|p5)\\.", t))])
-    error_message = "instance_types must be NVIDIA GPU families (g4dn, g5, g6, g6e, p4d, p5)"
+    condition = alltrue([
+      for t in var.instance_types :
+      can(regex(
+        "^(g4dn|g5|g6|g6e|p4d|p5)\\.", t
+      ))
+    ])
+    error_message = "Unsupported GPU family."
   }
 }
 

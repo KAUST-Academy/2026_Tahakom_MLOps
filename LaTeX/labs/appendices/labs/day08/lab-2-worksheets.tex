@@ -17,11 +17,11 @@
 \begin{frame}[label=v9-day08-lab-2-questions]{Lab C08.2 Questions}
 \compactlists
 \begin{enumerate}
-  \item Why in-flight + queued texts per replica, not CPU? Where does the threshold 8 come from?
+  \item Why would adding queue depth to in-flight requests double count work? How would you validate a target of eight requests per replica?
   \item What would shorten the gap between \inlinecode{replicas} and \inlinecode{ready}?
-  \item Fallback cost about 20 \% more replica-minutes in the simulator. Is that worth it? Where does it go?
+  \item Fallback used 259.6 versus 212.1 replica-minutes for freeze in the default simulation. Is that worth it? Where does it go?
   \item Change \inlinecode{safe} and \inlinecode{startup\_s} in the simulator: which matters more for this burst?
 \end{enumerate}
 \vspace{\mlopsGapBlock}
-\trainingband{Capstone thread (30 min)}{M4: KEDA scales the consumer on Kafka lag and the classifier on request rate, then back to baseline; keep the trace CSV.}
+\trainingband{Capstone thread (30 min)}{M4: KEDA scales the consumer on Kafka lag and the classifier on in-flight requests, then back to baseline; keep the trace CSV.}
 \end{frame}

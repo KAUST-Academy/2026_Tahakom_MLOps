@@ -10,6 +10,12 @@ All data is synthetic and deterministic (ICOP, a fictional bank-and-telco
 support centre, English and Arabic), so every team sees the same numbers and
 the reference answers in the instructor notes hold.
 
+## Lab alignment with the 6.4 teaching deck
+
+Start at `Code/` for the commands in the lab slides. Follow the matching README for prerequisites and choose a single route per experiment. Use separate terminals where indicated. Run evidence checks from `Code/`. For the GitHub Actions lab, publish the contents of `Code/` at the root of a separate team fork.
+
+The stream producer reports enqueued, delivered, failed and outstanding records separately. The consumer validates prediction count and order (IDs when returned), republishes incomplete batches with a retry count and routes a third failed attempt to the dead-letter topic. It commits only after all deliveries succeed. Restart failed consumers with the same group. Deduplicate replayed outputs by message ID. Run the offline regression checks with `python -m unittest discover -s tests -p test_stream_delivery.py`.
+
 ## Fixes after the dry run (December 2026)
 
 Every lab was run on the CPU route (macOS, Docker, kind) before delivery. Fixed:
@@ -92,6 +98,7 @@ can add a MIG step via `migStrategy` and the MIG manager in
 
 ```bash
 make venv              # .venv with the CPU route (requirements/dev.txt)
+source .venv/bin/activate
 make fixtures          # deterministic data under data/fixtures (about 20 s)
 make check-env         # what this machine supports
 make test-fast         # course self-test, about 3 minutes on a laptop

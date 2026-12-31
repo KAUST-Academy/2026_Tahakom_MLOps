@@ -180,6 +180,6 @@ def cache_key(model: str, version: str, text: str) -> str:
 \column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Changing the model or tokenizer version changes the cache key, so requests no longer match the old entry.\par}
 \column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Normalization before hashing makes equivalent texts share an entry.\par}
 \end{columns}
-\source{Course repository excerpt, C08.1. File and line references are in Code-examples.csv.}
+\source{\file{Code/labs/C08.1-tiers-and-caching/tiers/cache.py}}
 \end{frame}
 % <<< generated code frame

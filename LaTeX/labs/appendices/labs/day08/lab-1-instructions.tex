@@ -29,18 +29,18 @@
 \end{tabularx}
 \renewcommand{\mlopscodesize}{\fontsize{6.4bp}{7.6bp}\selectfont}
 \begin{shell}
-cd labs/C08.1-tiers-and-caching
-python bench/cache_bench.py contracts
+cd labs/C08.1-tiers-and-caching && M=../../artifacts/candidates/baseline/model.onnx
+python bench/cache_bench.py contracts  # Start predictor v1 on 8080 (README Step 2)
 uvicorn tiers.results:app --port 9301 &
-PREDICTOR_URL=http://localhost:8080 RESULTS_URL=http://localhost:9301 \
-  uvicorn tiers.ingress:app --port 9300 &
-python bench/cache_bench.py cache --requests 3000
-python bench/cache_bench.py version --ingress http://localhost:9300 \
-  --predictor http://localhost:8080
+export PREDICTOR_URL=http://localhost:8080 RESULTS_URL=http://localhost:9301
+uvicorn tiers.ingress:app --port 9300 &
+CACHE=off uvicorn tiers.ingress:app --port 9310 &
+python bench/cache_bench.py cache --requests 3000  # Then restart predictor with MODEL_VERSION=2
+python bench/cache_bench.py version --ingress http://localhost:9300 --predictor "$PREDICTOR_URL"
 python bench/cache_bench.py failure --ingress http://localhost:9300   # stop the predictor
-M=../../artifacts/candidates/baseline/model.onnx
 python edge/edge_node.py publish --model "$M" --version 1
 python edge/edge_node.py run --requests 600 --outage 150:400 --update-at 250   # uplink cut
+python edge/edge_node.py publish --model "$M" --version 2 && python edge/edge_node.py run --requests 100 --update-at 50
 python edge/edge_node.py publish --model "$M" --version 3 --tamper            # digest mismatch
 python edge/edge_node.py run --requests 50 --update-at 1 --record             # rejected
 \end{shell}

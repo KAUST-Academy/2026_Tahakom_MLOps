@@ -28,9 +28,9 @@ function can veto a launch over.
 
 | Area | Target | Verified by |
 |---|---|---|
-| Intent (sync) | p95 <= 100 ms at 100 req/s | `labs/C05.1/bench/load.py` 5-minute run, results CSV |
+| Intent (sync) | p95 <= 100 ms at 100 req/s | `labs/C05.1-serving-platforms/bench/load.py --acceptance` 5-minute run, results JSON |
 | Event path | 95 % scored within 2 s at a 200 events/s burst | `make replay` + consumer lag panel |
-| LLM path | TTFT p95 <= 2 s at concurrency 8, 1k-token prompts | `labs/C07.1/bench/bench_llm.py` |
+| LLM path | TTFT p95 <= 2 s at concurrency 8, 1k-token prompts | `labs/C07.1-llm-serving/bench/bench_llm.py --acceptance` |
 | Reliability | SLO written: 99.5 % of requests succeed in < 300 ms over 28 days. Soak: >= 30 min at 50 req/s with a replica deleted half way, error ratio <= 0.5 %, p95 and every minute's p95 <= 300 ms. Burn-rate alert fires on an injected fault and clears after mitigation. No single replica (2+ replicas, PDB). | `make soak` (`tools/soak_report.py`), C09.2 incident record, chart PDB |
 | Quality gate | candidate non-inferior to champion with CIs | C03.2 / C04.1 gate records |
 | RAG, overall | hit@3 >= 0.90; guardrails 100 % | `make rag-eval` (`eval/rag_eval.py`) |
@@ -77,9 +77,88 @@ python -m venv .venv-feast && .venv-feast/bin/pip install -r requirements/feast.
   && PY=$PWD/.venv-feast/bin/python make -C capstone features     # M2 feature parity
 ```
 
-`make -C capstone ...` uses the repository `.venv` automatically (override with `PY=...`).
-`make -C capstone soak` needs `DISRUPTION="what you did half way"` (or `DISRUPTION=none`): the record states it
-as you give it, and a soak without a disruption is reported as such.
+`make -C capstone ...` uses the repository `.venv` automatically and selects `.venv-feast` for `features` (override with `PY=...`).
+Use `DISRUPTION=none` for a baseline. Follow the recovery procedure below for resilience credit.
 Model card: `make -C capstone governance` expects `capstone/docs/model_card.md` (from C03.2 Step 5).
 
 Then follow the daily capstone thread at the end of each lab README.
+
+### Draft lineage and soak coverage
+
+For a named adapter, export `ADAPTER_DIGESTS` as the JSON mapping printed by
+the C07.1 staging tool. Verify it against the deployed weights before starting
+the assist service and refresh it on every adapter change. Unknown adapter
+digests return HTTP 422. Base-model requests return a null adapter digest.
+
+Use a dedicated Prometheus source scoped to the tested service. Drive at
+least 50 requests/s for 30 complete minutes. The report requires 95% of
+the target in every minute and 99% across the window to tolerate sampling
+jitter. Missing counts, success buckets or latency samples fail the check.
+The overall p95 uses the full window. Record the disruption separately and
+verify it against the timeline before awarding credit.
+
+### Acceptance runs
+
+Run from `Code/` with the course environment activated. Verify one dedicated
+L4 and the deployed model digest before each test. Set INTENT_URL to the
+Triton server root, MODEL_SHA to its ONNX digest and LLM_URL to the vLLM
+OpenAI-compatible base URL ending in /v1. Use separate runs on the GPU.
+
+```bash
+python labs/C05.1-serving-platforms/bench/load.py --acceptance --target triton \
+  --url "$INTENT_URL" --model-digest "$MODEL_SHA" --gpu "1 x L4" \
+  --network-path cluster-ip --out capstone/results/intent-acceptance.json
+python labs/C07.1-llm-serving/bench/bench_llm.py --acceptance --url "$LLM_URL" \
+  --tokenizer assets/qwen3-0.6b --requests 100 --concurrency 8 \
+  --out capstone/results/llm-acceptance.json
+```
+
+The intent profile schedules 30,000 arrivals over five minutes. Latency includes
+queueing from scheduled arrival. A missed window, HTTP failure or invalid prediction invalidates
+the run. The p95 limit is 100 ms. Keep the ordinary closed-loop sweep for
+comparing platforms. For the LLM test install Transformers, use the same
+tokenizer and template as the server and enable usage reporting. The harness
+checks the server-reported length of every prompt including chat formatting.
+Missing usage, a length other than 1,000 tokens, a failed request or p95 time to
+first token above two seconds fails the test. These are shared-prefix prompts.
+
+### Baseline and resilience evidence
+
+`make -C capstone soak DISRUPTION=none` writes `soak_baseline.json`.
+A successful baseline reports performance only. For a supervised resilience
+run, use a dedicated test deployment with at least two healthy replicas.
+From Code/ run `make -C capstone soak DISRUPTION=replica-deleted EVENT=event.json`.
+The event file is read from `capstone/` at the end of the run. In a second
+terminal observe the approved replica deletion halfway through the 30-minute
+run and record replacement readiness before the end. Save a JSON object with
+the following fields from the actual cluster timeline.
+
+| Field | Observed value |
+|---|---|
+| deleted_at | Unix timestamp in seconds of deletion, within 60 seconds of midpoint |
+| recovered_at | Unix timestamp in seconds when the replacement was Ready |
+| deleted_uid | Original Pod UID |
+| replacement_uid | Replacement Pod UID |
+| evidence_ref | Location of the retained cluster events and readiness record |
+
+For Prometheus use the same event file with `--event event.json` and
+`--disruption replica-deleted`, querying immediately after the load window.
+The automated check validates timing, identities, performance and coverage.
+A grader must compare the reference with the real events, verify the alert
+fired and cleared, and review the other rubric items before final acceptance.
+A passing soak never certifies the entire capstone or the 28-day objective.
+
+### Latency and response checks
+
+For raw samples, sort the n observations and select one-based rank
+`ceil(p × n)`. The intent, LLM, local canary and soak tools share
+`src/mlopslab/percentiles.py`. Decisions use unrounded observations. With
+95 samples at 50 ms and five at 3,000 ms, p95 is 50 ms. Prometheus uses
+bucket-based histogram estimates, which can differ from raw percentiles.
+
+For the single-text intent request, Triton and KServe must return a finite
+FP32 logits tensor of shape [1, 12]. Ray must return a known intent and finite
+confidence in [0, 1]. The reference server must return one such prediction,
+a model version and a trace ID. Invalid responses count as errors even when
+HTTP status is 200. This checks the response contract. Use the golden set
+to measure prediction accuracy.

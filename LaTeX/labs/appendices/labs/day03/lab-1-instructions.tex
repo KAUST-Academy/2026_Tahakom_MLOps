@@ -28,13 +28,16 @@
 \renewcommand{\mlopscodesize}{\fontsize{6.4bp}{7.6bp}\selectfont}
 \begin{shell}
 cd labs/C03.1-training-hpo-recovery && mkdir -p out
-torchrun --standalone --nproc_per_node 2 train/train.py --strategy ddp   --summary out/ddp.json
-torchrun --standalone --nproc_per_node 2 train/train.py --strategy fsdp2 --summary out/fsdp2.json
+torchrun --standalone --nproc_per_node 2 train/train.py --strategy ddp --epochs 3 --summary out/ddp.json
+torchrun --standalone --nproc_per_node 2 train/train.py --strategy fsdp2 --epochs 3 --summary out/fsdp2.json
+python train/record.py compare --runs out/ddp.json out/fsdp2.json
 python train/hpo.py search --study c031 --trials 6 --worker 1 &
 python train/hpo.py search --study c031 --trials 6 --worker 2 & wait
 python train/hpo.py confirm --study c031 --seeds 1 2 3
-torchrun --standalone --nproc_per_node 2 --max-restarts 1 train/train.py --strategy ddp \
-  --ckpt-dir ckpt/run1 --ckpt-every 20 --kill-at-step 70 --summary out/recovered.json
+torchrun --standalone --nproc_per_node 2 train/train.py --strategy ddp --epochs 3 --summary out/base.json
+torchrun --standalone --nproc_per_node 2 --max-restarts 1 train/train.py --strategy ddp --epochs 3 \
+  --ckpt-dir "$(mktemp -d)" --ckpt-every 20 --kill-at-step 70 --summary out/recovered.json
+python train/record.py recovery --baseline out/base.json --recovered out/recovered.json --tolerance 0.01
 python train/hpo.py export --study c031
 \end{shell}
 {\scriptsize Every command, expected output and troubleshooting: \file{labs/C03.1-training-hpo-recovery/README.md}.}

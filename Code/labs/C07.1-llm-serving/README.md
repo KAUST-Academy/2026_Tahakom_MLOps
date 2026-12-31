@@ -16,6 +16,38 @@ with one flag and the difference is measured, not assumed.
 
 The benchmark client works against any OpenAI-compatible endpoint, including the Day 7 gateway.
 
+## Day 7 quota and image setup
+
+Run the GPU examples one at a time. In `team-a`, the instructor must reserve 4 CPUs,
+one GPU and 16 GiB for Qwen3 or 24 GiB for ALLaM, in addition to any existing usage.
+The Day 1 g6.xlarge has insufficient allocatable resources. Use the Day 7
+g6.2xlarge single profile or g6.12xlarge multi profile in `platform/terraform/sandbox`.
+Reserve one GPU node, export DAY7_NODE if several are ready, and stop competing
+workloads. Use the preflight renderer with --render to pin to the selected node
+in a multi-node pool. TP2 requests 4 CPUs, 16 GiB and two GPUs. DP2 needs
+8 CPUs, 32 GiB and two GPUs in total, with `platform/day7-dp2-quota.yaml`.
+From `Code/`, run `kubectl apply -f platform/day7-quota.yaml` only if the sandbox uses the supplied
+Day 1 quota. Save any custom quota first. Release the previous model before switching
+and restore the original quota at the end. The original sandbox configuration is
+`labs/C01.1-gpu-container-isolation/manifests/10-quota.yaml`.
+
+Export `VLLM_IMAGE` as the approved full repository name with `@sha256:` and its
+64-digit digest for the vLLM version in `platform/versions.env`. Use an image that
+runs as UID 10001 and readable assets on the course PVCs. Verify adapter access
+for Qwen3. The renderer checks digest syntax. Verify provenance separately.
+The staging image needs Python, tar, PyTorch, Transformers and PEFT. From `Code/`,
+run `python scripts/fetch_assets.py --only qwen3-0.6b allam-7b` with approved access
+or mirror the authorized models under `assets/`. Stage only the model being served.
+Use the default storage class with a compatible zone and writable fsGroup 10001.
+The loader reuses the 40 GiB course-assets claim and checks model file sizes.
+Verify the locked revision before reusing a volume. A changed revision requires
+a fresh claim or a separately reviewed migration. Never overwrite another lab's data.
+For Qwen3, the CPU Job builds three rank-8 timing adapters on the 2 GiB
+c071-adapters claim before rollout. Random adapters test scheduling only.
+Keep the printed weight digests for the draft service. Inspect a failed Job
+with `kubectl -n team-a logs job/day7-build` and remove the failed Job before retrying.
+Use `kubectl describe node` access for preflight and check Pod events after applying.
+
 ## Step 1 - Layout from arithmetic (25 min, no hardware)
 
 ```bash
@@ -39,15 +71,45 @@ prints `1x L4 24GB -> does not fit` for it at 4096 tokens). Which Kubernetes
 object do you need when a layout dies as a unit if one node fails? (A
 LeaderWorkerSet, not a Deployment.)
 
+For slide 536, run `python plan/placement.py --models allam-7b --hardware l4x1 l4x4 --max-model-len 4096 --min-seqs 1`.
+Repeat with `--hardware l4x1 --kv-cache-dtype fp8`, then `--hardware l4x4 --tp 2 --kv-cache-dtype fp8`.
+Compare the FP8 rows. FP8 KV and weight precision are independent. For W8A8 or AWQ
+supply `--checkpoint` with the matching quantized model. Launch each dense replica
+separately and load balance across all listed ports. Multi-node expert parallelism
+requires the serving runtime's distributed launcher and rank configuration.
+
 ## Step 2 - Prefix caching on and off (35 min)
 
+Use the dedicated team sandbox with no active port-forward. OFF explicitly uses
+`--no-enable-prefix-caching`. Verify the Ready Pod and server command line
+with pods/exec access before collecting each pair. Check cache hit counters
+as supporting evidence. A missing flag is not an OFF setting.
+
+
 ```bash
-kubectl apply -f manifests/vllm-l4.yaml && kubectl -n team-a rollout status deploy/vllm-qwen3 --timeout=15m
-kubectl -n team-a port-forward svc/vllm-qwen3 8000 &
+set -eo pipefail
+bash tools/stage.sh qwen3
 U=http://localhost:8000/v1; M=http://localhost:8000/metrics
-python bench/bench_llm.py --url $U --scenario shared --metrics-url $M --out results/shared_on.json
-python bench/bench_llm.py --url $U --scenario unique --metrics-url $M --out results/unique_on.json
-# remove --enable-prefix-caching (vLLM: add --no-enable-prefix-caching), roll out, repeat both -> *_off.json
+for state in on off; do
+  # Release this lab's previous replica before checking remaining capacity.
+  kubectl -n team-a delete deploy vllm-qwen3 --ignore-not-found --wait
+  kubectl -n team-a wait --for=delete pod -l app=vllm-qwen3 --timeout=5m
+  python tools/preflight.py single --cache "$state" --render | kubectl apply -f -
+  kubectl -n team-a rollout status deploy/vllm-qwen3 --timeout=15m
+  python tools/verify_cache.py "$state"
+  kubectl -n team-a port-forward svc/vllm-qwen3 8000 &
+  forward=$!
+  trap 'kill "$forward" 2>/dev/null || true' EXIT
+  for attempt in {1..30}; do curl -fsS http://localhost:8000/health && break; sleep 1; done
+  kill -0 "$forward"
+  curl -fsS http://localhost:8000/health
+  for scenario in shared unique; do
+    python bench/bench_llm.py --url "$U" --scenario "$scenario" --metrics-url "$M" --out "results/${scenario}_$state.json"
+  done
+  kill "$forward"
+  wait "$forward" || true
+  trap - EXIT
+done
 python bench/record.py prefix --shared-on results/shared_on.json --shared-off results/shared_off.json \
   --unique-on results/unique_on.json --unique-off results/unique_off.json --engine "vLLM <ver>, Qwen3-0.6B, 1x L4"
 ```
@@ -88,8 +150,7 @@ Follow `manifests/vllm-tp2-vs-dp2.md`. Record per-user tokens/s at concurrency
 ## Step 4 - Multi-LoRA (25 min)
 
 ```bash
-pip install transformers peft gguf    # not in `make venv`; make_adapters.py needs transformers + peft
-python lora/make_adapters.py --base /assets/qwen3-0.6b --out /adapters --mode random      # GPU node or a job
+# Reconnect to the single replica from Step 2 with the adapters already mounted.
 python bench/bench_llm.py --url $U --scenario lora --adapters tone-formal tone-arabic tone-brief \
   --mix 60 30 10 --requests 150 --concurrency 16 --out results/lora4.json
 # redeploy with --max-loras=1, repeat -> results/lora1.json

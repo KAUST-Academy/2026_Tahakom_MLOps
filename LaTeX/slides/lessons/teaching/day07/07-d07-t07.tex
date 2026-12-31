@@ -154,7 +154,7 @@ args:
   - --served-model-name=Qwen/Qwen3-0.6B
   - --max-model-len=8192
   - --gpu-memory-utilization=0.90
-  - --enable-prefix-caching        # remove for the OFF runs in Step 2
+  - --enable-prefix-caching        # OFF: use --no-enable-prefix-caching
   - --enable-lora
   - --max-loras=4                  # set to 1 for the second LoRA run
   - --max-lora-rank=8
@@ -166,8 +166,8 @@ args:
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]
 \column{0.48\textwidth}{\scriptsize\textbf{1}\enspace max-loras and max-lora-rank bound the GPU memory reserved for adapters.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Requests select an adapter by model name on the same base model.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Mount \file{c071-adapters} at \file{/adapters}. Clients select an adapter by name.\par}
 \end{columns}
-\source{Course repository excerpt, C07.1. File and line references are in Code-examples.csv.}
+\source{\file{Code/labs/C07.1-llm-serving/manifests/vllm-l4.yaml}}
 \end{frame}
 % <<< generated code frame

@@ -33,7 +33,7 @@ cd labs/C02.1-reproducible-pipeline
 FAIL_ONCE=transform python pipeline/run_local.py && python pipeline/run_local.py --repeat
 python orchestrators/kfp/pipeline.py --submit --host http://localhost:8888 --fail-once transform
 docker compose -f orchestrators/airflow/docker-compose.yaml up --build -d      # CPU route
-python streaming/ingest.py produce                     # cluster: add --bootstrap "$KAFKA_BOOTSTRAP"
+python streaming/ingest.py produce  # cluster: set KAFKA_BOOTSTRAP for all streaming commands
 python streaming/ingest.py consume --crash-after 3     # dies after landing batch 3, before commit
 python streaming/ingest.py consume && python streaming/ingest.py verify --record
 cd ../.. && make venv-feast && .venv-feast/bin/python capstone/features/make_customer_features.py

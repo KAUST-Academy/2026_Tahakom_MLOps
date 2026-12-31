@@ -146,6 +146,6 @@ elif policy == "missing_as_zero":
 \column{0.48\textwidth}{\scriptsize\textbf{1}\enspace The simulator defaults to a fallback floor of 10. After each removal, the simulator waits for another 300 seconds of lower demand before removing another replica.\par}
 \column{0.48\textwidth}{\scriptsize\textbf{2}\enspace The manifest sets a fallback floor of 6. The HPA uses a 300-second stabilization window and removes at most one Pod per 60 seconds.\par}
 \end{columns}
-\source{Version 3.4 lab files. See lab-updates/ and Code-examples.csv.}
+\source{\file{Code/labs/C08.2-autoscaling-recovery/sim/autoscale\_sim.py}}
 \end{frame}
 % <<< generated code frame

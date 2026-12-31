@@ -74,7 +74,7 @@ stays in the history"). Set `MIN_F1` back to `0.85`.
 ## Step 4 - Approval and registration (25 min)
 
 Create the environment `model-registry` (Settings > Environments) with yourself
-as required reviewer. Merge the PR. On `main`, `register` waits for approval;
+as required reviewer. The workflow records the initiator separately. Use the linked run’s environment review to identify the approver. Merge the PR. On `main`, `register` waits for approval;
 approve it; then check the registry:
 
 ```bash
@@ -139,7 +139,7 @@ act -C ../.. push -W .github/workflows/model-ci.yml -j train-evaluate -P ubuntu-
 and record the CI runs with their logs instead of URLs:
 
 ```bash
-python ci/register.py --candidate build/candidate --eval build/eval.json --approved-by "$(whoami)" --manual-approval
+python ci/register.py --candidate build/candidate --eval build/eval.json --approved-by "${APPROVER:?Set APPROVER to the actual reviewer}" --manual-approval
 python ci/record_ci.py --offline --failed-run "act log: act-red.log" --passed-run "act log: act-green.log"
 ```
 

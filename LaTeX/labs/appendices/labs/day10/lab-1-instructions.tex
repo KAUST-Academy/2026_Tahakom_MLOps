@@ -5,19 +5,18 @@
 \slidetablesmall
 \begin{tabularx}{\linewidth}{@{}rlrY@{}}\toprule
 \headrow \colhead{\#} & \colhead{Step} & \colhead{Min} & \colhead{What you prove}\\ \midrule
-1 & Read the release & 15 & 10 \% / 50 \% / 100 \%, analysis every 30 s, failure limit 1\\
-\lightrow 2 & A clean release & 20 & weights move 10, 50, 100\\
-3 & A slow canary aborts & 25 & abort on p95 at 10 \%, weights back within seconds\\
+1 & Review the release & 15 & verify the release tuple, reviewer, logs and completed model card\\
+\lightrow 2 & A clean release & 20 & require PROMOTE, then route 10, 50 and 100 percent\\
+3 & A slow canary aborts & 25 & record recovery and archive matching AnalysisRuns before retry\\
 \lightrow 4 & Fast, error-free and wrong & 25 & passes on service metrics; aborts with the golden set\\
-5 & The rollback is a tuple & 15 & image, model version, config, feature schema together\\
-\lightrow 6 & Privacy and governance gate & 20 & RoPA vs deployment, DSR access drill, model card; break retention, BLOCK\\
+5 & The rollback is a tuple & 15 & match image, model, configuration digest and feature schema\\
+\lightrow 6 & Test the block decision & 20 & check all four stores, then test log leaks and retention drift separately\\
 7 & Stretch: blue-green (optional) & opt. & preview Service, pre-promotion analysis, if time remains\\
 \bottomrule
 \end{tabularx}
 \vspace{\mlopsGapBlock}
 \trainingband{Evidence}{Records \inlinecode{canary}, \inlinecode{release\_tuple}, \inlinecode{governance\_gate} in \file{evidence/C10.1/}; finish with \inlinecode{make evidence-check LAB=C10.1}.}
 \end{frame}
-
 \mlopsFrameContext{v9-day10-lab-1-routes}
 \begin{frame}[fragile,label=v9-day10-lab-1-routes]{Lab C10.1 Routes and Key Commands}
 \slidetablesmall
@@ -32,16 +31,20 @@
 cd labs/C10.1-canary-rollback
 ARCH=$(kubectl get nodes -o jsonpath='{.items[0].status.nodeInfo.architecture}')
 sed "s#linux-amd64#linux-$ARCH#" rollouts/plugin-config.yaml | kubectl apply -f -
+kubectl -n argo-rollouts rollout restart deploy/argo-rollouts &&
+kubectl -n argo-rollouts rollout status deploy/argo-rollouts
 kubectl apply -f rollouts/gateway.yaml -f rollouts/podmonitor.yaml
 sed -e "s#COURSE_IMAGE_DIGEST#$COURSE_IMAGE#g" -e "s#^  replicas: 4#  replicas: ${REPLICAS:-4}#" \
   rollouts/rollout.yaml | kubectl apply -f - -f rollouts/services-route.yaml \
   -f rollouts/analysis-template.yaml   # kind: REPLICAS=2, GATEWAY via port-forward, see README
-tools/ship.sh 2                      # clean
-tools/ship.sh 2 200 0.2              # slow on 20 % of requests: aborts
-python tools/canary_local.py --fault latency                          # CPU route
+export APPROVER GATEWAY_LOG MODEL_LOG  # see README for the six sections and four stores
+tools/ship.sh 2  # wait for promotion
+DEMO_FAULTS=1 tools/ship.sh 2 200 0.2  # staging drill only
+python tools/record_cluster.py --rollback-seconds "$ROLLBACK_S"  # archive before retry
+python tools/canary_local.py --fault latency  # separate CPU archive
 python tools/canary_local.py --fault wrong            # promoted
 python tools/canary_local.py --fault wrong --golden   # aborted
-make -C ../../capstone label-queue && python tools/governance_gate.py --record   # PROMOTE or BLOCK
+python tools/governance_gate.py --demo  # rehearsal only, cannot authorize a release
 \end{shell}
 {\scriptsize Every command, expected output and troubleshooting: \file{labs/C10.1-canary-rollback/README.md}.}
 \end{frame}

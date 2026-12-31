@@ -158,7 +158,7 @@ record("capstone", "governance_pack", {"files": report, "complete": complete})
 \column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{1}\enspace The check reports missing files and counts literal TODO markers. Even an empty file can pass.\par}
 \column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{2}\enspace A reviewer must assess accuracy, coverage and evidence before signing off.\par}
 \end{columns}
-\source{Course repository excerpt, Capstone. File and line references are in Code-examples.csv.}
+\source{\file{Code/capstone/governance/check\_pack.py}}
 \end{frame}
 % <<< generated code frame
 
@@ -168,14 +168,12 @@ record("capstone", "governance_pack", {"files": report, "complete": complete})
 \courseIntro{Use the recorded checks to decide whether the candidate may advance or must remain blocked.}
 \mlopsCodeProfile{size6p6on7p6}
 \begin{code}[title={\file{labs/C10.1-canary-rollback/tools/governance\_gate.py}}]{python}
-code, out = run([sys.executable, "pdpl_check.py", *(["--logs", *a.logs] if a.logs else [])])
-pdpl = evidence("X3", "pdpl_check")
 failed = [c for c in pdpl.get("checks", []) if not c["pass"]]
 ropa_fail = [c for c in failed if c["check"] != "logs free of raw PII"]
-checks["ropa"] = {"pass": code in (0, 1) and not ropa_fail and bool(pdpl),
-                  "detail": [f"{c['check']}: {c['detail']}" for c in ropa_fail]
-                      or "RoPA matches deployment",
-                  "readiness": pdpl.get("readiness", [])}
+leaks = [c for c in failed if c["check"] == "logs free of raw PII"]
+# ...
+ropa_ok = report_ok and not ropa_fail
+logs_ok = report_ok and scanned and not leaks
 # ...
 ok = all(c["pass"] for c in checks.values())
 # ...
@@ -184,9 +182,9 @@ decision = "PROMOTE" if ok else "BLOCK"
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]
 \column{0.48\textwidth}{\scriptsize\textbf{1}\enspace X3 compares declared locations and Kafka retention with configuration files. It does not inspect live infrastructure.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace The final decision also depends on the other checks, including the model card and access drill.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace A log leak blocks promotion even if the RoPA matches. Check the reviewer, model card, stores and release tuple too.\par}
 \end{columns}
-\source{Course repository excerpt, C10.1. File and line references are in Code-examples.csv.}
+\source{\file{Code/labs/C10.1-canary-rollback/tools/governance\_gate.py}}
 \courseTerms{197.90}{7.6}{A record of processing activities \textcolor{termKey}{\textbf{(RoPA)}} documents how personal data is processed. Check that the release links to the}
 \courseTerms{207.02}{7.6}{applicable record.}
 \courseTerms{216.14}{7.6}{Personally identifiable information \textcolor{termKey}{\textbf{(PII)}} can identify a person directly or when combined with other information. Record}

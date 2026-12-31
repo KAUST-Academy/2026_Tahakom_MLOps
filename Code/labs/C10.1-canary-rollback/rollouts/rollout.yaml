@@ -37,9 +37,9 @@ spec:
       abortScaleDownDelaySeconds: 30
   template:
     metadata:
-      labels: {app: intent, app.kubernetes.io/component: model-server, model.mlops/name: icop-intent}
+      labels: {app: intent, app.kubernetes.io/component: model-server, model.mlops/name: icop-intent, model.mlops/version: "1"}
       annotations:
-        release.mlops/tuple: 'image=COURSE_IMAGE_DIGEST model=icop-intent/1 config=serve-v1 features=schema-v1'
+        release.mlops/tuple: 'image=COURSE_IMAGE_DIGEST model=icop-intent/1 config=sha256:9ac5cca069afd6a9fcce24c8b7e6de5c14eb2fa99bc8c2c4bdaa84462a66afec features=schema-v1'
     spec:
       securityContext: {runAsNonRoot: true, runAsUser: 10001, seccompProfile: {type: RuntimeDefault}}
       initContainers:

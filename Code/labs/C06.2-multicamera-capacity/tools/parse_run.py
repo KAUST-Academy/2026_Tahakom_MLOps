@@ -11,7 +11,7 @@ def col_mean(path: str, col: int) -> float | None:
     vals = []
     for line in Path(path).read_text().splitlines() if Path(path).exists() else []:
         parts = line.split()
-        if parts and parts[0] not in ("#", "GPU", "Id", "ID") and not line.startswith("#") and len(parts) > col:
+        if parts and parts[0] not in ("#", "Id", "ID") and not line.startswith("#") and len(parts) > col:
             try:
                 vals.append(float(parts[col]))
             except ValueError:

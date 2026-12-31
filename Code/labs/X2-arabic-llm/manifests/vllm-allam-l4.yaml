@@ -20,10 +20,17 @@ spec:
     metadata:
       labels: {app: vllm-allam, app.kubernetes.io/component: model-server, model.mlops/name: allam-7b, model.mlops/version: "1"}
     spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile: {type: RuntimeDefault}
       nodeSelector: {course.mlops/pool: gpu}
       tolerations: [{key: nvidia.com/gpu, operator: Exists, effect: NoSchedule}]
       containers:
         - name: vllm
+          securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
           image: VLLM_IMAGE_DIGEST
           args:
             - --model=/assets/allam-7b
@@ -34,6 +41,8 @@ spec:
             - --gpu-memory-utilization=0.90
             - --enable-prefix-caching
           env:
+            - {name: HOME, value: /tmp}
+            - {name: XDG_CACHE_HOME, value: /tmp/cache}
             - {name: HF_HUB_OFFLINE, value: "1"}
             - {name: VLLM_NO_USAGE_STATS, value: "1"}
           ports: [{name: http, containerPort: 8000}]
@@ -41,7 +50,7 @@ spec:
           readinessProbe: {httpGet: {path: /health, port: http}, periodSeconds: 5}
           resources:
             requests: {cpu: "4", memory: 24Gi, nvidia.com/gpu: 1}
-            limits: {memory: 32Gi, nvidia.com/gpu: 1}
+            limits: {cpu: "4", memory: 32Gi, nvidia.com/gpu: 1}
           volumeMounts:
             - {name: assets, mountPath: /assets, readOnly: true}
             - {name: shm, mountPath: /dev/shm}

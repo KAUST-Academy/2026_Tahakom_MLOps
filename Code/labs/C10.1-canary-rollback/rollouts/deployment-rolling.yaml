@@ -1,0 +1,56 @@
+apiVersion: v1
+kind: Service
+metadata: {name: intent-rolling, namespace: team-a-staging}
+spec:
+  selector: {app: intent-rolling}
+  ports: [{name: http, port: 80, targetPort: http}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: intent-rolling
+  namespace: team-a-staging
+  labels: {app.kubernetes.io/component: model-server, model.mlops/name: icop-intent, model.mlops/version: "1"}
+  annotations: {model.mlops/card-url: "https://github.com/TEAM-ORG/TEAM-REPO/blob/main/docs/model_card.md"}
+spec:
+  replicas: 4
+  minReadySeconds: 20
+  selector: {matchLabels: {app: intent-rolling}}
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  template:
+    metadata:
+      labels: {app: intent-rolling, app.kubernetes.io/component: model-server, model.mlops/name: icop-intent}
+      annotations:
+        release.mlops/tuple: 'image=COURSE_IMAGE_DIGEST model=icop-intent/1 config=serve-v1 features=schema-v1'
+    spec:
+      securityContext: {fsGroup: 10001, runAsNonRoot: true, runAsUser: 10001, seccompProfile: {type: RuntimeDefault}}
+      initContainers:
+        - name: fetch-model
+          image: COURSE_IMAGE_DIGEST
+          command: ["python", "-m", "mlopslab.fetch_model", "--name", "icop-intent", "--version", "1", "--out", "/models/model.onnx"]
+          env: [{name: MLFLOW_TRACKING_URI, value: "http://mlflow.mlops.svc:5000"}]
+          securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+          volumeMounts: [{name: models, mountPath: /models}]
+      containers:
+        - name: model
+          image: COURSE_IMAGE_DIGEST
+          command: ["uvicorn", "mlopslab.serve:app", "--host", "0.0.0.0", "--port", "8080"]
+          env:
+            - {name: MODEL_PATH, value: /models/model.onnx}
+            - {name: MODEL_VERSION, value: "1"}
+            - {name: INJECT_LATENCY_MS, value: "0"}
+            - {name: INJECT_LATENCY_FRACTION, value: "0"}
+          ports: [{name: http, containerPort: 8080}]
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            periodSeconds: 5
+          resources: {requests: {cpu: 500m, memory: 512Mi}, limits: {memory: 1Gi}}
+          securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+          volumeMounts: [{name: models, mountPath: /models, readOnly: true}]
+      volumes: [{name: models, emptyDir: {}}]

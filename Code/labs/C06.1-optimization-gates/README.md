@@ -29,11 +29,11 @@ TensorRT runs twice: `first` (builds the engine) and `cached-engine`. Record
 both cold starts. On the CPU route there is no engine cache:
 the evidence records `warm_start_s` as not applicable, not as a cold start relabelled.
 
-GPU route, the same with trtexec and an explicit build time:
+Use TensorRT 11.x with trtexec, ModelOpt ONNX AutoCast and quantization, ONNX Runtime and Polygraphy. Start with a fresh output folder. The script builds mixed FP16 and benchmarks batches 1, 16 and 64 at sequence length 64. The optional calibration archive enables an INT8 Q/DQ build. Compare outputs against the FP32 baseline before release.
 
 ```bash
 python opt/save_calib.py --recipe indomain --out results/calib_indomain.npz
-gpu/trt_lane.sh $M results/calib_indomain.npz
+bash gpu/trt_lane.sh "$M" results/calib_indomain.npz
 ```
 
 ## Step 2 - Quantize with two calibration sets (30 min)

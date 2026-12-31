@@ -30,7 +30,7 @@ python pdpl_check.py
 python pdpl_check.py --logs ../C05.2-secure-serving/gateway.log ../../model.log
 make -C ../../capstone label-queue
 python dsr_drill.py init && python dsr_drill.py access --customer C0042
-python dsr_drill.py erase --customer C0042 --by "<your name>"
+python dsr_drill.py erase --customer C0042 --by "${REVIEWER:?Set REVIEWER to your name}"
 python dsr_drill.py access --customer C0042 --record-as dsr_access_after
 python breach_clock.py --incident-log "$INCIDENT_LOG" \
   --personal-data --likely-harm --subjects 1200 --categories "message text" "phone number"

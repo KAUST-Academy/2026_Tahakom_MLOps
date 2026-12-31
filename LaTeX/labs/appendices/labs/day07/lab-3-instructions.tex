@@ -28,12 +28,16 @@
 \begin{shell}
 cd labs/X2-arabic-llm
 python fertility.py                                         # CPU route
-python fertility.py --hf /assets/qwen3-0.6b /assets/allam-7b   # GPU route
+python fertility.py --hf ../../assets/qwen3-0.6b ../../assets/allam-7b   # GPU route
 python arabic_robustness.py && python arabic_robustness.py --raw
 BM25_ANALYZER=plain python arabic_robustness.py            # v1 analyzer, no stemming: 0.74
-LLM_URL=http://localhost:8000/v1 uvicorn capstone.services.assist:app --port 8200 &
-python arabic_llm_eval.py --adapters Qwen/Qwen3-0.6B tone-arabic
-kubectl apply -f manifests/vllm-allam-l4.yaml                # GPU route
+(cd ../.. && LLM_URL=http://localhost:8000/v1 uvicorn capstone.services.assist:app --port 8200) &
+python arabic_llm_eval.py  # GPU: export ADAPTER_DIGESTS before starting assist, then compare as in README
+# Release Qwen3 first. Use the ALLaM quota and approved VLLM_IMAGE from the README.
+T=../C07.1-llm-serving/tools
+bash "$T/stage.sh" allam || exit 1
+python "$T/preflight.py" allam --render | kubectl apply -f - &&
+kubectl -n team-a rollout status deploy/vllm-allam --timeout=15m
 \end{shell}
 {\scriptsize Every command, expected output and troubleshooting: \file{labs/X2-arabic-llm/README.md}.}
 \end{frame}

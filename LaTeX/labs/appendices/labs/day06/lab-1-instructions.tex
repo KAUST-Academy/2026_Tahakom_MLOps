@@ -21,7 +21,7 @@
 \slidetablesmall
 \begin{tabularx}{\linewidth}{@{}lY@{}}\toprule
 \headrow \colhead{Route} & \colhead{What runs}\\ \midrule
-\textbf{GPU} & CPU, CUDA and TensorRT EPs; \inlinecode{gpu/trt\_lane.sh} with trtexec FP16/INT8, ModelOpt and Polygraphy.\\
+\textbf{GPU} & CPU, CUDA and TensorRT EPs; \inlinecode{gpu/trt\_lane.sh} with TensorRT 11, ModelOpt mixed FP16 and calibrated INT8 Q/DQ, and Polygraphy.\\
 \lightrow \textbf{CPU} & CPU EP and ORT static INT8; the gate is identical.\\
 \bottomrule
 \end{tabularx}
@@ -31,7 +31,8 @@ cd labs/C06.1-optimization-gates
 M=../../artifacts/candidates/baseline/model.onnx
 python opt/ep_ladder.py --model $M --providers CPU CUDA TensorRT \
   --trt-cache /tmp/trt-cache --out results/ladder.json             # CPU: --providers CPU
-gpu/trt_lane.sh $M results/calib_indomain.npz                       # GPU route
+python opt/save_calib.py --recipe indomain --out results/calib_indomain.npz   # GPU route
+bash gpu/trt_lane.sh "$M" results/calib_indomain.npz
 python opt/quantize.py --model $M --out results/quant
 python opt/ep_ladder.py --model results/quant/indomain_all/model.int8.onnx \
   --out results/ladder_int8.json

@@ -68,7 +68,7 @@ def main() -> None:
             rows = []
             for q in ar:
                 for variant, text in (("original", q["question"]), ("diacritics", diacritize(q["question"]))):
-                    r = c.post(f"{a.assist}/v1/draft", json={"message": text, "adapter": adapter}).json()
+                    r = c.post(f"{a.assist}/v1/draft", json={"message": text, "adapter": adapter}).raise_for_status().json()
                     draft = r.get("draft", "")
                     rows.append({"id": q["id"], "policy": q["fact"], "variant": variant,
                                  "arabic_share": round(arabic_share(draft), 3),

@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 """Privacy and governance gate that runs before a canary may start.
 
-    python tools/governance_gate.py --approver "$(whoami)" --record          # PROMOTE or BLOCK, exit 0 / 1
+    python tools/governance_gate.py --approver "$APPROVER" --logs "$GATEWAY_LOG" "$MODEL_LOG" --record          # PROMOTE or BLOCK, exit 0 / 1
 
-A release is promotable only when four statements are true today, not when a
+A release is promotable only when five checks and reviewer identification are true today, not when a
 document says they were true once:
 
   ropa        the record of processing activities matches the deployed config
               (retention, location, transfers: ``labs/X3-pdpl-compliance/pdpl_check.py``)
   logs        the serving logs you pass with --logs hold no raw personal data
-  model_card  the candidate's model card exists and has no TODO left (C03.2)
+  model_card  the candidate's model card has six completed sections (C03.2)
   dsr         a data subject access request can be answered from the ML stores
               now (``dsr_drill.py access``), with the 30-day response date
   tuple       the Rollout carries the release tuple annotation (image by digest
@@ -23,6 +23,7 @@ evidence that decision needs exists before traffic moves.
 from __future__ import annotations
 
 import argparse
+import tempfile
 import json
 import os
 import re
@@ -31,23 +32,45 @@ import sys
 from pathlib import Path
 
 import yaml
+from release import validate
 
 HERE = Path(__file__).resolve().parent
 LAB = HERE.parent
 ROOT = LAB.parents[1]
 X3 = ROOT / "labs" / "X3-pdpl-compliance"
-OWNERS = {"ropa": "DPO delegate + platform owner", "logs": "service owner", "model_card": "model owner",
+OWNERS = {"reviewer": "release manager", "ropa": "DPO delegate + platform owner", "logs": "service owner", "model_card": "model owner",
           "dsr": "data owner", "tuple": "release manager"}
 
 
-def run(cmd: list[str]) -> tuple[int, str]:
-    r = subprocess.run(cmd, cwd=X3, text=True, capture_output=True)
+def run(cmd: list[str], **env) -> tuple[int, str]:
+    r = subprocess.run(cmd, cwd=X3, env={**os.environ, **env}, text=True, capture_output=True)
     return r.returncode, r.stdout + r.stderr
 
 
 def evidence(lab: str, name: str) -> dict:
     p = Path(os.environ.get("MLOPS_EVIDENCE_DIR", ROOT / "evidence")) / lab / f"{name}.json"
     return json.loads(p.read_text())["data"] if p.exists() else {}
+
+
+SECTIONS = ("intended use", "out of scope", "evaluation", "limitations", "training data",
+            "ethical and privacy considerations")
+STORES = {"training_snapshot", "evaluation_snapshot", "customer_features", "label_queue"}
+
+
+def card_check(card):
+    if not card.is_file():
+        return {"pass": False, "detail": "missing: run C03.2 Step 5"}
+    text = re.sub(r"<!--.*?-->", "", card.read_text(), flags=re.S)
+    sections = {}
+    for block in re.split(r"(?m)^##[ \t]+", text)[1:]:
+        heading, _, body = block.partition("\n")
+        heading = heading.lower().split(" (")[0].strip()
+        sections[heading] = body.strip()
+    missing = [h for h in SECTIONS if not re.search(r"\w", sections.get(h, ""))
+               or re.fullmatch(r"(?i)[\W_]*(?:n/a|none|pending|placeholder)[\W_]*", sections[h])]
+    placeholders = re.findall(r"(?i)\b(?:TODO|TBD|FIXME)\b|\{\w+\}", text)
+    return {"pass": not missing and not placeholders,
+            "detail": {"incomplete_sections": missing, "placeholders": len(placeholders)}}
 
 
 def main(argv=None) -> int:
@@ -57,66 +80,78 @@ def main(argv=None) -> int:
     ap.add_argument("--logs", nargs="*", default=[])
     ap.add_argument("--rollout", default=str(LAB / "rollouts" / "rollout.yaml"))
     ap.add_argument("--approver", default="")
+    ap.add_argument("--route", choices=["cluster","cpu"], default="cpu")
     ap.add_argument("--record", action="store_true")
+    ap.add_argument("--demo", action="store_true")
     a = ap.parse_args(argv)
-    checks = {}
+    if a.demo and a.record:
+        ap.error("Rehearsal cannot record an authorization.")
+    if "MLOPS_EVIDENCE_DIR" in os.environ:
+        os.environ["MLOPS_EVIDENCE_DIR"] = str(Path(os.environ["MLOPS_EVIDENCE_DIR"]).resolve())
+    checks = {"reviewer": {"pass": bool(a.approver.strip()), "detail": a.approver.strip() or "missing reviewer"}}
+    try:
+        paths = [Path(p).resolve(strict=True) for p in a.logs]
+        valid = len(set(paths)) >= 2 and all(p.is_file() and p.read_bytes().strip() for p in paths)
+    except OSError:
+        valid = False
+    a.logs = [str(p) for p in paths] if valid else []
+    checks["logs"] = {"pass": False, "detail": "Supply distinct nonempty gateway and model logs."}
 
     code, out = run([sys.executable, "pdpl_check.py", *(["--logs", *a.logs] if a.logs else [])])
     pdpl = evidence("X3", "pdpl_check")
     failed = [c for c in pdpl.get("checks", []) if not c["pass"]]
     ropa_fail = [c for c in failed if c["check"] != "logs free of raw PII"]
-    checks["ropa"] = {"pass": code in (0, 1) and not ropa_fail and bool(pdpl),
-                      "detail": [f"{c['check']}: {c['detail']}" for c in ropa_fail] or "RoPA matches deployment",
-                      "readiness": pdpl.get("readiness", [])}
-    if a.logs:
-        leak = [c for c in failed if c["check"] == "logs free of raw PII"]
-        checks["logs"] = {"pass": not leak, "detail": leak[0]["detail"] if leak else f"{len(a.logs)} files clean"}
-
-    card = Path(a.model_card)
-    todos = len(re.findall(r"\bTODO\b", card.read_text())) if card.exists() else None
-    checks["model_card"] = {"pass": bool(card.exists() and todos == 0),
-                            "detail": "missing: run C03.2 Step 5" if todos is None else f"{todos} TODO left"}
-
-    run([sys.executable, "dsr_drill.py", "init"])
-    code, out = run([sys.executable, "dsr_drill.py", "access", "--customer", a.customer])
-    acc = evidence("X3", "dsr_access")
+    leaks = [c for c in failed if c["check"] == "logs free of raw PII"]
+    report_ok = bool(pdpl.get("checks")) and code == int(bool(failed))
+    scanned = bool(a.logs) and any(c["check"] == "logs free of raw PII" for c in pdpl.get("checks", []))
+    ropa_ok = report_ok and not ropa_fail
+    logs_ok = report_ok and scanned and not leaks
+    checks["ropa"] = {"pass": ropa_ok, "detail": "RoPA matches configuration" if ropa_ok else
+                      [c["check"] for c in ropa_fail] or "Invalid RoPA report", "readiness": pdpl.get("readiness", [])}
+    if scanned:
+        checks["logs"] = {"pass": logs_ok, "detail": leaks[0]["detail"] if leaks else
+                          (f"{len(a.logs)} files clean" if logs_ok else "Invalid log scan")}
+    checks["model_card"] = card_check(Path(a.model_card))
+    with tempfile.TemporaryDirectory() as tmp:
+        init_code, _ = run([sys.executable, "dsr_drill.py", "init"], X3_DRILL_DIR=tmp)
+        code, out = run([sys.executable, "dsr_drill.py", "access", "--customer", a.customer], X3_DRILL_DIR=tmp)
+    acc = evidence("X3", "dsr_access") if init_code == code == 0 else {}
     stores = acc.get("stores", {})
-    checks["dsr"] = {"pass": code == 0 and bool(stores) and bool(acc.get("respond_by")),
-                     "detail": {"stores_searched": len(stores), "rows_found": sum(s["rows"] for s in stores.values()),
-                                "respond_by": acc.get("respond_by"),
+    missing = sorted(STORES.difference(stores) | set(acc.get("stores_missing", [])))
+    checks["dsr"] = {"pass": not missing and acc.get("customer") == a.customer and bool(acc.get("respond_by")),
+                     "detail": {"missing_stores": missing, "stores_searched": len(stores),
+                                "rows_found": sum(s["rows"] for s in stores.values()), "respond_by": acc.get("respond_by"),
                                 "models_trained_with_subject": len(acc.get("models_trained_with_subject", []))}}
 
-    def find(node):
-        if isinstance(node, dict):
-            if "release.mlops/tuple" in node:
-                return node["release.mlops/tuple"]
-            node = list(node.values())
-        if isinstance(node, list):
-            return next((v for v in map(find, node) if v), "")
-        return ""
-
-    tuple_ann = find([d for d in yaml.safe_load_all(Path(a.rollout).read_text()) if d])
-    # The file carries the placeholder COURSE_IMAGE_DIGEST (the apply step substitutes it): substitute the
-    # same way, and refuse a tuple whose image is not a real digest.
-    tuple_ann = tuple_ann.replace("COURSE_IMAGE_DIGEST", os.environ.get("COURSE_IMAGE") or "COURSE_IMAGE_DIGEST")
-    keys = ("image=", "model=", "config=", "features=")
-    real_digest = re.search(r"image=\S+@sha256:[0-9a-f]{64}", tuple_ann) is not None
-    checks["tuple"] = {"pass": all(k in tuple_ann for k in keys) and real_digest,
-                       "detail": (tuple_ann or "annotation missing")
-                       + ("" if real_digest else "  (image is not a digest: export COURSE_IMAGE=...@sha256:... first)")}
+    obj = {}
+    try:
+        raw = Path(a.rollout).read_text().replace("COURSE_IMAGE_DIGEST", os.environ.get("COURSE_IMAGE") or "COURSE_IMAGE_DIGEST")
+        obj, = [d for d in yaml.safe_load_all(raw) if d and d.get("kind") == "Rollout"]
+        identity = validate(obj)
+        if obj["spec"]["template"]["spec"]["containers"][0]["image"] != os.getenv("COURSE_IMAGE"):
+            raise ValueError("image differs from approved COURSE_IMAGE")
+        checks["tuple"] = {"pass": True, "detail": identity}
+    except (OSError, ValueError, KeyError, IndexError, TypeError, yaml.YAMLError) as exc:
+        checks["tuple"] = {"pass": False, "detail": str(exc)}
 
     ok = all(c["pass"] for c in checks.values())
     for name, c in checks.items():
         print(f"{'PASS' if c['pass'] else 'FAIL'}  {name:11} {json.dumps(c['detail'], ensure_ascii=False)[:110]}"
               + ("" if c["pass"] else f"   -> owner: {OWNERS[name]}"))
+    if a.demo:
+        print("REHEARSAL ONLY. No release authorized.")
+        return 0
     decision = "PROMOTE" if ok else "BLOCK"
     print(f"\n{decision}: " + ("the canary may start" if ok else "fix the failing statements, then rerun the gate"))
     if a.record:
         from mlopslab.evidence import record
 
         record("C10.1", "governance_gate", {"checks": checks, "decision": decision,
+                                            "tuple": checks["tuple"]["detail"] if checks["tuple"]["pass"] else "invalid",
+                                            "rollout_uid": obj.get("metadata", {}).get("uid"),
+                                            "parent_revision": obj.get("metadata", {}).get("annotations", {}).get("rollout.argoproj.io/revision"),
                                             "approver": a.approver or None, "customer_drill": a.customer},
-               route="cpu")
+               route=a.route)
     return 0 if ok else 1
 
 

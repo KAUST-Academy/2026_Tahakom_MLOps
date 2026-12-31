@@ -438,19 +438,19 @@ containers:
               "labs/C03.1-training-hpo-recovery/train/train.py",
               "--strategy", "STRATEGY", "--model", "distilbert",
               "--model-path", "/assets/distilbert",
-              "--bf16", "--epochs", "2", "--ckpt-dir", "/ckpt/STRATEGY", "--ckpt-every", "100",
+              "--bf16", "--epochs", "2", "--ckpt-dir", "/ckpt/STRATEGY", "--ckpt-every", "20",
               "--kill-at-step", "KILL_AT", "--summary", "/ckpt/STRATEGY/summary.json"]
   # ...
     resources:
-      requests: {cpu: "8", memory: 32Gi, nvidia.com/gpu: 2}
-      limits: {memory: 48Gi, nvidia.com/gpu: 2}
+      requests: {cpu: "3", memory: 12Gi, nvidia.com/gpu: 2}
+      limits: {cpu: "3", memory: 24Gi, nvidia.com/gpu: 2}
 \end{code}
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]
 \column{0.48\textwidth}{\scriptsize\textbf{1}\enspace One Pod launches two workers. Torchrun can restart the worker group once.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Check CPU, memory and GPU quotas before submission. The job requests 8 CPUs and 32 GiB.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Check CPU, memory and GPU quotas before submission. The Job requests 3 CPUs, 12 GiB and 2 GPUs.\par}
 \end{columns}
-\source{Course repository excerpt, C03.1. File and line references are in Code-examples.csv.}
+\source{\file{Code/labs/C03.1-training-hpo-recovery/manifests/ddp-single-node.yaml}}
 \courseTerms{222.08}{7.6}{A rank identifies one process in a distributed run. Two ranks can run on the same node.}
 \end{frame}
 % <<< generated code frame

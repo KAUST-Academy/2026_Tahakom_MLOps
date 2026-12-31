@@ -178,22 +178,22 @@ Ideal BF16 KV token pool & no fit & 387.6k & 156.9k\\
 \courseIntro{Two GPUs can split one model or serve independent copies, with different effects on latency and throughput.}
 \mlopsCodeProfile{size6p1on7p6}
 \begin{code}[title={\file{labs/C07.1-llm-serving/manifests/vllm-tp2-vs-dp2.md}}]{text}
-# TP2 versus DP2 on a two-GPU node (Step 3)
-TP2: one replica spread over both GPUs. In `vllm-l4.yaml` set `nvidia.com/gpu: 2` and add
-`--tensor-parallel-size=2`. One pod; it dies as a unit if either GPU fails.
-DP2: two replicas, one GPU each, behind the same Service (the gateway alias stays
-`Qwen/Qwen3-0.6B`). Set `replicas: 2`, keep `nvidia.com/gpu: 1`.
-Measure both with:
-    python bench/bench_llm.py --scenario shared --concurrency 1  --requests 30  --out results/tp2_c1.json
-    python bench/bench_llm.py --scenario shared --concurrency 32 --requests 200 --out results/tp2_c32.json
-    (repeat for dp2)
+set -eo pipefail
+mode=tp2
+kubectl -n team-a delete deploy vllm-qwen3 --ignore-not-found --wait
+kubectl -n team-a wait --for=delete pod -l app=vllm-qwen3 --timeout=5m
+quota=day7-quota
+if [ "$mode" = dp2 ]; then quota=day7-dp2-quota; fi
+kubectl apply -f "../../platform/$quota.yaml"
+python tools/preflight.py "$mode" --render | kubectl apply -f -
+kubectl -n team-a rollout status deploy/vllm-qwen3 --timeout=15m
 \end{code}
 \vspace{3pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Test whether TP2 improves single-user speed or DP2 raises total throughput. Communication and memory costs vary.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Repeat both loads for DP2 with distinct output names. Compare tokens/s, latency and usable KV capacity.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace After staging Qwen3, run TP2 and then set \texttt{mode=dp2}. Use a client that reaches both replicas.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Compare tokens/s at concurrency 1 and 32. Check per-Pod traffic before interpreting DP2 throughput.\par}
 \end{columns}
-\source{Course repository excerpt, C07.1. File and line references are in Code-examples.csv.}
+\source{\file{Code/labs/C07.1-llm-serving/manifests/vllm-tp2-vs-dp2.md}}
 \courseTerms{182.88}{7.6}{\textcolor{termKey}{\textbf{DP2}} runs two independent data-parallel replicas. \textcolor{termKey}{\textbf{TP2}} divides one replica’s tensor operations between two \textcolor{termKey}{\textbf{GPUs.}}}
 \end{frame}
 % <<< generated code frame

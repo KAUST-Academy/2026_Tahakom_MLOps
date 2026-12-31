@@ -22,10 +22,7 @@ to the shared PVC at `/models/peoplenet`), and the sample clip from the containe
 
 ## Step 1 - Read the pipeline (10 min)
 
-`deepstream/ds_app.txt.tmpl`: sources -> `nvstreammux` (batch = sources, push
-timeout = one frame period) -> PeopleNet (`interval`) -> NvDCF tracker -> fakesink
-and the message broker. What does `interval=1` trade, and why can the tracker
-make it acceptable?
+The stream muxer limits the batch to the number of sources. After the first input arrives, it waits up to 33 ms for a full batch, about one frame period at 30 fps. It can emit a partial batch. With `interval=1`, PeopleNet skips one batch between inferences. A camera may be absent from a batch. NvDCF tracks objects between detections. Check both the fakesink and message broker settings in `deepstream/ds_app.txt.tmpl`.
 
 ## Step 2 - Scale and find the binding ceiling (40 min, GPU)
 
@@ -39,12 +36,7 @@ python tools/capacity.py --runs results/run-*.json --target-fps 30 --headroom 0.
 python tools/capacity.py --runs fixtures/worksheet_inputs.json --target-fps 30 --headroom 0.2
 ```
 
-The 4-source run extrapolates to about 15 streams, the 16-source run gives 9: why does a lightly
-loaded run overestimate capacity? Read the decode and compute ceilings per run. If DEC % barely moves while fps
-per stream drops, decode was never the bottleneck: inference was. After INT8
-and `interval=1`, both ceilings meet: what is the next change that would help,
-and which would not? (More GPUs or a smaller detector for inference; a second
-decoder-rich GPU for decode.)
+The illustrative CPU worksheet gives 15, 9 and 23 streams respectively with 20% headroom. When throughput is below 98% of target or the two estimated ceilings differ by at most 1% of the larger estimate, the cause remains undetermined. Profile both stages. A run needs a valid decoder reading, plus SM activity in (0, 1] near target. Keep CPU fixture evidence separate from measured results.
 
 ## Step 3 - Events and the privacy contract (25 min)
 

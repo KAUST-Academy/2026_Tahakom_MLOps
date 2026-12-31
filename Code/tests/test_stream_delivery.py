@@ -1,9 +1,12 @@
 """Offline regression tests. Run from Code/ with unittest discovery."""
-import unittest
+
 import json
+import unittest
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
+
 import httpx
+
 from capstone.services import stream as s
 
 

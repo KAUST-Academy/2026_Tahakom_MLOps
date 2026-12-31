@@ -4,9 +4,9 @@
 \slidetablesmall
 \begin{tabularx}{\linewidth}{@{}lYp{0.30\linewidth}@{}}\toprule
 \headrow \colhead{Record} & \colhead{Write down} & \colhead{Your value}\\ \midrule
-\inlinecode{canary} & per release: steps reached, analysis results, abort reason, rollback seconds & \\[1.2em]
-\lightrow \inlinecode{release\_tuple} & image digest, model version, serving config, feature schema version in one values file & \\[1.2em]
-\inlinecode{governance\_gate} & RoPA, DSR access, model card and tuple checks; decision, approver, failing owner & \\[1.2em]
+\inlinecode{canary} & Rollout UID, revision, archived AnalysisRuns, abort reason and recovery time & \\[1.2em]
+\lightrow \inlinecode{release\_tuple} & image and configuration digests, model version and feature schema for this revision & \\[1.2em]
+\inlinecode{governance\_gate} & route, reviewer, RoPA and log checks, four stores, model card, release tuple and decision & \\[1.2em]
 \bottomrule
 \end{tabularx}
 \vspace{\mlopsGapBlock}
@@ -24,5 +24,5 @@
   \item Retention drifted in a Kafka topic file. Why must the governance gate fail rather than warn, and who owns the fix?
 \end{enumerate}
 \vspace{\mlopsGapBlock}
-\trainingband{Capstone thread (30 min)}{M6: one 10-50-100 promotion and one automated abort with rollback in the history; the tuple is in one values file.}
+\trainingband{Capstone thread (30 min)}{M6: record one 10-50-100 promotion and one automatic abort. For the optional blue-green test use \file{rollouts/analysis-preview.yaml} with the preview Service.}
 \end{frame}

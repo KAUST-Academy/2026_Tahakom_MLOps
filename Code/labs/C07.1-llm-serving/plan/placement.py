@@ -70,27 +70,30 @@ def kv_bytes_per_token(m: Model, dtype_bytes: float = 2.0) -> float:
     return 2 * m.layers * m.kv_heads * m.head_dim * dtype_bytes
 
 
-def options(m: Model, hw: Hardware, max_len: int, min_seqs: int = 8) -> list[dict]:
+def options(m: Model, hw: Hardware, max_len: int, min_seqs: int = 8,
+            forced_tp=None, kv_dtype="bf16") -> list[dict]:
     out = []
     total_gpus = hw.gpus_per_node * hw.nodes
+    if kv_dtype == "fp8" and not hw.fp8:
+        return []
     for prec, b in BYTES.items():
         if prec == "fp8" and not hw.fp8:
             continue                     # no FP8 math on A100/A10G: use W8A8 INT8 or BF16 there
         weights = m.params_b * 1e9 * b
         for tp in [t for t in (1, 2, 4, 8) if t <= hw.gpus_per_node]:
-            if m.heads % tp:
+            if (forced_tp and tp != forced_tp) or m.heads % tp:
                 continue
             per_gpu_w = weights / tp
             pool = hw.mem_gib * GiB * UTIL - per_gpu_w - RUNTIME_OVERHEAD_GIB * GiB
             if pool <= 0:
                 continue
             kv_shards = min(tp, m.kv_heads) if not m.mla_kv_dim else 1     # MLA latent is replicated per rank
-            kv_tok_gpu = kv_bytes_per_token(m) / kv_shards
+            kv_tok_gpu = kv_bytes_per_token(m, 1 if kv_dtype == "fp8" else 2) / kv_shards
             tokens = int(pool / kv_tok_gpu)
             if tokens < max_len * min_seqs:   # a layout that fits the weights but only a few sequences is not a serving layout
                 continue
             dp = total_gpus // tp
-            out.append({"precision": prec, "tp": tp, "dp": dp, "weights_gib_per_gpu": round(per_gpu_w / GiB, 1),
+            out.append({"kv_dtype": kv_dtype, "precision": prec, "tp": tp, "dp": dp, "weights_gib_per_gpu": round(per_gpu_w / GiB, 1),
                         "kv_pool_gib_per_gpu": round(pool / GiB, 1), "kv_kib_per_token_per_gpu": round(kv_tok_gpu / 1024, 1),
                         "max_tokens_per_replica": tokens, "full_len_seqs_per_replica": tokens // max_len,
                         "total_kv_tokens": tokens * dp})
@@ -114,18 +117,30 @@ def recommend(m: Model, hw: Hardware, opts: list[dict]) -> dict | None:
                    "aggregate throughput and KV capacity (and a replica failure loses only 1/DP of capacity)."}
 
 
-def serve_line(m: Model, hw: Hardware, rec: dict, max_len: int) -> str:
-    if rec is None:
-        return "does not fit"
+def serve_line(m, hw, rec, max_len, kv_dtype="bf16", checkpoint=None):
+    """One command per independent server. Multi-node EP needs coordinated launch."""
+    from shlex import quote
+    if not rec:
+        return "No feasible layout."
     if "EP" in rec["layout"]:
-        n = hw.gpus_per_node * hw.nodes
-        return (f"vllm serve {m.hf_id} --data-parallel-size {n} --enable-expert-parallel "
-                f"--data-parallel-size-local {hw.gpus_per_node} --max-model-len {max_len} --kv-cache-dtype fp8")
+        return "Use a coordinated multi-node EP launch with rank addresses and a shared rendezvous."
     tp = int(rec["layout"].split()[0][2:])
-    q = {"fp8": "--quantization fp8 --kv-cache-dtype fp8", "int8-w8a8": "(use a W8A8 INT8 checkpoint)",
-         "int4-awq": "--quantization awq_marlin", "bf16": "--dtype bfloat16"}[rec["precision"]]
-    return (f"vllm serve {m.hf_id} --tensor-parallel-size {tp} {q} --max-model-len {max_len} "
-            f"--gpu-memory-utilization {UTIL} --enable-prefix-caching")
+    prec = rec["precision"]
+    if prec in ("int8-w8a8", "int4-awq") and not checkpoint:
+        return f"Supply --checkpoint for a matching {prec} artifact before launching."
+    model = checkpoint if prec in ("int8-w8a8", "int4-awq") else m.hf_id
+    quant = {"fp8": "--quantization fp8", "bf16": "--dtype bfloat16",
+             "int8-w8a8": "", "int4-awq": "--quantization awq_marlin"}[prec]
+    kv = "--kv-cache-dtype fp8" if kv_dtype == "fp8" else "--dtype bfloat16" if prec != "bf16" else ""
+    lines = []
+    for node in range(hw.nodes):
+        lines.append(f"# Node {node + 1}: run each line in its own process and route to all ports")
+        for i in range(hw.gpus_per_node // tp):
+            devices = ",".join(str(j) for j in range(i*tp, (i+1)*tp))
+            lines.append(f"CUDA_VISIBLE_DEVICES={devices} vllm serve {quote(model)} --port {8000+i} "
+                         f"--tensor-parallel-size {tp} {quant} {kv} --max-model-len {max_len} "
+                         f"--gpu-memory-utilization {UTIL} --enable-prefix-caching")
+    return "\n".join(lines)
 
 
 def main() -> None:
@@ -136,7 +151,12 @@ def main() -> None:
     ap.add_argument("--min-seqs", type=int, default=8, help="full-length sequences a replica must hold concurrently")
     ap.add_argument("--json", action="store_true")
     ap.add_argument("--record", action="store_true", help="write evidence/C07.1/placement_plan.json")
+    ap.add_argument("--tp", type=int, choices=[1, 2, 4, 8])
+    ap.add_argument("--kv-cache-dtype", choices=["bf16", "fp8"], default="bf16")
+    ap.add_argument("--checkpoint", help="Compatible prequantized checkpoint for a single model")
     a = ap.parse_args()
+    if a.max_model_len <= 0 or a.min_seqs <= 0 or (a.checkpoint and len(a.models) != 1):
+        ap.error("Use positive length and sequence counts and one model per checkpoint.")
     plan = {}
     for mk in a.models:
         m = MODELS[mk]
@@ -145,17 +165,18 @@ def main() -> None:
             print(f"\n== {m.hf_id}: {m.params_b}B params, KV {plan[mk]['kv_kib_per_token_bf16']} KiB/token (bf16)")
         for hk in a.hardware:
             hw = HARDWARE[hk]
-            opts = options(m, hw, a.max_model_len, a.min_seqs)
+            opts = options(m, hw, a.max_model_len, a.min_seqs, a.tp, a.kv_cache_dtype)
             rec = recommend(m, hw, opts)
-            line = serve_line(m, hw, rec, a.max_model_len)
+            line = serve_line(m, hw, rec, a.max_model_len, a.kv_cache_dtype, a.checkpoint)
             plan[mk]["hardware"][hk] = {"options": opts, "recommendation": rec, "vllm": line,
                                         "fabric": hw.inter if (rec and "EP" in rec.get("layout", "")) else hw.intra}
             if not a.json:
                 print(f"  {hw.name:26} -> {rec['layout'] + ' ' + rec['precision'] if rec else 'does not fit'}")
                 for o in opts:
                     print(f"      {o['precision']:9} TP{o['tp']} DP{o['dp']}: weights {o['weights_gib_per_gpu']} GiB/GPU, "
-                          f"KV pool {o['kv_pool_gib_per_gpu']} GiB/GPU, {o['max_tokens_per_replica']:,} tokens/replica")
-                print(f"      $ {line}")
+                          f"KV pool {o['kv_pool_gib_per_gpu']} GiB/GPU, {o['max_tokens_per_replica']:,} tokens/replica, "
+                          f"{o['full_len_seqs_per_replica']} sequences/replica ({a.kv_cache_dtype} KV)")
+                print(line)
     if a.json:
         print(json.dumps(plan, indent=2))
     if a.record:

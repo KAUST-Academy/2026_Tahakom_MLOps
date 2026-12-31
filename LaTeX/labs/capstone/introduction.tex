@@ -50,9 +50,9 @@ Customer features & 300 customers, daily snapshots in a Feast project & course &
 \slidetablesmall
 \begin{tabularx}{\linewidth}{@{}lYY@{}}\toprule
 \headrow \colhead{Area} & \colhead{Target} & \colhead{Verified by}\\ \midrule
-Intent (sync) & p95 $\leq$ 100 ms at 100 req/s on one L4 & \file{labs/C05.1/bench/load.py}, 5 min; results JSON\\
+Intent (sync) & p95 $\leq$ 100 ms at 100 req/s on one L4. Validate every prediction. & \file{labs/C05.1-serving-platforms/}\allowbreak\file{bench/load.py} (\inlinecode{--acceptance}, 5 min)\\
 \lightrow Event path & 95\,\% scored within 2 s at a 200 events/s burst & \inlinecode{make replay}; KEDA and lag panels\\
-LLM path & TTFT p95 $\leq$ 2 s at concurrency 8, 1k-token prompts & \file{labs/C07.1/bench/bench\_llm.py}; vLLM metrics\\
+LLM path & TTFT p95 $\leq$ 2 s at concurrency 8, 1k-token prompts & \file{labs/C07.1-llm-serving/}\allowbreak\file{bench\_llm.py} (\inlinecode{--acceptance})\\
 \lightrow Reliability & SLO written: 99.5\,\% under 300 ms over 28 days. Soak $\geq$ 30 min at 50 req/s, replica deleted: errors $\leq$ 0.5\,\%, every minute's p95 $\leq$ 300 ms; burn-rate alert fires and clears & \inlinecode{make soak}; C09.2 incident record\\
 Quality gate & challenger within tolerance of champion, with CIs & C03.2 rule in C04.1 CI; MLflow eval run\\
 \lightrow RAG & overall hit@3 $\geq$ 0.90, guardrails 100\,\%; \textbf{Arabic slice}: hit@3 $\geq$ 0.85, fact correctness $\geq$ 0.80, Arabic replies $\geq$ 0.95; 95\,\% interval by policy reported & \inlinecode{make rag-eval}, per language\\
@@ -80,9 +80,9 @@ Cost, security & cost per 1k requests and per 1M tokens; no static creds; signed
 \begin{itemize}
   \item 99.5\,\% over a 10-minute demo allows 150 failures out of 30,000 and says nothing about a month.
   \item The SLO is written as an objective (28 days); the course measures what a week can: a 30-minute open-loop soak at target load with a replica deleted half way.
-  \item Pass: error ratio within the 0.5\,\% budget, p95 and the worst minute's p95 under 300 ms.
+  \item Allow at most 0.5\,\% bad requests. Overall and per-minute p95 must be $\leq 300$ ms. For $n$ samples, use sorted rank $\lceil 0.95n\rceil$ (one-based).
   \item Alerting is shown separately: the multi-window burn-rate alert fires on an injected fault and clears (C09.2).
-  \item Evidence says ``soak, 30 min'', never ``SLO met''.
+  \item A baseline measures performance only. Verify the deletion and recovery evidence before accepting resilience.
 \end{itemize}
 \end{columns}
 \endgroup
@@ -98,7 +98,7 @@ Cost, security & cost per 1k requests and per 1M tokens; no static creds; signed
 \begingroup
 \trainingcompactcode
 \begin{traininggrid}{3}
-\trainingcard[\mlopsCardReferenceHeight]{Streaming contract}{\emphk{Streaming}: replayed events on \inlinecode{support.requests}, feature job, classifier, \inlinecode{support.predictions}, DLQ}
+\trainingcard[\mlopsCardReferenceHeight]{Streaming contract}{\emphk{Streaming}: confirm predictions, retries and DLQ writes before committing offsets. Deduplicate by \inlinecode{message\_id}.}
 \trainingcard[\mlopsCardReferenceHeight]{Synchronous contract}{\emphk{Synchronous}: gateway with TLS, JWT, rate limits and token budgets in front of both models}
 \trainingcard[\mlopsCardReferenceHeight]{Offline release contract}{\emphk{Offline}: validated pipeline to an MLflow \inlinecode{@challenger}, CI, Argo CD, canary}
 \end{traininggrid}
@@ -110,7 +110,7 @@ Cost, security & cost per 1k requests and per 1M tokens; no static creds; signed
 \begin{itemize}
 \item \emphk{Observability rail}: Prometheus with DCGM, Grafana, PSI/JS drift report, LLM judge, Alertmanager
   \item \emphk{Governance rail}: card, datasheet, PRR, risk register, ESO secrets, Kyverno admission
-  \item Every served result carries model, prompt and adapter version plus a trace id
+  \item Predictions include the model version and trace ID. Draft replies include a trace ID, prompt version, corpus snapshot and adapter digest when an adapter is used.
 \end{itemize}
 
 \begin{keypoint}

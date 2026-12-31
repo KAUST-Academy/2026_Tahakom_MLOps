@@ -181,7 +181,7 @@ def select(probs: np.ndarray, budget: int, per_intent: int, random_share: float,
 \column{0.48\textwidth}{\scriptsize\textbf{1}\enspace For each predicted intent, limit the number of examples selected because the model is uncertain. Fill the remaining budget by sampling unselected items at random.\par}
 \column{0.48\textwidth}{\scriptsize\textbf{2}\enspace In the reference run, the model made errors on 57\% of examples selected for uncertainty and 3\% of randomly selected examples.\par}
 \end{columns}
-\source{Course repository excerpt, Capstone. File and line references are in Code-examples.csv.}
+\source{\file{Code/capstone/tools/select\_for\_labeling.py}}
 \end{frame}
 % <<< generated code frame
 
@@ -212,6 +212,6 @@ def select(probs: np.ndarray, budget: int, per_intent: int, random_share: float,
 \column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{1}\enspace Same pool, same budget, same seed and epochs: only the choice of items differs.\par}
 \column{0.48\textwidth}{\fontsize{6.5bp}{7.2bp}\selectfont\textbf{2}\enspace In the reference run, the active and random selections captured 64 and 22 model errors, respectively. After retraining, the F1 gain was within the variation across seeds.\par}
 \end{columns}
-\source{Course repository excerpt, C03.2. File and line references are in Code-examples.csv.}
+\source{\file{Code/labs/C03.2-candidate-evaluation/active/al\_round.py}}
 \end{frame}
 % <<< generated code frame

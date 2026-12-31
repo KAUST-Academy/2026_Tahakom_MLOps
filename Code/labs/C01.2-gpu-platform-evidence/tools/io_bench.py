@@ -105,7 +105,7 @@ def random_read(d: Path, n_reads: int, seed: int = 0) -> float:
         p = rng.choice(files)
         with open(p, "rb", buffering=0) as f:
             nocache(f.fileno())
-            f.seek(rng.randrange(0, sizes[p] - MiB) // 4096 * 4096)
+            f.seek(rng.randrange(0, sizes[p] - MiB + 1) // 4096 * 4096)
             f.read(MiB)
     return n_reads / (time.perf_counter() - t0)
 

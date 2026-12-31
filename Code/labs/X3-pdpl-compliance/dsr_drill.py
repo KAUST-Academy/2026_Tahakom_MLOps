@@ -21,6 +21,7 @@ that contained them. This drill makes that visible:
 from __future__ import annotations
 
 import argparse
+import os
 import hashlib
 import json
 import shutil
@@ -33,7 +34,7 @@ from mlopslab.data import frame_digest
 from mlopslab.evidence import record
 
 ROOT = Path(__file__).resolve().parents[2]
-LAKE = ROOT / "data" / "work" / "x3"
+LAKE = Path(os.environ.get("X3_DRILL_DIR", ROOT / "data" / "work" / "x3"))
 N_CUSTOMERS = 300
 SOURCES = {
     "training_snapshot": (ROOT / "data/fixtures/train.parquet", "message_id"),

@@ -74,7 +74,7 @@ trained on English only & 1.15 & 9.65\\
 
 \mlopsFrameContext{v65-ar-serving}
 \begin{frame}[label=v65-ar-serving]{Serving ALLaM-7B on One or Four L4 GPUs}
-\courseIntro{Worksheet estimates use $24\times0.90-2.5=19.1$ GiB per GPU for weights and KV. Run the planner with \texttt{--max-model-len 4096 --min-seqs 1}.}\vspace{3bp}
+\courseIntro{Use \texttt{--models allam-7b --max-model-len 4096 --min-seqs 1 --hardware l4x1}. Add \texttt{--kv-cache-dtype fp8} for row 3. Keep FP8 KV, switch to \texttt{l4x4} and add \texttt{--tp 2} for row 4.}\vspace{3bp}
 \slidetablesmall
 \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.30\linewidth}rrrY@{}}\toprule
 \headrow \colhead{Configuration} & \colhead{Weights} & \colhead{KV pool} & \colhead{Sequences} & \colhead{Comment}\\ \midrule
@@ -87,7 +87,7 @@ FP8 weights, FP8 KV & 6.5 GiB & 12.6 GiB & 12 & re-check Arabic quality\\
 \vspace{\mlopsGapBlock}
 \begin{traininggrid}{2}
 \trainingcard[2.0cm]{Why so little room}{No grouped-query attention: 32 layers x 32 KV heads x 128 x 2 bytes x 2 = 512 KiB per token, about 4.6 times Qwen3-0.6B.}
-\trainingcard[2.0cm]{Estimate FP8 KV}{Halve BF16 KV bytes per token before rounding down to whole sequences. Load-test capacity and rerun Lab X2 for Arabic quality.}
+\trainingcard[2.0cm]{Estimate FP8 KV}{Budget $24\times0.90-2.5=19.1$ GiB for weights and KV. FP8 halves KV bytes per token. Load-test and recheck Arabic quality in X2.}
 \end{traininggrid}
 \source{Course repository: \file{labs/C07.1-llm-serving/plan/placement.py}; \file{labs/X2-arabic-llm/manifests/vllm-allam-l4.yaml}.}
 \end{frame}
@@ -157,6 +157,6 @@ def main() -> None:
 \column{0.48\textwidth}{\scriptsize\textbf{1}\enspace A counts Arabic-block characters, including digits and punctuation. L counts ASCII letters. The score is $A/\max(A+L,1)$.\par}
 \column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Arabic-Indic digits alone score 1.0. Check facts separately with Western or Arabic-Indic digits.\par}
 \end{columns}
-\source{Course repository excerpt, X2. File and line references are in Code-examples.csv.}
+\source{\file{Code/labs/X2-arabic-llm/arabic\_llm\_eval.py}}
 \end{frame}
 % <<< generated code frame

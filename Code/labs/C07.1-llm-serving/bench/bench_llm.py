@@ -15,6 +15,7 @@ preemption counters are captured before and after.
 from __future__ import annotations
 
 import argparse
+from mlopslab.percentiles import nearest_rank
 import asyncio
 import json
 import random
@@ -50,6 +51,22 @@ def system_prompt(target_tokens: int = 1200, salt: str = "") -> str:
     return "\n".join(lines)
 
 
+def exact_prompt(tokenizer, messages, target=1000):
+    """Include the chat template and generation prefix in the token count."""
+    prefix = messages[0]["content"]
+    size = 0
+    for _ in range(12):
+        messages[0]["content"] = prefix + " ." * size
+        rendered = tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
+        count = len(tokenizer.encode(rendered, add_special_tokens=False))
+        if count == target:
+            return
+        size += target - count
+        if size < 0:
+            break
+    raise ValueError("Cannot construct the exact prompt length with this chat template.")
+
+
 def build_requests(a) -> list[dict]:
     rng = random.Random(0)
     shared = system_prompt(a.prefix_tokens)
@@ -66,6 +83,11 @@ def build_requests(a) -> list[dict]:
         reqs.append({"model": model, "messages": [{"role": "system", "content": sysp}, {"role": "user", "content": q}],
                      "max_tokens": a.max_tokens, "temperature": 0, "stream": True,
                      "stream_options": {"include_usage": True}})
+    if getattr(a, "acceptance", False):
+        from transformers import AutoTokenizer
+        tokenizer = AutoTokenizer.from_pretrained(a.tokenizer, local_files_only=True)
+        for body in reqs:
+            exact_prompt(tokenizer, body["messages"])
     return reqs
 
 
@@ -96,7 +118,7 @@ async def one(client: httpx.AsyncClient, url: str, body: dict) -> dict:
     out_tokens = (usage or {}).get("completion_tokens", chunks)
     return {"status": status, "model": body["model"], "ttft_ms": round((first - t0) * 1000, 2) if first else None,
             "itl_ms_mean": round(statistics.mean(gaps), 2) if gaps else None,
-            "itl_ms_p95": round(sorted(gaps)[int(0.95 * len(gaps)) - 1], 2) if len(gaps) > 1 else None,
+            "itl_ms_p95": nearest_rank(gaps, 0.95),
             "e2e_ms": round((end - t0) * 1000, 2), "output_tokens": out_tokens,
             "prompt_tokens": (usage or {}).get("prompt_tokens"),
             "tok_per_s_user": round(out_tokens / (end - first), 1) if first and end > first else None}
@@ -121,8 +143,7 @@ async def scrape(url: str | None) -> dict:
 
 
 def pct(xs, q):
-    xs = sorted(x for x in xs if x is not None)
-    return round(xs[min(len(xs) - 1, int(q * len(xs)))], 2) if xs else None
+    return nearest_rank(xs, q)
 
 
 async def main_async(a) -> dict:
@@ -170,13 +191,27 @@ def main() -> None:
     ap.add_argument("--slo-itl-ms", type=float, default=100)
     ap.add_argument("--metrics-url")
     ap.add_argument("--out", required=True)
+    ap.add_argument("--acceptance", action="store_true", help="Use eight clients and 1000-token chat prompts")
+    ap.add_argument("--tokenizer", help="Local copy of the deployed tokenizer and chat template")
     a = ap.parse_args()
+    if a.acceptance:
+        if not a.tokenizer or a.concurrency != 8 or a.requests < 8 or a.scenario != "shared":
+            ap.error("Use --tokenizer PATH, shared prompts, concurrency 8 and at least eight requests.")
+        a.prefix_tokens = 128
+        a.slo_ttft_ms = 2000
     if a.scenario == "lora" and (not a.adapters or len(a.adapters) != len(a.mix)):
         ap.error("--scenario lora needs --adapters and a --mix weight per adapter")
     res = asyncio.run(main_async(a))
+    if a.acceptance:
+        summary = res["summary"]
+        lengths_ok = all(r["prompt_tokens"] == 1000 for r in res["requests"])
+        summary.update(target_prompt_tokens=1000, lengths_verified=lengths_ok,
+                       passed=lengths_ok and summary["ok"] == a.requests and summary["ttft_ms_p95"] <= 2000)
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     Path(a.out).write_text(json.dumps(res, indent=2, ensure_ascii=False))
     print(json.dumps(res["summary"], indent=2, ensure_ascii=False))
+    if a.acceptance and not summary["passed"]:
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":

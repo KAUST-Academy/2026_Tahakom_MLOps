@@ -318,15 +318,15 @@ def kv_bytes_per_token(m: Model, dtype_bytes: float = 2.0) -> float:
     return 2 * m.layers * m.kv_heads * m.head_dim * dtype_bytes
 
 
-def options(m: Model, hw: Hardware, max_len: int, min_seqs: int = 8) -> list[dict]:
+def options(m: Model, hw: Hardware, max_len: int, min_seqs: int = 8,
+            forced_tp=None, kv_dtype="bf16") -> list[dict]:
     out = []
     total_gpus = hw.gpus_per_node * hw.nodes
+    # ...
     for prec, b in BYTES.items():
-        if prec == "fp8" and not hw.fp8:
-            continue                     # no FP8 math on A100/A10G: use W8A8 INT8 or BF16 there
-        weights = m.params_b * 1e9 * b
+        # ...
         for tp in [t for t in (1, 2, 4, 8) if t <= hw.gpus_per_node]:
-            if m.heads % tp:
+            if (forced_tp and tp != forced_tp) or m.heads % tp:
                 continue
             per_gpu_w = weights / tp
             pool = hw.mem_gib * GiB * UTIL - per_gpu_w - RUNTIME_OVERHEAD_GIB * GiB
@@ -334,8 +334,8 @@ def options(m: Model, hw: Hardware, max_len: int, min_seqs: int = 8) -> list[dic
 \vspace{5.5pt}
 \begin{columns}[T,onlytextwidth]
 \column{0.48\textwidth}{\fontsize{6.45bp}{7.1bp}\selectfont\textbf{1}\enspace KV bytes/token: layers $\times$ bytes/element $\times$ (2 $\times$ KV heads $\times$ head dimension). For MLA, replace the parenthesis with mla\_kv\_dim.\par}
-\column{0.48\textwidth}{\fontsize{6.45bp}{7.1bp}\selectfont\textbf{2}\enspace Find the smallest TP per precision that fits the target (default 8 full sequences). Rank by precision, then TP.\par}
+\column{0.48\textwidth}{\fontsize{6.45bp}{7.1bp}\selectfont\textbf{2}\enspace Use \texttt{--tp} to test a specific layout. Otherwise, try the smallest TP that fits. FP8 KV halves the bytes per element.\par}
 \end{columns}
-\source{Course repository excerpt, C07.1. File and line references are in Code-examples.csv.}
+\source{\file{Code/labs/C07.1-llm-serving/plan/placement.py}}
 \end{frame}
 % <<< generated code frame

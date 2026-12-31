@@ -16,8 +16,8 @@ compare three missing-metric behaviours before you trust one in production.
 ## Step 1 - Choose the signal and the bounds (20 min)
 
 Read `keda/scaledobject-intent.yaml`. Answer in writing:
-- why in-flight + queued texts per replica, not CPU? (CPU saturates late and lies under batching; queueing is what users feel)
-- where does the threshold `8` come from? (the C05.2 knee: concurrency per replica that still met the p99 objective)
+- why count each in-flight HTTP request once? The server gauge already includes requests waiting for a batch. Adding queue depth double counts work. Confirm the namespace contains only the target service.
+- test the illustrative target of eight requests per replica with the C05.2 workload and latency objective.
 - why `minReplicaCount: 2`? why `maxReplicaCount: 10`? (availability floor; cost and quota ceiling)
 - why scale up in 30 s but down one pod per minute after 5 minutes?
 
@@ -38,8 +38,8 @@ seconds. If C04.2's Argo CD Application created it, hand it to Helm before you s
 ```bash
 cd labs/C08.2-autoscaling-recovery
 kubectl apply -f keda/scaledobject-intent.yaml
-kubectl -n monitoring port-forward svc/kps-kube-prometheus-stack-prometheus 9090 & export PROM_URL=http://localhost:9090
-python tools/trace_replicas.py --minutes 13 --out results/trace.csv &
+kubectl -n monitoring port-forward svc/kps-kube-prometheus-stack-prometheus 9090 & PROM_PID=$!; export PROM_URL=http://localhost:9090
+python tools/trace_replicas.py --minutes 13 --out results/trace.csv & TRACE_PID=$!
 # the load generator runs in a pod: a kubectl port-forward breaks at ~100 rps ("lost connection to pod")
 kubectl -n team-a-staging run steploader --image "$COURSE_IMAGE" --restart=Never --command -- sh -c \
   "cd /course/labs/C08.2-autoscaling-recovery && python tools/step_load.py --url http://team-a-intent-staging-intent.team-a-staging \
@@ -49,9 +49,9 @@ kubectl -n team-a-staging logs steploader | grep -E '^(sent |WARNING)'   # "sent
 # kubectl cp needs a running container; a finished pod's log can still be read
 mkdir -p results && kubectl -n team-a-staging logs steploader | sed -n '/^t_sched_s,/,$p' > results/load.csv
 kubectl -n team-a-staging delete pod steploader
-wait                                                      # trace_replicas.py finishes at 13 minutes
+wait "$TRACE_PID"                                      # wait only for the trace
 python tools/trace_replicas.py --record --out results/trace.csv --scaledobject keda/scaledobject-intent.yaml
-kill %1                                                   # the Prometheus port-forward; watch `kubectl get hpa -w` meanwhile
+kill "$PROM_PID"                                          # the Prometheus port-forward; watch `kubectl get hpa -w` meanwhile
 ```
 
 The load takes about 12 minutes. On a kind cluster the server answers in 7-10 ms, so 300 rps is only about 3
@@ -78,9 +78,7 @@ python tools/record_missing.py --log break.log          # records missing_metric
 
 The script restores the original query by itself, also if you interrupt it; if it was killed hard, `kubectl apply -f keda/scaledobject-intent.yaml` restores it.
 
-Expected: after three failed polls the `Fallback` condition turns `True` and
-the Deployment holds at least 6 replicas (`currentReplicasIfHigher`); after the
-restore, fallback clears and normal scaling resumes.
+After the failure threshold is exceeded, KEDA targets six replicas or the higher current count. Compare desired and ready counts. Verify that fallback clears after restoration. The HPA uses 300 seconds of stabilization and removes at most one replica per minute. The simulator uses arrivals per second, defaults to ten fallback replicas and waits another 300 seconds between removals.
 
 ## Step 4 - Compare policies before you choose one (20 min, every route)
 
@@ -109,5 +107,5 @@ separately as `missing_metric_cluster`).
 ## Capstone thread (30 min, M4)
 
 M4 requires "KEDA scales the consumer on Kafka lag and the classifier on
-request rate, then back to baseline". Apply `keda/scaledobject-consumer.yaml`
+in-flight requests, then back to baseline". Apply `keda/scaledobject-consumer.yaml`
 to your consumer and keep the trace CSV as evidence.
