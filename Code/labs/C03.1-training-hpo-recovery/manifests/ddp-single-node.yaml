@@ -1,6 +1,6 @@
 # GPU route A: one pod, two GPUs on the same node (shared instructor node, e.g. g6.12xlarge).
 # torchrun restarts the worker group once on failure; checkpoints live on the PVC.
-# The requests fit team-a's quota (C01.1: 4 CPU, 16Gi, 2 GPUs). The README fills in the capital words.
+# The requests fit team-a's quota (C01.1: 4 CPU, 16Gi, 2 GPUs); the CPU limit replaces the namespace default of 1. The README fills in the capital words.
 apiVersion: batch/v1
 kind: Job
 metadata:
@@ -29,7 +29,7 @@ spec:
             - {name: NCCL_DEBUG, value: WARN}
           resources:
             requests: {cpu: "3", memory: 12Gi, nvidia.com/gpu: 2}
-            limits: {memory: 24Gi, nvidia.com/gpu: 2}
+            limits: {cpu: "3", memory: 24Gi, nvidia.com/gpu: 2}
           securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
           volumeMounts:
             - {name: ckpt, mountPath: /ckpt}

@@ -65,7 +65,13 @@ def setup():
         print(f"{need} processes but {torch.cuda.device_count()} GPU(s): training on the CPU (gloo)", flush=True)
     if "RANK" in os.environ:
         backend = "nccl" if cuda else "gloo"
-        dist.init_process_group(backend)
+        store = None
+        if os.environ.get("TORCHELASTIC_USE_AGENT_STORE") == "True":
+            # torchrun keeps one store across restarts: without a prefix per attempt, the restarted ranks read the
+            # dead attempt's addresses ("Gloo connectFullMesh failed").
+            store = dist.PrefixStore(f"attempt-{os.environ.get('TORCHELASTIC_RESTART_COUNT', '0')}", dist.TCPStore(
+                os.environ["MASTER_ADDR"], int(os.environ["MASTER_PORT"]), is_master=False))
+        dist.init_process_group(backend, store=store, rank=int(os.environ["RANK"]), world_size=int(os.environ["WORLD_SIZE"]))
         rank, world = dist.get_rank(), dist.get_world_size()
         local = int(os.environ.get("LOCAL_RANK", 0))
     else:
@@ -235,7 +241,7 @@ def main() -> None:
     if pending:
         pending.result()
     elapsed = time.perf_counter() - t0
-    stats = torch.tensor([samples, tokens, elapsed], dtype=torch.float64)
+    stats = torch.tensor([samples, tokens, elapsed], dtype=torch.float64, device=dev)   # NCCL reduces GPU tensors only
     if world > 1:
         dist.all_reduce(stats[:2])
 
