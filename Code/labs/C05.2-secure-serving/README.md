@@ -23,8 +23,18 @@ Ports 8080 and 9000 must be free (corporate proxies and ssh forwards like 8080).
 ```bash
 cd labs/C05.2-secure-serving
 python tools/batching_sweep.py --slo-ms 50 --concurrency 16                 # CPU route
-# GPU route (tritonserver:<TRITON>-py3-sdk image, repository from C05.1 built with --device gpu):
-model-analyzer profile -f triton/ma.yaml && model-analyzer report -f triton/ma.yaml
+```
+
+GPU route, Triton Model Analyzer. It starts one Triton container per configuration, so it needs the Docker socket:
+
+```bash
+source ../../platform/versions.env; mkdir -p ma
+python ../C05.1-serving-platforms/build_repository.py --model ../../artifacts/candidates/baseline/model.onnx --device gpu --out ma/models
+sed -i '/preferred_batch_size/d' ma/models/icop_intent_onnx/config.pbtxt     # it rules out every smaller max_batch_size
+sed -e "s#WORKDIR#$PWD/ma#" -e "s#TRITON_TAG#$TRITON#" triton/ma.yaml > ma/ma.yaml
+docker run --rm --gpus device=0 --network host -v /var/run/docker.sock:/var/run/docker.sock -v $PWD/ma:$PWD/ma -w $PWD/ma \
+  nvcr.io/nvidia/tritonserver:${TRITON}-py3-sdk model-analyzer profile -f ma.yaml
+ls ma/results ma/reports/summaries/icop_intent_onnx      # the metrics as CSV, the summary as PDF
 ```
 
 If the sweep prints `WARNING: no configuration meets the ... SLO` (likely on a busy or slow
@@ -90,23 +100,25 @@ counts that `overload.py` prints: find the `503` row and explain why the `429`s 
 
 Now look at tier 1's p99. Admission protected its *success rate*, not its
 *latency*: tier-1 requests still queue behind tier-2 requests already inside the
-model server. Latency protection needs priority inside the server. GPU route:
-build a repository with `triton/priority.pbtxt`, compare `REJECT` with `DELAY`
-for priority 2, and compare the two tier-1 p99 values.
+model server. Latency protection needs priority inside the server. GPU route: Triton serves `slow_intent`, a stand-in
+that takes 10 ms per batch, with the queue policy of `triton/priority.pbtxt`:
 
 ```bash
 source ../../platform/versions.env
-python ../C05.1-serving-platforms/build_repository.py --model ../../artifacts/candidates/baseline/model.onnx \
-  --device gpu --instances 1 --batching triton/priority.pbtxt --out model_repository
-docker run -d --name triton-prio --gpus device=0 -p 8000:8000 -v $PWD/model_repository:/models \
+rm -rf model_repository; mkdir model_repository; cp -r triton/slow_intent model_repository/
+cat triton/priority.pbtxt >> model_repository/slow_intent/config.pbtxt
+docker run -d --name triton-prio -p 8000:8000 -v $PWD/model_repository:/models \
   nvcr.io/nvidia/tritonserver:${TRITON}-py3 tritonserver --model-repository=/models --strict-model-config=true
 until curl -sf localhost:8000/v2/health/ready; do sleep 2; done
-python tools/triton_priority.py --label REJECT
-sed -i 's/timeout_action: REJECT/timeout_action: DELAY/' model_repository/icop_intent_onnx/config.pbtxt
+python tools/triton_priority.py --label NONE        # no priority: both tiers in one queue
+python tools/triton_priority.py --label REJECT      # tier 1 first, tier 2 refused after 50 ms in the queue
+sed -i 's/timeout_action: REJECT/timeout_action: DELAY/' model_repository/slow_intent/config.pbtxt
 docker restart triton-prio; sleep 5; until curl -sf localhost:8000/v2/health/ready; do sleep 2; done
-python tools/triton_priority.py --label DELAY
+python tools/triton_priority.py --label DELAY       # tier 1 first, tier 2 waits instead
 docker rm -f triton-prio
 ```
+
+Compare tier 1's p99 and success rate in the three runs, and what REJECT and DELAY do to tier 2.
 
 What did tier 1 pay for its protection? Where does the 50 ms queue timeout sit
 in the Day 5 latency budget? What is the Ray Serve equivalent, and what is
@@ -115,7 +127,7 @@ missing from it (no priority levels, no queue-size policy per priority)?
 ## Evidence
 
 `batching_sweep`, `overload`, `security_matrix` in `evidence/C05.2/`; on the GPU and cluster routes also
-`triton_priority_reject`, `triton_priority_delay` and `security_matrix_envoy`.
+`triton_priority_none`, `triton_priority_reject`, `triton_priority_delay` and `security_matrix_envoy`.
 
 ```bash
 make -C ../.. evidence-check LAB=C05.2

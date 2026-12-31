@@ -29,6 +29,7 @@ results/
 labs/*/report/
 model_repository/
 model_repository_gpu/
+labs/C05.2-secure-serving/ma/
 # Written by the labs as they run: signing keys, logs and local run state.
 # A private key must never be committed.
 labs/*/keys/

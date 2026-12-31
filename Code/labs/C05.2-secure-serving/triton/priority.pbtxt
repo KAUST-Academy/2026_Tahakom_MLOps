@@ -1,13 +1,13 @@
-# Replace the dynamic_batching block of icop_intent_onnx/config.pbtxt with this to
-# protect tier 1 inside Triton. The gateway maps tenant tier -> request priority
-# (KServe v2 / gRPC "priority" parameter). Compare REJECT with DELAY in Step 3.
+# Protect tier 1 inside Triton: the dynamic_batching block for a model's config.pbtxt (it replaces an existing
+# one). The gateway maps tenant tier -> request priority (KServe v2 / gRPC "priority" parameter).
+# Step 3 runs it with triton/slow_intent. Compare REJECT with DELAY.
 dynamic_batching {
   preferred_batch_size: [ 8, 16, 32 ]
   max_queue_delay_microseconds: 2000
   priority_levels: 2
   default_priority_level: 2
   default_queue_policy {
-    timeout_action: REJECT          # switch to DELAY and rerun: tier 1 p99 follows the queue
+    timeout_action: REJECT          # Step 3 switches this to DELAY
     default_timeout_microseconds: 50000
     allow_timeout_override: true
     max_queue_size: 64

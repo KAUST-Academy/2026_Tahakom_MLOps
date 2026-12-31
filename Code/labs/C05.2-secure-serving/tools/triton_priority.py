@@ -1,73 +1,70 @@
 #!/usr/bin/env python3
-"""Tier-1 latency inside Triton while tier 2 overloads it (Step 3, GPU route).
+"""Tier-1 latency inside Triton while tier 2 overloads it (Step 3).
 
-    python tools/triton_priority.py --url http://localhost:8000 --label REJECT --seconds 20
+    python tools/triton_priority.py --label NONE       # both tiers send priority 2
+    python tools/triton_priority.py --label REJECT     # tier 1 sends priority 1
+    python tools/triton_priority.py --label DELAY      # after the switch in config.pbtxt
 
-Both tiers call icop_intent_onnx directly (KServe v2 JSON, token ids). Tier 1 sends one row with
-priority 1, tier 2 sends 32 rows with priority 2. Run it once per queue policy of triton/priority.pbtxt;
-each run records tier-1 and tier-2 p99 and the status codes.
+Both tiers call slow_intent directly (KServe v2 JSON). Tier 1 sends one row, tier 2 a full batch of 32.
+Tier 2 runs in its own process, so that the client does not delay tier 1.
 """
 from __future__ import annotations
 
 import argparse
 import asyncio
-import json
-import random
 import time
+from concurrent.futures import ProcessPoolExecutor
 
 import httpx
 from overload import summary
 
-from mlopslab import MAX_LEN, VOCAB_BUCKETS
 from mlopslab.evidence import record
 
 
-def body(rows: int, priority: int) -> bytes:
-    rng = random.Random(priority)
-    ids = [rng.randrange(1, VOCAB_BUCKETS) for _ in range(rows * MAX_LEN)]
-    return json.dumps({"parameters": {"priority": priority}, "inputs": [
-        {"name": "input_ids", "shape": [rows, MAX_LEN], "datatype": "INT64", "data": ids},
-        {"name": "attention_mask", "shape": [rows, MAX_LEN], "datatype": "INT64", "data": [1] * len(ids)}]}).encode()
+async def drive(url: str, rows: int, priority: int, conc: int, seconds: float) -> list:
+    body = {"parameters": {"priority": priority},
+            "inputs": [{"name": "x", "shape": [rows, 1], "datatype": "FP32", "data": [0.0] * rows}]}
+    out: list = []
+    stop = time.perf_counter() + seconds
+    async with httpx.AsyncClient(timeout=30, limits=httpx.Limits(max_connections=None)) as c:
+        async def one():
+            while time.perf_counter() < stop:
+                t0 = time.perf_counter()
+                try:
+                    code = (await c.post(f"{url}/v2/models/slow_intent/infer", json=body)).status_code
+                except httpx.HTTPError:
+                    code = 0
+                out.append((code, (time.perf_counter() - t0) * 1000))
+                if code != 200:
+                    await asyncio.sleep(0.05)              # a refused client backs off
+        await asyncio.gather(*[one() for _ in range(conc)])
+    return out
 
 
-async def drive(client, url, payload, conc, stop, out: list):
-    async def one():
-        while time.perf_counter() < stop:
-            t0 = time.perf_counter()
-            try:
-                code = (await client.post(url, content=payload)).status_code
-            except httpx.HTTPError:
-                code = 0
-            out.append((code, (time.perf_counter() - t0) * 1000))
-    await asyncio.gather(*[one() for _ in range(conc)])
-
-
-async def main_async(a) -> tuple[dict, dict, dict]:
-    url = f"{a.url}/v2/models/icop_intent_onnx/infer"
-    t1_body, t2_body = body(1, 1), body(32, 2)
-    alone, t1, t2 = [], [], []
-    async with httpx.AsyncClient(timeout=10, limits=httpx.Limits(max_connections=None)) as c:
-        await drive(c, url, t1_body, a.t1_concurrency, time.perf_counter() + 5, alone)
-        stop = time.perf_counter() + a.seconds
-        await asyncio.gather(drive(c, url, t1_body, a.t1_concurrency, stop, t1),
-                             drive(c, url, t2_body, a.t2_concurrency, stop, t2))
-    return summary(alone), summary(t1), summary(t2)
+def run(*args) -> list:
+    return asyncio.run(drive(*args))
 
 
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--url", default="http://localhost:8000")
-    ap.add_argument("--label", required=True, help="the queue policy of priority 2: REJECT or DELAY")
+    ap.add_argument("--label", choices=["NONE", "REJECT", "DELAY"], required=True, help="the queue policy under test")
     ap.add_argument("--seconds", type=float, default=20)
-    ap.add_argument("--t1-concurrency", type=int, default=4)
+    ap.add_argument("--t1-concurrency", type=int, default=2)
     ap.add_argument("--t2-concurrency", type=int, default=120)
     a = ap.parse_args()
-    alone, t1, t2 = asyncio.run(main_async(a))
+    p1 = 2 if a.label == "NONE" else 1
+    alone = summary(run(a.url, 1, p1, a.t1_concurrency, 5))
+    with ProcessPoolExecutor(2) as pool:
+        t2 = pool.submit(run, a.url, 32, 2, a.t2_concurrency, a.seconds + 2)
+        time.sleep(1)                                      # the queue is full before tier 1 starts
+        t1 = pool.submit(run, a.url, 1, p1, a.t1_concurrency, a.seconds)
+        t1, t2 = summary(t1.result()), summary(t2.result())
     print("tier 1 alone:   ", alone)
     print("tier 1 overload:", t1)
     print("tier 2 overload:", t2)
-    record("C05.2", f"triton_priority_{a.label.lower()}", {"priority_2_policy": a.label, "tier1_alone": alone,
-                                                           "tier1": t1, "tier2": t2}, route="gpu")
+    record("C05.2", f"triton_priority_{a.label.lower()}", {"policy": a.label, "tier1_alone": alone, "tier1": t1, "tier2": t2},
+           route="gpu")
 
 
 if __name__ == "__main__":
