@@ -13,7 +13,31 @@ checkpoint, then freeze two candidates for C03.2.
 | CPU | tiny model, 2 processes, gloo (identical code path) | 2 local processes, journal file storage | same, on local disk |
 
 Do not report GPU MFU or tokens/s from the CPU route; label CPU numbers as such.
-Prerequisites: `make venv fixtures`. Cluster runs: `MLFLOW_TRACKING_URI=http://mlflow.mlops.svc:5000`.
+Prerequisites: `make venv fixtures`. Cluster runs: `MLFLOW_TRACKING_URI=http://mlflow.mlops.svc:5000`
+(set in the manifests), C01.1's namespaces and queues, and `COURSE_IMAGE` (C02.1 Step 3) for the HPO Job.
+
+## GPU route: requirements and run times
+
+| Need | Value |
+|---|---|
+| GPU | 2 on one node, 4 GB of memory used on each |
+| Driver | 570.26 or newer for the GPU image (CUDA 12.8); 580.65.06 for `torchrun` from `.venv` (CUDA 13) |
+| Cluster | 3 CPU and 12 GB of memory free on the GPU node |
+| Disk | 11 GB for the GPU image, 60 GB for the two volumes |
+
+Tested on 31 December 2026: 2 x RTX 4090 (48 GB each), driver 580.95.05 (CUDA 13.0), 46 vCPU, 98 GB RAM,
+Ubuntu 22.04, a kind cluster with the real GPUs (nvkind). Command time only, without reading:
+
+| Step | Time |
+|---|---|
+| 1 small model, both strategies | 45 s |
+| 1 GPU image | 12-13 min the first time, with the push |
+| 1 DistilBERT, both strategies | 7-8 min |
+| 2 HPO, local | 2 min |
+| 2 HPO, cluster | 1 min |
+| 3 kill and resume, local | 50 s |
+| 3 kill and resume, cluster | 3-4 min |
+| 4 freeze candidates | 25 s |
 
 ## Step 1 - DDP versus FSDP2 (30 min)
 
@@ -53,6 +77,13 @@ done
 MLOPS_ROUTE=gpu python train/record.py compare --runs out/ddp.json out/fsdp2.json
 ```
 
+DistilBERT on the test machine:
+
+| Strategy | F1 | Samples/s | Peak memory, rank 0 |
+|---|---|---|---|
+| DDP | 0.9243 | 492 | 2221 MB |
+| FSDP2 | 0.9243 | 316 | 1466 MB |
+
 Same seed and data, so F1 matches. Read the throughput and memory columns:
 FSDP2 shards parameters, gradients and optimizer state, so on a model that fits
 one device it pays communication for memory it did not need. When does that
@@ -70,9 +101,14 @@ wait
 python train/hpo.py confirm --study c031 --seeds 1 2 3
 ```
 
-GPU/cluster route: copy the PostgreSQL secret into your namespace
-(`kubectl get secret postgres-auth -n mlops -o json | jq '.metadata = {name: "postgres-auth", namespace: "team-a"}' | kubectl apply -f -`)
-and run `manifests/hpo-workers.yaml` with `COURSE_IMAGE` substituted.
+GPU/cluster route: copy the PostgreSQL secret into your namespace, then run two workers as a Job:
+
+```bash
+kubectl get secret postgres-auth -n mlops -o json | jq '.metadata = {name: "postgres-auth", namespace: "team-a"}' | kubectl apply -f -
+sed "s#COURSE_IMAGE#$COURSE_IMAGE#" manifests/hpo-workers.yaml | kubectl apply -f -
+kubectl -n team-a wait --for=condition=Complete job/c031-hpo --timeout=15m
+kubectl -n team-a logs -l job-name=c031-hpo --tail=3
+```
 
 Look at: pruned versus complete trials, the nested runs under each worker in
 MLflow, and `selection_optimism` (best trial minus the mean of three fresh
@@ -93,8 +129,14 @@ cat ckpt/run1/latest        # step directory name, relative to --ckpt-dir
 python train/record.py recovery --baseline out/base.json --recovered out/recovered.json --tolerance 0.01
 ```
 
-GPU route: start from an empty volume, then run the Step 1 `sed` line with `S=ddp` and `KILL_AT` replaced by `70`:
-`kubectl -n team-a delete job/c031-train-ddp job/c031-train-fsdp2 pvc/c031-ckpt`.
+GPU route: start from an empty volume, then the Step 1 Job with a kill at step 70:
+
+```bash
+kubectl -n team-a delete job/c031-train-ddp job/c031-train-fsdp2 pvc/c031-ckpt
+sed -e "s#COURSE_GPU_IMAGE#$COURSE_GPU_IMAGE#" -e "s/STRATEGY/ddp/g" -e "s/KILL_AT/70/" manifests/ddp-single-node.yaml | kubectl apply -f -
+kubectl -n team-a wait --for=condition=Complete job/c031-train-ddp --timeout=15m
+kubectl -n team-a logs job/c031-train-ddp | grep -E 'injected failure|resumed from'
+```
 
 Read the log: rank 1 dies at step 70, torchrun restarts both ranks, training
 resumes at step 60 from the last *complete* asynchronous save. Read the code
@@ -137,6 +179,8 @@ candidate from the pipeline, not a notebook".
 - The `WARNING mlflow.pytorch` pickle message on every run is expected (see the note after Step 4).
 - `code.git_sha` is tagged `-dirty` as soon as you have uncommitted edits; that is the intended signal.
 - Restart fails with `Gloo connectFullMesh failed`: the restarted ranks read stale store keys. `setup()` in `train.py` gives every attempt its own prefix; keep it, and launch with `--standalone`.
+- The training Job stays suspended: its CPU request is above its limit (team-a's default limit is 1) or above the queue's quota; see `kubectl -n team-a describe workload`.
+- `operator torchvision::nms does not exist`: pip replaced the image's torch. Build from `Dockerfile.gpu`, which keeps its version.
 - Hang at the first checkpoint: you removed `process_group=ckpt_pg`; async saves and training collectives must not share a group.
 - `UnboundLocalError: loss` after resume: you resumed past a whole epoch; fixed in this code by tracking `last_loss`.
 - MLflow `filesystem tracking backend is in maintenance mode`: use the SQLite default from `mlopslab.tracking`, or the course server.
