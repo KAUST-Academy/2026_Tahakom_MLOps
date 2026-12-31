@@ -51,6 +51,8 @@ def llm_judge(question: str, r1: str, r2: str) -> str:
     body = {"model": os.environ.get("JUDGE_MODEL", "judge"), "temperature": 0, "max_tokens": 8,
             "messages": [{"role": "user", "content": PROMPT.format(
                 facts="\n".join(f"- {f['en']}" for f in FACTS.values()), question=question, r1=r1, r2=r2)}]}
+    if "qwen3" in body["model"].lower():      # it thinks before it answers: 8 tokens would end inside <think>
+        body["chat_template_kwargs"] = {"enable_thinking": False}
     headers = {"Authorization": f"Bearer {os.environ.get('JUDGE_API_KEY', 'none')}"}
     try:
         resp = httpx.post(f"{base}/chat/completions", json=body, headers=headers, timeout=60)
@@ -61,7 +63,7 @@ def llm_judge(question: str, r1: str, r2: str) -> str:
     resp.raise_for_status()
     text = resp.json()["choices"][0]["message"]["content"]
     text = re.sub(r"<think>.*?</think>", "", text, flags=re.S).strip().upper()
-    return "1" if text.startswith("1") else "2" if text.startswith("2") else "TIE"
+    return next((v for v in ("1", "2", "TIE") if text.startswith(v)), "unparsed")
 
 
 def heuristic_judge(question: str, r1: str, r2: str) -> str:
@@ -89,7 +91,7 @@ def main() -> None:
     items = [json.loads(x) for x in (HERE / "fixtures/judge_pairs.jsonl").read_text().splitlines()]
     human = {x["id"]: x["human"] for x in map(json.loads, (HERE / "fixtures/human_labels.jsonl").read_text().splitlines())}
 
-    rows, consistent = [], 0
+    rows, consistent, unparsed = [], 0, 0
     for it in items:
         first = judge(it["question"], it["response_a"], it["response_b"])      # 1 -> A
         second = judge(it["question"], it["response_b"], it["response_a"])     # 1 -> B
@@ -97,6 +99,7 @@ def main() -> None:
         v2 = {"1": "B", "2": "A"}.get(second, "tie")
         final = v1 if v1 == v2 else "tie"
         consistent += v1 == v2
+        unparsed += (first == "unparsed") + (second == "unparsed")
         rows.append({"id": it["id"], "flaw": it["flaw"], "order_ab": v1, "order_ba": v2, "final": final,
                      "reference": it["reference_better"]})
     acc_vs_ref = sum(r["final"] == r["reference"] for r in rows) / len(rows)
@@ -109,12 +112,14 @@ def main() -> None:
         d[0] += r["final"] == r["reference"]
         d[1] += 1
     result = {"judge": a.judge, "prompt_version": PROMPT_VERSION, "judge_model": os.environ.get("JUDGE_MODEL"),
-              "n_items": len(rows), "position_swap_consistency": round(consistent / len(rows), 3),
+              "n_items": len(rows), "unparsed_answers": unparsed, "position_swap_consistency": round(consistent / len(rows), 3),
               "accuracy_vs_reference": round(acc_vs_ref, 3), "kappa": round(kappa, 3), "n_human": len(ids),
               "accuracy_by_flaw": {k: round(v[0] / v[1], 3) for k, v in by_flaw.items()}, "items": rows}
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     Path(a.out).write_text(json.dumps(result, indent=2))
     print(json.dumps({k: v for k, v in result.items() if k != "items"}, indent=2))
+    if unparsed:
+        print(f"WARNING: {unparsed} of {2 * len(rows)} answers were not 1, 2 or TIE and count as ties: do not read the scores")
     payload = {k: v for k, v in result.items() if k != "items"}
     if a.judge == "heuristic" and a.evidence_lab != "C03.2":
         payload["evidence_label"] = "rehearsal"            # mechanics only, not a judge of quality
