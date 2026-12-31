@@ -245,8 +245,11 @@ def main() -> None:
         import mlflow
 
         if is_hf:
-            eval_model = model.module if hasattr(model, "module") else model
-            eval_model.cpu()
+            from transformers import AutoModelForSequenceClassification
+
+            # A fresh copy, like the tiny model: an FSDP2 model evaluated on rank 0 alone waits for rank 1 forever.
+            eval_model = AutoModelForSequenceClassification.from_pretrained(a.model_path, num_labels=len(INTENTS))
+            eval_model.load_state_dict(full)
         else:
             eval_model = TinyIntentModel(dropout=a.dropout)
             eval_model.load_state_dict(full)

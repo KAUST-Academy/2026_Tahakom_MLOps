@@ -29,8 +29,29 @@ mlflow ui --backend-store-uri sqlite:///../../mlflow.db --port 5055   # open bot
 Use `--port 5055`: on macOS port 5000 is the AirPlay Receiver (the browser gets a 403) and 5001
 is the course's local registry. Open http://127.0.0.1:5055, stop the UI with Ctrl-C.
 
-GPU route: render `manifests/ddp-single-node.yaml` with `STRATEGY=ddp|fsdp2` and
-`KILL_AT=-1`, run both, then `kubectl cp` the two `summary.json` files to `out/`.
+GPU route, DistilBERT in the cluster. Once, the GPU image and the model volume (needs C01.1's namespaces and queues):
+
+```bash
+docker build -f ../../Dockerfile.gpu -t $REGISTRY/mlops-labs-gpu:dev ../.. && docker push $REGISTRY/mlops-labs-gpu:dev
+export COURSE_GPU_IMAGE=$(docker buildx imagetools inspect $REGISTRY/mlops-labs-gpu:dev --format '{{json .Manifest}}' \
+    | jq -r '"'$REGISTRY'/mlops-labs-gpu@" + .digest')
+pip install huggingface_hub && python ../../scripts/fetch_assets.py --only distilbert
+kubectl apply -f manifests/course-assets.yaml
+kubectl -n team-a wait pod/assets-loader --for=condition=Ready --timeout=120s
+kubectl -n team-a cp ../../assets/distilbert assets-loader:/assets/
+kubectl -n team-a delete pod assets-loader
+```
+
+Then both strategies:
+
+```bash
+for S in ddp fsdp2; do
+  sed -e "s#COURSE_GPU_IMAGE#$COURSE_GPU_IMAGE#" -e "s/STRATEGY/$S/g" -e "s/KILL_AT/-1/" manifests/ddp-single-node.yaml | kubectl apply -f -
+  kubectl -n team-a wait --for=condition=Complete job/c031-train-$S --timeout=15m
+  kubectl -n team-a logs job/c031-train-$S | grep '^{"run_id"' > out/$S.json
+done
+MLOPS_ROUTE=gpu python train/record.py compare --runs out/ddp.json out/fsdp2.json
+```
 
 Same seed and data, so F1 matches. Read the throughput and memory columns:
 FSDP2 shards parameters, gradients and optimizer state, so on a model that fits
@@ -71,6 +92,9 @@ torchrun --standalone --nproc_per_node 2 --max-restarts 1 train/train.py --strat
 cat ckpt/run1/latest        # step directory name, relative to --ckpt-dir
 python train/record.py recovery --baseline out/base.json --recovered out/recovered.json --tolerance 0.01
 ```
+
+GPU route: start from an empty volume, then run the Step 1 `sed` line with `S=ddp` and `KILL_AT` replaced by `70`:
+`kubectl -n team-a delete job/c031-train-ddp job/c031-train-fsdp2 pvc/c031-ckpt`.
 
 Read the log: rank 1 dies at step 70, torchrun restarts both ranks, training
 resumes at step 60 from the last *complete* asynchronous save. Read the code
