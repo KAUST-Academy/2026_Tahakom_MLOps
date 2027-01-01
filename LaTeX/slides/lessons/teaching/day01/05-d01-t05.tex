@@ -323,16 +323,27 @@ Untested loss, congestion or MTU settings. Sharing a fabric without QoS.
 \mlopsFrameContext{v7-day01-core-027}
 
 \begin{frame}[label=v7-day01-core-027]{Designing a Representative Storage Benchmark}
-\begingroup
-\overviewstyle
-\overviewlead{Reproduce the workload's access pattern and environment so you can use measured throughput and latency to size storage.}
-\begin{traininggrid}{2}
-\trainingcard[\mlopsCardGridHeight]{Workload specification}{Specify file size, access pattern, concurrency, and the storage tier.}
-\trainingcard[\mlopsCardGridHeight]{Cold and warm reads}{Measure cold and warm reads separately.}
-\trainingcard[\mlopsCardGridHeight]{Repeatable environment}{Record the environment and repeat enough runs to expose variability.}
-\trainingcard[\mlopsCardGridHeight]{Relevant measurements}{Report workload-relevant throughput and latency rather than one headline number.}
-\end{traininggrid}
-\endgroup
+\begin{referencecanvas}
+\toolLead{Measure training reads and checkpoint writes separately to identify storage bottlenecks.}
+\fill[refPale,rounded corners=2.5pt] (0.00,0.66) rectangle +(7.18,1.61);
+\node[ref text,align=flush left,font=\toolBodyFont,text=refMuted,text width=6.80cm] at (0.19,0.81) {{\toolHeadFont\color{refPurpleInk}Workload specification}\mlopsCardBreak Use eight nodes with four readers each. Read shuffled 256 MiB shards from the training storage tier.};
+\fill[refPale,rounded corners=2.5pt] (7.42,0.66) rectangle +(7.18,1.61);
+\node[ref text,align=flush left,font=\toolBodyFont,text=refMuted,text width=6.80cm] at (7.61,0.81) {{\toolHeadFont\color{refPurpleInk}Cold and warm reads}\mlopsCardBreak Read the same shards with a cold and then warm client cache. Record which storage or server caches remain active.};
+\fill[refPale,rounded corners=2.5pt] (0.00,2.44) rectangle +(7.18,1.61);
+\node[ref text,align=flush left,font=\toolBodyFont,text=refMuted,text width=6.80cm] at (0.19,2.59) {{\toolHeadFont\color{refPurpleInk}Repeatable environment}\mlopsCardBreak Keep hardware, network, storage and software fixed. Repeat each test five times and report the variation.};
+\fill[refPale,rounded corners=2.5pt] (7.42,2.44) rectangle +(7.18,1.61);
+\node[ref text,align=flush left,font=\toolBodyFont,text=refMuted,text width=6.80cm] at (7.61,2.59) {{\toolHeadFont\color{refPurpleInk}Relevant measurements}\mlopsCardBreak Track throughput, p95 read latency and GPU wait time. Time a blocking 0.98 TB write after 1,800 s of training.};
+\node[anchor=north west,inner sep=0pt,text=refInk,font=\toolBodyFont] at (0.00,4.20) {%
+  \def\mlopsTablePadding{0pt}%
+  \begin{tabular}{>{\centering\arraybackslash}m{4.95cm}>{\centering\arraybackslash}m{3.57cm}>{\centering\arraybackslash}m{3.53cm}>{\centering\arraybackslash}m{2.55cm}}
+    \rowcolor{refSkyPale}\rule[-.11cm]{0pt}{0.365cm}\textbf{Measurement} & \textbf{Actual} & \textbf{Required} & \textbf{Result} \\
+    \rowcolor{dgCloud!65}\rule[-.11cm]{0pt}{0.365cm}Write duration & 49 s & $\leq$ 36.7 s & \textcolor{refRose}{\textbf{Fail}} \\
+    \rowcolor{dgCloud!30}\rule[-.11cm]{0pt}{0.365cm}Checkpoint overhead & 2.65\% & $\leq 2\%$ & \textcolor{refRose}{\textbf{Fail}} \\
+    \rowcolor{dgCloud!65}\rule[-.11cm]{0pt}{0.365cm}Sustained throughput & 20 GB/s & $\geq$ 26.7 GB/s & \textcolor{refRose}{\textbf{Fail}} \\
+  \end{tabular}};
+\fill[brandaccent!13,rounded corners=2.5pt] (0.00,5.91) rectangle +(14.60,0.97);
+\node[ref text,align=flush left,font=\toolBodyFont,text=refInk,text width=14.20cm] at (0.20,6.07) {\textbf{Overhead}\enspace $49/(1800+49)=2.65\%$. A 2\% limit allows $1800 \times 0.02 / 0.98 \approx 36.7$ s.\\\textbf{Required write rate}\enspace $980\ \mathrm{GB}/36.7\ \mathrm{s}\approx\mathbf{26.7\ GB/s}$ if other delays are negligible.};
+\end{referencecanvas}
 \end{frame}
 
 \mlopsFrameContext{v64-code-05-d01-t05}

@@ -262,16 +262,27 @@ p6-b300 (8x B300) & 112.32 & 14.04\\
 \mlopsFrameContext{v7-day01-core-035}
 
 \begin{frame}[label=v7-day01-core-035]{Testing Service Recovery and Data Restoration}
-\begingroup
-\overviewstyle
-\overviewlead{Use recovery drills to check whether service and data recovery meet the agreed targets.}
-\begin{traininggrid}{2}
-\trainingcard[\mlopsCardGridHeight]{Replica failure}{Stop a replica and confirm that the service stays available.}
-\trainingcard[\mlopsCardGridHeight]{Job interruption}{Interrupt a Job and verify a safe retry or checkpoint resume.}
-\trainingcard[\mlopsCardGridHeight]{Artifact restore}{Restore a versioned artifact and confirm its digest.}
-\trainingcard[\mlopsCardGridHeight]{Contract comparison}{Compare observed recovery with the agreed service contract.}
-\end{traininggrid}
-\endgroup
+\begin{referencecanvas}
+\toolLead{Use a controlled drill to verify service availability, recoverable data and model behavior.}
+\fill[refPale,rounded corners=2.5pt] (0.00,0.62) rectangle +(7.18,1.67);
+\node[ref text,align=flush left,font=\toolBodyFont,text=refMuted,text width=6.80cm] at (0.19,0.77) {{\toolHeadFont\color{refPurpleInk}Replica failure}\mlopsCardBreak Stop one of three replicas under load. Measure errors, latency and time until the new replica is ready.};
+\fill[refPale,rounded corners=2.5pt] (7.42,0.62) rectangle +(7.18,1.67);
+\node[ref text,align=flush left,font=\toolBodyFont,text=refMuted,text width=6.80cm] at (7.61,0.77) {{\toolHeadFont\color{refPurpleInk}Job interruption}\mlopsCardBreak Interrupt training. Verify that the job resumes at the first step after the last completed checkpoint and publishes one valid final result.};
+\fill[refPale,rounded corners=2.5pt] (0.00,2.46) rectangle +(7.18,1.67);
+\node[ref text,align=flush left,font=\toolBodyFont,text=refMuted,text width=6.80cm] at (0.19,2.61) {{\toolHeadFont\color{refPurpleInk}Artifact restore}\mlopsCardBreak Restore model v12. Verify its SHA-256 digest against the registry and test a known request.};
+\fill[refPale,rounded corners=2.5pt] (7.42,2.46) rectangle +(7.18,1.67);
+\node[ref text,align=flush left,font=\toolBodyFont,text=refMuted,text width=6.80cm] at (7.61,2.61) {{\toolHeadFont\color{refPurpleInk}Contract comparison}\mlopsCardBreak Check downtime against the recovery time objective (RTO) and the age of restored data at failure against the recovery point objective (RPO).};
+\node[anchor=north west,inner sep=0pt,text=refInk,font=\toolBodyFont] at (0.00,4.30) {%
+  \def\mlopsTablePadding{0pt}%
+  \begin{tabular}{>{\centering\arraybackslash}m{4.95cm}>{\centering\arraybackslash}m{3.57cm}>{\centering\arraybackslash}m{3.53cm}>{\centering\arraybackslash}m{2.55cm}}
+    \rowcolor{refSkyPale}\rule[-.11cm]{0pt}{0.355cm}\textbf{Recovery test} & \textbf{Target} & \textbf{Observed} & \textbf{Result} \\
+    \rowcolor{dgCloud!65}\rule[-.11cm]{0pt}{0.355cm}Service recovery (RTO) & $\leq$ 5 min & 4 min & \textcolor{refGreenInk}{\textbf{Pass}} \\
+    \rowcolor{dgCloud!30}\rule[-.11cm]{0pt}{0.355cm}Data loss (RPO) & $\leq$ 10 min & 12 min & \textcolor{refRose}{\textbf{Fail}} \\
+    \rowcolor{dgCloud!65}\rule[-.11cm]{0pt}{0.355cm}Artifact integrity & Exact match & Match & \textcolor{refGreenInk}{\textbf{Pass}} \\
+    \rowcolor{dgCloud!30}\rule[-.11cm]{0pt}{0.355cm}Functional test & Expected response & Matched & \textcolor{refGreenInk}{\textbf{Pass}} \\
+  \end{tabular}};
+\node[ref text,align=flush left,font=\toolNodeFont,text=refMuted,text width=14.57cm] at (0.02,6.44) {\textbf{Missed RPO}\quad Check backup frequency, replication lag and the latest usable recovery point.};
+\end{referencecanvas}
 \end{frame}
 
 \mlopsFrameContext{v64-code-07-d01-t06}
