@@ -34,17 +34,56 @@
 \mlopsFrameContext{v7-day02-core-070}
 
 \begin{frame}[label=v7-day02-core-070]{Recording the Pipeline Run Manifest}
-\begingroup
-\overviewstyle
-\overviewlead{A run manifest records which data, code and environment produced each output so operators can reconstruct the run.}
-\begin{traininggrid}{3}
-\trainingcard[\mlopsCardChainHeight]{Input identity}{Data identity describes the exact input snapshot or content.}
-\trainingcard[\mlopsCardChainHeight]{Executable identity}{Record which code and environment versions ran the transformation.}
-\trainingcard[\mlopsCardChainHeight]{Output identities}{Record the identifier of each artifact the run produced.}
-\end{traininggrid}
-\vspace{\mlopsGapBlock}
-\trainingband{Reproduction manifest}{List the input, code, environment and output identifiers together so others can reproduce and audit the run.}
-\endgroup
+\begin{referencecanvas}
+\refineLead{A run manifest links an input snapshot to the code, environment and artifacts used in production.}
+\fill[dgCloud,rounded corners=2pt] (0.000,0.850) rectangle +(4.713,1.900);
+\node[ref text,align=flush left,font=\refineBodyFont,text=refMuted,text width=4.353cm] at (0.180,0.995) {{\refineHeadFont\color{refPurpleInk}Input identity}\mlopsCardBreak Record the source snapshot, January 15 partition and full content digest for dataset-v12.};
+\fill[dgCloud,rounded corners=2pt] (4.943,0.850) rectangle +(4.713,1.900);
+\node[ref text,align=flush left,font=\refineBodyFont,text=refMuted,text width=4.353cm] at (5.123,0.995) {{\refineHeadFont\color{refPurpleInk}Executable identity}\mlopsCardBreak Capture the Git revision, image digest, dependency versions and training parameters.};
+\fill[dgCloud,rounded corners=2pt] (9.887,0.850) rectangle +(4.713,1.900);
+\node[ref text,align=flush left,font=\refineBodyFont,text=refMuted,text width=4.353cm] at (10.067,0.995) {{\refineHeadFont\color{refPurpleInk}Output identities}\mlopsCardBreak Record the feature snapshot, model, evaluation metrics and validation report.};
+\fill[refSkyPale] (0,2.890) rectangle +(14.6,.359);
+\node[anchor=west,inner sep=0pt,font=\refineBodyFont\bfseries,text=refMuted] at (0.16,3.071) {Manifest field};
+\node[anchor=west,inner sep=0pt,font=\refineBodyFont\bfseries,text=refMuted] at (4.91,3.071) {Example value};
+\node[anchor=west,inner sep=0pt,font=\refineBodyFont\bfseries,text=refMuted] at (8.51,3.071) {What it identifies};
+\fill[dgCloud!70] (0,3.252) rectangle +(14.6,.359);
+\node[anchor=west,inner sep=0pt,font=\refineBodyFont,text=refMuted] at (0.16,3.433) {\texttt{pipeline\_run\_id}};
+\node[anchor=west,inner sep=0pt,font=\refineBodyFont,text=refMuted] at (4.91,3.433) {pipeline-015};
+\node[anchor=west,inner sep=0pt,font=\refineBodyFont,text=refMuted] at (8.51,3.433) {Overall workflow execution};
+\fill[dgCloud!35] (0,3.614) rectangle +(14.6,.359);
+\node[anchor=west,inner sep=0pt,font=\refineBodyFont,text=refMuted] at (0.16,3.795) {\texttt{input\_version}};
+\node[anchor=west,inner sep=0pt,font=\refineBodyFont,text=refMuted] at (4.91,3.795) {dataset-v12};
+\node[anchor=west,inner sep=0pt,font=\refineBodyFont,text=refMuted] at (8.51,3.795) {Accepted input snapshot};
+\fill[dgCloud!70] (0,3.976) rectangle +(14.6,.359);
+\node[anchor=west,inner sep=0pt,font=\refineBodyFont,text=refMuted] at (0.16,4.157) {\texttt{code\_revision}};
+\node[anchor=west,inner sep=0pt,font=\refineBodyFont,text=refMuted] at (4.91,4.157) {a91f2c};
+\node[anchor=west,inner sep=0pt,font=\refineBodyFont,text=refMuted] at (8.51,4.157) {Transformation code};
+\fill[dgCloud!35] (0,4.338) rectangle +(14.6,.359);
+\node[anchor=west,inner sep=0pt,font=\refineBodyFont,text=refMuted] at (0.16,4.519) {\texttt{image\_digest}};
+\node[anchor=west,inner sep=0pt,font=\refineBodyFont,text=refMuted] at (4.91,4.519) {\texttt{sha256:7ac\ldots}};
+\node[anchor=west,inner sep=0pt,font=\refineBodyFont,text=refMuted] at (8.51,4.519) {Runtime image};
+\fill[dgCloud!70] (0,4.700) rectangle +(14.6,.359);
+\node[anchor=west,inner sep=0pt,font=\refineBodyFont,text=refMuted] at (0.16,4.881) {\texttt{feature\_run\_id}};
+\node[anchor=west,inner sep=0pt,font=\refineBodyFont,text=refMuted] at (4.91,4.881) {run-042};
+\node[anchor=west,inner sep=0pt,font=\refineBodyFont,text=refMuted] at (8.51,4.881) {Feature computation};
+\fill[dgCloud!35] (0,5.062) rectangle +(14.6,.359);
+\node[anchor=west,inner sep=0pt,font=\refineBodyFont,text=refMuted] at (0.16,5.243) {\texttt{feature\_version}};
+\node[anchor=west,inner sep=0pt,font=\refineBodyFont,text=refMuted] at (4.91,5.243) {features-v3};
+\node[anchor=west,inner sep=0pt,font=\refineBodyFont,text=refMuted] at (8.51,5.243) {Output of run-042};
+\fill[dgCloud!70] (0,5.424) rectangle +(14.6,.359);
+\node[anchor=west,inner sep=0pt,font=\refineBodyFont,text=refMuted] at (0.16,5.605) {\texttt{training\_run\_id}};
+\node[anchor=west,inner sep=0pt,font=\refineBodyFont,text=refMuted] at (4.91,5.605) {run-081};
+\node[anchor=west,inner sep=0pt,font=\refineBodyFont,text=refMuted] at (8.51,5.605) {Training using features-v3};
+\fill[dgCloud!35] (0,5.786) rectangle +(14.6,.359);
+\node[anchor=west,inner sep=0pt,font=\refineBodyFont,text=refMuted] at (0.16,5.967) {\texttt{model\_version}};
+\node[anchor=west,inner sep=0pt,font=\refineBodyFont,text=refMuted] at (4.91,5.967) {model-v8};
+\node[anchor=west,inner sep=0pt,font=\refineBodyFont,text=refMuted] at (8.51,5.967) {Output of run-081};
+\fill[dgCloud!70] (0,6.148) rectangle +(14.6,.359);
+\node[anchor=west,inner sep=0pt,font=\refineBodyFont,text=refMuted] at (0.16,6.329) {\texttt{validation\_status}};
+\node[anchor=west,inner sep=0pt,font=\refineBodyFont,text=refMuted] at (4.91,6.329) {passed};
+\node[anchor=west,inner sep=0pt,font=\refineBodyFont,text=refMuted] at (8.51,6.329) {Input checks passed};
+\node[ref text,align=flush left,font=\refineBodyFont,text=refMuted,text width=14.600cm] at (0,6.64) {\textbf{Production example}\quad Store full identifiers in the manifest. The display abbreviates revisions and digests.};
+\end{referencecanvas}
 \end{frame}
 
 \mlopsFrameContext{v30-intro-dvc}
@@ -92,32 +131,85 @@
 
 \begin{frame}[label=v7-day02-core-072]{Publishing lakeFS Data and Pinning Training Versions}
 \begin{referencecanvas}
-\refineLead{A failed validation must leave the shared dataset and existing training references unchanged.}
-\refineBox{main}{0}{1.08}{4.3}{1.7}{dgIce}{Accepted state C0}{The shared branch points to C0. An accepted tag resolves to C0 and a training manifest records its commit ID.}
-\refineBox{candidate}{5.15}{1.08}{4.3}{1.7}{dgIce}{Candidate branch C1}{Ingest and transform on an isolated logical branch. Commit the candidate and evaluate the versioned validation suite.}
-\refineBox{fail}{10.3}{1.08}{4.3}{1.7}{refRosePale}{Rejected candidate}{A quality rule fails. Keep validation results on C1 and let other consumers continue reading C0.}
-\draw[refine arrow] (main.east)--(candidate.west);\draw[refine arrow] (candidate.east)--(fail.west);
-\refineBox{pass}{0}{3.45}{7.0}{1.45}{dgLilac}{Controlled publication C2}{Correct the data, validate C2 and follow the required approval process before merging it. Tag the accepted state and record the resolved commit in new training runs.}
-\refineBox{identity}{7.6}{3.45}{7.0}{1.45}{dgLilac}{Branch versus training reference}{The branch can advance. Pin the immutable commit for reproduction and protect accepted tags and retained objects under policy.}
-\refineBand{5.32}{Logical branching avoids an up-front copy of the full dataset. lakeFS can version mixed object trees; validate engine integration, retention and edition-specific controls.}
+\refineLead{Validate a lakeFS branch while training runs keep reading their pinned commit.}
+\fill[dgCloud,rounded corners=2pt] (0.000,0.780) rectangle +(4.713,1.810);
+\node[ref text,align=flush left,font=\refineBodyFont,text=refMuted,text width=4.353cm] at (0.180,0.925) {{\refineHeadFont\color{refPurpleInk}Accepted state C0}\mlopsCardBreak The shared branch points to C0. The training manifest pins C0 even if the branch moves.};
+\fill[dgCloud,rounded corners=2pt] (4.943,0.780) rectangle +(4.713,1.810);
+\node[ref text,align=flush left,font=\refineBodyFont,text=refMuted,text width=4.353cm] at (5.123,0.925) {{\refineHeadFont\color{refPurpleInk}Candidate commit C1}\mlopsCardBreak Commit the data as C1 on a candidate branch. Validate C1 before merging.};
+\fill[dgCloud,rounded corners=2pt] (9.887,0.780) rectangle +(4.713,1.810);
+\node[ref text,align=flush left,font=\refineBodyFont,text=refMuted,text width=4.353cm] at (10.067,0.925) {{\refineHeadFont\color{refPurpleInk}Rejected candidate}\mlopsCardBreak Keep the failed report linked to C1. Consumers continue to read C0 until a replacement passes.};
+\node[dg panel,dg input,minimum width=3.290cm,minimum height=0.960cm,align=center,font=\toolNodeFont,inner sep=1pt,outer sep=0pt] (flow0) at (1.645,3.440) {\textbf{C0}\\Shared state};
+\node[dg panel,draw=refRose,fill=refRose!9,text=dgInk,minimum width=3.290cm,minimum height=0.960cm,align=center,font=\toolNodeFont,inner sep=1pt,outer sep=0pt] (flow1) at (5.415,3.440) {\textbf{C1}\\Validation fails};
+\node[dg panel,dg logic,minimum width=3.290cm,minimum height=0.960cm,align=center,font=\toolNodeFont,inner sep=1pt,outer sep=0pt] (flow2) at (9.185,3.440) {\textbf{C2}\\Commit fixes and retest};
+\node[dg panel,dg component,minimum width=3.290cm,minimum height=0.960cm,align=center,font=\toolNodeFont,inner sep=1pt,outer sep=0pt] (flow3) at (12.955,3.440) {\textbf{Merge if approved}\\Pin resulting commit};
+\draw[refine arrow] (flow0.east) -- (flow1.west);
+\draw[refine arrow] (flow1.east) -- (flow2.west);
+\draw[refine arrow] (flow2.east) -- (flow3.west);
+\node[dg panel,dg outside,minimum width=3.280cm,minimum height=0.720cm,align=center,font=\toolNodeFont,inner sep=1pt,outer sep=0pt] (existing) at (1.650,4.720) {Existing run pins C0};
+\node[dg panel,dg outside,minimum width=3.280cm,minimum height=0.720cm,align=center,font=\toolNodeFont,inner sep=1pt,outer sep=0pt] (newrun) at (12.950,4.720) {New run pins merge};
+\draw[refine control] (existing.north) -- (flow0.south);
+\draw[refine control] (newrun.north) -- (flow3.south);
+\node[ref text,align=flush left,font=\refineBodyFont,text=refMuted,text width=7.300cm] at (3.640,4.310) {Commit repairs as C2 on the same branch. Merge only after approval. Tag the accepted state and record the resolved commit ID.};
+\fill[brandaccent!13,rounded corners=2pt] (0,5.460) rectangle +(14.6,0.890);
+\node[font=\refineBodyFont,text=dgInk,align=flush left,text width=14.16cm,inner sep=0pt] at (7.3,5.905) {\textbf{Retention}\quad Branches share unchanged objects. Protect accepted tags and retain all referenced objects so a training run can still retrieve its original data.};
 \canvasSource{Source: lakeFS branching, commits, merges and reproducible reads.}
 \end{referencecanvas}
-
 \end{frame}
 
 \mlopsFrameContext{v7-day02-core-073}
 
 \begin{frame}[label=v7-day02-core-073]{Keeping Reviewed Dataset Versions Reproducible}
-\begingroup
-\overviewstyle
-\overviewlead{Record which dataset version passed review so later runs can retrieve it even if the storage path changes.}
-\begin{trainingflowrow}[standard]
-\trainingflowcard{1 Retain immutable data}{Retain immutable snapshots or content digests.}
-\trainingflowcard{2 Link training lineage}{Link the snapshot to the training run and the produced model.}
-\trainingflowcard{3 Define retention}{State the retention policy and preserve what is required for reproduction.}
-\trainingflowcard{4 Verify reconstruction}{Check that the recorded input can still be reconstructed.}
-\end{trainingflowrow}
-\endgroup
+\begin{referencecanvas}
+\refineLead{Test whether a clean environment can retrieve the approved dataset and verify its contents.}
+\refineBox{card0}{0.000}{0.870}{3.305}{2.570}{dgIce}{\inlineStepTitle{1}{Retain data}}{Protect the immutable dataset-v12 snapshot and its digest from premature deletion.}
+\refineBox{card1}{3.765}{0.870}{3.305}{2.570}{dgLilac}{\inlineStepTitle{2}{Link lineage}}{Link dataset-v12 to feature run 042, training run 081 and model-v8.}
+\draw[refine arrow] (card0.east) -- (card1.west);
+\refineBox{card2}{7.530}{0.870}{3.305}{2.570}{dgMint}{\inlineStepTitle{3}{Set retention}}{Keep the data, code and runtime for the support and audit period.}
+\draw[refine arrow] (card1.east) -- (card2.west);
+\refineBox{card3}{11.295}{0.870}{3.305}{2.570}{dgCloud}{\inlineStepTitle{4}{Test a restore}}{Retrieve the snapshot and compare the schema, row count and digest with the manifest.}
+\draw[refine arrow] (card2.east) -- (card3.west);
+\fill[refSkyPale] (0.000,3.960) rectangle +(4.394,0.417);
+\node[inner sep=0pt,font=\refineBodyFont\bfseries,text=refMuted] at (2.200,4.170) {Verification};
+\fill[refSkyPale] (4.400,3.960) rectangle +(3.394,0.417);
+\node[inner sep=0pt,font=\refineBodyFont\bfseries,text=refMuted] at (6.100,4.170) {Expected};
+\fill[refSkyPale] (7.800,3.960) rectangle +(3.394,0.417);
+\node[inner sep=0pt,font=\refineBodyFont\bfseries,text=refMuted] at (9.500,4.170) {Restored};
+\fill[refSkyPale] (11.200,3.960) rectangle +(3.394,0.417);
+\node[inner sep=0pt,font=\refineBodyFont\bfseries,text=refMuted] at (12.900,4.170) {Result};
+\fill[dgCloud!70] (0.000,4.381) rectangle +(4.394,0.417);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (2.200,4.591) {Dataset version};
+\fill[dgCloud!70] (4.400,4.381) rectangle +(3.394,0.417);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (6.100,4.591) {v12};
+\fill[dgCloud!70] (7.800,4.381) rectangle +(3.394,0.417);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (9.500,4.591) {v12};
+\fill[dgCloud!70] (11.200,4.381) rectangle +(3.394,0.417);
+\node[inner sep=0pt,font=\refineBodyFont\bfseries,text=refGreenInk] at (12.900,4.591) {Match};
+\fill[dgCloud!35] (0.000,4.802) rectangle +(4.394,0.417);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (2.200,5.013) {Record count};
+\fill[dgCloud!35] (4.400,4.802) rectangle +(3.394,0.417);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (6.100,5.013) {99,750};
+\fill[dgCloud!35] (7.800,4.802) rectangle +(3.394,0.417);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (9.500,5.013) {99,750};
+\fill[dgCloud!35] (11.200,4.802) rectangle +(3.394,0.417);
+\node[inner sep=0pt,font=\refineBodyFont\bfseries,text=refGreenInk] at (12.900,5.013) {Match};
+\fill[dgCloud!70] (0.000,5.223) rectangle +(4.394,0.417);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (2.200,5.434) {Schema};
+\fill[dgCloud!70] (4.400,5.223) rectangle +(3.394,0.417);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (6.100,5.434) {v3};
+\fill[dgCloud!70] (7.800,5.223) rectangle +(3.394,0.417);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (9.500,5.434) {v3};
+\fill[dgCloud!70] (11.200,5.223) rectangle +(3.394,0.417);
+\node[inner sep=0pt,font=\refineBodyFont\bfseries,text=refGreenInk] at (12.900,5.434) {Match};
+\fill[dgCloud!35] (0.000,5.644) rectangle +(4.394,0.417);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (2.200,5.854) {Content digest};
+\fill[dgCloud!35] (4.400,5.644) rectangle +(3.394,0.417);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (6.100,5.854) {\texttt{94d\ldots}};
+\fill[dgCloud!35] (7.800,5.644) rectangle +(3.394,0.417);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (9.500,5.854) {\texttt{94d\ldots}};
+\fill[dgCloud!35] (11.200,5.644) rectangle +(3.394,0.417);
+\node[inner sep=0pt,font=\refineBodyFont\bfseries,text=refGreenInk] at (12.900,5.854) {Match};
+\node[ref text,align=flush left,font=\refineBodyFont,text=refMuted,text width=14.600cm] at (0.000,6.370) {\textbf{Restore test}\quad Compare full digests. A digest can detect changes but cannot restore missing data.};
+\end{referencecanvas}
 \end{frame}
 
 \mlopsFrameContext{v64-code-06-d02-t05}

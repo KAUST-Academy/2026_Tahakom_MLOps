@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tahakom MLOps course v6.5
+# Tahakom MLOps course v6.6
 # Bring up the C04.2 serving chart as release team-a-intent-staging, without Argo CD (kind / CPU route).
 # C08.2, C09.2 and C10.1 expect it (or, for C10.1, just the namespace and the model versions).
 #   export COURSE_IMAGE=REGISTRY/mlops-labs@sha256:...        # kind: localhost:5001/mlops-labs@sha256:...

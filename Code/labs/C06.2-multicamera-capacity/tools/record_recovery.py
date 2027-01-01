@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Tahakom MLOps course v6.5
+# Tahakom MLOps course v6.6
 """Record the stream-drop drill and the event privacy check for C06.2.
 
     python tools/record_recovery.py --drill recovery.json --reconnect-seconds 7 --events events.jsonl

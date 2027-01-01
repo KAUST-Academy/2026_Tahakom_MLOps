@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Tahakom MLOps course v6.5
+# Tahakom MLOps course v6.6
 """Build the 50-item pairwise judge set and 20 reference human labels.
 
 Each item: a customer message, two agent-assist draft replies (A, B). One is

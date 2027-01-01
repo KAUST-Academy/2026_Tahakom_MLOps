@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Tahakom MLOps course v6.5
+# Tahakom MLOps course v6.6
 """Measure the tiers: cache benefit, version invalidation, failure isolation.
 
     python bench/cache_bench.py contracts

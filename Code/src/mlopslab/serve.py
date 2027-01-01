@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.5
+# Tahakom MLOps course v6.6
 """Reference model server for the intent classifier (ONNX Runtime + FastAPI).
 
 Used from Day 4 to the capstone. It is deliberately small but production-shaped:

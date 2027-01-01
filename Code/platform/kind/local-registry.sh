@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tahakom MLOps course v6.5
+# Tahakom MLOps course v6.6
 # Course-wide local registry for the kind / CPU route (the standard kind "local registry" pattern).
 #
 #   platform/kind/local-registry.sh [cluster]        # default cluster: mlops

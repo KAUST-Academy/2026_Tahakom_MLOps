@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.5
+# Tahakom MLOps course v6.6
 # Admission rule 1: workloads in team namespaces must run images pinned by digest.
 # CI can be bypassed by `kubectl apply` from a laptop; admission cannot.
 apiVersion: kyverno.io/v1

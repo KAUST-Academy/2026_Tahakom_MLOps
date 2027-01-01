@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Tahakom MLOps course v6.5
+# Tahakom MLOps course v6.6
 """Record the cluster canary: rollout status, analysis runs and the release tuple.
 
     python tools/record_cluster.py --namespace team-a-staging --rollout intent --rollback-seconds 4

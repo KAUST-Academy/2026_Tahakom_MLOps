@@ -9,16 +9,36 @@
 \mlopsFrameContext{v7-day02-core-050}
 
 \begin{frame}[label=v7-day02-core-050]{Scheduling Workflows from Data Events}
-\begingroup
-\overviewstyle
-\overviewlead{Declare which data updates trigger each workflow and record the version of the data that triggered each run.}
-\begin{trainingflowrow}[standard]
-\trainingflowcard{1 Observe asset update}{An upstream asset update can trigger downstream work.}
-\trainingflowcard{2 Declare dependency}{Represent the data dependency explicitly rather than guessing its arrival time.}
-\trainingflowcard{3 Link data identity}{Record which data version triggered each scheduling event.}
-\trainingflowcard{4 Test event failures}{Test late, repeated, and missing events.}
-\end{trainingflowrow}
-\endgroup
+\begin{referencecanvas}
+\refineLead{Trigger feature computation when the required inputs arrive, even if a producer finishes later than expected.}
+\refineBox{card0}{0.000}{0.830}{3.305}{2.490}{dgIce}{\inlineStepTitle{1}{Observe update}}{At 02:15 UTC, a producer publishes a validated partition and emits a completion event.}
+\refineBox{card1}{3.765}{0.830}{3.305}{2.490}{dgLilac}{\inlineStepTitle{2}{Declare inputs}}{Wait for both the partition and its reference data for the same interval.}
+\draw[refine arrow] (card0.east) -- (card1.west);
+\refineBox{card2}{7.530}{0.830}{3.305}{2.490}{dgMint}{\inlineStepTitle{3}{Link versions}}{Record dataset-v12, the partition date and the producer run ID with the event.}
+\draw[refine arrow] (card1.east) -- (card2.west);
+\refineBox{card3}{11.295}{0.830}{3.305}{2.490}{dgCloud}{\inlineStepTitle{4}{Test failures}}{Replay the event, delay one input and omit another. Check the response in each case.}
+\draw[refine arrow] (card2.east) -- (card3.west);
+\fill[refSkyPale] (0.000,3.910) rectangle +(4.165,0.486);
+\node[anchor=west,inner sep=0pt,font=\refineBodyFont\bfseries,text=refMuted] at (0.160,4.155) {Event condition};
+\fill[refSkyPale] (4.171,3.910) rectangle +(10.423,0.486);
+\node[anchor=west,inner sep=0pt,font=\refineBodyFont\bfseries,text=refMuted] at (4.331,4.155) {Expected pipeline behavior};
+\fill[dgCloud!70] (0.000,4.400) rectangle +(4.165,0.486);
+\node[anchor=west,inner sep=0pt,font=\refineBodyFont,text=refMuted] at (0.160,4.645) {All inputs ready};
+\fill[dgCloud!70] (4.171,4.400) rectangle +(10.423,0.486);
+\node[anchor=west,inner sep=0pt,font=\refineBodyFont,text=refMuted] at (4.331,4.645) {Start processing the matching interval.};
+\fill[dgCloud!35] (0.000,4.890) rectangle +(4.165,0.486);
+\node[anchor=west,inner sep=0pt,font=\refineBodyFont,text=refMuted] at (0.160,5.135) {Duplicate event};
+\fill[dgCloud!35] (4.171,4.890) rectangle +(10.423,0.486);
+\node[anchor=west,inner sep=0pt,font=\refineBodyFont,text=refMuted] at (4.331,5.135) {Use a conditional write to publish once per operation key.};
+\fill[dgCloud!70] (0.000,5.380) rectangle +(4.165,0.486);
+\node[anchor=west,inner sep=0pt,font=\refineBodyFont,text=refMuted] at (0.160,5.625) {Late input};
+\fill[dgCloud!70] (4.171,5.380) rectangle +(10.423,0.486);
+\node[anchor=west,inner sep=0pt,font=\refineBodyFont,text=refMuted] at (4.331,5.625) {Wait or apply the configured late-data policy.};
+\fill[dgCloud!35] (0.000,5.870) rectangle +(4.165,0.486);
+\node[anchor=west,inner sep=0pt,font=\refineBodyFont,text=refMuted] at (0.160,6.115) {Missing input};
+\fill[dgCloud!35] (4.171,5.870) rectangle +(10.423,0.486);
+\node[anchor=west,inner sep=0pt,font=\refineBodyFont,text=refMuted] at (4.331,6.115) {Alert the owner when the deadline passes.};
+\end{referencecanvas}
 \end{frame}
 
 \mlopsFrameContext{v7-day01-core-014}
@@ -139,15 +159,47 @@ Deferral lets workers run other tasks. Test late, repeated and missing events. R
 
 \begin{frame}[label=v56-pipeline-backfill-contract]{Validating and Publishing Backfilled Data}
 \begin{referencecanvas}
-\refineLead{A backfill reruns a selected period of past data. Keep its results separate until validation passes and limit its impact on production work.}
-\refineBox{flow0}{0.0}{1.2}{4.45}{2.55}{dgIce}{\inlineStepTitle{1}{Bound the replay}}{Choose logical intervals, pin input and transformation versions, and cap parallel work.}
-\refineBox{flow1}{5.075}{1.2}{4.45}{2.55}{dgLilac}{\inlineStepTitle{2}{Write isolated outputs}}{Stage outputs by interval and make repeated writes for the same interval idempotent. Validate completeness and feature-time semantics.}
-\refineBox{flow2}{10.15}{1.2}{4.45}{2.55}{dgMint}{\inlineStepTitle{3}{Publish accepted result}}{Promote an immutable manifest after checks pass. Retain evidence linking superseded and replacement outputs.}
-\draw[refine arrow] (flow0.east) -- (flow1.west);
-\draw[refine arrow] (flow1.east) -- (flow2.west);
-\refineText{0}{4.18}{7.0}{Catchup and backfill}{Catchup creates missing scheduled intervals. A backfill is a deliberate historical reprocessing request.}
-\refineText{7.55}{4.18}{7.05}{Failure behavior}{Resume only incomplete work. If the scheduler delivers a task more than once, the task must not repeat the business operation's effects.}
-\refineBand{5.65}{A scheduled trigger is not an exactly-once execution guarantee. Design the sink and publication step so that retrying a task does not duplicate its effects.}
+\refineLead{Backfill January 10-12 with corrected code while consumers continue reading the approved partitions.}
+\refineBox{card0}{0.000}{0.760}{4.560}{2.300}{dgIce}{\inlineStepTitle{1}{Bound the replay}}{Pin the input snapshot and corrected code. Run at most two partitions at once to protect production capacity.}
+\refineBox{card1}{5.020}{0.760}{4.560}{2.300}{dgLilac}{\inlineStepTitle{2}{Isolate outputs}}{Stage each partition separately. Make retries safe and compare counts, timestamps and boundary values.}
+\draw[refine arrow] (card0.east) -- (card1.west);
+\refineBox{card2}{10.040}{0.760}{4.560}{2.300}{dgMint}{\inlineStepTitle{3}{Publish together}}{This example requires all three partitions to pass. Switch the manifest atomically and retain the previous version.}
+\draw[refine arrow] (card1.east) -- (card2.west);
+\fill[refSkyPale] (0.000,3.550) rectangle +(3.363,0.426);
+\node[inner sep=0pt,font=\refineBodyFont\bfseries,text=refMuted] at (1.685,3.765) {Partition};
+\fill[refSkyPale] (3.369,3.550) rectangle +(3.363,0.426);
+\node[inner sep=0pt,font=\refineBodyFont\bfseries,text=refMuted] at (5.054,3.765) {Current};
+\fill[refSkyPale] (6.738,3.550) rectangle +(3.363,0.426);
+\node[inner sep=0pt,font=\refineBodyFont\bfseries,text=refMuted] at (8.423,3.765) {Candidate};
+\fill[refSkyPale] (10.108,3.550) rectangle +(4.486,0.426);
+\node[inner sep=0pt,font=\refineBodyFont\bfseries,text=refMuted] at (12.354,3.765) {Partition verdict};
+\fill[dgCloud!70] (0.000,3.980) rectangle +(3.363,0.426);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (1.685,4.195) {Jan 10};
+\fill[dgCloud!70] (3.369,3.980) rectangle +(3.363,0.426);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (5.054,4.195) {v1};
+\fill[dgCloud!70] (6.738,3.980) rectangle +(3.363,0.426);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (8.423,4.195) {v2};
+\fill[dgCloud!70] (10.108,3.980) rectangle +(4.486,0.426);
+\node[inner sep=0pt,font=\refineBodyFont\bfseries,text=refGreenInk] at (12.354,4.195) {Accept};
+\fill[dgCloud!35] (0.000,4.410) rectangle +(3.363,0.426);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (1.685,4.625) {Jan 11};
+\fill[dgCloud!35] (3.369,4.410) rectangle +(3.363,0.426);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (5.054,4.625) {v1};
+\fill[dgCloud!35] (6.738,4.410) rectangle +(3.363,0.426);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (8.423,4.625) {v2};
+\fill[dgCloud!35] (10.108,4.410) rectangle +(4.486,0.426);
+\node[inner sep=0pt,font=\refineBodyFont\bfseries,text=refRose] at (12.354,4.625) {Investigate};
+\fill[dgCloud!70] (0.000,4.840) rectangle +(3.363,0.426);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (1.685,5.055) {Jan 12};
+\fill[dgCloud!70] (3.369,4.840) rectangle +(3.363,0.426);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (5.054,5.055) {v1};
+\fill[dgCloud!70] (6.738,4.840) rectangle +(3.363,0.426);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (8.423,5.055) {v2};
+\fill[dgCloud!70] (10.108,4.840) rectangle +(4.486,0.426);
+\node[inner sep=0pt,font=\refineBodyFont\bfseries,text=refGreenInk] at (12.354,5.055) {Accept};
+\node[ref text,align=flush left,font=\refineBodyFont,text=refMuted,text width=14.500cm] at (0.000,5.520) {\textbf{Catchup} fills missing scheduled intervals. A backfill deliberately reprocesses a selected range.};
+\fill[brandaccent!13,rounded corners=2pt] (0,6.050) rectangle +(14.6,0.680);
+\node[font=\refineBodyFont,text=dgInk,align=flush left,text width=14.16cm,inner sep=0pt] at (7.3,6.390) {\textbf{Decision}\quad Keep v1 published for all three dates. Repair January 11 and rerun only the incomplete work.};
 \end{referencecanvas}
 \end{frame}
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Tahakom MLOps course v6.5
+# Tahakom MLOps course v6.6
 """Build the platform comparison and record C05.1 evidence, only from comparable runs.
 
     python compare.py --results results/triton.json results/kserve.json results/ray.json \

@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.5
+# Tahakom MLOps course v6.6
 # Protect tier 1 inside Triton: the dynamic_batching block for a model's config.pbtxt (it replaces an existing
 # one). The gateway maps tenant tier -> request priority (KServe v2 / gRPC "priority" parameter).
 # Step 3 runs it with triton/slow_intent. Compare REJECT with DELAY.

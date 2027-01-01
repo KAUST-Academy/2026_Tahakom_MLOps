@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1.7
-# Tahakom MLOps course v6.5
+# Tahakom MLOps course v6.6
 # Course GPU probe image: multi-stage so participants can compare the devel and
 # runtime layers (step 1). Pin base images by digest before delivery:
 #   docker buildx imagetools inspect nvidia/cuda:12.8.1-cudnn-devel-ubuntu24.04

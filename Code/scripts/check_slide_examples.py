@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.5
+# Tahakom MLOps course v6.6
 """From the full course checkout, check slide paths and selected excerpts against Code/."""
 import re
 import subprocess

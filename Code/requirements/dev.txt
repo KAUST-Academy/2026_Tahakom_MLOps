@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.5
+# Tahakom MLOps course v6.6
 -r base.txt
 pytest>=8.3
 ruff>=0.8

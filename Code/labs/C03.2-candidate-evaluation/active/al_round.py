@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Tahakom MLOps course v6.5
+# Tahakom MLOps course v6.6
 """One active-learning round, measured against random labelling at the same budget.
 
     python active/al_round.py --budget 200 --record

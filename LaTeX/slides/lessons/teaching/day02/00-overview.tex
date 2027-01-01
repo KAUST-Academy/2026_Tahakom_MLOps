@@ -31,15 +31,34 @@
 
 \begin{frame}[label=v56-intro-pipeline-contract]{What a Pipeline Must Publish for Each Data Interval}
 \begin{referencecanvas}
-\refineLead{For each source interval, the pipeline publishes validated data with a version that both training and serving can identify.}
-\refineBox{flow0}{0.0}{1.2}{4.45}{2.55}{dgIce}{\inlineStepTitle{1}{Identify source work}}{Record which source snapshot or event offsets and which transformation version belong to each data interval.}
-\refineBox{flow1}{5.075}{1.2}{4.45}{2.55}{dgLilac}{\inlineStepTitle{2}{Validate and publish}}{Transform features, enforce data contracts, and publish only an accepted output version.}
-\refineBox{flow2}{10.15}{1.2}{4.45}{2.55}{dgMint}{\inlineStepTitle{3}{Use the approved version}}{Training pins the dataset version. Serving uses the approved feature definitions and checks that values meet the freshness target.}
-\draw[refine arrow] (flow0.east) -- (flow1.west);
-\draw[refine arrow] (flow1.east) -- (flow2.west);
-\refineText{0}{4.18}{7.0}{Daily scenario}{A late source partition must be replayed without creating duplicate accepted features.}
-\refineText{7.55}{4.18}{7.05}{Operating evidence}{The run manifest records the inputs, code, checks, output version and whether the output was published.}
-\refineBand{5.65}{Orchestration schedules work. Validation and publication determine whether its result is safe to consume.}
+\refineLead{Record what arrived, what passed validation and which version downstream jobs may use.}
+\refineBox{card0}{0.000}{0.700}{4.560}{2.410}{dgIce}{\inlineStepTitle{1}{Identify source work}}{For the January 15 interval, record the source snapshot, the 100,000 input records and transformation revision a91f2c.}
+\refineBox{card1}{5.020}{0.700}{4.560}{2.410}{dgLilac}{\inlineStepTitle{2}{Validate and publish}}{Quarantine 250 invalid rows. Publish the remaining 99,750 only if the contract allows partial acceptance.}
+\draw[refine arrow] (card0.east) -- (card1.west);
+\refineBox{card2}{10.040}{0.700}{4.560}{2.410}{dgMint}{\inlineStepTitle{3}{Use the approved version}}{Train on dataset-v12. Serve features-v3 and check that values are no more than five minutes old.}
+\draw[refine arrow] (card1.east) -- (card2.west);
+\fill[refSkyPale] (0.000,3.680) rectangle +(2.511,0.486);
+\node[inner sep=0pt,font=\refineBodyFont\bfseries,text=refMuted] at (1.259,3.925) {Partition};
+\fill[refSkyPale] (2.517,3.680) rectangle +(2.511,0.486);
+\node[inner sep=0pt,font=\refineBodyFont\bfseries,text=refMuted] at (3.776,3.925) {Input};
+\fill[refSkyPale] (5.034,3.680) rectangle +(2.511,0.486);
+\node[inner sep=0pt,font=\refineBodyFont\bfseries,text=refMuted] at (6.293,3.925) {Accepted};
+\fill[refSkyPale] (7.552,3.680) rectangle +(3.266,0.486);
+\node[inner sep=0pt,font=\refineBodyFont\bfseries,text=refMuted] at (9.188,3.925) {Quarantined};
+\fill[refSkyPale] (10.824,3.680) rectangle +(3.770,0.486);
+\node[inner sep=0pt,font=\refineBodyFont\bfseries,text=refMuted] at (12.712,3.925) {Published version};
+\fill[dgCloud!70] (0.000,4.170) rectangle +(2.511,0.486);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (1.259,4.415) {Jan 15};
+\fill[dgCloud!70] (2.517,4.170) rectangle +(2.511,0.486);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (3.776,4.415) {100,000};
+\fill[dgCloud!70] (5.034,4.170) rectangle +(2.511,0.486);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (6.293,4.415) {99,750};
+\fill[dgCloud!70] (7.552,4.170) rectangle +(3.266,0.486);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (9.188,4.415) {250};
+\fill[dgCloud!70] (10.824,4.170) rectangle +(3.770,0.486);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (12.712,4.415) {dataset-v12};
+\node[ref text,align=flush left,font=\refineBodyFont,text=refMuted,text width=7.000cm] at (0.000,5.020) {{\refineHeadFont\color{brandaccent}Late partition}\mlopsCardBreak Replay the same interval without publishing duplicate features. Validate any replacement before switching versions.};
+\node[ref text,align=flush left,font=\refineBodyFont,text=refMuted,text width=7.000cm] at (7.520,5.020) {{\refineHeadFont\color{brandaccent}Run evidence}\mlopsCardBreak Record inputs, code revision, checks and publication status. Link the published dataset to feature run 042.};
 \end{referencecanvas}
 \end{frame}
 

@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.5
+# Tahakom MLOps course v6.6
 # Tenant boundary: pods in a team namespace accept traffic only from the same
 # namespace and from monitoring. Step 2.5 proves team-b cannot reach team-a.
 apiVersion: networking.k8s.io/v1

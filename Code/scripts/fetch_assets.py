@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Tahakom MLOps course v6.5
+# Tahakom MLOps course v6.6
 """Download the optional real-data and model assets for the GPU/cloud route.
 
 Nothing in the CPU route needs this script. In a cloud sandbox with internet,

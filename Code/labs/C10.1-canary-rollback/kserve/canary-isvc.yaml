@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.5
+# Tahakom MLOps course v6.6
 # KServe variant: canaryTrafficPercent on the InferenceService. Promote = remove the field;
 # roll back = set it to 0 (KServe keeps the previous revision as the stable target).
 # Traffic splitting needs KServe *Serverless* mode (Knative). In RawDeployment mode,

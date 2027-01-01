@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.5
+# Tahakom MLOps course v6.6
 """Shared fixtures: deterministic data, a tiny trained ONNX model, isolated evidence dir."""
 from __future__ import annotations
 

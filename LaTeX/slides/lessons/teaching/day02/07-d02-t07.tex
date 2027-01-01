@@ -9,16 +9,46 @@
 \mlopsFrameContext{v7-day02-core-074}
 
 \begin{frame}[label=v7-day02-core-074]{Making Pipeline Operations Idempotent}
-\begingroup
-\overviewstyle
-\overviewlead{An idempotent step produces the same published result when retried after a partial failure.}
-\begin{trainingflowrow}[standard]
-\trainingflowcard{1 Identify operation}{Choose a stable key from the logical interval, input version and transformation version.}
-\trainingflowcard{2 Stage results}{Give each attempt a separate staging area under the same logical operation key.}
-\trainingflowcard{3 Select one result}{Attempts A and B may finish together. Validate their outputs before either can publish.}
-\trainingflowcard{4 Publish atomically}{Use a transaction or conditional manifest update to accept one result. Other attempts read the result that was accepted.}
-\end{trainingflowrow}
-\endgroup
+\begin{referencecanvas}
+\refineLead{Two attempts may finish the same work. A conditional publication step lets consumers see one accepted result.}
+\refineBox{card0}{0.000}{0.770}{3.305}{2.130}{dgIce}{\inlineStepTitle{1}{Identify work}}{Use the interval, input snapshot and transformation revision as a stable operation key.}
+\refineBox{card1}{3.765}{0.770}{3.305}{2.130}{dgLilac}{\inlineStepTitle{2}{Stage results}}{Write attempts A and B to separate paths under the same logical key.}
+\draw[refine arrow] (card0.east) -- (card1.west);
+\refineBox{card2}{7.530}{0.770}{3.305}{2.130}{dgMint}{\inlineStepTitle{3}{Validate both}}{Check each output before it competes to publish. Reject incomplete results.}
+\draw[refine arrow] (card1.east) -- (card2.west);
+\refineBox{card3}{11.295}{0.770}{3.305}{2.130}{dgCloud}{\inlineStepTitle{4}{Publish once}}{Use a transaction or conditional update. The other attempt reads the winning manifest.}
+\draw[refine arrow] (card2.east) -- (card3.west);
+\node[dg panel,dg logic,minimum width=2.650cm,minimum height=1.070cm,align=center,font=\toolNodeFont,inner sep=1pt,outer sep=0pt] (op) at (1.350,4.360) {\textbf{One operation}\\January 15};
+\node[dg panel,dg input,minimum width=3.480cm,minimum height=0.800cm,align=center,font=\toolNodeFont,inner sep=1pt,outer sep=0pt] (a) at (5.070,3.860) {Attempt A stages output};
+\node[dg panel,dg input,minimum width=3.480cm,minimum height=0.800cm,align=center,font=\toolNodeFont,inner sep=1pt,outer sep=0pt] (b) at (5.070,4.860) {Attempt B stages output};
+\node[dg panel,dg component,minimum width=3.200cm,minimum height=1.020cm,align=center,font=\toolNodeFont,inner sep=1pt,outer sep=0pt] (gate) at (9.080,4.360) {\textbf{Conditional write}\\Only one succeeds};
+\path[dg object,line width=.48pt] (11.420,3.860) -- ++(0,1.000) arc[start angle=180,end angle=360,x radius=1.570cm,y radius=.11cm] -- ++(0,-1.000) -- cycle;
+\path[dg object,line width=.48pt] (12.990,3.860) ellipse (1.570cm and .11cm);
+\node[dg panel,draw=none,fill=none,text=dgInk,minimum width=3.140cm,minimum height=1.220cm,align=center,font=\toolNodeFont,inner sep=1pt,outer sep=0pt] (one) at (12.990,4.360) {\rule{0pt}{.30cm}\textbf{One manifest}\\99,750 rows};
+\draw[draw=dgPlum,line width=.7pt] (3.000,3.860)--(3.000,4.860);
+\draw[draw=dgPlum,line width=.7pt] (op.east)--(3.000,4.360);
+\draw[refine arrow] (3.000,3.860) -- (a.west);
+\draw[refine arrow] (3.000,4.860) -- (b.west);
+\fill[dgPlum] (3.000,4.360) circle[radius=1pt];
+\draw[draw=dgPlum,line width=.7pt] (7.130,3.860)--(7.130,4.860);
+\draw[refine arrow] (7.130,4.360) -- (gate.west);
+\draw[draw=dgPlum,line width=.7pt] (a.east)--(7.130,3.860);
+\draw[draw=dgPlum,line width=.7pt] (b.east)--(7.130,4.860);
+\fill[dgPlum] (7.130,4.360) circle[radius=1pt];
+\draw[refine arrow] (gate.east) -- (one.west);
+\fill[refSkyPale] (0.000,5.640) rectangle +(4.861,0.466);
+\node[inner sep=0pt,font=\refineBodyFont\bfseries,text=refMuted] at (2.433,5.875) {First publication};
+\fill[refSkyPale] (4.867,5.640) rectangle +(4.861,0.466);
+\node[inner sep=0pt,font=\refineBodyFont\bfseries,text=refMuted] at (7.300,5.875) {After retry};
+\fill[refSkyPale] (9.733,5.640) rectangle +(4.861,0.466);
+\node[inner sep=0pt,font=\refineBodyFont\bfseries,text=refMuted] at (12.167,5.875) {Duplicates introduced};
+\fill[dgCloud!70] (0.000,6.110) rectangle +(4.861,0.466);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (2.433,6.345) {99,750 rows};
+\fill[dgCloud!70] (4.867,6.110) rectangle +(4.861,0.466);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (7.300,6.345) {99,750 rows};
+\fill[dgCloud!70] (9.733,6.110) rectangle +(4.861,0.466);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (12.167,6.345) {0};
+\end{referencecanvas}
 \end{frame}
 
 \mlopsFrameContext{v7-day02-core-075}
@@ -63,61 +93,164 @@
 \mlopsFrameContext{v7-day02-core-076}
 
 \begin{frame}[label=v7-day02-core-076]{Building Cache Keys from Data Identity}
-\begingroup
-\overviewstyle
-\overviewlead{A cache is trustworthy only when its key identifies the exact inputs and changes whenever those inputs change.}
-\trainingband{Complete cache identity}{A cache key must cover every input that changes the result.}
-\vspace{\mlopsGapBlock}
-\begin{traininggrid}{3}
-\trainingcard[\mlopsCardFocusHeight]{Immutable key inputs}{Include an immutable data identifier, the code, parameters and relevant environment settings in the cache key.}
-\trainingcard[\mlopsCardFocusHeight]{Mutable path risk}{Mutable filenames or paths are insufficient on their own.}
-\trainingcard[\mlopsCardFocusHeight]{Invalidation rule}{Invalidate the entry if the rules for constructing its cache key change.}
-\end{traininggrid}
-\endgroup
+\begin{referencecanvas}
+\refineLead{Reuse a result only when every input that affects it matches and the cached output is still valid.}
+\fill[dgCloud,rounded corners=2pt] (0.000,0.740) rectangle +(4.713,1.510);
+\node[ref text,align=flush left,font=\refineBodyFont,text=refMuted,text width=4.353cm] at (0.180,0.885) {{\refineHeadFont\color{refPurpleInk}Immutable inputs}\mlopsCardBreak Include the data digest, code, parameters and runtime settings.};
+\fill[dgCloud,rounded corners=2pt] (4.943,0.740) rectangle +(4.713,1.510);
+\node[ref text,align=flush left,font=\refineBodyFont,text=refMuted,text width=4.353cm] at (5.123,0.885) {{\refineHeadFont\color{refPurpleInk}Mutable path risk}\mlopsCardBreak The same filename can refer to new data after a backfill.};
+\fill[dgCloud,rounded corners=2pt] (9.887,0.740) rectangle +(4.713,1.510);
+\node[ref text,align=flush left,font=\refineBodyFont,text=refMuted,text width=4.353cm] at (10.067,0.885) {{\refineHeadFont\color{refPurpleInk}Invalidation rule}\mlopsCardBreak Version the key format. Invalidate old entries when the rules change.};
+\node[dg panel,dg input,minimum width=3.880cm,minimum height=0.920cm,align=center,font=\toolNodeFont,inner sep=1pt,outer sep=0pt] (inputs) at (1.970,3.120) {Data, code, runtime\\and parameters};
+\node[dg panel,dg logic,minimum width=2.760cm,minimum height=0.920cm,align=center,font=\toolNodeFont,inner sep=1pt,outer sep=0pt] (key) at (5.780,3.120) {\textbf{Build key}\\Check cache};
+\node[dg panel,dg object,minimum width=2.770cm,minimum height=0.920cm,align=center,font=\toolNodeFont,inner sep=1pt,outer sep=0pt] (valid) at (9.000,3.120) {\textbf{Valid result?}\\Verify outputs};
+\node[dg panel,dg component,minimum width=3.150cm,minimum height=0.600cm,align=center,font=\toolNodeFont,inner sep=1pt,outer sep=0pt] (hit) at (12.980,2.760) {Yes: reuse artifact};
+\node[dg panel,dg infra,minimum width=3.150cm,minimum height=0.600cm,align=center,font=\toolNodeFont,inner sep=1pt,outer sep=0pt] (miss) at (12.980,3.490) {No: run step};
+\draw[refine arrow] (inputs.east) -- (key.west);
+\draw[refine arrow] (key.east) -- (valid.west);
+\draw[draw=dgPlum,line width=.7pt] (10.890,2.760)--(10.890,3.490);
+\draw[draw=dgPlum,line width=.7pt] (valid.east)--(10.890,3.120);
+\draw[refine arrow] (10.890,2.760) -- (hit.west);
+\draw[refine arrow] (10.890,3.490) -- (miss.west);
+\fill[dgPlum] (10.890,3.120) circle[radius=1pt];
+\fill[refSkyPale] (0.000,4.010) rectangle +(1.594,0.389);
+\node[inner sep=0pt,font=\refineBodyFont\bfseries,text=refMuted] at (0.800,4.207) {Run};
+\fill[refSkyPale] (1.600,4.010) rectangle +(2.994,0.389);
+\node[inner sep=0pt,font=\refineBodyFont\bfseries,text=refMuted] at (3.100,4.207) {Dataset};
+\fill[refSkyPale] (4.600,4.010) rectangle +(2.994,0.389);
+\node[inner sep=0pt,font=\refineBodyFont\bfseries,text=refMuted] at (6.100,4.207) {Code};
+\fill[refSkyPale] (7.600,4.010) rectangle +(3.594,0.389);
+\node[inner sep=0pt,font=\refineBodyFont\bfseries,text=refMuted] at (9.400,4.207) {Learning rate};
+\fill[refSkyPale] (11.200,4.010) rectangle +(3.394,0.389);
+\node[inner sep=0pt,font=\refineBodyFont\bfseries,text=refMuted] at (12.900,4.207) {Cache result};
+\fill[dgCloud!70] (0.000,4.403) rectangle +(1.594,0.389);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (0.800,4.599) {A};
+\fill[dgCloud!70] (1.600,4.403) rectangle +(2.994,0.389);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (3.100,4.599) {v12};
+\fill[dgCloud!70] (4.600,4.403) rectangle +(2.994,0.389);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (6.100,4.599) {a91f2c};
+\fill[dgCloud!70] (7.600,4.403) rectangle +(3.594,0.389);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (9.400,4.599) {0.001};
+\fill[dgCloud!70] (11.200,4.403) rectangle +(3.394,0.389);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (12.900,4.599) {Miss};
+\fill[dgCloud!35] (0.000,4.796) rectangle +(1.594,0.389);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (0.800,4.992) {B};
+\fill[dgCloud!35] (1.600,4.796) rectangle +(2.994,0.389);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (3.100,4.992) {v12};
+\fill[dgCloud!35] (4.600,4.796) rectangle +(2.994,0.389);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (6.100,4.992) {a91f2c};
+\fill[dgCloud!35] (7.600,4.796) rectangle +(3.594,0.389);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (9.400,4.992) {0.001};
+\fill[dgCloud!35] (11.200,4.796) rectangle +(3.394,0.389);
+\node[inner sep=0pt,font=\refineBodyFont\bfseries,text=refGreenInk] at (12.900,4.992) {Hit};
+\fill[dgCloud!70] (0.000,5.189) rectangle +(1.594,0.389);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (0.800,5.386) {C};
+\fill[dgCloud!70] (1.600,5.189) rectangle +(2.994,0.389);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (3.100,5.386) {v13};
+\fill[dgCloud!70] (4.600,5.189) rectangle +(2.994,0.389);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (6.100,5.386) {a91f2c};
+\fill[dgCloud!70] (7.600,5.189) rectangle +(3.594,0.389);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (9.400,5.386) {0.001};
+\fill[dgCloud!70] (11.200,5.189) rectangle +(3.394,0.389);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (12.900,5.386) {Miss};
+\fill[dgCloud!35] (0.000,5.582) rectangle +(1.594,0.389);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (0.800,5.778) {D};
+\fill[dgCloud!35] (1.600,5.582) rectangle +(2.994,0.389);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (3.100,5.778) {v12};
+\fill[dgCloud!35] (4.600,5.582) rectangle +(2.994,0.389);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (6.100,5.778) {b82e4d};
+\fill[dgCloud!35] (7.600,5.582) rectangle +(3.594,0.389);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (9.400,5.778) {0.001};
+\fill[dgCloud!35] (11.200,5.582) rectangle +(3.394,0.389);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (12.900,5.778) {Miss};
+\fill[dgCloud!70] (0.000,5.975) rectangle +(1.594,0.389);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (0.800,6.171) {E};
+\fill[dgCloud!70] (1.600,5.975) rectangle +(2.994,0.389);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (3.100,6.171) {v12};
+\fill[dgCloud!70] (4.600,5.975) rectangle +(2.994,0.389);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (6.100,6.171) {a91f2c};
+\fill[dgCloud!70] (7.600,5.975) rectangle +(3.594,0.389);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (9.400,6.171) {0.005};
+\fill[dgCloud!70] (11.200,5.975) rectangle +(3.394,0.389);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (12.900,6.171) {Miss};
+\node[ref text,align=flush left,font=\refineBodyFont,text=refMuted,text width=14.600cm] at (0.000,6.560) {The cache starts empty. All other inputs stay fixed, and the first output remains available and valid.};
+\end{referencecanvas}
 \end{frame}
 
 \mlopsFrameContext{v30-intro-openlineage}
 
 \begin{frame}[label=v30-intro-openlineage]{OpenLineage Pipeline Metadata}
-\lefthyphenmin=3\relax\righthyphenmin=3\relax\uchyph=0\relax
 \begin{referencecanvas}
-\toolLead{OpenLineage connects processing runs to the datasets they read and produce using a shared metadata standard.}
-\toolNode{n0}{0.0}{1.15}{4.4}{1.2}{dgSand}{Input dataset}{Stable namespace and dataset identity}
-\toolNode{n1}{5.1}{1.15}{4.4}{1.2}{dgIce}{Job and run}{A job definition plus a unique execution identity}
-\toolNode{n2}{10.2}{1.15}{4.4}{1.2}{dgSand}{Output dataset}{Published data linked to its producing run}
-\draw[tool arrow] (n0.east) -- (n1.west);
-\draw[tool arrow] (n1.east) -- (n2.west);
-\toolNode{n3}{5.1}{2.8}{4.4}{0.85}{dgIce}{Lineage backend}{Collect events and expose the dependency graph}
-\draw[tool control] (n1.south) -- (n3.north);
-\toolNote{0}{3.9}{7.0}{Recorded evidence}{Run events describe execution state. Extensible facets add schema, quality or other metadata.}
-\toolNote{7.6}{3.9}{7.0}{Operational use}{Trace a bad feature table upstream to the responsible run, then identify downstream consumers at risk.}
-\toolTakeaway{Use interoperable lineage when teams need to trace incidents and review governance across multiple engines.}
+\refineLead{OpenLineage records which datasets a job consumed and produced during a particular execution.}
+\path[dg object,line width=.48pt] (0.030,0.895) -- ++(0,1.050) arc[start angle=180,end angle=360,x radius=1.960cm,y radius=.11cm] -- ++(0,-1.050) -- cycle;
+\path[dg object,line width=.48pt] (1.990,0.895) ellipse (1.960cm and .11cm);
+\node[dg panel,draw=none,fill=none,text=dgInk,minimum width=3.920cm,minimum height=1.270cm,align=center,font=\toolNodeFont,inner sep=1pt,outer sep=0pt] (src) at (1.990,1.420) {\rule{0pt}{.30cm}\textbf{Input dataset}\\dataset-v12};
+\node[dg panel,dg logic,minimum width=4.510cm,minimum height=1.150cm,align=center,font=\toolNodeFont,inner sep=1pt,outer sep=0pt] (job) at (7.300,1.420) {\textbf{Job and run}\\\texttt{compute\_features} / run-042};
+\path[dg object,line width=.48pt] (10.650,0.895) -- ++(0,1.050) arc[start angle=180,end angle=360,x radius=1.960cm,y radius=.11cm] -- ++(0,-1.050) -- cycle;
+\path[dg object,line width=.48pt] (12.610,0.895) ellipse (1.960cm and .11cm);
+\node[dg panel,draw=none,fill=none,text=dgInk,minimum width=3.920cm,minimum height=1.270cm,align=center,font=\toolNodeFont,inner sep=1pt,outer sep=0pt] (dest) at (12.610,1.420) {\rule{0pt}{.30cm}\textbf{Output dataset}\\features-v3};
+\draw[refine arrow] (src.east) -- (job.west);
+\draw[refine arrow] (job.east) -- (dest.west);
+\node[dg panel,dg component,minimum width=4.510cm,minimum height=0.910cm,align=center,font=\toolNodeFont,inner sep=1pt,outer sep=0pt] (backend) at (7.300,2.920) {\textbf{Lineage backend}\\Collect run events};
+\draw[refine control] (job.south) -- (backend.north);
+\node[ref text,align=flush left,font=\toolNodeFont,text=dgControl,text width=4.500cm] at (7.620,2.100) {Metadata events};
+\fill[refSkyPale] (0.000,3.590) rectangle +(1.994,0.426);
+\node[inner sep=0pt,font=\refineBodyFont\bfseries,text=refMuted] at (1.000,3.805) {UTC};
+\fill[refSkyPale] (2.000,3.590) rectangle +(3.494,0.426);
+\node[inner sep=0pt,font=\refineBodyFont\bfseries,text=refMuted] at (3.750,3.805) {Event};
+\fill[refSkyPale] (5.500,3.590) rectangle +(9.094,0.426);
+\node[anchor=west,inner sep=0pt,font=\refineBodyFont\bfseries,text=refMuted] at (5.660,3.805) {Evidence};
+\fill[dgCloud!70] (0.000,4.020) rectangle +(1.994,0.426);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (1.000,4.235) {02:20};
+\fill[dgCloud!70] (2.000,4.020) rectangle +(3.494,0.426);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (3.750,4.235) {START};
+\fill[dgCloud!70] (5.500,4.020) rectangle +(9.094,0.426);
+\node[anchor=west,inner sep=0pt,font=\refineBodyFont,text=refMuted] at (5.660,4.235) {Input dataset and job identified};
+\fill[dgCloud!35] (0.000,4.450) rectangle +(1.994,0.426);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (1.000,4.665) {02:24};
+\fill[dgCloud!35] (2.000,4.450) rectangle +(3.494,0.426);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (3.750,4.665) {COMPLETE};
+\fill[dgCloud!35] (5.500,4.450) rectangle +(9.094,0.426);
+\node[anchor=west,inner sep=0pt,font=\refineBodyFont,text=refMuted] at (5.660,4.665) {Output version recorded};
+\node[ref text,align=flush left,font=\refineBodyFont,text=refMuted,text width=7.000cm] at (0.000,5.120) {{\refineHeadFont\color{brandaccent}Execution state}\mlopsCardBreak If the run fails, emit FAIL instead of COMPLETE. The label run-042 represents a unique run ID.};
+\node[ref text,align=flush left,font=\refineBodyFont,text=refMuted,text width=7.000cm] at (7.550,5.120) {{\refineHeadFont\color{brandaccent}Dataset identity}\mlopsCardBreak Record the namespace and dataset name. Attach schema, quality and version details as facets when available.};
 \canvasSource{Source: \href{https://openlineage.io/docs/}{official OpenLineage Pipeline Metadata documentation}}
 \end{referencecanvas}
-
-\courseTerms{226.91}{7.1}{\textcolor{termKey}{\textbf{OpenLineage}} calls each structured set of extra details a facet. A schema facet, for example, lists a dataset’s columns and types.}
 \end{frame}
 
 \mlopsFrameContext{v7-day02-core-077}
 
 \begin{frame}[label=v7-day02-core-077]{Tracing Pipeline Incidents with OpenLineage}
-\courseIntro{To assess the impact of a bad dataset, trace which runs consumed it and which outputs they produced.}\vspace{6bp}
-\twocol[0.55]{%
-\begin{itemize}
-  \item Spec: JSON \inlinecode{RunEvent}s (START / COMPLETE / FAIL) carrying \inlinecode{Job}, \inlinecode{Run}, \inlinecode{Dataset} + facets: schema, column lineage, data-quality assertions
-  \item Integrations: official Airflow provider, Spark listener (column-level), Flink, dbt (\cmd{dbt-ol})
-  \item Emit once, consume anywhere: Marquez (LF AI reference backend + graph UI), DataHub, Atlan, Datadog, Astro
-  \item OpenLineage 1.52.0 (Jul 23, 2026); 180 contributors
-\end{itemize}
-}{%
-\begin{keypoint}
-\emphk{Blast radius}: what is downstream of the bad partition? \emphk{Root cause}: which upstream run produced my bad input? During an incident, use lineage to identify the upstream cause and affected downstream consumers.
-\end{keypoint}
-\begin{itemize}
-  \item Marquez release cadence is slow: evaluate managed backends for production
-\end{itemize}
-}
-\source{OpenLineage releases (1.52.0, Jul 23, 2026) and documentation; Marquez project.}
+\begin{referencecanvas}
+\refineLead{A defect in dataset-v12 is discovered after publication. Trace which runs read it before deciding what to rebuild.}
+\node[dg panel,draw=refRose,fill=refRose!9,text=dgInk,minimum width=2.570cm,minimum height=1.090cm,align=center,font=\toolNodeFont,inner sep=1pt,outer sep=0pt] (src) at (1.310,2.020) {\textbf{Dataset v12}\\Bad partition};
+\node[dg panel,dg outside,minimum width=2.570cm,minimum height=.51cm,align=center,font=\toolNodeFont,inner sep=1pt,outer sep=0pt] (producer) at (1.310,.955) {Producer run};
+\draw[refine arrow] (producer.south) -- (src.north);
+\node[dg panel,dg logic,minimum width=2.480cm,minimum height=1.090cm,align=center,font=\toolNodeFont,inner sep=1pt,outer sep=0pt] (job) at (4.280,2.020) {\textbf{Feature job}\\Run 042};
+\path[dg object,line width=.48pt] (5.955,1.605) -- ++(0,0.830) arc[start angle=180,end angle=360,x radius=1.065cm,y radius=.11cm] -- ++(0,-0.830) -- cycle;
+\path[dg object,line width=.48pt] (7.020,1.605) ellipse (1.065cm and .11cm);
+\node[dg panel,draw=none,fill=none,text=dgInk,minimum width=2.130cm,minimum height=1.050cm,align=center,font=\toolNodeFont,inner sep=1pt,outer sep=0pt] (dest) at (7.020,2.020) {\rule{0pt}{.30cm}Features v3};
+\draw[refine arrow] (src.east) -- (job.west);
+\draw[refine arrow] (job.east) -- (dest.west);
+\node[dg panel,dg input,minimum width=2.680cm,minimum height=0.960cm,align=center,font=\toolNodeFont,inner sep=1pt,outer sep=0pt] (task0) at (10.070,1.370) {\textbf{Training}\\Run 081};
+\node[dg panel,dg object,minimum width=2.640cm,minimum height=0.960cm,align=center,font=\toolNodeFont,inner sep=1pt,outer sep=0pt] (out0) at (13.230,1.370) {Model v8};
+\draw[refine arrow] (task0.east) -- (out0.west);
+\node[dg panel,dg input,minimum width=2.680cm,minimum height=0.960cm,align=center,font=\toolNodeFont,inner sep=1pt,outer sep=0pt] (task1) at (10.070,2.670) {\textbf{Batch scoring}\\Run 082};
+\node[dg panel,dg object,minimum width=2.640cm,minimum height=0.960cm,align=center,font=\toolNodeFont,inner sep=1pt,outer sep=0pt] (out1) at (13.230,2.670) {Scoring output};
+\draw[refine arrow] (task1.east) -- (out1.west);
+\draw[draw=dgPlum,line width=.7pt] (8.410,1.370)--(8.410,2.670);
+\draw[draw=dgPlum,line width=.7pt] (dest.east)--(8.410,2.020);
+\draw[refine arrow] (8.410,1.370) -- (task0.west);
+\draw[refine arrow] (8.410,2.670) -- (task1.west);
+\fill[dgPlum] (8.410,2.020) circle[radius=1pt];
+\fill[dgCloud,rounded corners=2pt] (0.000,3.470) rectangle +(7.185,1.550);
+\node[ref text,align=flush left,font=\refineBodyFont,text=refMuted,text width=6.825cm] at (0.180,3.615) {{\refineHeadFont\color{refPurpleInk}Root cause}\mlopsCardBreak Follow input links upstream from run 042. Identify the run that wrote the invalid partition and inspect its checks.};
+\fill[dgCloud,rounded corners=2pt] (7.415,3.470) rectangle +(7.185,1.550);
+\node[ref text,align=flush left,font=\refineBodyFont,text=refMuted,text width=6.825cm] at (7.595,3.615) {{\refineHeadFont\color{refPurpleInk}Downstream impact}\mlopsCardBreak Check which versions runs 081 and 082 consumed. Hold the affected model and scoring output pending review.};
+\node[ref text,align=flush left,font=\refineBodyFont,text=refMuted,text width=14.600cm] at (0.000,5.230) {\textbf{Recovery}\quad Repair the source, recompute affected features and revalidate dependent artifacts before reuse.};
+\node[ref text,align=flush left,font=\toolNodeFont,text=refMuted,text width=14.550cm] at (0.000,5.990) {Airflow, Spark, Flink and dbt can emit lineage events through integrations. Trace dependencies in Marquez.};
+\canvasSource{Source: OpenLineage releases (1.52.0, Jul 23, 2026) and documentation; Marquez project.}
+\end{referencecanvas}
 \end{frame}
 
 \mlopsFrameContext{v64-code-07-d02-t07}

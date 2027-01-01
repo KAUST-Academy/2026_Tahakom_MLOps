@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Tahakom MLOps course v6.5
+# Tahakom MLOps course v6.6
 """Record the live missing-metric drill from the output of tools/break_metric.sh.
 
     tools/break_metric.sh team-a-staging intent-model | tee break.log

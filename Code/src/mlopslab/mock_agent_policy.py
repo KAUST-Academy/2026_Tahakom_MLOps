@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.5
+# Tahakom MLOps course v6.6
 """Scripted tool-calling policy behind mock_llm (offline rehearsal of C07.2).
 
 It behaves like a small, obedient model: it follows the CLARIFY_RULE flag in

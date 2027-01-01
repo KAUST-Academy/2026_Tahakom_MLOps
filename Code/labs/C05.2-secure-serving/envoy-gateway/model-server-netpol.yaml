@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.5
+# Tahakom MLOps course v6.6
 # Only the gateway and monitoring reach the model server. The chart in C04.2 renders the same policy without
 # envoy-gateway-system, where Envoy Gateway runs its proxies. Step 2 tests a direct call from team-b: it must time out.
 apiVersion: networking.k8s.io/v1

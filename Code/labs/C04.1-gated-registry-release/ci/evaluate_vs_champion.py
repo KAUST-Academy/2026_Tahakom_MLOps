@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Tahakom MLOps course v6.5
+# Tahakom MLOps course v6.6
 """CI job 2 (cont.): score candidate and current @champion on the same frozen test set.
 
     python ci/evaluate_vs_champion.py --candidate build/candidate --out build/eval.json --md build/eval.md

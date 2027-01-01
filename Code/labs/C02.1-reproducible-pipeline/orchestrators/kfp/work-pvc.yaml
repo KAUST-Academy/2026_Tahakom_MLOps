@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.5
+# Tahakom MLOps course v6.6
 # Shared work volume for the KFP route (step cache + fail-once flag survive pod retries).
 apiVersion: v1
 kind: PersistentVolumeClaim

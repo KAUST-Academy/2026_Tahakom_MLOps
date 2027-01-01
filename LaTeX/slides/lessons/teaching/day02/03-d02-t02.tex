@@ -10,61 +10,134 @@
 
 \begin{frame}[label=v30-intro-kafka]{Apache Kafka Event Streaming}
 \begin{referencecanvas}
-\toolLead{Apache Kafka decouples event producers from consumers through durable, replayable partition logs.}
-\toolNode{n0}{0}{1.65}{3.8}{1.45}{dgIce}{Producers}{Append keyed events to a topic}
-\toolNode{n1}{4.65}{1.65}{4.5}{1.45}{dgLilac}{Partitioned log}{Records retain an order within each partition}
-\toolNode{n2}{10}{1.05}{4.6}{1.18}{dgMint}{Feature consumers}{Maintain their own group offsets}
-\toolNode{n3}{10}{2.55}{4.6}{1.18}{dgMint}{Inference workers}{Read independently in another consumer group}
-\draw[tool arrow] (n0.east) -- (n1.west);
-\draw[tool arrow] (n1.east) -- ++(.4,0) |- (n2.west);
-\draw[tool arrow] ([xshift=4mm]n1.east) |- (n3.west);
-\toolNote{0}{3.9}{7.0}{Recovery}{Consumers resume or replay retained history after a failure. Retention determines how far back you can replay events. Set the acceptable data loss separately.}
-\toolNote{7.6}{3.9}{7.0}{Correctness}{Partition keys affect ordering and parallelism. Processing and sink behavior determine end-to-end delivery guarantees.}
-\toolTakeaway{Choose Kafka when independent consumers and replay are central to freshness and recovery requirements.}
+\refineLead{Kafka stores ordered records within each partition. Consumer groups can read the same log at different speeds.}
+\node[dg panel,dg input,minimum width=3.080cm,minimum height=1.000cm,align=center,font=\toolNodeFont,inner sep=1pt,outer sep=0pt] (src) at (1.570,1.870) {\textbf{Producers}\\Send keyed events};
+\node[dg panel,dg object,minimum width=4.260cm,minimum height=0.940cm,align=center,font=\toolNodeFont,inner sep=1pt,outer sep=0pt] (pzero) at (6.470,1.280) {\textbf{Partition 0 (P0)}\\Offsets 100-149};
+\node[dg panel,dg object,minimum width=4.260cm,minimum height=0.940cm,align=center,font=\toolNodeFont,inner sep=1pt,outer sep=0pt] (pone) at (6.470,2.460) {\textbf{Partition 1 (P1)}\\Offsets 200-249};
+\node[dg panel,dg component,minimum width=4.180cm,minimum height=0.940cm,align=center,font=\toolNodeFont,inner sep=1pt,outer sep=0pt] (feature) at (12.460,1.280) {\textbf{Feature group}\\Computes features};
+\node[dg panel,dg logic,minimum width=4.180cm,minimum height=0.940cm,align=center,font=\toolNodeFont,inner sep=1pt,outer sep=0pt] (monitor) at (12.460,2.460) {\textbf{Monitoring group}\\Checks data quality};
+\draw[dashed,draw=refMuted,rounded corners=2pt] (3.97,.66) rectangle (8.97,3.06);
+\node[fill=white,inner sep=1pt,font=\toolNodeFont\bfseries,text=refMuted] at (6.47,.66) {Kafka topic};
+\draw[refine arrow] (src.east) -- (3.97,1.87);
+\draw[draw=dgPlum,line width=.7pt] (8.97,1.87) -- (9.65,1.87);
+\draw[refine arrow] (9.65,1.87) |- (feature.west);
+\draw[refine arrow] (9.65,1.87) |- (monitor.west);
+\fill[dgPlum] (9.65,1.87) circle[radius=1pt];
+\fill[refSkyPale] (0.000,3.160) rectangle +(4.165,0.436);
+\node[inner sep=0pt,font=\refineBodyFont\bfseries,text=refMuted] at (2.086,3.380) {Consumer group};
+\fill[refSkyPale] (4.171,3.160) rectangle +(3.123,0.436);
+\node[inner sep=0pt,font=\refineBodyFont\bfseries,text=refMuted] at (5.736,3.380) {P0 next offset};
+\fill[refSkyPale] (7.300,3.160) rectangle +(3.123,0.436);
+\node[inner sep=0pt,font=\refineBodyFont\bfseries,text=refMuted] at (8.864,3.380) {P1 next offset};
+\fill[refSkyPale] (10.429,3.160) rectangle +(4.165,0.436);
+\node[inner sep=0pt,font=\refineBodyFont\bfseries,text=refMuted] at (12.514,3.380) {Records remaining};
+\fill[dgCloud!70] (0.000,3.600) rectangle +(4.165,0.436);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (2.086,3.820) {Feature computation};
+\fill[dgCloud!70] (4.171,3.600) rectangle +(3.123,0.436);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (5.736,3.820) {145};
+\fill[dgCloud!70] (7.300,3.600) rectangle +(3.123,0.436);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (8.864,3.820) {248};
+\fill[dgCloud!70] (10.429,3.600) rectangle +(4.165,0.436);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (12.514,3.820) {5 + 2 = 7};
+\fill[dgCloud!35] (0.000,4.040) rectangle +(4.165,0.436);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (2.086,4.260) {Monitoring};
+\fill[dgCloud!35] (4.171,4.040) rectangle +(3.123,0.436);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (5.736,4.260) {150};
+\fill[dgCloud!35] (7.300,4.040) rectangle +(3.123,0.436);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (8.864,4.260) {250};
+\fill[dgCloud!35] (10.429,4.040) rectangle +(4.165,0.436);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (12.514,4.260) {0};
+\node[ref text,align=flush left,font=\refineBodyFont,text=refMuted,text width=7.000cm] at (0.000,4.760) {{\refineHeadFont\color{brandaccent}Independent progress}\mlopsCardBreak Both groups read both partitions and save a resume offset for each. The counts assume consecutive offsets with no gaps.};
+\node[ref text,align=flush left,font=\refineBodyFont,text=refMuted,text width=7.000cm] at (7.540,4.760) {{\refineHeadFont\color{brandaccent}Recovery}\mlopsCardBreak Replay retained records from a saved offset. Use an idempotent sink so replaying an event does not duplicate its effect.};
 \canvasSource{Source: \href{https://kafka.apache.org/intro/}{official Apache Kafka Event Streaming documentation}}
 \end{referencecanvas}
-
-\courseTerms{227.08}{7.6}{An offset identifies a record’s position within one Kafka partition. Each consumer group tracks where it should resume.}
 \end{frame}
 
 \mlopsFrameContext{v30-intro-spark}
 
 \begin{frame}[label=v30-intro-spark]{Apache Spark Data Processing}
 \begin{referencecanvas}
-\hyphenpenalty=10000\relax
-\toolLead{The Spark driver coordinates large data transformations across executors.}
-\toolNode{n0}{0}{1.65}{3.6}{1.45}{dgCloud}{Driver and plan}{SQL or DataFrame logic becomes an execution plan}
-\toolNode{n1}{4.55}{1.05}{4.3}{1.15}{dgLilac}{Executor partition A}{Transform one subset of the input}
-\toolNode{n2}{4.55}{2.55}{4.3}{1.15}{dgMint}{Executor partition B}{Transform another subset of the input}
-\toolNode{n3}{9.8}{1.65}{4.8}{1.45}{dgMint}{Validated feature output}{Combine results and publish the next dataset version}
-\draw[tool arrow] ([yshift=3mm]n0.east) -- ++(.45,0) |- (n1.west);
-\draw[tool arrow] ([yshift=-3mm]n0.east) -- ++(.45,0) |- (n2.west);
-\draw[tool arrow] (n1.east) -- ++(.43,0) |- ([yshift=3mm]n3.west);
-\draw[tool arrow] (n2.east) -- ++(.43,0) |- ([yshift=-3mm]n3.west);
-\toolNote{0}{3.9}{7.0}{Scale boundary}{Partitions spread data and computation. Shuffles exchange data across workers and can dominate runtime.}
-\toolNote{7.6}{3.9}{7.0}{Execution modes}{Use the same ecosystem for batch processing and Structured Streaming. Validate state and latency requirements separately.}
-\toolTakeaway{Choose Spark for large feature transformations that fit its distributed SQL and DataFrame ecosystem.}
+\refineLead{Spark divides a large transformation into tasks. A shuffle brings values for the same entity together.}
+\node[dg panel,dg logic,minimum width=8.500cm,minimum height=0.660cm,align=center,font=\toolNodeFont,inner sep=1pt,outer sep=0pt] (driver) at (7.300,1.030) {\textbf{Driver}\quad Plan the DataFrame operations and schedule tasks.};
+\node[dg panel,dg input,minimum width=3.420cm,minimum height=0.900cm,align=center,font=\toolNodeFont,inner sep=1pt,outer sep=0pt] (inpa) at (1.740,2.240) {\textbf{Partitions 1 and 2}\\Read and filter};
+\node[dg panel,dg input,minimum width=3.420cm,minimum height=0.900cm,align=center,font=\toolNodeFont,inner sep=1pt,outer sep=0pt] (inpb) at (1.740,3.380) {\textbf{Partitions 3 and 4}\\Read and filter};
+\node[dg panel,dg logic,minimum width=2.940cm,minimum height=1.080cm,align=center,font=\toolNodeFont,inner sep=1pt,outer sep=0pt] (shuffle) at (5.520,2.810) {\textbf{Shuffle}\\By entity ID};
+\node[dg panel,dg component,minimum width=3.450cm,minimum height=0.900cm,align=center,font=\toolNodeFont,inner sep=1pt,outer sep=0pt] (first) at (9.290,2.240) {\textbf{Aggregate A-M}\\Count and average};
+\node[dg panel,dg component,minimum width=3.450cm,minimum height=0.900cm,align=center,font=\toolNodeFont,inner sep=1pt,outer sep=0pt] (last) at (9.290,3.380) {\textbf{Aggregate N-Z}\\Count and average};
+\path[dg object,line width=.48pt] (11.655,2.300) -- ++(0,1.020) arc[start angle=180,end angle=360,x radius=1.445cm,y radius=.11cm] -- ++(0,-1.020) -- cycle;
+\path[dg object,line width=.48pt] (13.100,2.300) ellipse (1.445cm and .11cm);
+\node[dg panel,draw=none,fill=none,text=dgInk,minimum width=2.890cm,minimum height=1.240cm,align=center,font=\toolNodeFont,inner sep=1pt,outer sep=0pt] (out) at (13.100,2.810) {\rule{0pt}{.30cm}\textbf{Feature table}\\Validate and write};
+\draw[refine control] (driver.south -| shuffle.north) -- (shuffle.north);
+\draw[draw=dgPlum,line width=.7pt] (3.750,2.240)--(3.750,3.380);
+\draw[refine arrow] (3.750,2.810) -- (shuffle.west);
+\draw[draw=dgPlum,line width=.7pt] (inpa.east)--(3.750,2.240);
+\draw[draw=dgPlum,line width=.7pt] (inpb.east)--(3.750,3.380);
+\fill[dgPlum] (3.750,2.810) circle[radius=1pt];
+\draw[draw=dgPlum,line width=.7pt] (7.270,2.240)--(7.270,3.380);
+\draw[draw=dgPlum,line width=.7pt] (shuffle.east)--(7.270,2.810);
+\draw[refine arrow] (7.270,2.240) -- (first.west);
+\draw[refine arrow] (7.270,3.380) -- (last.west);
+\fill[dgPlum] (7.270,2.810) circle[radius=1pt];
+\draw[draw=dgPlum,line width=.7pt] (11.330,2.240)--(11.330,3.380);
+\draw[refine arrow] (11.330,2.810) -- (out.west);
+\draw[draw=dgPlum,line width=.7pt] (first.east)--(11.330,2.240);
+\draw[draw=dgPlum,line width=.7pt] (last.east)--(11.330,3.380);
+\fill[dgPlum] (11.330,2.810) circle[radius=1pt];
+\node[ref text,align=flush left,font=\refineBodyFont,text=refMuted,text width=7.000cm] at (0.000,4.120) {{\refineHeadFont\color{brandaccent}Input and output}\mlopsCardBreak Read 100,000 records in four roughly equal partitions. Filter invalid rows and aggregate each entity in five-minute windows.};
+\node[ref text,align=flush left,font=\refineBodyFont,text=refMuted,text width=7.000cm] at (7.540,4.120) {{\refineHeadFont\color{brandaccent}Shuffle cost}\mlopsCardBreak The example uses alphabetical key ranges. A frequent key can overload one task even when the input partitions are balanced.};
+\fill[brandaccent!13,rounded corners=2pt] (0,5.610) rectangle +(14.6,0.780);
+\node[font=\refineBodyFont,text=dgInk,align=flush left,text width=14.16cm,inner sep=0pt] at (7.3,6.000) {\textbf{Execution modes}\quad For Structured Streaming, also test how much state each task keeps and how quickly it can recover.};
 \canvasSource{Source: \href{https://spark.apache.org/docs/latest/}{official Apache Spark Data Processing documentation}}
 \end{referencecanvas}
-
 \end{frame}
 
 \mlopsFrameContext{v30-intro-flink}
 
 \begin{frame}[label=v30-intro-flink]{Apache Flink Stream Processing}
 \begin{referencecanvas}
-\toolLead{Apache Flink maintains recoverable state while continuously processing events.}
-\toolNode{n0}{0.0}{1.35}{4.467}{1.65}{dgIce}{Read events}{Connectors ingest bounded or unbounded streams}
-\toolNode{n1}{5.067}{1.35}{4.467}{1.65}{dgLilac}{Compute by event time}{Keyed operators maintain windows and state}
-\toolNode{n2}{10.133}{1.35}{4.467}{1.65}{dgMint}{Publish results}{Sinks write features or downstream events}
-\draw[tool arrow] (n0.east) -- (n1.west);
-\draw[tool arrow] (n1.east) -- (n2.west);
-\toolNote{0}{3.5}{7.0}{Time semantics}{Event 10:04 arrives after watermark 10:05. The allowed lateness setting determines whether the event can still update the [10:00,10:05) window or must follow the late-data path.}
-\toolNote{7.6}{3.5}{7.0}{Recovery semantics}{Checkpoints capture consistent processing state. End-to-end guarantees also depend on sources, sinks and configuration.}
-\toolTakeaway{Choose Flink for continuous stateful computation when event time and low-latency updates matter.}
+\refineLead{Flink groups events by event time. The watermark indicates how far processing has progressed in event time.}
+\node[dg panel,dg input,minimum width=4.547cm,minimum height=0.910cm,align=center,font=\toolNodeFont,inner sep=1pt,outer sep=0pt] (flow0) at (2.273,1.170) {\textbf{Read events}\\Bounded or continuous input};
+\node[dg panel,dg logic,minimum width=4.547cm,minimum height=0.910cm,align=center,font=\toolNodeFont,inner sep=1pt,outer sep=0pt] (flow1) at (7.300,1.170) {\textbf{Maintain keyed state}\\Count events in [10:00, 10:05)};
+\node[dg panel,dg component,minimum width=4.547cm,minimum height=0.910cm,align=center,font=\toolNodeFont,inner sep=1pt,outer sep=0pt] (flow2) at (12.327,1.170) {\textbf{Publish results}\\Write window counts to a sink};
+\draw[refine arrow] (flow0.east) -- (flow1.west);
+\draw[refine arrow] (flow1.east) -- (flow2.west);
+\fill[refSkyPale] (0.000,1.920) rectangle +(1.614,0.426);
+\node[inner sep=0pt,font=\refineBodyFont\bfseries,text=refMuted] at (0.810,2.135) {Event};
+\fill[refSkyPale] (1.620,1.920) rectangle +(2.424,0.426);
+\node[inner sep=0pt,font=\refineBodyFont\bfseries,text=refMuted] at (2.834,2.135) {Event time};
+\fill[refSkyPale] (4.049,1.920) rectangle +(2.525,0.426);
+\node[inner sep=0pt,font=\refineBodyFont\bfseries,text=refMuted] at (5.315,2.135) {Arrival time};
+\fill[dgCloud!70] (0.000,2.350) rectangle +(1.614,0.426);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (0.810,2.565) {A};
+\fill[dgCloud!70] (1.620,2.350) rectangle +(2.424,0.426);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (2.834,2.565) {10:01};
+\fill[dgCloud!70] (4.049,2.350) rectangle +(2.525,0.426);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (5.315,2.565) {10:01};
+\fill[dgCloud!35] (0.000,2.780) rectangle +(1.614,0.426);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (0.810,2.995) {B};
+\fill[dgCloud!35] (1.620,2.780) rectangle +(2.424,0.426);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (2.834,2.995) {10:03};
+\fill[dgCloud!35] (4.049,2.780) rectangle +(2.525,0.426);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (5.315,2.995) {10:03};
+\fill[dgCloud!70] (0.000,3.210) rectangle +(1.614,0.426);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (0.810,3.425) {C};
+\fill[dgCloud!70] (1.620,3.210) rectangle +(2.424,0.426);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (2.834,3.425) {10:04};
+\fill[dgCloud!70] (4.049,3.210) rectangle +(2.525,0.426);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (5.315,3.425) {10:06};
+\node[ref text,align=flush left,font=\refineBodyFont,text=refMuted,text width=7.550cm] at (7.000,1.950) {{\refineHeadFont\color{brandaccent}Window result}\mlopsCardBreak A and B arrive before the watermark reaches 10:05. The first count is 2. Event C belongs to the same window but arrives after it fires.};
+\node[dg panel,dg input,minimum width=3.290cm,minimum height=1.020cm,align=center,font=\toolNodeFont,inner sep=1pt,outer sep=0pt] (flow0) at (1.645,4.360) {\textbf{A and B arrive}\\Count reaches 2};
+\node[dg panel,dg object,minimum width=3.290cm,minimum height=1.020cm,align=center,font=\toolNodeFont,inner sep=1pt,outer sep=0pt] (flow1) at (5.415,4.360) {\textbf{Watermark 10:05}\\Emit count 2};
+\node[dg panel,dg logic,minimum width=3.290cm,minimum height=1.020cm,align=center,font=\toolNodeFont,inner sep=1pt,outer sep=0pt] (flow2) at (9.185,4.360) {\textbf{C arrives at 10:06}\\Event time 10:04};
+\node[dg panel,dg component,minimum width=3.290cm,minimum height=1.020cm,align=center,font=\toolNodeFont,inner sep=1pt,outer sep=0pt] (flow3) at (12.955,4.360) {\textbf{Check lateness}\\Update or route aside};
+\draw[refine arrow] (flow0.east) -- (flow1.west);
+\draw[refine arrow] (flow1.east) -- (flow2.west);
+\draw[refine arrow] (flow2.east) -- (flow3.west);
+\node[ref text,align=flush left,font=\refineBodyFont,text=refMuted,text width=14.600cm] at (0.000,5.090) {If the window still accepts late events, update the count to 3. Otherwise, send C to a configured late-data output or discard it.};
+\fill[brandaccent!13,rounded corners=2pt] (0,5.920) rectangle +(14.6,0.620);
+\node[font=\refineBodyFont,text=dgInk,align=flush left,text width=14.16cm,inner sep=0pt] at (7.3,6.230) {\textbf{Recovery}\quad Checkpoints restore state. End-to-end guarantees also depend on the source and sink.};
 \canvasSource{Source: \href{https://flink.apache.org/what-is-flink/flink-architecture/}{official Apache Flink Stream Processing documentation}}
 \end{referencecanvas}
-
 \end{frame}
 
 \mlopsFrameContext{v7-day02-core-052}
@@ -95,16 +168,65 @@
 
 \begin{frame}[label=v7-day02-core-053]{Capturing Source Data Changes}
 \begin{referencecanvas}
-\refineLead{Change data capture starts with a consistent snapshot, resumes from recorded log positions, and applies changes at the sink in a way that tolerates replay.}
-\refineBox{f0}{0.000}{1.1}{4.45}{2.5}{dgIce}{\inlineStepTitle{1}{Snapshot and handoff}}{Read an initial snapshot. Keep the connector checkpoint that records where to start reading the change log after the snapshot.}
-\refineBox{f1}{5.075}{1.1}{4.45}{2.5}{dgLilac}{\inlineStepTitle{2}{Publish ordered changes}}{Include the primary key, operation, source log position and schema identifier in each change event. Maintain the required per-key order.}
-\draw[refine arrow] (f0.east) -- (f1.west);
-\refineBox{f2}{10.150}{1.1}{4.45}{2.5}{dgMint}{\inlineStepTitle{3}{Apply and recover}}{Upsert an update, remove a deleted key, and resume from committed progress without duplicating business effects.}
-\draw[refine arrow] (f1.east) -- (f2.west);
-\refineText{0}{4.08}{7.0}{One customer record}{Snapshot: id 42, tier=basic. Update at log position L10: tier=gold. Delete at L11 removes key 42.}
-\refineText{7.55}{4.08}{7.05}{Replay and evolution}{Replaying the update at L10 must not recreate the record deleted at L11. Track source order and schema changes. A tombstone can support log compaction.}
-\refineBand{5.58}{Snapshot consistency and handoff behavior depend on the connector. Database delete events and Kafka tombstones serve different roles.}
-\node[ref text,font=\toolSmallFont,text=refSlate,text width=14.6cm] at (0,6.34) {\href{https://debezium.io/documentation/reference/stable/connectors/postgresql.html}{Debezium event and snapshot semantics}};
+\refineLead{Change data capture (CDC) combines an initial snapshot with an ordered stream of changes for each key.}
+\refineBox{card0}{0.000}{0.750}{4.560}{1.870}{dgIce}{\inlineStepTitle{1}{Snapshot and handoff}}{Read a consistent snapshot and keep the connector checkpoint for resuming the change log.}
+\refineBox{card1}{5.020}{0.750}{4.560}{1.870}{dgLilac}{\inlineStepTitle{2}{Publish changes}}{Include the key, operation, source position and schema ID. Preserve order for each key.}
+\draw[refine arrow] (card0.east) -- (card1.west);
+\refineBox{card2}{10.040}{0.750}{4.560}{1.870}{dgMint}{\inlineStepTitle{3}{Apply and recover}}{Apply updates and deletes. Keep the last position for each key, even after deletion.}
+\draw[refine arrow] (card1.east) -- (card2.west);
+\fill[refSkyPale] (0.000,3.120) rectangle +(3.859,0.436);
+\node[inner sep=0pt,font=\refineBodyFont\bfseries,text=refMuted] at (1.932,3.340) {Operation};
+\fill[refSkyPale] (3.865,3.120) rectangle +(1.712,0.436);
+\node[inner sep=0pt,font=\refineBodyFont\bfseries,text=refMuted] at (4.724,3.340) {Key};
+\fill[refSkyPale] (5.582,3.120) rectangle +(2.570,0.436);
+\node[inner sep=0pt,font=\refineBodyFont\bfseries,text=refMuted] at (6.871,3.340) {Position};
+\fill[refSkyPale] (8.159,3.120) rectangle +(2.141,0.436);
+\node[inner sep=0pt,font=\refineBodyFont\bfseries,text=refMuted] at (9.232,3.340) {Value};
+\fill[refSkyPale] (10.306,3.120) rectangle +(4.288,0.436);
+\node[inner sep=0pt,font=\refineBodyFont\bfseries,text=refMuted] at (12.453,3.340) {Sink action};
+\fill[dgCloud!70] (0.000,3.560) rectangle +(3.859,0.436);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (1.932,3.780) {Snapshot};
+\fill[dgCloud!70] (3.865,3.560) rectangle +(1.712,0.436);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (4.724,3.780) {42};
+\fill[dgCloud!70] (5.582,3.560) rectangle +(2.570,0.436);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (6.871,3.780) {L09};
+\fill[dgCloud!70] (8.159,3.560) rectangle +(2.141,0.436);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (9.232,3.780) {10};
+\fill[dgCloud!70] (10.306,3.560) rectangle +(4.288,0.436);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (12.453,3.780) {Insert};
+\fill[dgCloud!35] (0.000,4.000) rectangle +(3.859,0.436);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (1.932,4.220) {Update};
+\fill[dgCloud!35] (3.865,4.000) rectangle +(1.712,0.436);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (4.724,4.220) {42};
+\fill[dgCloud!35] (5.582,4.000) rectangle +(2.570,0.436);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (6.871,4.220) {L10};
+\fill[dgCloud!35] (8.159,4.000) rectangle +(2.141,0.436);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (9.232,4.220) {15};
+\fill[dgCloud!35] (10.306,4.000) rectangle +(4.288,0.436);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (12.453,4.220) {Update};
+\fill[dgCloud!70] (0.000,4.440) rectangle +(3.859,0.436);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (1.932,4.660) {Delete};
+\fill[dgCloud!70] (3.865,4.440) rectangle +(1.712,0.436);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (4.724,4.660) {42};
+\fill[dgCloud!70] (5.582,4.440) rectangle +(2.570,0.436);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (6.871,4.660) {L11};
+\fill[dgCloud!70] (8.159,4.440) rectangle +(2.141,0.436);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (9.232,4.660) {None};
+\fill[dgCloud!70] (10.306,4.440) rectangle +(4.288,0.436);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (12.453,4.660) {Remove key};
+\fill[dgCloud!35] (0.000,4.880) rectangle +(3.859,0.436);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (1.932,5.100) {Replayed update};
+\fill[dgCloud!35] (3.865,4.880) rectangle +(1.712,0.436);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (4.724,5.100) {42};
+\fill[dgCloud!35] (5.582,4.880) rectangle +(2.570,0.436);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (6.871,5.100) {L10};
+\fill[dgCloud!35] (8.159,4.880) rectangle +(2.141,0.436);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (9.232,5.100) {15};
+\fill[dgCloud!35] (10.306,4.880) rectangle +(4.288,0.436);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (12.453,5.100) {Ignore stale update};
+\fill[brandaccent!13,rounded corners=2pt] (0,5.590) rectangle +(14.6,0.860);
+\node[font=\refineBodyFont,text=dgInk,align=flush left,text width=14.16cm,inner sep=0pt] at (7.3,6.020) {\textbf{Replay}\quad L10 precedes L11, so the deleted record stays absent. A database delete records the change. A Kafka tombstone supports log compaction.};
+\canvasSource{Source: \href{https://debezium.io/documentation/reference/stable/connectors/postgresql.html}{Debezium event and snapshot semantics}}
 \end{referencecanvas}
 \end{frame}
 
@@ -138,18 +260,34 @@
 \mlopsFrameContext{v7-day02-core-055}
 
 \begin{frame}[label=v7-day02-core-055]{Defining Data Ingestion Contracts}
-\begingroup
-\overviewstyle
-\overviewlead{Before consuming data, define how to validate records, identify them, and interpret event time so you can replay and reconcile them.}
-\begin{trainingflowrow}[standard]
-\trainingflowcard{1 Validate producer data}{Check that records match the schema and carry the correct identifiers before the producer sends them.}
-\trainingflowcard{2 Define keys and time}{Use stable record keys and explicit event-time semantics.}
-\trainingflowcard{3 Tolerate replay}{Design sinks to tolerate replay without corrupting the final state.}
-\trainingflowcard{4 Reconcile records}{Reconcile accepted, rejected, and published records.}
-\end{trainingflowrow}
-\endgroup
-\courseTerms{197.88}{7.6}{Event time is when the source event occurred. Processing time is when the pipeline handled it. State which timestamp}
-\courseTerms{207.00}{7.6}{defines the reporting window.}
+\begin{referencecanvas}
+\refineLead{An ingestion contract defines valid records, identifies duplicates and accounts for every input.}
+\refineBox{card0}{0.000}{0.790}{3.305}{2.800}{dgIce}{\inlineStepTitle{1}{Validate fields}}{Require \texttt{event\_id}, \texttt{entity\_id}, \texttt{event\_time}, \texttt{value} and \texttt{schema\_version}. Reject incomplete records.}
+\refineBox{card1}{3.765}{0.790}{3.305}{2.800}{dgLilac}{\inlineStepTitle{2}{Define keys}}{Group events by \texttt{entity\_id}. Use UTC event time for windows and record arrival time separately.}
+\draw[refine arrow] (card0.east) -- (card1.west);
+\refineBox{card2}{7.530}{0.790}{3.305}{2.800}{dgMint}{\inlineStepTitle{3}{Tolerate replay}}{Deduplicate on \texttt{event\_id}. Writing event E-1042 twice must leave only one logical record.}
+\draw[refine arrow] (card1.east) -- (card2.west);
+\refineBox{card3}{11.295}{0.790}{3.305}{2.800}{dgCloud}{\inlineStepTitle{4}{Reconcile}}{Count invalid rows first. Split the remaining rows into unique events and duplicate deliveries.}
+\draw[refine arrow] (card2.east) -- (card3.west);
+\fill[refSkyPale] (0.000,4.150) rectangle +(3.644,0.496);
+\node[inner sep=0pt,font=\refineBodyFont\bfseries,text=refMuted] at (1.825,4.400) {Input records};
+\fill[refSkyPale] (3.650,4.150) rectangle +(3.644,0.496);
+\node[inner sep=0pt,font=\refineBodyFont\bfseries,text=refMuted] at (5.475,4.400) {Accepted unique};
+\fill[refSkyPale] (7.300,4.150) rectangle +(3.644,0.496);
+\node[inner sep=0pt,font=\refineBodyFont\bfseries,text=refMuted] at (9.125,4.400) {Invalid};
+\fill[refSkyPale] (10.950,4.150) rectangle +(3.644,0.496);
+\node[inner sep=0pt,font=\refineBodyFont\bfseries,text=refMuted] at (12.775,4.400) {Duplicates};
+\fill[dgCloud!70] (0.000,4.650) rectangle +(3.644,0.496);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (1.825,4.900) {100,000};
+\fill[dgCloud!70] (3.650,4.650) rectangle +(3.644,0.496);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (5.475,4.900) {99,500};
+\fill[dgCloud!70] (7.300,4.650) rectangle +(3.644,0.496);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (9.125,4.900) {250};
+\fill[dgCloud!70] (10.950,4.650) rectangle +(3.644,0.496);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (12.775,4.900) {250};
+\fill[brandaccent!13,rounded corners=2pt] (0,5.570) rectangle +(14.6,0.930);
+\node[font=\refineBodyFont,text=dgInk,align=flush left,text width=14.16cm,inner sep=0pt] at (7.3,6.035) {\textbf{Separate replay example}\quad $100{,}000 = 99{,}500 + 250 + 250$. Each input belongs to exactly one category. Check that the published output contains 99,500 unique events.};
+\end{referencecanvas}
 \end{frame}
 
 \mlopsFrameContext{v34-day02-open-table-formats}

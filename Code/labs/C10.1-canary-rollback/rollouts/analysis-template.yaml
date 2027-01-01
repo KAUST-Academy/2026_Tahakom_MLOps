@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.5
+# Tahakom MLOps course v6.6
 # Two service questions per analysis run: does the canary fail more, is it slower?
 # `or vector(0)`: a canary with no 5xx has no such series, and an empty vector is an error, not 0 %.
 # Step 4 adds analysis-template-quality.yaml for the third: is it wrong?

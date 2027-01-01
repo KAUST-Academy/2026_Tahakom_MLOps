@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tahakom MLOps course v6.5
+# Tahakom MLOps course v6.6
 # Measure Argo CD self-heal: change replicas by hand, time until git state returns.
 #   tools/selfheal_timer.sh team-a-staging team-a-intent-staging-intent
 set -euo pipefail

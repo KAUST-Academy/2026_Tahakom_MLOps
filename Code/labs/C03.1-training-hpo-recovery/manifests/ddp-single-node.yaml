@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.5
+# Tahakom MLOps course v6.6
 # GPU route A: one pod, two GPUs on the same node (shared instructor node, e.g. g6.12xlarge).
 # torchrun restarts the worker group once on failure; checkpoints live on the PVC.
 # The requests fit team-a's quota (C01.1: 4 CPU, 16Gi, 2 GPUs); the CPU limit replaces the namespace default of 1. The README fills in the capital words.

@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.5
+# Tahakom MLOps course v6.6
 # vLLM on one L4 for Qwen3-0.6B with prefix caching and three LoRA adapters.
 # Weights and adapters come from the course assets PVC (no internet at pod start).
 apiVersion: apps/v1

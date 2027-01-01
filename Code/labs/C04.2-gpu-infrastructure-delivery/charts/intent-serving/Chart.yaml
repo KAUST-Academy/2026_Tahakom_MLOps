@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.5
+# Tahakom MLOps course v6.6
 apiVersion: v2
 name: intent-serving
 description: ICOP intent model server (ONNX Runtime reference server) with registry-pinned model

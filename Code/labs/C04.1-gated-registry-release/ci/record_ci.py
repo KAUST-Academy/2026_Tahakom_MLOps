@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Tahakom MLOps course v6.5
+# Tahakom MLOps course v6.6
 """Record the two CI runs that prove the gate works in both directions.
 
     python ci/record_ci.py --failed-run <url> --passed-run <url> [--docs-only-run-skipped] [--offline]

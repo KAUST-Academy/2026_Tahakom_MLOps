@@ -1,4 +1,4 @@
-{{/* Tahakom MLOps course v6.5 */}}
+{{/* Tahakom MLOps course v6.6 */}}
 apiVersion: policy/v1
 kind: PodDisruptionBudget
 metadata:

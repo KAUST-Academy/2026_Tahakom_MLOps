@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Tahakom MLOps course v6.5
+# Tahakom MLOps course v6.6
 """CI job 2: train the candidate from versioned fixtures and log it to MLflow.
 
     python ci/train_candidate.py --params ci/params.yaml --out build/candidate

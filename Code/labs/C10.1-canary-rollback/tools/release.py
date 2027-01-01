@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.5
+# Tahakom MLOps course v6.6
 """Prepare one versioned candidate, gate it, then atomically patch the staging Rollout."""
 import argparse
 import hashlib

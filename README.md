@@ -34,7 +34,7 @@ hand-edit, and hand-editing it is always wrong — the next build overwrites it.
 
 ## Where the material comes from
 
-The teaching slides, lab materials and course code share the v6.5 release label (January 2027).
+The teaching slides, lab materials and course code share the v6.6 release label (January 2027).
 The two LaTeX projects are in [`LaTeX/`](LaTeX/README.md), the code in
 [`Code/`](Code/README.md), and **every PDF the site links is built from them
 here**:
@@ -88,7 +88,7 @@ before the course, see [`OFFLINE.md`](OFFLINE.md).
 ├── Labs/*.pdf                  # the Hands-On Execution Guide and the capstone brief
 ├── Extra/                      # the complete teaching deck and the complete labs deck
 ├── Code/                       # the lab code and capstone; zipped into Code.zip by the build
-├── LaTeX/                      # the sources: slides/ and labs/ (v6.5), their deck files, build.sh
+├── LaTeX/                      # the sources: slides/ and labs/ (v6.6), their deck files, build.sh
 ├── theme/                      # the KAUST Academy theme. Copied to _site/assets/.
 │   ├── css/style.css           #   byte-identical to the other course sites
 │   ├── css/schedule.css        #   the timetables: day pages and the Schedule page
@@ -214,7 +214,7 @@ per content slide, rounded up to five minutes per topic, and slides marked
 **Optional** are not counted: they stay in the PDFs as reading material and are
 skipped in class (107 of the 774 slides; see [LaTeX/README.md](LaTeX/README.md)).
 That leaves about 135 minutes of lecture a day. Each lab gets 90 minutes, then a
-15-minute capstone thread on Days 1 to 9; the v6.5 lab guide itself plans 120
+15-minute capstone thread on Days 1 to 9; the v6.6 lab guide itself plans 120
 minutes per lab and a 30-minute thread, for longer days. Each day is laid out the
 same way: overview and the first half of the topics, a break, the rest of the
 topics, lunch, then the two labs and the capstone thread. Day 10 ends with the

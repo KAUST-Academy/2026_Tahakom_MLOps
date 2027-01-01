@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.5
+# Tahakom MLOps course v6.6
 # Local Feast project for the capstone (CPU route and CI). The cluster route
 # swaps the online store for Redis (redis://redis.mlops:6379) and keeps the
 # same definitions: the parity test must pass on both.

@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.5
+# Tahakom MLOps course v6.6
 # Temporary Day 7 sandbox quota. Restore the C01.1 quota after the LLM labs.
 apiVersion: v1
 kind: ResourceQuota

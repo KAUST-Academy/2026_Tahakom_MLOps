@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.5
+# Tahakom MLOps course v6.6
 """Triton Python backend wrapping the course hashing tokenizer.
 
 build_repository.py copies mlopslab/text.py next to this file as `course_text.py`

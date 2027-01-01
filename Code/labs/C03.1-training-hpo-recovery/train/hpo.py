@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Tahakom MLOps course v6.5
+# Tahakom MLOps course v6.6
 """Parallel, audited hyperparameter search with Optuna + nested MLflow runs.
 
 Two workers on one study (run each in its own terminal or pod):

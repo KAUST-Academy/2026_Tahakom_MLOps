@@ -9,24 +9,44 @@
 \mlopsFrameContext{v7-day02-core-063}
 
 \begin{frame}[label=v7-day02-core-063]{Validating Data at Pipeline Boundaries}
-\begingroup
-\overviewstyle
-\overviewlead{Check inputs against the data contract at each pipeline boundary so invalid data does not reach feature generation, training or release.}
-\begin{coursevisual}[standard]{3}
-\visualrow{%
-\visualnode{r1}{(0,0)}{1 Incoming data}{Check incoming schema and data-quality rules before transformation.}
-\visualnode{r2}{(4.95,0)}{2 Transformed features}{Verify transformed features before training or publication.}
-\visualnode{r3}{(9.9,0)}{3 Online checks}{Check freshness and training-serving consistency before online use.}
-}
-\visualanchor{stages}{(r1)(r2)(r3)}
-\visualbar{r4}{([yshift=-\mlopsVisualRowGap]stages.south west)}{4 Failure actions}{For each failed check, specify whether to log the failure, issue a warning, quarantine the data, or block processing.}
-\draw[course flow] (r1.east) -- (r2.west |- r1.east);
-\draw[course flow] (r2.east) -- (r3.west |- r2.east);
-\draw[course dependency] (r1.south) -- (r1.south |- r4.north);
-\draw[course dependency] (r2.south) -- (r2.south |- r4.north);
-\draw[course dependency] (r3.south) -- (r3.south |- r4.north);
-\end{coursevisual}
-\endgroup
+\begin{referencecanvas}
+\refineLead{Test inputs, computed features and online values separately. Define a response for each failure.}
+\refineBox{card0}{0.000}{0.940}{4.560}{1.880}{dgIce}{\inlineStepTitle{1}{Incoming data}}{Require a valid schema and an \texttt{entity\_id} on each record. Isolate rows that cannot be linked to an entity.}
+\refineBox{card1}{5.020}{0.940}{4.560}{1.880}{dgLilac}{\inlineStepTitle{2}{Transformed features}}{Before training or publication, check the computed values for missing or nonfinite results.}
+\draw[refine arrow] (card0.east) -- (card1.west);
+\refineBox{card2}{10.040}{0.940}{4.560}{1.880}{dgMint}{\inlineStepTitle{3}{Online checks}}{Compare online and historical values at the same cutoff. Check feature age before serving.}
+\draw[refine arrow] (card1.east) -- (card2.west);
+\draw[refine control] (card0.south) -- ++(0,.42);
+\draw[refine control] (card1.south) -- ++(0,.42);
+\draw[refine control] (card2.south) -- ++(0,.42);
+\fill[dgCloud,rounded corners=2pt] (0,3.48) rectangle +(14.6,.68);
+\node[ref text,align=flush left,font=\refineBodyFont,text=refMuted,text width=14.200cm] at (0.180,3.650) {{\refineHeadFont\inlineStepTitle{4}{Failure actions}}\quad Log the rule, affected version and decision. Apply the policy for that rule.};
+\fill[refSkyPale] (0.000,4.410) rectangle +(4.644,0.426);
+\node[anchor=west,inner sep=0pt,font=\refineBodyFont\bfseries,text=refMuted] at (0.160,4.625) {Failed check};
+\fill[refSkyPale] (4.650,4.410) rectangle +(4.234,0.426);
+\node[anchor=west,inner sep=0pt,font=\refineBodyFont\bfseries,text=refMuted] at (4.810,4.625) {Action};
+\fill[refSkyPale] (8.890,4.410) rectangle +(5.704,0.426);
+\node[anchor=west,inner sep=0pt,font=\refineBodyFont\bfseries,text=refMuted] at (9.050,4.625) {Condition for continuing};
+\fill[dgCloud!70] (0.000,4.840) rectangle +(4.644,0.426);
+\node[anchor=west,inner sep=0pt,font=\refineBodyFont,text=refMuted] at (0.160,5.055) {Missing entity ID};
+\fill[dgCloud!70] (4.650,4.840) rectangle +(4.234,0.426);
+\node[anchor=west,inner sep=0pt,font=\refineBodyFont,text=refMuted] at (4.810,5.055) {Quarantine affected rows};
+\fill[dgCloud!70] (8.890,4.840) rectangle +(5.704,0.426);
+\node[anchor=west,inner sep=0pt,font=\refineBodyFont,text=refMuted] at (9.050,5.055) {Partial publication is allowed};
+\fill[dgCloud!35] (0.000,5.270) rectangle +(4.644,0.426);
+\node[anchor=west,inner sep=0pt,font=\refineBodyFont,text=refMuted] at (0.160,5.485) {Feature contains NaN};
+\fill[dgCloud!35] (4.650,5.270) rectangle +(4.234,0.426);
+\node[anchor=west,inner sep=0pt,font=\refineBodyFont,text=refMuted] at (4.810,5.485) {Block publication};
+\fill[dgCloud!35] (8.890,5.270) rectangle +(5.704,0.426);
+\node[anchor=west,inner sep=0pt,font=\refineBodyFont,text=refMuted] at (9.050,5.485) {Recompute and validate};
+\fill[dgCloud!70] (0.000,5.700) rectangle +(4.644,0.426);
+\node[anchor=west,inner sep=0pt,font=\refineBodyFont,text=refMuted] at (0.160,5.915) {Feature age 12 min, limit 5 min};
+\fill[dgCloud!70] (4.650,5.700) rectangle +(4.234,0.426);
+\node[anchor=west,inner sep=0pt,font=\refineBodyFont,text=refMuted] at (4.810,5.915) {Use an approved fallback};
+\fill[dgCloud!70] (8.890,5.700) rectangle +(5.704,0.426);
+\node[anchor=west,inner sep=0pt,font=\refineBodyFont,text=refMuted] at (9.050,5.915) {Serve only if the fallback is safe};
+\node[ref text,align=flush left,font=\refineBodyFont,text=refMuted,text width=14.580cm] at (0.000,6.420) {\textbf{Pass}\quad Continue processing.\qquad \textbf{Warning}\quad Investigate.\qquad \textbf{Failure}\quad Block or quarantine.};
+\end{referencecanvas}
 \end{frame}
 
 \mlopsFrameContext{v7-day02-core-064}
@@ -52,96 +72,252 @@ Every row can pass validation even when the dataset as a whole is unusable. Data
 \mlopsFrameContext{v19-tool-bridge-11}
 
 \begin{frame}[label=v19-tool-bridge-11]{Enforcing Data Contracts Before Training}
-\begingroup
-\overviewstyle
-\overviewlead{A pipeline can finish successfully and still produce unusable data. Run quality checks before letting the next step use the output.}
-\begin{traininggrid}{3}
-\trainingcard[\mlopsBridgeCardHeight]{Declare expectations}{Great Expectations is a data-validation framework for expressing and organizing checks against data batches.}
-\trainingcard[\mlopsBridgeCardHeight]{Evaluate a batch}{A validation run produces results for the selected batch and versioned rules.}
-\trainingcard[\mlopsBridgeCardHeight]{Attach an action}{Pipeline policy decides whether failure blocks training, quarantines data, or creates an investigation.}
-\end{traininggrid}
-\par\vspace{\mlopsBridgeGap}\noindent
-% Validation outcomes are alternatives after the recorded verdict.
-\begin{stackplacementcanvas}
-\stacknode{input}{0}{.42}{3.15}{.72}{1}{Ingestion or feature output}
-\stacknode{suite}{3.65}{.42}{2.85}{.72}{2}{validation suite}
-\stacknode{verdict}{7}{.42}{2.7}{.72}{3}{recorded verdict}
-\stacknode{proceed}{10.65}{0}{3.9}{.4}{4}{proceed}
-\stacknode{quarantine}{10.65}{.5}{3.9}{.4}{1}{quarantine}
-\stacknode{stop}{10.65}{1}{3.9}{.4}{3}{stop}
-\draw[stack edge] (input.east) -- (suite.west);
-\draw[stack edge] (suite.east) -- (verdict.west);
-\coordinate (verdictfork) at ([xshift=.45cm]verdict.east);
-\draw[draw=dgPlum,line width=.7pt] (verdict.east) -- (verdictfork);
-\draw[stack edge] (verdictfork) |- (proceed.west);
-\draw[stack edge] (verdictfork) |- (quarantine.west);
-\draw[stack edge] (verdictfork) |- (stop.west);
-\end{stackplacementcanvas}
-\par
-\endgroup
+\begin{referencecanvas}
+\refineLead{A batch can pass most checks and still be unsafe for training. Define mandatory rules before the run.}
+\fill[dgCloud,rounded corners=2pt] (0.000,0.860) rectangle +(4.713,1.700);
+\node[ref text,align=flush left,font=\refineBodyFont,text=refMuted,text width=4.353cm] at (0.180,1.005) {{\refineHeadFont\color{refPurpleInk}Declare expectations}\mlopsCardBreak Group mandatory rules into a versioned Great Expectations suite.};
+\fill[dgCloud,rounded corners=2pt] (4.943,0.860) rectangle +(4.713,1.700);
+\node[ref text,align=flush left,font=\refineBodyFont,text=refMuted,text width=4.353cm] at (5.123,1.005) {{\refineHeadFont\color{refPurpleInk}Evaluate a batch}\mlopsCardBreak Run the suite on one partition. Save the observed values and rule outcomes.};
+\fill[dgCloud,rounded corners=2pt] (9.887,0.860) rectangle +(4.713,1.700);
+\node[ref text,align=flush left,font=\refineBodyFont,text=refMuted,text width=4.353cm] at (10.067,1.005) {{\refineHeadFont\color{refPurpleInk}Attach an action}\mlopsCardBreak This policy blocks the full batch if any required entity ID is missing.};
+\fill[refSkyPale] (0.000,2.780) rectangle +(5.609,0.403);
+\node[inner sep=0pt,font=\refineBodyFont\bfseries,text=refMuted] at (2.808,2.983) {Expectation};
+\fill[refSkyPale] (5.615,2.780) rectangle +(3.363,0.403);
+\node[inner sep=0pt,font=\refineBodyFont\bfseries,text=refMuted] at (7.300,2.983) {Required};
+\fill[refSkyPale] (8.985,2.780) rectangle +(3.363,0.403);
+\node[inner sep=0pt,font=\refineBodyFont\bfseries,text=refMuted] at (10.669,2.983) {Observed};
+\fill[refSkyPale] (12.354,2.780) rectangle +(2.240,0.403);
+\node[inner sep=0pt,font=\refineBodyFont\bfseries,text=refMuted] at (13.477,2.983) {Result};
+\fill[dgCloud!70] (0.000,3.187) rectangle +(5.609,0.403);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (2.808,3.390) {Record count};
+\fill[dgCloud!70] (5.615,3.187) rectangle +(3.363,0.403);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (7.300,3.390) {$\geq$ 90,000};
+\fill[dgCloud!70] (8.985,3.187) rectangle +(3.363,0.403);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (10.669,3.390) {100,000};
+\fill[dgCloud!70] (12.354,3.187) rectangle +(2.240,0.403);
+\node[inner sep=0pt,font=\refineBodyFont\bfseries,text=refGreenInk] at (13.477,3.390) {Pass};
+\fill[dgCloud!35] (0.000,3.594) rectangle +(5.609,0.403);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (2.808,3.797) {Missing entity IDs};
+\fill[dgCloud!35] (5.615,3.594) rectangle +(3.363,0.403);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (7.300,3.797) {0};
+\fill[dgCloud!35] (8.985,3.594) rectangle +(3.363,0.403);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (10.669,3.797) {250};
+\fill[dgCloud!35] (12.354,3.594) rectangle +(2.240,0.403);
+\node[inner sep=0pt,font=\refineBodyFont\bfseries,text=refRose] at (13.477,3.797) {Fail};
+\fill[dgCloud!70] (0.000,4.001) rectangle +(5.609,0.403);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (2.808,4.204) {Duplicate event IDs};
+\fill[dgCloud!70] (5.615,4.001) rectangle +(3.363,0.403);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (7.300,4.204) {0};
+\fill[dgCloud!70] (8.985,4.001) rectangle +(3.363,0.403);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (10.669,4.204) {0};
+\fill[dgCloud!70] (12.354,4.001) rectangle +(2.240,0.403);
+\node[inner sep=0pt,font=\refineBodyFont\bfseries,text=refGreenInk] at (13.477,4.204) {Pass};
+\fill[dgCloud!35] (0.000,4.408) rectangle +(5.609,0.403);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (2.808,4.611) {Maximum data age};
+\fill[dgCloud!35] (5.615,4.408) rectangle +(3.363,0.403);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (7.300,4.611) {$\leq$ 24 h};
+\fill[dgCloud!35] (8.985,4.408) rectangle +(3.363,0.403);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (10.669,4.611) {3 h};
+\fill[dgCloud!35] (12.354,4.408) rectangle +(2.240,0.403);
+\node[inner sep=0pt,font=\refineBodyFont\bfseries,text=refGreenInk] at (13.477,4.611) {Pass};
+\node[dg panel,dg input,minimum width=3.290cm,minimum height=0.960cm,align=center,font=\toolNodeFont,inner sep=1pt,outer sep=0pt] (flow0) at (1.645,5.570) {\textbf{Input batch}\\100,000 rows};
+\node[dg panel,dg logic,minimum width=3.290cm,minimum height=0.960cm,align=center,font=\toolNodeFont,inner sep=1pt,outer sep=0pt] (flow1) at (5.415,5.570) {\textbf{Validation suite}\\Four checks};
+\node[dg panel,draw=refRose,fill=refRose!9,text=dgInk,minimum width=3.290cm,minimum height=0.960cm,align=center,font=\toolNodeFont,inner sep=1pt,outer sep=0pt] (flow2) at (9.185,5.570) {\textbf{Recorded verdict}\\One failure};
+\node[dg panel,dg object,minimum width=3.290cm,minimum height=0.960cm,align=center,font=\toolNodeFont,inner sep=1pt,outer sep=0pt] (flow3) at (12.955,5.570) {\textbf{Quarantine}\\Stop training};
+\draw[refine arrow] (flow0.east) -- (flow1.west);
+\draw[refine arrow] (flow1.east) -- (flow2.west);
+\draw[refine arrow] (flow2.east) -- (flow3.west);
+\node[ref text,align=flush left,font=\refineBodyFont,text=refMuted,text width=14.600cm] at (0.000,6.350) {Keep the report with the isolated batch. Proceed only after the corrected input passes all mandatory rules.};
+\end{referencecanvas}
 \end{frame}
 
 \mlopsFrameContext{v34-day02-continuous-data-observability}
 
 \begin{frame}[label=v34-day02-continuous-data-observability]{Continuous Data Observability}
-\begingroup
-\toolcontextstyle
-\overviewlead{A validation gate checks whether a batch can proceed. Continuous monitoring shows how data quality changes over time.}
-\begin{traininggrid}{2}
-\trainingcard[1.8cm]{Static contract gate}{Does this batch satisfy the versioned rules?\par\vspace{\mlopsGapSmall}
-Pass, stop or quarantine with evidence.}
-\trainingcard[1.8cm]{Continuous health view}{Track freshness, volume, schema and distribution drift across windows.\par\vspace{\mlopsGapSmall}
-Compare with baseline and alert the owner.}
-\end{traininggrid}
-\vspace{\mlopsGapSmall}
-\begin{traininggrid}{2}
-\trainingcard[1.25cm]{Evidently}{Scheduled or triggered drift/performance reports, tests and dashboards.}
-\trainingcard[1.25cm]{whylogs}{Lightweight edge/cloud statistical profiles for downstream analysis.}
-\end{traininggrid}
-\vspace{\mlopsGapSmall}
-\trainingband{Profile responsibly}{Profiles reduce raw-data movement; review collected values, configuration and access. Summaries do not automatically guarantee privacy.}
-\endgroup
-\source{\href{https://docs.evidentlyai.com/docs/platform/monitoring_overview}{Evidently}; \href{https://docs.whylabs.ai/docs/security/privacy/}{whylogs privacy}; \href{https://docs.whylabs.ai/docs/data-security/}{sensitive statistics}}
-
+\begin{referencecanvas}
+\refineLead{Compare runs to detect declining data quality before a fixed threshold is crossed.}
+\fill[dgCloud,rounded corners=2pt] (0.000,0.790) rectangle +(7.185,1.540);
+\node[ref text,align=flush left,font=\refineBodyFont,text=refMuted,text width=6.825cm] at (0.180,0.935) {{\refineHeadFont\color{refPurpleInk}Static contract gate}\mlopsCardBreak All four runs pass the 2\% missing-value limit. Run 4 fails a separate five-minute freshness limit.};
+\fill[dgCloud,rounded corners=2pt] (7.415,0.790) rectangle +(7.185,1.540);
+\node[ref text,align=flush left,font=\refineBodyFont,text=refMuted,text width=6.825cm] at (7.595,0.935) {{\refineHeadFont\color{refPurpleInk}Continuous health view}\mlopsCardBreak Monitor freshness, volume, schema and distributions. Alert the owner when the trend departs from the baseline.};
+\fill[dgCloud,rounded corners=2pt] (0.000,2.510) rectangle +(7.185,1.270);
+\node[ref text,align=flush left,font=\refineBodyFont,text=refMuted,text width=6.825cm] at (0.180,2.655) {{\refineHeadFont\color{refPurpleInk}Evidently}\mlopsCardBreak Schedule drift reports and tests or trigger them when a dataset is published.};
+\fill[dgCloud,rounded corners=2pt] (7.415,2.510) rectangle +(7.185,1.270);
+\node[ref text,align=flush left,font=\refineBodyFont,text=refMuted,text width=6.825cm] at (7.595,2.655) {{\refineHeadFont\color{refPurpleInk}whylogs}\mlopsCardBreak Collect statistical profiles for comparison without routinely moving the full dataset.};
+\fill[refSkyPale] (0.000,4.120) rectangle +(2.992,0.436);
+\node[inner sep=0pt,font=\refineBodyFont\bfseries,text=refMuted] at (1.499,4.340) {Measurement};
+\fill[refSkyPale] (2.998,4.120) rectangle +(1.324,0.436);
+\node[inner sep=0pt,font=\refineBodyFont\bfseries,text=refMuted] at (3.663,4.340) {Run 1};
+\fill[refSkyPale] (4.329,4.120) rectangle +(1.324,0.436);
+\node[inner sep=0pt,font=\refineBodyFont\bfseries,text=refMuted] at (4.994,4.340) {Run 2};
+\fill[refSkyPale] (5.659,4.120) rectangle +(1.324,0.436);
+\node[inner sep=0pt,font=\refineBodyFont\bfseries,text=refMuted] at (6.324,4.340) {Run 3};
+\fill[refSkyPale] (6.990,4.120) rectangle +(1.324,0.436);
+\node[inner sep=0pt,font=\refineBodyFont\bfseries,text=refMuted] at (7.655,4.340) {Run 4};
+\fill[dgCloud!70] (0.000,4.560) rectangle +(2.992,0.436);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (1.499,4.780) {Missing values};
+\fill[dgCloud!70] (2.998,4.560) rectangle +(1.324,0.436);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (3.663,4.780) {0.1\%};
+\fill[dgCloud!70] (4.329,4.560) rectangle +(1.324,0.436);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (4.994,4.780) {0.3\%};
+\fill[dgCloud!70] (5.659,4.560) rectangle +(1.324,0.436);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (6.324,4.780) {0.7\%};
+\fill[dgCloud!70] (6.990,4.560) rectangle +(1.324,0.436);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (7.655,4.780) {1.2\%};
+\fill[dgCloud!35] (0.000,5.000) rectangle +(2.992,0.436);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (1.499,5.220) {Data age};
+\fill[dgCloud!35] (2.998,5.000) rectangle +(1.324,0.436);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (3.663,5.220) {2 min};
+\fill[dgCloud!35] (4.329,5.000) rectangle +(1.324,0.436);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (4.994,5.220) {3 min};
+\fill[dgCloud!35] (5.659,5.000) rectangle +(1.324,0.436);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (6.324,5.220) {4 min};
+\fill[dgCloud!35] (6.990,5.000) rectangle +(1.324,0.436);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (7.655,5.220) {6 min};
+\node[ref text,align=flush left,font=\toolNodeFont,text=refMuted,text width=5.800cm] at (8.720,3.940) {\textbf{Missing values by run}};
+\node[ref text,align=flush left,font=\toolNodeFont,text=refMuted,text width=0.650cm] at (8.730,5.250) {0\%};
+\draw[draw=dgCloud,line width=.7pt] (9.450,5.380)--(14.450,5.380);
+\node[ref text,align=flush left,font=\toolNodeFont,text=refMuted,text width=0.650cm] at (8.730,4.760) {1\%};
+\draw[draw=dgCloud,line width=.7pt] (9.450,4.890)--(14.450,4.890);
+\node[ref text,align=flush left,font=\toolNodeFont,text=refMuted,text width=0.650cm] at (8.730,4.270) {2\%};
+\draw[draw=refRose,line width=.7pt] (9.450,4.400)--(14.450,4.400);
+\fill[dgTeal] (9.720,5.331) circle[radius=1.55pt];
+\node[ref text,align=flush left,font=\toolNodeFont,text=refMuted,text width=0.500cm] at (9.640,5.430) {1};
+\draw[draw=dgTeal,line width=.7pt] (9.720,5.331)--(11.170,5.233);
+\fill[dgTeal] (11.170,5.233) circle[radius=1.55pt];
+\node[ref text,align=flush left,font=\toolNodeFont,text=refMuted,text width=0.500cm] at (11.090,5.430) {2};
+\draw[draw=dgTeal,line width=.7pt] (11.170,5.233)--(12.620,5.037);
+\fill[dgTeal] (12.620,5.037) circle[radius=1.55pt];
+\node[ref text,align=flush left,font=\toolNodeFont,text=refMuted,text width=0.500cm] at (12.540,5.430) {3};
+\draw[draw=dgTeal,line width=.7pt] (12.620,5.037)--(14.070,4.792);
+\fill[dgTeal] (14.070,4.792) circle[radius=1.55pt];
+\node[ref text,align=flush left,font=\toolNodeFont,text=refMuted,text width=0.500cm] at (13.990,5.430) {4};
+\fill[brandaccent!13,rounded corners=2pt] (0,5.860) rectangle +(14.6,0.710);
+\node[font=\refineBodyFont,text=dgInk,align=flush left,text width=14.16cm,inner sep=0pt] at (7.3,6.215) {\textbf{Privacy}\quad Restrict access to profiles. Even summary statistics can reveal sensitive information.};
+\canvasSource{Source: \href{https://docs.evidentlyai.com/docs/platform/monitoring_overview}{Evidently}; \href{https://docs.whylabs.ai/docs/security/privacy/}{whylogs privacy}; \href{https://docs.whylabs.ai/docs/data-security/}{sensitive statistics}}
+\end{referencecanvas}
 \end{frame}
 
 \mlopsFrameContext{v7-day02-core-067}
 
 \begin{frame}[label=v7-day02-core-067]{Enforcing Producer Data Contracts}
-\courseIntro{Producers and consumers need a versioned agreement on data structure, field meanings and delivery expectations.}\vspace{6bp}
-\twocol[0.54]{%
-\begin{itemize}
-  \item The producer versions the contract and specifies the service-level agreement (SLA).
-  \item Enforced twice: in CI (contract tests fail the producer's deploy) and at runtime (registry compatibility, suites)
-  \item Evolution policy: additive-only by default; deprecate-then-remove with notice windows
-  \item Catch contract violations during producer deployment so downstream consumers avoid runtime failures.
-\end{itemize}
-}{%
-\begin{casestudy}[War story]
-An upstream team changed a currency column from ISO code to symbol. The values were still non-null strings, so the checks passed. But the model's one-hot currency indicators all became zero. The missing check was \inlinecode{accepted\_values}: the cheapest one to write.
-\end{casestudy}
-}
+\begin{referencecanvas}
+\refineLead{A field can change meaning while its name and type stay the same. Check units as well as types.}
+\node[ref text,align=flush left,font=\refineBodyFont,text=refMuted,text width=6.940cm] at (0.000,0.940) {{\refineHeadFont\color{brandaccent}Version the agreement}\mlopsCardBreak Specify field types, measurement units, allowed ranges and delivery deadlines. Record the owner and service-level agreement (SLA).};
+\node[ref text,align=flush left,font=\refineBodyFont,text=refMuted,text width=6.940cm] at (0.000,2.540) {{\refineHeadFont\color{brandaccent}Test before deployment}\mlopsCardBreak Run contract tests in continuous integration. For a known 2.5-second interval, require the producer to emit 2,500 milliseconds.};
+\node[ref text,align=flush left,font=\refineBodyFont,text=refMuted,text width=6.940cm] at (0.000,4.170) {{\refineHeadFont\color{brandaccent}Monitor after deployment}\mlopsCardBreak Check schema compatibility and compare value distributions. Version incompatible changes and give consumers time to migrate.};
+\fill[dgCloud,rounded corners=3pt] (7.29,.9) rectangle +(7.31,4.78);
+\node[ref text,align=flush left,font=\refineBodyFont,text=refMuted,text width=6.880cm] at (7.500,1.140) {{\refineHeadFont\color{refPurpleInk}Silent unit change}\mlopsCardBreak The producer switches from milliseconds to seconds but keeps the field name \texttt{duration\_ms}.};
+\fill[refSkyPale] (7.520,2.590) rectangle +(3.424,0.428);
+\node[inner sep=0pt,font=\refineBodyFont\bfseries,text=refMuted] at (9.235,2.806) {Field};
+\fill[refSkyPale] (10.950,2.590) rectangle +(1.709,0.428);
+\node[inner sep=0pt,font=\refineBodyFont\bfseries,text=refMuted] at (11.807,2.806) {Before};
+\fill[refSkyPale] (12.665,2.590) rectangle +(1.709,0.428);
+\node[inner sep=0pt,font=\refineBodyFont\bfseries,text=refMuted] at (13.522,2.806) {After};
+\fill[dgCloud!70] (7.520,3.022) rectangle +(3.424,0.428);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (9.235,3.238) {\texttt{duration\_ms}};
+\fill[dgCloud!70] (10.950,3.022) rectangle +(1.709,0.428);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (11.807,3.238) {2,500};
+\fill[dgCloud!70] (12.665,3.022) rectangle +(1.709,0.428);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (13.522,3.238) {2.5};
+\fill[dgCloud!35] (7.520,3.454) rectangle +(3.424,0.428);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (9.235,3.670) {Type};
+\fill[dgCloud!35] (10.950,3.454) rectangle +(1.709,0.428);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (11.807,3.670) {Float};
+\fill[dgCloud!35] (12.665,3.454) rectangle +(1.709,0.428);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (13.522,3.670) {Float};
+\fill[dgCloud!70] (7.520,3.886) rectangle +(3.424,0.428);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (9.235,4.102) {Schema check};
+\fill[dgCloud!70] (10.950,3.886) rectangle +(1.709,0.428);
+\node[inner sep=0pt,font=\refineBodyFont\bfseries,text=refGreenInk] at (11.807,4.102) {Pass};
+\fill[dgCloud!70] (12.665,3.886) rectangle +(1.709,0.428);
+\node[inner sep=0pt,font=\refineBodyFont\bfseries,text=refGreenInk] at (13.522,4.102) {Pass};
+\node[ref text,align=flush left,font=\refineBodyFont,text=refMuted,text width=6.800cm] at (7.550,4.590) {The consumer still interprets the value as milliseconds. Its input is now one thousandth of the intended value.};
+\fill[brandaccent!13,rounded corners=2pt] (0,6.050) rectangle +(14.6,0.680);
+\node[font=\refineBodyFont,text=dgInk,align=flush left,text width=14.16cm,inner sep=0pt] at (7.3,6.390) {\textbf{Decision}\quad Block the release until the producer restores the unit or consumers adopt a new contract.};
+\end{referencecanvas}
 \end{frame}
 
 \mlopsFrameContext{v7-day02-core-068}
 
 \begin{frame}[label=v7-day02-core-068]{Quarantining and Reconciling Invalid Data}
-\begingroup
-\overviewstyle
-\overviewlead{Keep rejected data and the reasons for rejection in quarantine. Reconcile corrected records before returning them to the pipeline.}
-\begin{coursevisual}[standard]{2}
-\visualbar{r1}{(0,0)}{1 Version rules}{Version validation rules with the pipeline.}
-\visualrow{%
-\visualnode{r2}{([yshift=-\mlopsVisualRowGap]r1.south west)}{2 Quarantine failures}{Isolate the failed partition and record its input identifier and the reason it failed.}
-\visualnode{r3}{([xshift=\mlopsVisualTwoStep,yshift=-\mlopsVisualRowGap]r1.south west)}{3 Block consumers}{Keep consumers from seeing unvalidated outputs.}
-}
-\visualanchor{process}{(r2)(r3)}
-\visualbar{r4}{([yshift=-\mlopsVisualRowGap]process.south west)}{4 Reconcile and publish}{Reconcile record counts and publish only after the required checks pass.}
-\draw[course flow] (r1.south -| r2.north) -- (r2.north);
-\draw[course flow] (r2.east) -- (r3.west |- r2.east);
-\draw[course flow] (r3.south) -- (r3.south |- r4.north);
-\end{coursevisual}
-\endgroup
+\begin{referencecanvas}
+\refineLead{Lab C02.2 keeps failed partitions out of the published dataset until an approved repair passes validation.}
+\node[dg panel,dg input,minimum width=2.985cm,minimum height=1.050cm,align=center,font=\toolNodeFont,inner sep=1pt,outer sep=0pt] (flow0) at (1.645,1.380) {\textbf{1\quad Validate}\\Apply versioned rules};
+\node[dg panel,draw=refRose,fill=refRose!9,text=dgInk,minimum width=2.985cm,minimum height=1.050cm,align=center,font=\toolNodeFont,inner sep=1pt,outer sep=0pt] (flow1) at (5.415,1.380) {\textbf{2\quad Quarantine}\\Save ID and reason};
+\node[dg panel,dg logic,minimum width=2.985cm,minimum height=1.050cm,align=center,font=\toolNodeFont,inner sep=1pt,outer sep=0pt] (flow2) at (9.185,1.380) {\textbf{3\quad Repair}\\Keep output isolated};
+\node[dg panel,dg component,minimum width=2.985cm,minimum height=1.050cm,align=center,font=\toolNodeFont,inner sep=1pt,outer sep=0pt] (flow3) at (12.955,1.380) {\textbf{4\quad Revalidate}\\Reconcile counts};
+\draw[refine arrow] (flow0.east) -- (flow1.west);
+\draw[refine arrow] (flow1.east) -- (flow2.west);
+\draw[refine arrow] (flow2.east) -- (flow3.west);
+\path[dg object,line width=.48pt] (0.020,2.485) -- ++(0,0.550) arc[start angle=180,end angle=360,x radius=1.625cm,y radius=.11cm] -- ++(0,-0.550) -- cycle;
+\path[dg object,line width=.48pt] (1.645,2.485) ellipse (1.625cm and .11cm);
+\node[dg panel,draw=none,fill=none,text=dgInk,minimum width=3.250cm,minimum height=0.770cm,align=center,font=\toolNodeFont,inner sep=1pt,outer sep=0pt] (pub) at (1.645,2.760) {\rule{0pt}{.30cm}Published dataset};
+\draw[refine arrow] (flow0.south) -- (pub.north);
+\draw[refine arrow] (flow3.south) |- (pub.east);
+\node[font=\toolNodeFont,text=refMuted,inner sep=0pt] at (8.115,2.510) {Pass recheck};
+\draw[refine control,draw=refRose] (flow3.north) -- ++(0,-.28) -| (flow1.north);
+\node[ref text,align=flush left,font=\toolNodeFont,text=refMuted,text width=1.000cm] at (0.530,2.030) {Pass};
+\node[inner sep=1.2pt,fill=white,text=refRose,font=\toolNodeFont] at (9.2,.575) {Failed recheck};
+\node[font=\toolNodeFont,text=refRose,inner sep=0pt] at (3.53,1.16) {Fail};
+\fill[refSkyPale] (0.000,3.400) rectangle +(2.794,0.389);
+\node[inner sep=0pt,font=\refineBodyFont\bfseries,text=refMuted] at (1.400,3.596) {April partition};
+\fill[refSkyPale] (2.800,3.400) rectangle +(3.294,0.389);
+\node[inner sep=0pt,font=\refineBodyFont\bfseries,text=refMuted] at (4.450,3.596) {Initial result};
+\fill[refSkyPale] (6.100,3.400) rectangle +(5.294,0.389);
+\node[inner sep=0pt,font=\refineBodyFont\bfseries,text=refMuted] at (8.750,3.596) {Corrective action};
+\fill[refSkyPale] (11.400,3.400) rectangle +(3.194,0.389);
+\node[inner sep=0pt,font=\refineBodyFont\bfseries,text=refMuted] at (13.000,3.596) {Final state};
+\fill[dgCloud!70] (0.000,3.793) rectangle +(2.794,0.389);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (1.400,3.990) {01};
+\fill[dgCloud!70] (2.800,3.793) rectangle +(3.294,0.389);
+\node[inner sep=0pt,font=\refineBodyFont\bfseries,text=refGreenInk] at (4.450,3.990) {Pass};
+\fill[dgCloud!70] (6.100,3.793) rectangle +(5.294,0.389);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (8.750,3.990) {None};
+\fill[dgCloud!70] (11.400,3.793) rectangle +(3.194,0.389);
+\node[inner sep=0pt,font=\refineBodyFont\bfseries,text=refGreenInk] at (13.000,3.990) {Published};
+\fill[dgCloud!35] (0.000,4.186) rectangle +(2.794,0.389);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (1.400,4.383) {02};
+\fill[dgCloud!35] (2.800,4.186) rectangle +(3.294,0.389);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (4.450,4.383) {Schema failure};
+\fill[dgCloud!35] (6.100,4.186) rectangle +(5.294,0.389);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (8.750,4.383) {Rename the field};
+\fill[dgCloud!35] (11.400,4.186) rectangle +(3.194,0.389);
+\node[inner sep=0pt,font=\refineBodyFont\bfseries,text=refGreenInk] at (13.000,4.383) {Published};
+\fill[dgCloud!70] (0.000,4.579) rectangle +(2.794,0.389);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (1.400,4.776) {03};
+\fill[dgCloud!70] (2.800,4.579) rectangle +(3.294,0.389);
+\node[inner sep=0pt,font=\refineBodyFont\bfseries,text=refGreenInk] at (4.450,4.776) {Pass};
+\fill[dgCloud!70] (6.100,4.579) rectangle +(5.294,0.389);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (8.750,4.776) {None};
+\fill[dgCloud!70] (11.400,4.579) rectangle +(3.194,0.389);
+\node[inner sep=0pt,font=\refineBodyFont\bfseries,text=refGreenInk] at (13.000,4.776) {Published};
+\fill[dgCloud!35] (0.000,4.972) rectangle +(2.794,0.389);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (1.400,5.168) {04};
+\fill[dgCloud!35] (2.800,4.972) rectangle +(3.294,0.389);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (4.450,5.168) {Range failure};
+\fill[dgCloud!35] (6.100,4.972) rectangle +(5.294,0.389);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (8.750,5.168) {Isolate 33 rejected rows};
+\fill[dgCloud!35] (11.400,4.972) rectangle +(3.194,0.389);
+\node[inner sep=0pt,font=\refineBodyFont\bfseries,text=refGreenInk] at (13.000,5.168) {Published};
+\fill[dgCloud!70] (0.000,5.365) rectangle +(2.794,0.389);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (1.400,5.562) {05};
+\fill[dgCloud!70] (2.800,5.365) rectangle +(3.294,0.389);
+\node[inner sep=0pt,font=\refineBodyFont\bfseries,text=refRose] at (4.450,5.562) {Stale};
+\fill[dgCloud!70] (6.100,5.365) rectangle +(5.294,0.389);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (8.750,5.562) {Reject the partition};
+\fill[dgCloud!70] (11.400,5.365) rectangle +(3.194,0.389);
+\node[inner sep=0pt,font=\refineBodyFont\bfseries,text=refRose] at (13.000,5.562) {Quarantine};
+\fill[dgCloud!35] (0.000,5.758) rectangle +(2.794,0.389);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (1.400,5.954) {06};
+\fill[dgCloud!35] (2.800,5.758) rectangle +(3.294,0.389);
+\node[inner sep=0pt,font=\refineBodyFont\bfseries,text=refGreenInk] at (4.450,5.954) {Pass};
+\fill[dgCloud!35] (6.100,5.758) rectangle +(5.294,0.389);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (8.750,5.954) {None};
+\fill[dgCloud!35] (11.400,5.758) rectangle +(3.194,0.389);
+\node[inner sep=0pt,font=\refineBodyFont\bfseries,text=refGreenInk] at (13.000,5.954) {Published};
+\node[ref text,align=flush left,font=\refineBodyFont,text=refMuted,text width=14.600cm] at (0.000,6.400) {\textbf{Reconciliation}\quad For partition 04, confirm that the published rows plus the 33 rejected rows account for every input.};
+\end{referencecanvas}
 \end{frame}
 
 \mlopsFrameContext{v64-code-05-d02-t04}

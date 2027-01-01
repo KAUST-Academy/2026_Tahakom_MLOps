@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.5
+# Tahakom MLOps course v6.6
 # Triton Model Analyzer: search instance count, batching and concurrency under a p99 objective (README, Step 1).
 # It runs in the tritonserver -sdk image, which has no server, and starts a server container for each configuration:
 # the paths must be the same on the host and in the container. The README fills in the capital words.

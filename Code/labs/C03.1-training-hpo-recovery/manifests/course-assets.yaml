@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.5
+# Tahakom MLOps course v6.6
 # The model volume the GPU route mounts at /assets, and a small pod to copy models into it (README, Step 1).
 apiVersion: v1
 kind: PersistentVolumeClaim

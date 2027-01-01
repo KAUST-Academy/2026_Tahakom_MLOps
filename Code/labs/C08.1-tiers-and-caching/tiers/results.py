@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.5
+# Tahakom MLOps course v6.6
 """Result tier: durable, idempotent storage of prediction results.
 
     RESULTS_DB=results.db uvicorn tiers.results:app --port 9301

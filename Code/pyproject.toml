@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.5
+# Tahakom MLOps course v6.6
 [build-system]
 requires = ["setuptools>=69"]
 build-backend = "setuptools.build_meta"

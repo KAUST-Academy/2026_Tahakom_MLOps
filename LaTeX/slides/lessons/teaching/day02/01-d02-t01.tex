@@ -40,21 +40,49 @@
 
 \begin{frame}[label=v30-intro-kubeflow-pipelines]{Kubeflow Machine Learning Pipelines}
 \begin{referencecanvas}
-\toolLead{Kubeflow Pipelines turns containerized ML steps into repeatable runs with explicit artifact dependencies.}
-\toolNode{n0}{0}{1.65}{3.6}{1.45}{dgSand}{Validated dataset}{A run starts with versioned inputs and parameters}
-\toolNode{n1}{4.55}{1.05}{4.3}{1.15}{dgIce}{Train component}{A container produces a model artifact}
-\toolNode{n2}{4.55}{2.55}{4.3}{1.15}{dgLilac}{Baseline component}{A parallel component generates baseline results for comparison}
-\toolNode{n3}{9.8}{1.65}{4.8}{1.45}{dgLilac}{Evaluate candidate}{Metrics and artifacts support the release decision}
-\draw[tool arrow] ([yshift=3mm]n0.east) -- ++(.45,0) |- (n1.west);
-\draw[tool arrow] ([yshift=-3mm]n0.east) -- ++(.45,0) |- (n2.west);
-\draw[tool arrow] (n1.east) -- ++(.43,0) |- ([yshift=3mm]n3.west);
-\draw[tool arrow] (n2.east) -- ++(.43,0) |- ([yshift=-3mm]n3.west);
-\toolNote{0}{3.9}{7.0}{Execution contract}{The SDK describes component inputs, outputs and dependencies. A compatible backend schedules the task containers.}
-\toolNote{7.6}{3.9}{7.0}{Run evidence}{Track artifact locations, parameters and run metadata. Reuse cached results only when the inputs match and the cache policy permits reuse.}
-\toolTakeaway{Choose it for ML workflows that benefit from typed artifacts and reusable container components.}
+\refineLead{Kubeflow Pipelines (KFP) connects containerized steps through the artifacts they produce and consume.}
+\path[dg object,line width=.48pt] (0.020,1.240) -- ++(0,1.200) arc[start angle=180,end angle=360,x radius=1.520cm,y radius=.11cm] -- ++(0,-1.200) -- cycle;
+\path[dg object,line width=.48pt] (1.540,1.240) ellipse (1.520cm and .11cm);
+\node[dg panel,draw=none,fill=none,text=dgInk,minimum width=3.040cm,minimum height=1.420cm,align=center,font=\toolNodeFont,inner sep=1pt,outer sep=0pt] (data) at (1.540,1.840) {\rule{0pt}{.30cm}\textbf{Validated dataset}\\dataset-v12\\99,750 records};
+\begin{scope}[every node/.append style={dg panel,minimum width=5.15cm,minimum height=.60cm,align=center,font=\toolNodeFont,inner sep=1pt,outer sep=0pt}]
+\node[dg logic] (train) at (6.45,1.06) {Train \textbf{v8} on the training split};
+\node[dg object] (hold) at (6.45,1.84) {Held-out split from dataset-v12};
+\node[dg input] (base) at (6.45,2.62) {Load baseline model \textbf{v7}};
+\node[dg component,minimum width=4.65cm,minimum height=2.16cm] (eval) at (12.22,1.84) {\textbf{Evaluate both models}\\Score v7 and v8 on the\\same held-out split under\\identical serving conditions.};
+\end{scope}
+\draw[refine arrow] (data.east) -- (hold.west);
+\draw[refine arrow] (3.46,1.84) |- (train.west);
+\fill[dgPlum] (3.46,1.84) circle[radius=1pt];
+\foreach \part in {train,hold,base}{\draw[refine arrow] (\part.east) -- (eval.west |- \part.east);}
+\fill[refSkyPale] (0.000,3.140) rectangle +(4.165,0.426);
+\node[inner sep=0pt,font=\refineBodyFont\bfseries,text=refMuted] at (2.086,3.355) {Metric};
+\fill[refSkyPale] (4.171,3.140) rectangle +(3.123,0.426);
+\node[inner sep=0pt,font=\refineBodyFont\bfseries,text=refMuted] at (5.736,3.355) {Baseline v7};
+\fill[refSkyPale] (7.300,3.140) rectangle +(3.123,0.426);
+\node[inner sep=0pt,font=\refineBodyFont\bfseries,text=refMuted] at (8.864,3.355) {Candidate v8};
+\fill[refSkyPale] (10.429,3.140) rectangle +(4.165,0.426);
+\node[inner sep=0pt,font=\refineBodyFont\bfseries,text=refMuted] at (12.514,3.355) {Release rule};
+\fill[dgCloud!70] (0.000,3.570) rectangle +(4.165,0.426);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (2.086,3.785) {Validation loss};
+\fill[dgCloud!70] (4.171,3.570) rectangle +(3.123,0.426);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (5.736,3.785) {0.28};
+\fill[dgCloud!70] (7.300,3.570) rectangle +(3.123,0.426);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (8.864,3.785) {0.24};
+\fill[dgCloud!70] (10.429,3.570) rectangle +(4.165,0.426);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (12.514,3.785) {Lower than baseline};
+\fill[dgCloud!35] (0.000,4.000) rectangle +(4.165,0.426);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (2.086,4.215) {p95 inference latency};
+\fill[dgCloud!35] (4.171,4.000) rectangle +(3.123,0.426);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (5.736,4.215) {18 ms};
+\fill[dgCloud!35] (7.300,4.000) rectangle +(3.123,0.426);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (8.864,4.215) {21 ms};
+\fill[dgCloud!35] (10.429,4.000) rectangle +(4.165,0.426);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (12.514,4.215) {$\leq$ 20 ms};
+\node[ref text,align=flush left,font=\refineBodyFont,text=refMuted,text width=14.600cm] at (0.000,4.680) {\textbf{Run evidence}\quad Record the split IDs, parameters and artifact locations. Reuse cached outputs only when the declared inputs match and the cache policy permits it.};
+\fill[brandaccent!13,rounded corners=2pt] (0,5.570) rectangle +(14.6,0.680);
+\node[font=\refineBodyFont,text=dgInk,align=flush left,text width=14.16cm,inner sep=0pt] at (7.3,5.910) {\textbf{Decision}\quad Keep v7. The candidate lowers validation loss but exceeds the 20 ms latency limit.};
 \canvasSource{Source: \href{https://www.kubeflow.org/docs/components/pipelines/overview/}{official Kubeflow Machine Learning Pipelines documentation}}
 \end{referencecanvas}
-
 \end{frame}
 
 \mlopsFrameContext{v7-day02-core-046}
@@ -95,16 +123,33 @@
 \mlopsFrameContext{v7-day02-core-047}
 
 \begin{frame}[label=v7-day02-core-047]{Pinning Components and Typing Artifacts}
-\begingroup
-\overviewstyle
-\overviewlead{To rerun a component reliably, specify its inputs, outputs, runtime and execution identity.}
-\begin{traininggrid}{2}
-\trainingcard[\mlopsCardGridHeight]{Component interfaces}{A component declares the data and artifacts it consumes and produces.}
-\trainingcard[\mlopsCardGridHeight]{Pinned runtime}{Pin the component's runtime image and the exact versions of its dependencies.}
-\trainingcard[\mlopsCardGridHeight]{Typed artifacts}{Declare the artifact types each component accepts and produces.}
-\trainingcard[\mlopsCardGridHeight]{Run identities}{Record code, environment, and data identities with the run.}
-\end{traininggrid}
-\endgroup
+\begin{referencecanvas}
+\refineLead{A component can be rerun reliably when its interface, runtime and input versions are explicit.}
+\fill[dgCloud,rounded corners=2pt] (0.000,0.730) rectangle +(7.185,1.690);
+\node[ref text,align=flush left,font=\refineBodyFont,text=refMuted,text width=6.825cm] at (0.180,0.875) {{\refineHeadFont\color{refPurpleInk}Component interfaces}\mlopsCardBreak Training takes a validated dataset, a learning rate and an epoch count. It produces a model artifact.};
+\fill[dgCloud,rounded corners=2pt] (7.415,0.730) rectangle +(7.185,1.690);
+\node[ref text,align=flush left,font=\refineBodyFont,text=refMuted,text width=6.825cm] at (7.595,0.875) {{\refineHeadFont\color{refPurpleInk}Pinned runtime}\mlopsCardBreak Pin the image by digest, for example \texttt{trainer@sha256:7ac\ldots}, and lock dependencies to tested versions.};
+\fill[dgCloud,rounded corners=2pt] (0.000,2.620) rectangle +(7.185,1.690);
+\node[ref text,align=flush left,font=\refineBodyFont,text=refMuted,text width=6.825cm] at (0.180,2.765) {{\refineHeadFont\color{refPurpleInk}Typed artifacts}\mlopsCardBreak Declare the input as \texttt{Dataset}, the trained output as \texttt{Model} and evaluation results as \texttt{Metrics}.};
+\fill[dgCloud,rounded corners=2pt] (7.415,2.620) rectangle +(7.185,1.690);
+\node[ref text,align=flush left,font=\refineBodyFont,text=refMuted,text width=6.825cm] at (7.595,2.765) {{\refineHeadFont\color{refPurpleInk}Run identities}\mlopsCardBreak Record dataset-v12, Git revision a91f2c, the full image digest and the training parameters in the run manifest.};
+\node[dg panel,dg object,minimum width=2.880cm,minimum height=0.730cm,align=center,font=\toolNodeFont,inner sep=1pt,outer sep=0pt] (data) at (1.460,4.990) {Dataset v12\\Training split};
+\node[dg panel,dg logic,minimum width=2.880cm,minimum height=0.930cm,align=center,font=\toolNodeFont,inner sep=1pt,outer sep=0pt] (params) at (1.460,6.070) {10 epochs\\Learning rate 0.001};
+\node[dg panel,dg input,minimum width=2.920cm,minimum height=0.940cm,align=center,font=\toolNodeFont,inner sep=1pt,outer sep=0pt] (train) at (5.000,5.865) {\textbf{Train}\\Pinned runtime};
+\node[dg panel,dg object,minimum width=2.000cm,minimum height=0.880cm,align=center,font=\toolNodeFont,inner sep=1pt,outer sep=0pt] (model) at (8.000,5.865) {Model v8};
+\node[dg panel,dg component,minimum width=2.850cm,minimum height=0.940cm,align=center,font=\toolNodeFont,inner sep=1pt,outer sep=0pt] (evaluate) at (10.950,5.865) {\textbf{Evaluate}\\Score model v8};
+\node[dg panel,dg object,minimum width=3.95cm,minimum height=.49cm,align=center,font=\toolNodeFont,inner sep=1pt,outer sep=0pt] (hold) at (10.950,4.76) {Dataset v12 held-out split};
+\draw[refine arrow] (hold.south) -- (evaluate.north);
+\node[dg panel,dg object,minimum width=1.700cm,minimum height=0.880cm,align=center,font=\toolNodeFont,inner sep=1pt,outer sep=0pt] (metrics) at (13.740,5.865) {Metrics};
+\draw[draw=dgPlum,line width=.7pt] (3.200,4.990)--(3.200,6.070);
+\draw[refine arrow] (3.200,5.865) -- (train.west);
+\draw[draw=dgPlum,line width=.7pt] (data.east)--(3.200,4.990);
+\draw[draw=dgPlum,line width=.7pt] (params.east)--(3.200,6.070);
+\fill[dgPlum] (3.200,5.865) circle[radius=1pt];
+\draw[refine arrow] (train.east) -- (model.west);
+\draw[refine arrow] (model.east) -- (evaluate.west);
+\draw[refine arrow] (evaluate.east) -- (metrics.west);
+\end{referencecanvas}
 \end{frame}
 
 \mlopsFrameContext{v30-intro-airflow}

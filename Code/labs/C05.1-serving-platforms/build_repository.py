@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Tahakom MLOps course v6.5
+# Tahakom MLOps course v6.6
 """Assemble the Triton model repository from the reviewed ONNX artifact.
 
     python build_repository.py --model ../../artifacts/candidates/baseline/model.onnx --device cpu --out model_repository
