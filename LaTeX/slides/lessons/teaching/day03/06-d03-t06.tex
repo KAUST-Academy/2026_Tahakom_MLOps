@@ -150,7 +150,6 @@ Retest configured protections and review domain-specific failures.}
 \source{\href{https://docs.nvidia.com/nemo/curator/curate-text/synthetic/nemo-data-designer}{NeMo generation/curation}; \href{https://docs.giskard.ai/}{Giskard}; \href{https://docs.nvidia.com/nemo/guardrails/evaluation/llm-vulnerability-scanning}{Guardrails evaluation}.}
 \end{frame}
 
-% >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-06-d03-t06}
 \begin{frame}[fragile,label=v64-code-06-d03-t06]{In Code: Choosing What Humans Label Next}
 \mlopsCodeProfile{size6p7on7p6}
@@ -183,9 +182,7 @@ def select(probs: np.ndarray, budget: int, per_intent: int, random_share: float,
 \end{columns}
 \source{\file{Code/capstone/tools/select\_for\_labeling.py}}
 \end{frame}
-% <<< generated code frame
 
-% >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-06-d03-t06-2}
 \begin{frame}[fragile,label=v64-code-06-d03-t06-2]{In Code: Active Learning vs. Random Sampling}
 \vspace*{-2bp}\courseIntro{Compare active and random sampling at equal labeling budgets to isolate the effect of the selection strategy.}
@@ -214,4 +211,3 @@ def select(probs: np.ndarray, budget: int, per_intent: int, random_share: float,
 \end{columns}
 \source{\file{Code/labs/C03.2-candidate-evaluation/active/al\_round.py}}
 \end{frame}
-% <<< generated code frame

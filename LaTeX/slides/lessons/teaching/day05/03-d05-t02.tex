@@ -18,7 +18,6 @@
 \trainingcard[\mlopsBridgeCardHeight]{Ray Serve composes applications}{Ray Serve builds scalable Python inference applications with independently configured deployments and replicas.}
 \end{traininggrid}
 \par\vspace{\mlopsBridgeGap}\noindent
-% --- inlined stack diagram v19-tool-bridge-23 ---
 % Editable stack placement; all original concepts retained.
 \begin{stackplacementcanvas}
 \stackrow{0}{0.76}{Client|inference service|model runtime|hardware}
@@ -50,7 +49,7 @@
 
 \begin{frame}[label=v7-day05-restored-018]{Managing Models and Schedulers with Triton}
 \courseIntro{Business Logic Scripting (BLS) lets a Triton Python model call other models and branch on results.}
-\begin{mlfigure}[0.87]% --- inlined from figures/day05/triton-architecture.tikz ---
+\begin{mlfigure}[0.87]%
 \mlopsReadableLabels
 \begin{tikzpicture}[node distance=4mm and 9mm, font=\sffamily\scriptsize]
   \node[svc, minimum width=24mm] (http) {HTTP/REST :8000\\JSON + binary tensors};
@@ -78,7 +77,6 @@
       label={[group label]north west:one tritonserver process}] {};
   \end{scope}
 \end{tikzpicture}
-% --- end figures/day05/triton-architecture.tikz ---
 \end{mlfigure}
 \source{Triton 26.07 backend matrix. TensorFlow backend last shipped in standard containers in 25.02; later source-built paths need separate validation.}
 
@@ -218,7 +216,7 @@
 
 \begin{frame}[label=v7-day05-restored-027]{Replicating Python Services with Ray Serve}
 \courseIntro{Trace a request from the Ray Serve proxy to a replica to see where requests wait and how replicas share the load.}
-\begin{mlfigure}% --- inlined from figures/day05/ray-serve-app.tikz ---
+\begin{mlfigure}%
 \begin{tikzpicture}[node distance=6mm and 12mm, font=\sffamily\scriptsize]
   \node[user=client] (c) {\faUser};
   \node[svc, minimum width=26mm, right=10mm of c] (proxy) {HTTP / gRPC proxy\\(HAProxy ingress in 2.57)};
@@ -239,7 +237,6 @@
       label={[group label]north west:Ray cluster (head + workers); replicas are actors}] {};
   \end{scope}
 \end{tikzpicture}
-% --- end figures/day05/ray-serve-app.tikz ---
 \end{mlfigure}
 \source{Ray Serve composition and autoscaling documentation, Ray 2.57.}
 \end{frame}
@@ -266,7 +263,6 @@
 \courseTerms{230.33}{7.6}{Video \textcolor{termKey}{\textbf{RAM}} \textcolor{termKey}{\textbf{(VRAM)}} is memory on the \textcolor{termKey}{\textbf{GPU.}} Model weights, active requests and temporary buffers all use it.}
 \end{frame}
 
-% >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-03-d05-t02}
 \begin{frame}[fragile,label=v64-code-03-d05-t02]{In Code: Triton Model Configuration}
 \courseIntro{Triton uses the model configuration to interpret input shapes and decide which requests it can batch.}
@@ -295,9 +291,7 @@ dynamic_batching {
 \end{columns}
 \source{\file{Code/labs/C05.1-serving-platforms/triton/icop\_intent\_onnx/config.pbtxt}}
 \end{frame}
-% <<< generated code frame
 
-% >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-03-d05-t02-2}
 \begin{frame}[fragile,label=v64-code-03-d05-t02-2]{In Code: A Fair Serving Benchmark}
 \vspace*{-2bp}\compactIntro{Give each platform the same workload and resource budget so the test setup does not distort the comparison.}
@@ -326,4 +320,3 @@ network:                         # declared per run with --network-path; must ma
 \end{columns}
 \source{\file{Code/labs/C05.1-serving-platforms/bench/protocol.yaml}}
 \end{frame}
-% <<< generated code frame

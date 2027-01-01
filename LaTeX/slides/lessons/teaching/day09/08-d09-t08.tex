@@ -11,7 +11,6 @@
 \begin{frame}[label=v7-day09-restored-086]{AI Incident Response Lifecycle}
 \courseIntro{The incident commander (IC) leads. Subject matter experts (SMEs) investigate. The scribe logs decisions.}
 \begin{mlfigure}\begin{adjustbox}{max totalheight=0.66\textheight}%
-% --- inlined from figures/day09/incident-lifecycle.tikz ---
 \begin{tikzpicture}[node distance=5mm and 6mm, font=\sffamily\scriptsize]
   \node[box=blue, small, minimum width=26mm, minimum height=12mm] (det) {detect\\alert, user report,\\eval regression, KPI dip};
   \node[box=blue, small, minimum width=26mm, minimum height=12mm, right=of det] (tri) {triage\\severity, blast radius,\\IC + scribe + SMEs};
@@ -36,7 +35,6 @@
   \draw[flow red] (mit.south) -- (pb.north -| mit.south);
   \node[lbl dark, below=2mm of pb, align=center] {Assess the blast radius across users, tenants, services and regions. Silent failures can delay detection.};
 \end{tikzpicture}
-% --- end figures/day09/incident-lifecycle.tikz ---
 \end{adjustbox}\end{mlfigure}
 \source{MTTD, MTTA, MTTM, MTTR per incident class.}
 \courseTerms{220.02}{6.7}{Example mean times • Detect \textcolor{termKey}{\textbf{(MTTD)}} from onset to detection • Acknowledge \textcolor{termKey}{\textbf{(MTTA)}} from alert to acknowledgement}
@@ -169,7 +167,6 @@ Diagnosing before mitigating; rolling forward a retrain to fix a retrain; silenc
 \source{Grafana Labs 2026 Observability Survey ($n = 1{,}363$, fielded October 2025 - January 2026).}
 \end{frame}
 
-% >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-08-d09-t08}
 \begin{frame}[fragile,label=v64-code-08-d09-t08]{In Code: Predicting When Alert Conditions Are Met}
 \courseIntro{Replay an error burst to find the first minute when both windows exceed their thresholds. Evaluation and delivery delays can postpone the notification.}
@@ -198,4 +195,3 @@ def window_ratio(series: list[float], t: int, w: int) -> float:
 \end{columns}
 \source{\file{Code/labs/C09.2-incident-response/incident/predict\_alert.py}}
 \end{frame}
-% <<< generated code frame

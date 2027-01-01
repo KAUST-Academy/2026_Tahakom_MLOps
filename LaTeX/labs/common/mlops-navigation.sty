@@ -1,4 +1,4 @@
-% Day/topic navigation and companion-file pointers.
+% Lab and capstone navigation.
 \NeedsTeXFormat{LaTeX2e}
 \ProvidesPackage{common/mlops-navigation}[2026/10/16 v36 Day and topic navigation]
 \RequirePackage{mlops-settings}
@@ -54,11 +54,4 @@
         at ([xshift=\mlopsCoverLeft,yshift=0.4cm]current page.south west)
         {\mlopsfont{footer}\labnavlinks};
     \end{tikzpicture}}}
-\newcommand{\companioncode}[1]{%
-  \begin{tikzpicture}[remember picture,overlay]
-    \node[anchor=south west,inner sep=0pt,text=mlGray,
-      font=\sffamily\tiny,text width=14.2cm,align=left] at
-      ([xshift=\mlopsMargin,yshift=\mlopsCompanionOffset]current page.south west)
-      {Files: \texttt{\detokenize{#1}}};
-  \end{tikzpicture}}
 \endinput

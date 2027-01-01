@@ -11,7 +11,6 @@
 \begin{frame}[label=v7-day09-restored-064]{Connecting Telemetry to Remediation}
 \courseIntro{Follow a GPU signal from collection to the person or controller responsible for acting on it.}
 \begin{mlfigure}\begin{adjustbox}{max totalheight=0.70\textheight}%
-% --- inlined from figures/day09/gpu-stack.tikz ---
 \renewcommand{\scriptsize}{\fontsize{8.1bp}{9.2bp}\selectfont}\begin{tikzpicture}[font=\sffamily\scriptsize]
   \node[gpu, minimum width=22mm, minimum height=9mm] (g) at (0,0) {GPU\\NVML counters};
   \node[comp, small, minimum width=30mm] (dcgm) at (3.55,0) {DCGM host engine\\health checks, profiling\\module, dcgmi diag};
@@ -34,7 +33,6 @@
   \draw[flow] (npd) -- (rem);
   \draw[flow dashed] (rem.south) -- ++(0,-0.6) -| node[edge label, pos=0.3]{urgent impact / failed recovery} (am.south);
 \end{tikzpicture}
-% --- end figures/day09/gpu-stack.tikz ---
 \end{adjustbox}\end{mlfigure}
 \source{NVIDIA DCGM and dcgm-exporter 4.6.0-4.8.3 (July 2026); Grafana dashboard 12239.}
 
@@ -64,7 +62,6 @@
 \begin{frame}[label=v7-day09-restored-066]{Distinguishing GPU Activity from Useful Work}
 \courseIntro{Compare the fraction of time any kernel runs on the GPU with the average fraction of SMs running at least one warp.}
 \renewcommand{\mlopsFigureMaxHeight}{0.645\textheight}\begin{mlfigure}\begin{adjustbox}{max totalheight=0.645\textheight}%
-% --- inlined from figures/day09/gpu-util.tikz ---
 \renewcommand{\scriptsize}{\fontsize{8.3bp}{9bp}\selectfont}
 \begin{tikzpicture}[font=\sffamily\scriptsize]
   % - left: SM grid over one sampling window
@@ -97,7 +94,6 @@
     % No universal cross-field effectiveness threshold.
   \end{scope}
 \end{tikzpicture}
-% --- end figures/day09/gpu-util.tikz ---
 \end{adjustbox}\end{mlfigure}
 \source{DCGM profiling bands; illustrative field report of an H100 inference pod.}
 \end{frame}
@@ -180,7 +176,6 @@ Dashboards showing only \inlinecode{GPU\_UTIL}; alerting on temperature alone; r
 
 \end{frame}
 
-% >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-03-d09-t06}
 \begin{frame}[fragile,label=v64-code-03-d09-t06]{In Code: Comparing GPU Utilization and SM Activity}
 \vspace*{-2bp}\courseIntro{Use GPU and SM readings together. If either is missing or invalid, report the gap before interpreting the workload.}
@@ -207,4 +202,3 @@ def classify(r: dict) -> str:
 \end{columns}
 \source{\file{Code/labs/C01.2-gpu-platform-evidence/tools/util\_report.py}}
 \end{frame}
-% <<< generated code frame

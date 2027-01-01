@@ -1,40 +1,15 @@
-%% mlops-boxes.sty - semantic callout boxes shared by slides and book.
-%% Environments (all take an optional [title suffix]):
-%%   keypoint, definition[Term], bestpractice, antipattern, warning, tip, casestudy[Company],
-%%   expertnote, whyitmatters, tradeoff, securitynote, costnote, llmnote, historynote, notebox, example,
-%%   lab[Title], exercise[Title], quiz, discussion, checklist (use \item), learningobjectives (\item),
-%%   keytakeaways (\item), furtherreading (\item), panel[Title]
-%% Macros: \bigstat{value}{label}[source], \quotebox{text}{attribution}, \pill{text}, \pillteal{}, \pillamber{}, \pillred{}
-%% Inline: \term{}, \tool{}, \product{}, \company{}, \emphk{}, \metric{}, \ok, \bad, \partialok, \na
-%% Tables: \colhead{Text} (white bold), \headrow (navy row), \lightrow (light row)  - requires colortbl (loaded here)
-\NeedsTeXFormat{LaTeX2e}
+% Beamer callouts and table helpers used by the lab guide.
 \ProvidesPackage{common/mlops-boxes}[2026/08/15 v1.0 MLOps course callout boxes]
 \RequirePackage{mlops-colors}
 \RequirePackage{mlops-settings}
 \RequirePackage{tcolorbox}
 \RequirePackage{mlops-icons}
-% enumitem is incompatible with beamer's list implementation (infinite \labelenumi
-% recursion); load it only outside beamer. Beamer lists use the theme's templates.
-\@ifclassloaded{beamer}{}{\RequirePackage{enumitem}}
 \RequirePackage{etoolbox}
 \RequirePackage{colortbl}
-
-% Detect beamer to switch breakability / density
-\newif\ifmlops@beamer
-\@ifclassloaded{beamer}{\mlops@beamertrue}{\mlops@beamerfalse}
-
-\ifmlops@beamer
   \tcbset{mlopsbreak/.style={}}
   \newcommand{\mlops@boxfont}{\small}
   \newcommand{\mlops@boxsep}{\mlopsCalloutVerticalPadding}
   \newcommand{\mlops@boxskip}{\mlopsCalloutGap}
-\else
-  \tcbset{mlopsbreak/.style={breakable}}
-  \newcommand{\mlops@boxfont}{\normalsize}
-  \newcommand{\mlops@boxsep}{6pt}
-  \newcommand{\mlops@boxskip}{9pt}
-\fi
-
 \providecommand{\IfNoValueOrEmptyTF}[3]{\IfBlankTF{#1}{#2}{#3}}
 
 % - base styles
@@ -50,12 +25,6 @@
     fontupper=\mlops@boxfont\raggedright,
     parbox=false,
   },
-  mlpanel/.style={% neutral bordered panel
-    enhanced, mlopsbreak, colback=mlBg, colframe=mlGrayLight, boxrule=0pt, arc=2pt,
-    left=\mlopsCalloutSidePadding, right=\mlopsCalloutSidePadding, top=\mlopsCalloutVerticalPadding, bottom=\mlopsCalloutVerticalPadding, before skip=\mlops@boxskip, after skip=\mlops@boxskip,
-    fonttitle=\sffamily\bfseries\small, coltitle=mlHeaderInk, colbacktitle=mlHeaderBg, toptitle=3pt, bottomtitle=3pt,
-    fontupper=\mlops@boxfont\raggedright, parbox=false,
-  },
 }
 
 % Helper: \mlops@newbox{envname}{colour}{icon}{default title}
@@ -67,111 +36,8 @@
 }
 
 \mlops@newbox{keypoint}{mlBlue}{}{Key point}
-\mlops@newbox{bestpractice}{mlTeal}{}{Best practice}
 \mlops@newbox{antipattern}{mlRed}{}{Anti-pattern}
-\mlops@newbox{warning}{mlAmber}{\faExclamationTriangle}{Warning}
-\mlops@newbox{tip}{mlTeal}{\faLightbulb}{Tip}
-\mlops@newbox{casestudy}{mlPurple}{\faBuilding}{Case study}
-\mlops@newbox{expertnote}{mlNavy}{\faUserTie}{From the field}
-\mlops@newbox{discussion}{mlPurple}{\faComments}{Discussion}
-\mlops@newbox{example}{mlSky}{\faCode}{Example}
-\mlops@newbox{notebox}{mlGray}{\faInfoCircle}{Note}
-\mlops@newbox{whyitmatters}{mlAmber}{\faBolt}{Why it matters}
-\mlops@newbox{tradeoff}{mlNavy}{\faBalanceScale}{Trade-off}
-\mlops@newbox{securitynote}{mlRed}{}{Security}
-\mlops@newbox{costnote}{mlAmber}{}{Cost}
-\mlops@newbox{llmnote}{mlPurple}{\faRobot}{LLM/GenAI angle}
-\mlops@newbox{historynote}{mlGray}{\faHistory}{Background}
-\mlops@newbox{definition}{mlNavy}{\faBookmark}{Definition}
-\mlops@newbox{quiz}{mlPurple}{\faQuestionCircle}{Check your understanding}
-\mlops@newbox{interview}{mlGray}{\faUserGraduate}{Interview-style question}
-
-% lab / exercise - numbered in the book (Lab <chapter>.<n>), plain on slides
-\ifmlops@beamer
-  \DeclareDocumentEnvironment{lab}{O{}}{%
-    \begin{tcolorbox}[mlcallout={mlTeal!80!black}{\faFlask\ Hands-on lab\IfNoValueOrEmptyTF{#1}{}{: #1}},top=2pt,bottom=2pt]}{\end{tcolorbox}}
-  \DeclareDocumentEnvironment{exercise}{O{}}{%
-    \begin{tcolorbox}[mlcallout={mlBlue}{\faPencilAlt\ Exercise\IfNoValueOrEmptyTF{#1}{}{: #1}}]}{\end{tcolorbox}}
-\else
-  \newcounter{lab}[chapter]
-  \renewcommand{\thelab}{\thechapter.\arabic{lab}}
-  \newcounter{exercise}[chapter]
-  \renewcommand{\theexercise}{\thechapter.\arabic{exercise}}
-  \DeclareDocumentEnvironment{lab}{O{}}{%
-    \refstepcounter{lab}%
-    \begin{tcolorbox}[mlcallout={mlTeal!80!black}{\faFlask\ Lab \thelab\IfNoValueOrEmptyTF{#1}{}{: #1}}]}{\end{tcolorbox}}
-  \DeclareDocumentEnvironment{exercise}{O{}}{%
-    \refstepcounter{exercise}%
-    \begin{tcolorbox}[mlcallout={mlBlue}{\faPencilAlt\ Exercise \theexercise\IfNoValueOrEmptyTF{#1}{}{: #1}}]}{\end{tcolorbox}}
-\fi
-
-% list panels (enumitem list options only outside beamer; beamer itemize takes
-% overlay specs, not enumitem keys, and enumitem itself is not loaded there)
-\ifmlops@beamer
-\DeclareDocumentEnvironment{learningobjectives}{O{}}{%
-  \begin{tcolorbox}[mlcallout={mlBlue}{\faBullseye\ Learning objectives\IfNoValueOrEmptyTF{#1}{}{: #1}}]
-  \begin{itemize}}{\end{itemize}\end{tcolorbox}}
-\DeclareDocumentEnvironment{keytakeaways}{O{}}{%
-  \begin{tcolorbox}[mlcallout={mlNavy}{\faFlag\ Key takeaways\IfNoValueOrEmptyTF{#1}{}{: #1}}]
-  \begin{itemize}}{\end{itemize}\end{tcolorbox}}
-\DeclareDocumentEnvironment{furtherreading}{O{}}{%
-  \begin{tcolorbox}[mlcallout={mlGray}{\faBook\ Further reading\IfNoValueOrEmptyTF{#1}{}{: #1}}]
-  \begin{itemize}}{\end{itemize}\end{tcolorbox}}
-\DeclareDocumentEnvironment{checklist}{O{}}{%
-  \begin{tcolorbox}[mlcallout={mlTeal!80!black}{\faTasks\ Checklist\IfNoValueOrEmptyTF{#1}{}{: #1}}]
-  \begin{itemize}}{\end{itemize}\end{tcolorbox}}
-\else
-\DeclareDocumentEnvironment{learningobjectives}{O{}}{%
-  \begin{tcolorbox}[mlcallout={mlBlue}{\faBullseye\ Learning objectives\IfNoValueOrEmptyTF{#1}{}{: #1}}]
-  \begin{itemize}[leftmargin=1.4em,itemsep=2pt,topsep=2pt]}{\end{itemize}\end{tcolorbox}}
-\DeclareDocumentEnvironment{keytakeaways}{O{}}{%
-  \begin{tcolorbox}[mlcallout={mlNavy}{\faFlag\ Key takeaways\IfNoValueOrEmptyTF{#1}{}{: #1}}]
-  \begin{itemize}[leftmargin=1.4em,itemsep=2pt,topsep=2pt]}{\end{itemize}\end{tcolorbox}}
-\DeclareDocumentEnvironment{furtherreading}{O{}}{%
-  \begin{tcolorbox}[mlcallout={mlGray}{\faBook\ Further reading\IfNoValueOrEmptyTF{#1}{}{: #1}}]
-  \begin{itemize}[leftmargin=1.4em,itemsep=2pt,topsep=2pt]}{\end{itemize}\end{tcolorbox}}
-\DeclareDocumentEnvironment{checklist}{O{}}{%
-  \begin{tcolorbox}[mlcallout={mlTeal!80!black}{\faTasks\ Checklist\IfNoValueOrEmptyTF{#1}{}{: #1}}]
-  \begin{itemize}[leftmargin=1.6em,itemsep=2pt,topsep=2pt,label={\textcolor{mlTeal!80!black}{\faSquare[regular]}}]}{\end{itemize}\end{tcolorbox}}
-\fi
-\DeclareDocumentEnvironment{panel}{O{}}{%
-  \IfNoValueOrEmptyTF{#1}{\begin{tcolorbox}[mlpanel]}{\begin{tcolorbox}[mlpanel,title={#1}]}}{\end{tcolorbox}}
-
-% - inline semantics
-\providecommand{\term}[1]{\textit{#1}}                 % new term
-\providecommand{\tool}[1]{\textsf{#1}}                 % product / tool name
-\providecommand{\product}[1]{\textsf{#1}}
-\providecommand{\company}[1]{\textsf{#1}}
 \providecommand{\emphk}[1]{\textbf{\textcolor{mlNavy}{#1}}}   % key emphasis
-\providecommand{\metric}[1]{\textsf{#1}}
-\newcommand{\pill}[2][mlBlue]{\tcbox[on line, enhanced, boxrule=0pt, arc=3pt, colback=#1!15, coltext=#1!80!black,
-  left=3pt,right=3pt,top=1pt,bottom=1pt, boxsep=0pt, fontupper=\sffamily\scriptsize\bfseries]{#2}}
-\newcommand{\pillteal}[1]{\pill[mlTeal]{#1}}
-\newcommand{\pillamber}[1]{\pill[mlAmber!85!black]{#1}}
-\newcommand{\pillred}[1]{\pill[mlRed]{#1}}
-\newcommand{\pillgray}[1]{\pill[mlGray]{#1}}
-\newcommand{\pillpurple}[1]{\pill[mlPurple]{#1}}
-\newcommand{\pillnavy}[1]{\pill[mlNavy]{#1}}
-\newcommand{\ok}{\textcolor{mlTeal!80!black}{\faCheck}}
-\newcommand{\bad}{\textcolor{mlRed}{\faTimes}}
-\newcommand{\partialok}{\textcolor{mlAmber!85!black}{\faMinus}}
-\newcommand{\na}{\textcolor{mlGray}{-}}
-\newcommand{\Yes}{\ok}
-\newcommand{\No}{\bad}
-% Big statistic: \bigstat{47\%}{of ML models never reach production}[Source]
-\NewDocumentCommand{\bigstat}{m m O{}}{%
-  \begin{center}\begin{minipage}{0.9\linewidth}\centering
-    {\sffamily\bfseries\mlopsfont{statistic}\color{mlBlue}#1}\\[2pt]
-    {\sffamily\small\color{mlInk}#2}%
-    \IfNoValueOrEmptyTF{#3}{}{\\[1pt]{\sffamily\scriptsize\color{mlGray}#3}}%
-  \end{minipage}\end{center}}
-% \quotebox{quote}{attribution}
-\newcommand{\quotebox}[2]{%
-  \begin{tcolorbox}[enhanced, colback=mlBg, colframe=mlBg, boxrule=0pt, arc=2pt, left=10pt, right=10pt, top=\mlopsCalloutVerticalPadding, bottom=\mlopsCalloutVerticalPadding,]
-    {\itshape\mlops@boxfont ``#1''}\par\medskip
-    {\hfill\sffamily\scriptsize\color{mlGray}- #2}
-  \end{tcolorbox}}
-% Table helpers
 \newcommand{\colhead}[1]{\textcolor{mlHeaderInk}{\sffamily\bfseries #1}}
 \newcommand{\headrow}{\rowcolor{mlHeaderBg}}
 \newcommand{\lightrow}{\rowcolor{mlBg}}

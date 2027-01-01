@@ -44,7 +44,7 @@ ML asks two questions a stateless web tier does not: is the model still \emph{ri
 
 \begin{frame}[label=v7-day09-restored-005]{Designing ML Platform Observability Architecture}
 \courseIntro{Trace how metrics, traces, logs and profiles reach their stores and the dashboards operators use.}
-\renewcommand{\mlopsFigureMaxHeight}{155bp}\begin{mlfigure}[0.95]% --- inlined from figures/day09/obs-pipeline.tikz ---
+\renewcommand{\mlopsFigureMaxHeight}{155bp}\begin{mlfigure}[0.95]%
 \renewcommand{\scriptsize}{\fontsize{8.25bp}{9bp}\selectfont}
 \begin{tikzpicture}[font=\sffamily\scriptsize]
   % - sources (row 0)
@@ -83,7 +83,6 @@ ML asks two questions a stateless web tier does not: is the model still \emph{ri
   \draw[flow] (pl) -- (jobs);
   \draw[flow teal] (jobs.west) -- node[edge label,above=1mm]{Eval metrics} (prom.east);
 \end{tikzpicture}
-% --- end figures/day09/obs-pipeline.tikz ---
 \end{mlfigure}
 \source{Prometheus 3.13.2, Grafana 13.1.3, OTel Collector 0.158.0, Loki 3.7, Tempo 3.0, Alloy 1.18 (August 2026).}
 
@@ -149,7 +148,7 @@ ML asks two questions a stateless web tier does not: is the model still \emph{ri
 
 \mlopsFrameContext{v30-intro-opentelemetry}
 
-\begin{frame}[label=v30-intro-opentelemetry]{OpenTelemetry Distributed Instrumentation}
+\begin{frame}[label=v30-intro-opentelemetry]{OpenTelemetry Distributed~Instrumentation}
 \lefthyphenmin=3\relax\righthyphenmin=3\relax\uchyph=0\relax
 \begin{referencecanvas}
 
@@ -276,7 +275,6 @@ Classic plus 2000 tenants & 30.6 million & 1.224 billion & 2000 x the base. Inge
 \source{Prometheus native-histogram specification, storage and recording-rule documentation.}
 \end{frame}
 
-% >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-01-d09-t01}
 \begin{frame}[fragile,label=v64-code-01-d09-t01]{In Code: SLIs as Recording Rules}
 \courseIntro{Recording rules let dashboards and alerts reuse the same calculation for a service indicator.}
@@ -309,4 +307,3 @@ spec:
 \end{columns}
 \source{\file{Code/labs/C09.1-telemetry-drift-eval/monitoring/recording-rules.yaml}}
 \end{frame}
-% <<< generated code frame

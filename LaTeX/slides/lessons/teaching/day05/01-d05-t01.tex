@@ -98,7 +98,7 @@ Streaming & event on a topic; sub-second to seconds & continuous & budget for co
 
 \begin{frame}[label=v7-day05-core-168]{Placing Models in Streaming Pipelines}
 \courseIntro{Where the model runs determines how a streaming job handles latency, service failures and model updates.}
-\begin{mlfigure}% --- inlined from figures/day05/event-driven-inference.tikz ---
+\begin{mlfigure}%
 \begin{tikzpicture}[node distance=4mm and 14mm, font=\sffamily\scriptsize]
   % (a) RPC from the stream processor
   \node[queue, minimum width=20mm] (a1) {topic: transactions};
@@ -128,7 +128,6 @@ Streaming & event on a topic; sub-second to seconds & continuous & budget for co
     \node[group filled, fit=(c1)(c4), inner sep=5pt, label={[group label]north west:(c) Kafka-native / eventing: server-side model lifecycle, at-least-once delivery}] {};
   \end{scope}
 \end{tikzpicture}
-% --- end figures/day05/event-driven-inference.tikz ---
 \end{mlfigure}
 \source{Waehner, Kafka and machine learning architectures; KServe Kafka sample (2026).}
 \end{frame}
@@ -148,7 +147,6 @@ Streaming & event on a topic; sub-second to seconds & continuous & budget for co
 \endgroup
 \end{frame}
 
-% >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-01-d05-t01}
 \begin{frame}[fragile,label=v64-code-01-d05-t01]{In Code: An Idempotent Async Contract}
 \vspace*{-2bp}\courseIntro{An asynchronous API must recognize repeated submissions so a client retry does not create a second job.}
@@ -180,4 +178,3 @@ async def submit(body: JobIn, response: Response, idempotency_key: str | None = 
 \end{columns}
 \source{\file{Code/labs/C05.1-serving-platforms/contracts/async\_jobs.py}}
 \end{frame}
-% <<< generated code frame

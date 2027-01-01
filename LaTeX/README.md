@@ -134,12 +134,12 @@ A slide that is reading material, skipped in class when the day runs short, has
 the frame option `optional`:
 
 ```latex
-\begin{frame}[label=v30-intro-containerd,optional]{containerd Container Runtime}
+\begin{frame}[label=v30-intro-containerd,optional]{The containerd Runtime}
 ```
 
 It shows an **Optional** tag in the footer, next to the slide number; nothing on
 the slide moves. The option and the tag are defined in `slides/common/`
-(`beamerthememlops.sty` and `mlops-navigation.sty`). 107 of the 774 slides are
+(`beamerthememlops.sty` and `mlops-navigation.sty`). 107 of the 788 slides are
 optional, chosen so that each day's lecture fits about 135 minutes of the
 09:00-16:00 day: tool tours where a comparison slide already makes the choice,
 hardware detail no lab uses, material another day or an extension lab repeats,

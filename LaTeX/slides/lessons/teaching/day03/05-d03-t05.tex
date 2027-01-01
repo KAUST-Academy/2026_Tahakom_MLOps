@@ -122,7 +122,6 @@ PATCH & repackaging, dependency fix, identical weights & CVE bump; runtime image
 }
 \end{frame}
 
-% >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-05-d03-t05}
 \begin{frame}[fragile,label=v64-code-05-d03-t05]{In Code: Registering a Challenger}
 \courseIntro{Register a candidate separately so it can be evaluated without changing the model currently serving users.}
@@ -148,4 +147,3 @@ client.set_registered_model_alias(MODEL_NAME, "challenger", mv.version)
 \end{columns}
 \source{\file{Code/labs/C04.1-gated-registry-release/ci/register.py}}
 \end{frame}
-% <<< generated code frame

@@ -1,4 +1,4 @@
-% Central design tokens for the combined classroom deck.
+% Lab and capstone typography, colors and spacing.
 % Edit this file for course-wide typography, spacing, margins, and component sizes.
 \NeedsTeXFormat{LaTeX2e}
 \ProvidesPackage{common/mlops-settings}[2026/10/16 v19 Classroom design settings]
@@ -22,18 +22,11 @@
 \mlopsDeclareFont{Huge}{40}{47}
 \mlopsDeclareFont{cover}{64}{68}
 \mlopsDeclareFont{title}{36}{38}
-\mlopsDeclareFont{lead}{19}{23}
 \mlopsDeclareFont{card}{17.5}{21}
-\mlopsDeclareFont{overview-card}{17}{20.5}
-\mlopsDeclareFont{concept-heading}{19.5}{23}
-\mlopsDeclareFont{concept-body}{16}{19}
-\mlopsDeclareFont{dense-card}{16}{19}
 \mlopsDeclareFont{table}{17}{20.5}
 \mlopsDeclareFont{table-dense}{16.5}{19.5}
 \mlopsDeclareFont{table-compact}{16}{18.5}
 \mlopsDeclareFont{inline-compact}{16.5}{20}
-\mlopsDeclareFont{statistic}{54}{62}
-\mlopsDeclareFont{statement}{50}{58}
 
 \mlopsDeclareFont{title-min}{31.5}{34}
 
@@ -50,8 +43,6 @@
 \mlopsDeclareFont{author}{30}{34}
 
 \mlopsDeclareFont{role}{24}{28}
-
-\mlopsDeclareFont{affiliation}{22}{26}
 
 % Portable font family files, all supplied in fonts/.
 \newcommand{\mlopsSansRegular}{LiberationSans-Regular.ttf}
@@ -79,7 +70,6 @@
 \newcommand{\mlopsFooterTextWidth}{13.1cm}
 \newcommand{\mlopsLabLinksOffset}{0.42cm}
 \newcommand{\mlopsSourceOffset}{0.62cm}
-\newcommand{\mlopsCompanionOffset}{1.13cm}
 \newcommand{\mlopsCoverLeft}{1cm}
 \newcommand{\mlopsCoverRight}{0.85cm}
 \newcommand{\mlopsCoverHeader}{0.8cm}
@@ -91,22 +81,16 @@
 \newcommand{\mlopsCoverAuthorWidth}{12cm}
 
 % Vertical rhythm, lists, tables, and grid gutters.
-\newcommand{\mlopsGapTiny}{1.5pt}
-\newcommand{\mlopsGapSmall}{2.5pt}
-\newcommand{\mlopsGapLead}{1mm}
 \newcommand{\mlopsGapBlock}{2.5mm}
 \newcommand{\mlopsGapLab}{3mm}
-\newcommand{\mlopsLeadAfter}{1.8mm}
 \newcommand{\mlopsGridGap}{2.5mm}
 \newcommand{\mlopsItemGap}{0.25em}
 \newcommand{\mlopsSubItemGap}{0.16em}
-\newcommand{\mlopsCompactItemGap}{0.16em}
 \newcommand{\mlopsListMargin}{1.55em}
 \newcommand{\mlopsSubListMargin}{1.25em}
 \newcommand{\mlopsTableAlignment}{\raggedright\arraybackslash}
 \newcommand{\mlopsTablePadding}{5.5pt}
 \newcommand{\mlopsTableStretch}{1.10}
-\newcommand{\mlopsIndexStretch}{1.35}
 \newcommand{\mlopsTableLabelWidth}{3cm}
 \newcommand{\mlopsTableNarrowLabelWidth}{2.4cm}
 \newcommand{\mlopsTableGap}{2pt}
@@ -118,48 +102,19 @@
 \newcommand{\mlopsCardSidePadding}{6pt}
 \newcommand{\mlopsCardTopPadding}{5pt}
 \newcommand{\mlopsCardBottomPadding}{4pt}
-\newcommand{\mlopsCardHeadingGap}{\mlopsCardStackGap}
 \newcommand{\mlopsOverviewSidePadding}{5.5pt}
 \newcommand{\mlopsOverviewTopPadding}{3.5pt}
 \newcommand{\mlopsOverviewBottomPadding}{3pt}
-\newcommand{\mlopsOverviewHeadingGap}{\mlopsCardStackGap}
 \newcommand{\mlopsCardRadius}{2pt}
 \newcommand{\mlopsCardBorder}{0pt}
-\newcommand{\mlopsCardAccent}{1.8pt}
 \newcommand{\mlopsCardDefaultHeight}{2.45cm}
-\newcommand{\mlopsCardGridHeight}{2.25cm}
-% Full-width outcome cards stack in a single reading sequence.
-\newcommand{\mlopsOutcomeCardHeight}{1.1cm}
-\newcommand{\mlopsOutcomeRowGap}{1.8mm}
-\newcommand{\mlopsOutcomeHeadingWidth}{3.55cm}
-\newcommand{\mlopsOutcomeColumnGap}{3.5mm}
 \newcommand{\mlopsCardLabHeight}{4cm}
-\newcommand{\mlopsCardQuestionHeight}{4.2cm}
-\newcommand{\mlopsCardChainHeight}{3.2cm}
-\newcommand{\mlopsCardFocusHeight}{3.15cm}
-\newcommand{\mlopsCardTallHeight}{4.3cm}
-\newcommand{\mlopsCardShortHeight}{2.05cm}
-\newcommand{\mlopsCardComparisonHeight}{1.95cm}
-\newcommand{\mlopsCardCompositionHeight}{3.45cm}
 \newcommand{\mlopsCardSupportHeight}{3.5cm}
 \newcommand{\mlopsCardReferenceHeight}{4.4cm}
-\newcommand{\mlopsCardRuntimeHeight}{4.5cm}
-\newcommand{\mlopsConceptCardHeight}{3cm}
-\newcommand{\mlopsConceptSidePadding}{6pt}
-\newcommand{\mlopsConceptVerticalPadding}{5pt}
-\newcommand{\mlopsCheckPadding}{2.5pt}
-\newcommand{\mlopsCheckGap}{4pt}
 \newcommand{\mlopsBandSidePadding}{6pt}
 \newcommand{\mlopsBandVerticalPadding}{4pt}
 
 % Process-node dimensions preserve diagram topology and arrow attachment points.
-\newcommand{\mlopsFlowWidth}{6.55cm}
-\newcommand{\mlopsFlowHeight}{2.25cm}
-\newcommand{\mlopsOverviewFlowHeight}{2.05cm}
-\newcommand{\mlopsFlowColumn}{7.5}
-\newcommand{\mlopsFlowRow}{-3.05}
-\newcommand{\mlopsOverviewFlowRow}{-2.75}
-\newcommand{\mlopsFlowPadding}{4.5pt}
 \newcommand{\mlopsDiagramPadding}{3.5pt}
 \newcommand{\mlopsFigureGapBefore}{1.5pt}
 \newcommand{\mlopsFigureGapAfter}{2pt}
@@ -172,34 +127,10 @@
 \newcommand{\mlopsCodeSidePadding}{5.5pt}
 \newcommand{\mlopsCodeVerticalPadding}{4pt}
 \newcommand{\mlopsCodeGap}{6pt}
-% Code-and-explanation slides reserve a common row above the lower Check band.
-\newcommand{\mlopsCodeExplanationHeight}{3.9cm}
-\newcommand{\mlopsCodeExplanationGap}{3mm}
-\newcommand{\mlopsCodeExplanationProseLift}{1.55mm}
-\newcommand{\mlopsCodeExplanationListingWidth}{0.54\textwidth}
-\newcommand{\mlopsCodeExplanationProseWidth}{0.43\textwidth}
-% Tool introductions share one card height and architecture-band type role.
-\newcommand{\mlopsBridgeCardHeight}{3.35cm}
-\newcommand{\mlopsBridgeWideHeight}{2.6cm}
-\newcommand{\mlopsBridgeGap}{1.25mm}
-\mlopsDeclareFont{bridge-stack}{16.5}{20}
 \mlopsDeclareFont{separator-title}{50}{55}
 \mlopsDeclareFont{separator-title-min}{44}{49}
-\mlopsDeclareFont{abbreviation}{13.5}{16}
 \newcommand{\mlopsSeparatorDayTop}{2.05cm}
 \newcommand{\mlopsSeparatorTitleTop}{2.95cm}
-\newcommand{\mlopsAbbreviationLabelWidth}{1.15cm}
-\newcommand{\mlopsAbbreviationRowGap}{0.6bp}
-\mlopsDeclareFont{part-label}{26}{29}
-\newcommand{\mlopsSeparatorPartTop}{2.65cm}
-\newcommand{\mlopsPartSeparatorTitleTop}{3.55cm}
-\newcommand{\mlopsPartIntroCardHeight}{3.5cm}
-\newcommand{\mlopsRoadmapCardHeight}{4.2cm}
-\newcommand{\mlopsRoadmapRowGap}{1.3mm}
-\newcommand{\mlopsClosingLogoHeight}{1.85cm}
-\newcommand{\mlopsClosingLogoGap}{0.5cm}
-\newcommand{\mlopsClosingTitleY}{1.4cm}
-\newcommand{\mlopsClosingLogosY}{-1.1cm}
 \mlopsDeclareFont{visual-body}{16}{19.5}
 \mlopsDeclareFont{visual-body-small}{15}{18}
 \mlopsDeclareFont{visual-body-dense}{14.5}{17.5}
@@ -213,43 +144,19 @@
 \newcommand{\mlopsVisualPadding}{3.5pt}
 \newcommand{\mlopsVisualHeadingGap}{\mlopsCardStackGap}
 \newcommand{\mlopsVisualRowGap}{0.38cm}
-\newcommand{\mlopsVisualBarGap}{0.2cm}
 \newcommand{\mlopsVisualTwoStep}{7.35cm}
 \newcommand{\mlopsVisualThreeStep}{4.95cm}
 \newcommand{\mlopsVisualFourStep}{3.75cm}
 \newcommand{\mlopsVisualCompactPadding}{2.5pt}
 \newcommand{\mlopsVisualCompactHeadingGap}{\mlopsCardStackGap}
 \newcommand{\mlopsVisualCompactRowGap}{0.18cm}
-% Four-step processes use one left-to-right row with equal card heights.
-\newcommand{\mlopsFourFlowHeight}{3.3cm}
-\newcommand{\mlopsFourFlowDenseHeight}{4.8cm}
-% Platform introductions use four explicit decisions in a compact two-row grid.
-\newcommand{\mlopsPlatformIntroCardHeight}{2.05cm}
-\mlopsDeclareFont{roadmap-body}{18.5}{23}
-\newcommand{\mlopsRoadmapDayWidth}{1.2cm}
-\newcommand{\mlopsRoadmapDayGap}{1mm}
 \newcommand{\mlopsSeparatorSubtitleTop}{5.1cm}
-\newcommand{\mlopsLifecycleWidth}{2.8cm}
-\newcommand{\mlopsLifecycleHeight}{3.2cm}
-\newcommand{\mlopsLifecycleStep}{3.65}
 \newcommand{\mlopsGuideCardHeight}{2.48cm}
-% Learner checkpoint badge, independent from saved model checkpoints.
-\mlopsDeclareFont{checkpoint-label}{16}{19}
-\newcommand{\mlopsCheckpointTagTop}{1.42cm}
-\newcommand{\mlopsCheckpointTagPadding}{2.5pt}
-\newcommand{\mlopsCheckpointHeaderReserve}{0.58cm}
-% Unified day/topic separators use one quiet canvas and shared typography.
-% Keep two title lines above the independent supporting-text area.
-\mlopsDeclareFont{section-context}{20}{24}
-\newcommand{\mlopsSectionContextTop}{2.65cm}
-\newcommand{\mlopsSectionTitleTop}{3.55cm}
-\newcommand{\mlopsSectionSupportTop}{6.25cm}
 
-
-% Native Kubeflow/JobSet architecture diagrams and four-factor cards.
-\newcommand{\mlopsTrainingIntroCardHeight}{2.85cm}
-\newcommand{\mlopsTrainingDiagramGap}{1.5mm}
-\newcommand{\mlopsTrainingOverviewHeight}{2.7cm}
-\newcommand{\mlopsTrainingStackHeight}{1.08cm}
-\newcommand{\mlopsTrainingStackGap}{0.35cm}
+% Guide overview and lab index.
+\mlopsDeclareFont{lead}{19}{23}
+\mlopsDeclareFont{overview-card}{17}{20.5}
+\newcommand{\mlopsLeadAfter}{1.8mm}
+\newcommand{\mlopsCompactItemGap}{0.16em}
+\newcommand{\mlopsIndexStretch}{1.35}
 \endinput

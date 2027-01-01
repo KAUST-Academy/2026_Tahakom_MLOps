@@ -1,5 +1,4 @@
 % Full project work packages, evidence, rubric, and demonstration.
-% Relocated from extensions/topics/capstone/advanced.tex; original capstone frame 3.
 \mlopsFrameContext{v7-capstone-restored-003}
 \begin{frame}[label=v7-capstone-restored-003]{Building Capstone Evidence Through Labs}
 \begingroup
@@ -16,7 +15,6 @@
 \endgroup
 \end{frame}
 
-% Relocated from extensions/topics/capstone/gpu.tex; original capstone frame 10.
 \mlopsFrameContext{v7-capstone-restored-010}
 \begin{frame}[label=v7-capstone-restored-010]{Mapping Capstone Components to Course Topics}
 \slidetablesmall
@@ -33,10 +31,9 @@ Serving & Triton on KServe, ONNX Runtime, vLLM, KEDA, Envoy Gateway & 5-8 & M4\\
 \source{Exact versions: \file{platform/versions.env} (the course version matrix); re-verify with \file{scripts/check\_versions.py} a week before delivery.}
 \end{frame}
 
-% Relocated from extensions/topics/capstone/gpu.tex; original capstone frame 11.
 \mlopsFrameContext{v7-capstone-restored-011}
 \begin{frame}[label=v7-capstone-restored-011]{What Each Day Adds to the Capstone Repository}
-\begin{mlfigurefit}[0.96]% --- inlined from figures/capstone/day-mapping.tikz ---
+\begin{mlfigurefit}[0.96]%
 \begin{tikzpicture}[x=1mm, y=1mm, font=\sffamily\scriptsize,
   tag/.append style={font=\sffamily\bfseries\small}, lbl/.append style={font=\sffamily\small}, d/.style={font=\sffamily\small, text width=30mm, minimum height=15mm, inner sep=2pt, align=center}]
   % - row 0: days 1-5
@@ -67,7 +64,6 @@ Serving & Triton on KServe, ONNX Runtime, vLLM, KEDA, Envoy Gateway & 5-8 & M4\\
   \foreach \i in {6,7,8,9,10}{\draw[flow gray, dashed] (d\i.south) -- (d\i.south |- cap.north);}
   \node[lbl] at (70,-49.5) {each day ends with a 30-minute capstone thread that leaves one component in the team repository};
 \end{tikzpicture}
-% --- end figures/capstone/day-mapping.tikz ---
 \end{mlfigurefit}
 \begin{itemize}
   \item Ten daily 30-minute threads total five hours, included in the 12-hour capstone budget inside the required labs
@@ -76,7 +72,6 @@ Serving & Triton on KServe, ONNX Runtime, vLLM, KEDA, Envoy Gateway & 5-8 & M4\\
 \source{Each lab README ends with its capstone thread; milestones are listed in \file{capstone/README.md}.}
 \end{frame}
 
-% Relocated from extensions/topics/capstone/gpu.tex; original capstone frame 12.
 \mlopsFrameContext{v7-capstone-restored-012}
 \begin{frame}[label=v7-capstone-restored-012]{Capstone Roles for Platform, Data and Training}
 
@@ -98,7 +93,6 @@ Three-person teams move D's observability duties to C and its governance duties 
 \end{keypoint}
 \end{frame}
 
-% Relocated from extensions/topics/capstone/gpu.tex; original capstone frame 13.
 \mlopsFrameContext{v7-capstone-restored-013}
 \begin{frame}[label=v7-capstone-restored-013]{Who Owns Each Capstone Work Package?}
 \slidetablesmall
@@ -115,7 +109,6 @@ WP6 Observability and drift (M5) & I & C & C & R/A\\
 \source{The integration owner for a milestone is the accountable role of its main package.}
 \end{frame}
 
-% Relocated from extensions/topics/capstone/gpu.tex; original capstone frame 17.
 \mlopsFrameContext{v7-capstone-restored-017}
 \begin{frame}[label=v7-capstone-restored-017]{Engineering Capstone GPU Infrastructure}
 \begin{itemize}
@@ -129,7 +122,6 @@ A \inlinecode{ResourceQuota} naming \inlinecode{limits.nvidia.com/gpu} is invali
 \end{antipattern}
 \end{frame}
 
-% Relocated from extensions/topics/capstone/advanced.tex; original capstone frame 18.
 \mlopsFrameContext{v7-capstone-restored-018}
 \begin{frame}[label=v7-capstone-restored-018]{Engineering Capstone Feature Pipelines}
 \begin{itemize}
@@ -143,7 +135,6 @@ A suite that only checks nulls passes garbage. Add range, length, uniqueness-pro
 \end{antipattern}
 \end{frame}
 
-% Relocated from extensions/topics/capstone/advanced.tex; original capstone frame 19.
 \mlopsFrameContext{v7-capstone-restored-019}
 \begin{frame}[label=v7-capstone-restored-019]{Managing Capstone Training and Registry}
 \begin{itemize}
@@ -157,10 +148,9 @@ Setting \inlinecode{@champion} from training code bypasses the gate you build in
 \end{antipattern}
 \end{frame}
 
-% Relocated from extensions/topics/capstone/advanced.tex; original capstone frame 20.
 \mlopsFrameContext{v7-capstone-restored-020}
 \begin{frame}[label=v7-capstone-restored-020]{Automating the Capstone Release Path}
-\begin{mlfigure}% --- inlined from figures/capstone/cicd-ct-flow.tikz ---
+\begin{mlfigure}%
 \begin{tikzpicture}[x=1mm, y=1mm, font=\sffamily\scriptsize,
   n/.style={font=\sffamily\scriptsize, text width=28mm, minimum height=10mm, inner sep=2pt}]
   % - row 0: CI
@@ -194,7 +184,6 @@ Setting \inlinecode{@champion} from training code bypasses the gate you build in
   \draw[flow teal, dashed] (gate.east) -| node[edge label, pos=0.55, anchor=west, xshift=1mm]{new deploy-repo PR} ([xshift=5mm]dep.east) -- (dep.east);
   \node[lbl] at (99,-56) {CT: continuous-training loop};
 \end{tikzpicture}
-% --- end figures/capstone/cicd-ct-flow.tikz ---
 \end{mlfigure}
 \begin{itemize}
   \item Continuous training re-enters the same path; it never shortcuts it
@@ -202,7 +191,6 @@ Setting \inlinecode{@champion} from training code bypasses the gate you build in
 \source{Implemented in C04.1 (model CI), C04.2 (signing, admission, GitOps) and C10.1 (canary).}
 \end{frame}
 
-% Relocated from extensions/topics/capstone/advanced.tex; original capstone frame 21.
 \mlopsFrameContext{v7-capstone-restored-021}
 \begin{frame}[label=v7-capstone-restored-021]{Capstone CI Checks and Retraining Triggers}
 \begin{itemize}
@@ -216,7 +204,6 @@ A CT run that promotes itself is the anti-pattern the package exists to prevent.
 \end{antipattern}
 \end{frame}
 
-% Relocated from extensions/topics/capstone/advanced.tex; original capstone frame 22.
 \mlopsFrameContext{v7-capstone-restored-022}
 \begin{frame}[label=v7-capstone-restored-022]{Scaling Capstone Model Serving}
 \begin{itemize}
@@ -230,11 +217,10 @@ Batching only helps when requests arrive concurrently - a load test at concurren
 \end{antipattern}
 \end{frame}
 
-% Relocated from extensions/topics/capstone/gpu.tex; original capstone frame 23.
 \mlopsFrameContext{v7-capstone-restored-023}
 \begin{frame}[label=v7-capstone-restored-023]{Monitoring Capstone Requests, Events and Models}
 \renewcommand{\mlopsFigureMaxHeight}{0.80\textheight}
-\begin{mlfigurefit}[1.0]% --- inlined from figures/capstone/serving-observability.tikz ---
+\begin{mlfigurefit}[1.0]%
 \begin{tikzpicture}[x=1mm, y=1mm, font=\sffamily\scriptsize,
   edge label/.append style={font=\sffamily\mlopsfont{detail}, text=mlInk, inner sep=1pt}, n/.style={font=\sffamily\mlopsfont{detail}, text width=30mm, minimum height=10mm, inner sep=2pt}]
   % - row 0: event path
@@ -275,13 +261,11 @@ Batching only helps when requests arrive concurrently - a load test at concurren
   \draw[flow amber] (am.south) -- ++(0,-3.5) -| node[edge label, pos=0.3]{drift or quality alert} (ct.south);
   \draw[flow teal, dashed] (keda.north) -- ++(0,2.5) -| node[edge label, pos=0.565, anchor=east, xshift=-1mm]{scale replicas} ([xshift=-6mm]cls.south);
 \end{tikzpicture}
-% --- end figures/capstone/serving-observability.tikz ---
 \end{mlfigurefit}
 \source{Target architecture. See C08.2, C09.1, \file{capstone/services/stream.py} and \file{capstone/eval/rag\_eval.py}.}
 
 \end{frame}
 
-% Relocated from extensions/topics/capstone/advanced.tex; original capstone frame 24.
 \mlopsFrameContext{v7-capstone-restored-024}
 \begin{frame}[label=v7-capstone-restored-024]{Monitoring Capstone Reliability, Quality and Cost}
 \begin{itemize}
@@ -295,7 +279,6 @@ Alerting on p-values over an hour of predictions rejects trivially. Use effect s
 \end{antipattern}
 \end{frame}
 
-% Relocated from extensions/topics/capstone/advanced.tex; original capstone frame 25.
 \mlopsFrameContext{v7-capstone-restored-025}
 \begin{frame}[label=v7-capstone-restored-025]{Capstone Release Controls and Automatic Rollback}
 \begin{itemize}
@@ -309,7 +292,6 @@ An analysis without a quality metric turns the canary into a latency test. A car
 \end{antipattern}
 \end{frame}
 
-% Relocated from extensions/topics/capstone/advanced.tex; original capstone frame 26.
 \mlopsFrameContext{v7-capstone-restored-026}
 \begin{frame}[label=v7-capstone-restored-026]{Capstone Repository Deliverables}
 \slidetablesmall
@@ -326,13 +308,10 @@ Governance pack & model card, datasheet, PRR record, risk register, OWASP list, 
 \source{Everything except the deck is a file in the repository or an object it points at.}
 \end{frame}
 
-% Relocated from extensions/topics/capstone/advanced.tex; original capstone frame 27.
-% Code example relocated to appendices/code-examples/day10.tex
 
-% Relocated from extensions/topics/capstone/gpu.tex; original capstone frame 28.
 \mlopsFrameContext{v7-capstone-restored-028}
 \begin{frame}[label=v7-capstone-restored-028]{How the Capstone Is Scored}
-\begin{mlfigurefit}[0.94]% --- inlined from figures/capstone/rubric-weights.tikz ---
+\begin{mlfigurefit}[0.94]%
 \begin{tikzpicture}
 \begin{axis}[
     width=12.4cm, height=6.6cm,
@@ -354,7 +333,6 @@ Governance pack & model card, datasheet, PRR record, risk register, OWASP list, 
 \addplot coordinates {(5,{Presentation and design review}) (10,{Governance and security}) (15,{Observability and drift/eval}) (20,{Serving and performance}) (15,{CI/CD/CT and quality gates}) (10,{Tracking and registry}) (15,{Data and training pipelines}) (10,{Infrastructure and GPU platform})};
 \end{axis}
 \end{tikzpicture}
-% --- end figures/capstone/rubric-weights.tikz ---
 \end{mlfigurefit}
 \begin{itemize}
   \item points $=$ band $\times$ weight $/\,5$; pass at 70, distinction at 85; two graders reconcile
@@ -362,7 +340,6 @@ Governance pack & model card, datasheet, PRR record, risk register, OWASP list, 
 \source{Weights and caps: \file{capstone/rubric.yaml}.}
 \end{frame}
 
-% Relocated from extensions/topics/capstone/gpu.tex; original capstone frame 29.
 \mlopsFrameContext{v7-capstone-restored-029}
 \begin{frame}[label=v7-capstone-restored-029]{Assessing Capstone Platform Engineering}
 \slidetablesmall
@@ -377,7 +354,6 @@ Tracking and registry (10) & runs with params, metrics and artifacts; registered
 \source{Band 5 requires everything in the ``good'' column plus the additions.}
 \end{frame}
 
-% Relocated from extensions/topics/capstone/gpu.tex; original capstone frame 30.
 \mlopsFrameContext{v7-capstone-restored-030}
 \begin{frame}[label=v7-capstone-restored-030]{Assessing Capstone Production Outcomes}
 \slidetablesmall
@@ -392,10 +368,9 @@ Governance (10) & model card and PRR record, Kyverno and ESO in place & OWASP th
 \source{CPU-only teams are scored against the fallback targets agreed at M1.}
 \end{frame}
 
-% Relocated from extensions/topics/capstone/advanced.tex; original capstone frame 31.
 \mlopsFrameContext{v7-capstone-restored-031}
 \begin{frame}[label=v7-capstone-restored-031]{Tracing a Prediction to Its Supporting Artifacts}
-\begin{mlfigurefit}[0.99]% --- inlined from figures/capstone/traceability-chain.tikz ---
+\begin{mlfigurefit}[0.99]%
 \begin{tikzpicture}[x=1mm, y=1mm, font=\sffamily\scriptsize,
   n/.style={font=\sffamily\scriptsize, text width=30mm, minimum height=11mm, inner sep=2pt}]
   % - chain from a served prediction back to its inputs
@@ -426,7 +401,6 @@ Governance (10) & model card and PRR record, Kyverno and ESO in place & OWASP th
   \draw[flow purple] (bus) -| ([xshift=-6mm]kb.north);
   \node[lbl,font=\sffamily\scriptsize] at (70,-33) {Use the recorded identifiers to trace a prediction back to its dataset in under five minutes.};
 \end{tikzpicture}
-% --- end figures/capstone/traceability-chain.tikz ---
 \end{mlfigurefit}
 \begin{itemize}
   \item Numbers without a run behind them are scored as absent; screenshots are pointers
@@ -436,13 +410,8 @@ Governance (10) & model card and PRR record, Kyverno and ESO in place & OWASP th
 \source{Caps are applied the moment the evidence appears, without negotiation.}
 \end{frame}
 
-% Relocated from extensions/topics/capstone/gpu.tex; original capstone frame 32.
-% Relocated to appendices/execution/setup/v7-capstone-restored-032.tex
 
-% Relocated from extensions/topics/capstone/gpu.tex; original capstone frame 34.
-% Relocated to appendices/execution/pathways/v7-capstone-restored-034.tex
 
-% Relocated from extensions/topics/capstone/advanced.tex; original capstone frame 37.
 \mlopsFrameContext{v7-capstone-restored-037}
 \begin{frame}[label=v7-capstone-restored-037]{What Strong Capstone Engineering Looks Like}
 \begin{description}
@@ -455,7 +424,6 @@ Governance (10) & model card and PRR record, Kyverno and ESO in place & OWASP th
 \end{description}
 \end{frame}
 
-% Relocated from extensions/topics/capstone/advanced.tex; original capstone frame 38.
 \mlopsFrameContext{v7-capstone-restored-038}
 \begin{frame}[label=v7-capstone-restored-038]{Which~Failures~Must the~Capstone~Demo~Show?}
 \begin{keypoint}
@@ -468,7 +436,6 @@ Make the system prove things. A team that describes its gates has not built them
 \end{itemize}
 \end{frame}
 
-% Relocated from extensions/topics/capstone/advanced.tex; original capstone frame 40.
 \mlopsFrameContext{v7-capstone-restored-040}
 \begin{frame}[label=v7-capstone-restored-040]{Timing the Live Capstone Demo and Defense}
 \begingroup
@@ -497,5 +464,4 @@ Make the system prove things. A team that describes its gates has not built them
 \source{Demo script: \file{capstone/demo/demo\_script.md}; use parallel tracks for larger cohorts.}
 \end{frame}
 
-% Relocated from extensions/topics/capstone/gpu.tex; original capstone frame 41.
 %

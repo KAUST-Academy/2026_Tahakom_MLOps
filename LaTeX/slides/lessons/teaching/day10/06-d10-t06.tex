@@ -51,7 +51,7 @@
 
 \begin{frame}[label=v7-day10-restored-065]{Matching Privacy Techniques to Threats}
 \courseIntro{Differentially private stochastic gradient descent (DP-SGD) clips gradients and adds noise for privacy.}
-\begin{mlfigurefit}[0.66]% --- inlined from figures/day10/privacy-map.tikz ---
+\begin{mlfigurefit}[0.66]%
 \begin{tikzpicture}[node distance=4mm and 14mm, font=\sffamily\scriptsize]
   \node[box=teal, wide] (c1) {redaction (e.g. Presidio);\\pseudonymization with\\KMS-held keys};
   \node[box=teal, wide, below=of c1] (c2) {DP-SGD (Opacus)\\state privacy unit, $\varepsilon$, $\delta$,\\adjacency and composition};
@@ -67,7 +67,6 @@
   \foreach \i in {1,...,5} {\draw[flow] (th\i) -- (c\i);}
   \node[lbl,font=\sffamily\bfseries\fontsize{12bp}{13bp}\selectfont,above=2mm of th1] {Threat}; \node[lbl,font=\sffamily\bfseries\fontsize{12bp}{13bp}\selectfont,above=2mm of c1] {Control};
 \end{tikzpicture}
-% --- end figures/day10/privacy-map.tikz ---
 \end{mlfigurefit}
 
 
@@ -169,7 +168,6 @@ PromptArmor showed that a message planted in a public channel could steer Slack 
 \end{tikzpicture}
 \end{frame}
 
-% >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-06-d10-t06}
 \begin{frame}[fragile,label=v64-code-06-d10-t06]{In Code: Redacting Personal Data}
 \courseIntro{Redact personal identifiers before they reach downstream systems that do not need the original values.}
@@ -196,4 +194,3 @@ def _tag(kind: str, value: str) -> str:
 \end{columns}
 \source{\file{Code/src/mlopslab/redact.py}}
 \end{frame}
-% <<< generated code frame

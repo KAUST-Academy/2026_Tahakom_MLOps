@@ -10,7 +10,7 @@
 
 \begin{frame}[label=v7-day04-core-124]{Identifying ML System Change Triggers}
 \courseIntro{Changes to code, data or configuration can trigger different checks even when the model architecture stays the same.}
-\begin{mlfigure}% --- inlined from figures/day04/slide-change-cube.tikz ---
+\begin{mlfigure}%
 \begin{tikzpicture}[node distance=3mm and 8mm, font=\sffamily\scriptsize]
   \node[tag] (t1) {CODE};
   \node[comp, below=3mm of t1, text width=37mm] (a1) {features, training loop,\\serving handler};
@@ -23,7 +23,6 @@
   \node[lbl, below=2mm of a3, text width=37mm] (l3) {trigger: retrain / approval\\store: model registry\\tests: eval, slices, fairness};
   \node[note, below=4mm of l2, text width=86mm] (n) {Code-only CI/CD can miss production degradation caused by data or model changes between commits.};
 \end{tikzpicture}
-% --- end figures/day04/slide-change-cube.tikz ---
 \end{mlfigure}
 \begin{itemize}
   \item Each axis has its own trigger, its own test suite, its own version store
@@ -37,7 +36,7 @@
 
 \begin{frame}[label=v7-day04-core-125]{Connecting CI, CD, and CT}
 \courseIntro{Continuous integration (CI) tests and packages changes. Continuous delivery (CD) prepares releases. Continuous training (CT) produces new model candidates.}
-\renewcommand{\mlopsFigureMaxHeight}{.75\textheight}\begin{mlfigurefit}[0.70]% --- inlined from figures/day04/three-loops.tikz ---
+\renewcommand{\mlopsFigureMaxHeight}{.75\textheight}\begin{mlfigurefit}[0.70]%
 \tikzset{edge label/.append style={font=\sffamily\fontsize{8.5bp}{10bp}\selectfont},group label/.append style={font=\sffamily\bfseries\fontsize{8.5bp}{10bp}\selectfont}}\begin{tikzpicture}[font=\sffamily\scriptsize]
   % - CI row
   \node[comp, small] (c1) at (0mm,0mm) {commit};
@@ -75,7 +74,6 @@
   \draw[flow amber] (mon.east) -- ++(4mm,0) |- ([yshift=-6mm]t1.south) node[edge label, pos=0.75]{decay, drift, new data} -- (t1.south);
   \draw[flow gray, dashed] (mon.north) -- ++(0,4mm) -| node[edge label, pos=0.3]{issues, new tests} (c3.north);
 \end{tikzpicture}
-% --- end figures/day04/three-loops.tikz ---
 \end{mlfigurefit}
 \begin{itemize}
   \item CI packages the pipeline; CD deploys the pipeline, then models
@@ -200,7 +198,6 @@ NVIDIA discontinued CUDA 10.x and 11.2.1 images in 2023 and broke every pipeline
 
 \end{frame}
 
-% >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-01-d04-t01}
 \begin{frame}[fragile,label=v64-code-01-d04-t01]{In Code: CI with an Approval Gate}
 \courseIntro{A successful build can produce a candidate while an approval gate still prevents it from entering the registry.}
@@ -229,4 +226,3 @@ register:
 \end{columns}
 \source{\file{Code/labs/C04.1-gated-registry-release/workflows/model-ci.yml}}
 \end{frame}
-% <<< generated code frame

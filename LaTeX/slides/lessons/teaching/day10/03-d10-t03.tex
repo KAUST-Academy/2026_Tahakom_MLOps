@@ -10,7 +10,7 @@
 
 \begin{frame}[label=v7-day10-core-378]{Threat Modeling Production ML Systems}
 \courseIntro{Follow data and artifacts across trust boundaries to identify where unauthorized changes could affect predictions.}
-\begin{mlfigure}% --- inlined from figures/day10/threat-model.tikz ---
+\begin{mlfigure}%
 \begin{tikzpicture}[node distance=5mm and 6mm, font=\sffamily\scriptsize,
   threat/.style={box=red, font=\sffamily\scriptsize, inner sep=3pt}]
   \node[db] (lake) {data lake};
@@ -33,7 +33,6 @@
   \draw[flow red, dashed] (t3) -- (app); \draw[flow red, dashed] (t4) -- (tools);
   \draw[flow gray, dashed] (ci) -- (train);
 \end{tikzpicture}
-% --- end figures/day10/threat-model.tikz ---
 \end{mlfigure}
 \source{MITRE ATLAS tactic families.}
 \courseTerms{181.59}{7.6}{Remote code execution \textcolor{termKey}{\textbf{(RCE)}} means an attacker can cause code to run on the target system. Elevation of privilege}
@@ -131,7 +130,7 @@ Improper Output Handling & LLM05 & LLM10\\\bottomrule
 
 \begin{frame}[label=v7-day10-core-386]{Layering Security Around LLM Applications}
 \courseIntro{Trace an untrusted request from input to tool execution to see where controls can still limit harm if the model is misled.}
-\begin{mlfigure}% --- inlined from figures/day10/llm-defense.tikz ---
+\begin{mlfigure}%
 \begin{tikzpicture}[node distance=6mm and 6mm, font=\sffamily\scriptsize]
   \node[actor] (u) {\faUser\ user +\\untrusted content};
   \node[box=teal, right=of u] (in) {input guardrails,\\spotlighting\\\pill{LLM01}};
@@ -147,13 +146,11 @@ Improper Output Handling & LLM05 & LLM10\\\bottomrule
   \draw[flow gray, dashed] (mon.north -| out.south) -- (out.south);
   \node[lbl, below=1mm of mon] {OWASP GenAI Top 10 (2026). Keep controls effective even if the model is misled.};
 \end{tikzpicture}
-% --- end figures/day10/llm-defense.tikz ---
 \end{mlfigure}
 \courseTerms{218.77}{7.6}{Access control lists \textcolor{termKey}{\textbf{(ACLs)}} specify who may read each document. Check the caller’s permissions before passing}
 \courseTerms{227.89}{7.6}{retrieved text to the model.}
 \end{frame}
 
-% >>> phase2 content
 \mlopsFrameContext{v64-d10-vulnscan}
 \begin{frame}[label=v64-d10-vulnscan]{Scanning Images and Model Artifacts}
 \courseIntro{Check container images, dependencies, infrastructure definitions and model files separately because they can contain different vulnerabilities.}
@@ -196,9 +193,7 @@ Any severity, no fix yet & risk-register entry with a VEX statement (affected or
 \courseTerms{202.52}{7.6}{A Vulnerability Exploitability \textcolor{termKey}{\textbf{eXchange}} \textcolor{termKey}{\textbf{(VEX)}} statement records whether a specific vulnerability affects the product and}
 \courseTerms{211.64}{7.6}{explains the assessment.}
 \end{frame}
-% <<< phase2 content
 
-% >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-03-d10-t03}
 \begin{frame}[fragile,label=v64-code-03-d10-t03]{In Code: A Tool Allowlist for Agents}
 \courseIntro{The lab trusts the agent ID header. In production, authenticate the caller and use the verified identity to select the tool policy.}
@@ -226,4 +221,3 @@ def call(c: Call, x_agent_id: str = Header(...)):
 \end{columns}
 \source{\file{Code/labs/C07.2-agent-operations/services/tool\_gateway.py}}
 \end{frame}
-% <<< generated code frame

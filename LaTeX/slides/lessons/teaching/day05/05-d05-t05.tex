@@ -91,7 +91,6 @@
 \begin{frame}[label=v7-day05-core-189]{Securing Gateways and Service Meshes}
 \courseIntro{A web application firewall (WAF) filters HTTP requests. OpenID Connect (OIDC) supports sign-in. A JSON Web Token (JWT) can carry signed claims.}\vspace{3bp}
 \begin{mlfigure}[0.99]
-% --- inlined from figures/day05/zero-trust-stack.tikz ---
 \mlopsReadableLabels
 \begin{tikzpicture}[node distance=3mm and 6mm, font=\sffamily\scriptsize]
   \node[font=\Large,text=mlNavy,inner sep=1pt,label={[font=\sffamily\scriptsize,text=mlGray]right:external client}] (c) {\faUser};
@@ -112,7 +111,6 @@
   \draw[flow] (l4) -- (l5);
   \node[lbl, right=2mm of t3, anchor=west, align=left] {OWASP API Top 10 (2023) and\\LLM Top 10 (2025) items that\\each layer primarily addresses};
 \end{tikzpicture}
-% --- end figures/day05/zero-trust-stack.tikz ---
 
 \end{mlfigure}
 \source{OWASP API Security Top 10 (2023) and Top 10 for LLM Applications (2025).}
@@ -171,7 +169,6 @@
 \source{Triton release notes (26.05, 26.07); Ray 2.52 release notes.}
 \end{frame}
 
-% >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-05-d05-t05}
 \begin{frame}[fragile,label=v64-code-05-d05-t05]{In Code: Authorization from Claims}
 \vspace*{-2bp}\courseIntro{Authorization must use verified identity claims before allowing a tenant to invoke a model.}
@@ -201,4 +198,3 @@ async def predict(model: str, request: Request):
 \source{\file{Code/labs/C05.2-secure-serving/gateway/app.py}}
 \courseTerms{226.58}{7.6}{Personally identifiable information \textcolor{termKey}{\textbf{(PII)}} is information that can identify a person, alone or in combination with other data.}
 \end{frame}
-% <<< generated code frame

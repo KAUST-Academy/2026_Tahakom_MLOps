@@ -10,7 +10,7 @@
 
 \begin{frame}[label=v7-day10-core-372]{Assigning Traffic Routing Responsibilities}
 \courseIntro{Identify which routing layer controls each decision before changing where prediction requests go.}
-\begin{mlfigure}% --- inlined from figures/day10/traffic-splitting.tikz ---
+\begin{mlfigure}%
 \begin{tikzpicture}[node distance=4mm and 8mm, font=\sffamily\scriptsize]
   \node[layer, minimum width=72mm] (dns) {DNS / GSLB};
   \node[layer, minimum width=72mm, below=of dns] (gw) {Gateway (HTTPRoute)};
@@ -28,7 +28,6 @@
   \draw[flow] (mesh.south) -- (v2.north);
   \draw[flow dashed] (mesh.south -| v3.north) -- node[edge label,right=1mm]{mirror} (v3.north);
 \end{tikzpicture}
-% --- end figures/day10/traffic-splitting.tikz ---
 \end{mlfigure}
 \source{DNS/GSLB owns region; the gateway owns host, header, tenant, weight and mirroring; the mesh owns mTLS, subsets and consistent hashing.}
 \courseTerms{219.27}{7.6}{The Domain Name System \textcolor{termKey}{\textbf{(DNS)}} resolves the service name. Global server load balancing \textcolor{termKey}{\textbf{(GSLB)}} helps direct users to}
@@ -89,7 +88,7 @@
 
 \begin{frame}[label=v7-day10-core-375]{Comparing Shadow and Production Predictions}
 \courseIntro{Compare predictions on the same requests without letting the shadow model change the response or trigger external actions.}
-\begin{mlfigure}% --- inlined from figures/day10/shadow-comparison.tikz ---
+\begin{mlfigure}%
 \begin{tikzpicture}[node distance=4mm and 6mm, font=\sffamily\scriptsize]
   \node[actor] (client) {\faUser\ client};
   \node[svc, wide, right=of client] (gw) {gateway\\RequestMirror 10\,\%};
@@ -108,7 +107,6 @@
   \draw[flow] (t2.east) -- ++(3mm,0) |- ([yshift=-2mm]cmp.west);
   \draw[flow] (cmp) -- (rep);
 \end{tikzpicture}
-% --- end figures/day10/shadow-comparison.tikz ---
 \end{mlfigure}
 \begin{itemize}
   \item Mirroring adds load. Block side effects from the shadow model. Disagreement alone cannot tell you which prediction is wrong.
@@ -164,7 +162,6 @@ Size the observation window to the required evidence. Shadow traffic can test pr
 \endgroup
 \end{frame}
 
-% >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-02-d10-t02}
 \begin{frame}[fragile,label=v64-code-02-d10-t02]{In Code: Canary Analysis Metrics}
 \courseIntro{A low error rate is meaningful only if the canary received enough requests to evaluate it.}
@@ -192,4 +189,3 @@ metrics:
 \end{columns}
 \source{\file{Code/labs/C10.1-canary-rollback/rollouts/analysis-template.yaml}}
 \end{frame}
-% <<< generated code frame

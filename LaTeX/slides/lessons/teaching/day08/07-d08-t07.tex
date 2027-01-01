@@ -10,7 +10,7 @@
 
 \begin{frame}[label=v7-day08-core-313]{Automating Fault Detection and Recovery}
 \courseIntro{Follow a fault from detection to verified recovery to identify which actions can safely run automatically.}
-\begin{mlfigure}[1.0]% --- inlined from figures/day08/failure-recovery-loop.tikz ---
+\begin{mlfigure}[1.0]%
 \begin{tikzpicture}[x=1mm,y=-1mm,
   cell/.style={inner sep=2pt,minimum height=9mm,font=\sffamily\fontsize{7.9bp}{9.01bp}\selectfont,align=center},
   flow/.append style={-{Stealth[length=1.75mm,width=1.25mm]},line width=.67pt}]
@@ -35,7 +35,6 @@
   \draw[flow teal] (verify.north) -- (132,-11) -| node[edge label,pos=.25]{Checks pass. Close and record the incident.} (ok.north);
 
 \end{tikzpicture}
-% --- end figures/day08/failure-recovery-loop.tikz ---
 \end{mlfigure}
 \source{Detectors per DCGM, Node Problem Detector, Argo Rollouts and KEDA.}
 \courseTerms{216.02}{7.6}{Node Problem Detector \textcolor{termKey}{\textbf{(NPD)}} and the Amazon \textcolor{termKey}{\textbf{EKS}} node monitoring agent \textcolor{termKey}{\textbf{(NMA)}} report node faults that can trigger a}
@@ -123,7 +122,6 @@
 \courseTerms{175.00}{7.6}{objectives.}
 \end{frame}
 
-% >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-07-d08-t07}
 \begin{frame}[fragile,label=v64-code-07-d08-t07]{In Code: Missing-Metric Policies}
 \courseIntro{The simulator scales on arrivals per second. KEDA uses concurrent requests. The policies can leave different backlogs after recovery.}
@@ -148,4 +146,3 @@ elif policy == "missing_as_zero":
 \end{columns}
 \source{\file{Code/labs/C08.2-autoscaling-recovery/sim/autoscale\_sim.py}}
 \end{frame}
-% <<< generated code frame

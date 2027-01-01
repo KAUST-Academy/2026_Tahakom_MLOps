@@ -100,8 +100,8 @@ MaskTracker & SAM2-based mask tracking & segmentation cases; expensive\\
 
 \begin{frame}[label=v7-day06-restored-060]{Designing Large Camera Fleets}
 \compactIntro{Video Storage Toolkit (VST) relays streams. Sticky placement returns each stream to its worker to reuse state.}
-\renewcommand{\mlopsFigureMaxHeight}{152bp}\begin{mlfigure}[1.0]% --- inlined from figures/day06/slide-multistream-architecture.tikz ---
-% Slide variant of day06/multistream-architecture.tikz: the health/metrics edge
+\renewcommand{\mlopsFigureMaxHeight}{152bp}\begin{mlfigure}[1.0]%
+% The health/metrics edge
 % enters the observability box from the left instead of crossing its label, and
 % the worker-range label is spelled out. Same content, same shared styles.
 \begin{tikzpicture}[x=1mm,y=-1mm,
@@ -133,7 +133,6 @@ MaskTracker & SAM2-based mask tracking & segmentation cases; expensive\\
   \draw[flow dashed] (relay) -- (obs);
 \node[lbl] at (60,52) {Solid arrows carry video or events. Dashed arrows show registration, placement and telemetry.};
 \end{tikzpicture}
-% --- end figures/day06/slide-multistream-architecture.tikz ---
 \end{mlfigure}
 \source{DeepStream REST server and 9.1 release documentation (Aug 2026).}
 \courseTerms{218.59}{7.35}{Multi-target multi-camera \textcolor{termKey}{\textbf{(MTMC)}} tracking links detections across cameras. Multi-view 3D tracking \textcolor{termKey}{\textbf{(MV3DT)}} estimates paths}
@@ -235,7 +234,6 @@ Avoid a single 200-source \inlinecode{nvstreammux} unless you have bounded and t
 \courseTerms{203.00}{7.6}{comparing timestamps from different devices.}
 \end{frame}
 
-% >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-07-d06-t05}
 \begin{frame}[fragile,label=v64-code-07-d06-t05]{In Code: Estimating Stream Capacity with Headroom}
 \courseIntro{Estimate stream capacity with headroom. A throughput shortfall alone cannot identify the limiting stage.}
@@ -266,4 +264,3 @@ for r in rows:
 \end{columns}
 \source{\file{Code/labs/C06.2-multicamera-capacity/tools/capacity.py}}
 \end{frame}
-% <<< generated code frame

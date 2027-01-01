@@ -1,13 +1,4 @@
-%% mlops-code.sty - code listing languages and styles for the MLOps course (slides + book)
-%% Built on `listings` (dependency-free) + `tcolorbox` framing.
-%% Usage:
-%%   \begin{code}{python}                      ... \end{code}
-%%   \begin{code}[title=train.py]{python}      ... \end{code}
-%%   \begin{code}[title=values.yaml,numbers]{yaml} ... \end{code}
-%%   \inlinecode{kubectl get pods}     -> inline monospaced snippet (robust)
-%%   \begin{shell} $ kubectl apply -f isvc.yaml \end{shell}
-%% Languages: python, yaml, docker, hcl, json, bash, sql, pbtxt, promql, toml, text, ini, make, xml
-%% Slides: remember \begin{frame}[fragile] for any frame containing listings.
+% Shell listings and inline code for the lab guide.
 \NeedsTeXFormat{LaTeX2e}
 \ProvidesPackage{common/mlops-code}[2026/08/15 v1.0 MLOps course code listings]
 \RequirePackage{mlops-colors}
@@ -15,119 +6,6 @@
 \RequirePackage{listings}
 \RequirePackage{tcolorbox}
 \tcbuselibrary{listings,breakable,skins,xparse,hooks}
-
-% -
-% Language definitions
-% -
-\lstdefinelanguage{yaml}{
-  keywords={true,false,null,True,False,Null,yes,no,on,off},
-  keywordstyle=\color{mlPurple}\bfseries,
-  sensitive=false,
-  comment=[l]{\#},
-  morestring=[b]',
-  morestring=[b]",
-  moredelim=[l][\color{mlAmber!80!black}]{\&},
-  moredelim=[l][\color{mlAmber!80!black}]{*},
-  % everything from ':' to end-of-line in ink colour (keys keep basicstyle colour)
-  moredelim=**[l][\color{mlInk}]{:},
-  literate={-}{{\textcolor{mlGray}{-}}}3,
-}
-\lstdefinelanguage{docker}{
-  keywords={FROM,RUN,CMD,LABEL,MAINTAINER,EXPOSE,ENV,ADD,COPY,ENTRYPOINT,VOLUME,USER,WORKDIR,ARG,ONBUILD,STOPSIGNAL,HEALTHCHECK,SHELL,AS},
-  sensitive=true,
-  comment=[l]{\#},
-  morestring=[b]',
-  morestring=[b]",
-}
-\lstdefinelanguage{hcl}{
-  keywords={resource,variable,output,module,provider,terraform,data,locals,for_each,count,depends_on,lifecycle,dynamic,backend,required_providers,required_version,source,version,provisioner,import,moved,check,removed},
-  keywords=[2]{true,false,null,var,local,each,self},
-  keywordstyle=[2]\color{mlPurple},
-  sensitive=true,
-  comment=[l]{\#},
-  morecomment=[l]{//},
-  morecomment=[s]{/*}{*/},
-  morestring=[b]",
-}
-\lstdefinelanguage{json}{
-  keywords={true,false,null},
-  keywordstyle=\color{mlPurple}\bfseries,
-  sensitive=true,
-  morestring=[b]",
-  comment=[l]{//},
-}
-\lstdefinelanguage{pbtxt}{
-  keywords={name,platform,backend,max_batch_size,input,output,data_type,dims,reshape,dynamic_batching,preferred_batch_size,max_queue_delay_microseconds,preserve_ordering,priority_levels,default_priority_level,instance_group,count,kind,gpus,KIND_GPU,KIND_CPU,KIND_MODEL,ensemble_scheduling,step,model_name,model_version,input_map,output_map,key,value,parameters,optimization,execution_accelerators,gpu_execution_accelerator,cpu_execution_accelerator,sequence_batching,version_policy,default_model_filename,response_cache,enable,model_warmup,batch_size,inputs,zero_data,random_data,string_value,max_sequence_idle_microseconds,control_input,control,oldest,direct,max_candidate_sequences,decoupled,model_transaction_policy,latest,num_versions,all,specific,versions,cc_model_filenames,TYPE_FP32,TYPE_FP16,TYPE_INT8,TYPE_INT32,TYPE_INT64,TYPE_BOOL,TYPE_STRING,TYPE_BF16},
-  sensitive=true,
-  comment=[l]{\#},
-  morestring=[b]",
-}
-\lstdefinelanguage{promql}{
-  keywords={sum,rate,irate,increase,histogram_quantile,avg,max,min,count,count_values,by,without,on,ignoring,group_left,group_right,delta,deriv,predict_linear,label_replace,label_join,absent,absent_over_time,changes,topk,bottomk,quantile,stddev,stdvar,offset,and,or,unless,bool,avg_over_time,max_over_time,min_over_time,sum_over_time,rate_over_time,clamp,clamp_max,clamp_min,round,floor,ceil,abs,time,vector,scalar,sort,sort_desc},
-  sensitive=true,
-  comment=[l]{\#},
-  morestring=[b]",
-  morestring=[b]',
-}
-\lstdefinelanguage{toml}{
-  keywords={true,false},
-  keywordstyle=\color{mlPurple}\bfseries,
-  sensitive=true,
-  comment=[l]{\#},
-  morestring=[b]",
-  morestring=[b]',
-  moredelim=[s][\color{mlBlue}\bfseries]{[}{]},
-}
-\lstdefinelanguage{ini}{
-  sensitive=false,
-  comment=[l]{;},
-  morecomment=[l]{\#},
-  morestring=[b]",
-  moredelim=[s][\color{mlBlue}\bfseries]{[}{]},
-}
-\lstdefinelanguage{text}{}
-\lstdefinelanguage{plain}{}
-% Aliases so writers can use natural names
-\lstalias{dockerfile}{docker}
-\lstalias{terraform}{hcl}
-\lstalias{shell}{bash}
-% NOTE: do not alias sh -> bash: listings defines bash as a dialect of sh,
-% so that alias creates an infinite resolution loop (parameter stack overflow).
-\lstalias{zsh}{bash}
-\lstalias{console}{bash}
-\lstalias{py}{python}
-\lstalias{yml}{yaml}
-\lstalias{yamlx}{yaml}
-\lstalias{txt}{text}
-\lstalias{protobuf}{pbtxt}
-\lstalias{proto}{pbtxt}
-\lstalias{makefile}{make}
-\lstalias{ipython}{python}
-\lstalias{jsonl}{json}
-\lstalias{ndjson}{json}
-\lstalias{golang}{Go}
-\lstalias{cpp}{C++}
-\lstalias{md}{text}
-\lstalias{markdown}{text}
-\lstalias{http}{text}
-\lstalias{log}{text}
-\lstalias{diff}{text}
-\lstalias{csv}{text}
-\lstalias{env}{bash}
-\lstalias{gitignore}{text}
-\lstalias{groovy}{Java}
-\lstalias{jenkinsfile}{Java}
-\lstalias{rego}{python}
-\lstalias{starlark}{python}
-\lstalias{cue}{json}
-\lstalias{jsonnet}{json}
-\lstalias{graphql}{json}
-\lstalias{javascript}{Java}
-\lstalias{js}{Java}
-\lstalias{typescript}{Java}
-\lstalias{ts}{Java}
-
-% -
 % Base style
 % -
 \providecommand{\mlopscodesize}{\small}   % overridden by slides theme (\scriptsize)
@@ -189,33 +67,15 @@
   },
   numbers/.style={listing options app={numbers=left,xleftmargin=1.6em}},
 }
-% \begin{code}[<tcb options>]{<language>} ... \end{code}
-% NOTE: defined with \NewTCBListing and a "!O{}" (no-leading-space) optional argument. The classic
-% \newtcblisting{...}[1][] form parses the optional argument with \@ifnextchar, which swallows the
-% newline after \begin{...} and pre-tokenizes the first character of the listing; a first line
-% starting with "{" then breaks verbatim scanning ("File ended while scanning use of \verbatim@start").
-\newtcblisting{code}[2][]{mlcode, listing options={style=mlbase,language={#2}}, #1}
-% (code keeps the classic form: its mandatory {language} argument protects the newline, and ltcmd
-%  does not allow "!O{}" to be followed by a mandatory argument.)
 % \begin{shell} ... \end{shell}  - terminal sessions
 \NewTCBListing{shell}{ !O{} }{mlcode, colback=mlCodeBg, colframe=mlCodeBg,
   listing options={style=mlbase,language=bash,basicstyle=\ttfamily\mlopscodesize\color{mlInk},
     keywordstyle=\color{mlInk},stringstyle=\color{mlTeal!75!black},commentstyle=\color{mlGray}\itshape,
     identifierstyle=\color{mlInk}},
   fonttitle=\sffamily\bfseries\scriptsize\color{mlNavy}, colbacktitle=mlGrayLight, coltitle=mlNavy, #1}
-% \begin{outputbox} ... \end{outputbox} - program output / logs (no highlighting)
-% (Named outputbox, not output: \output is the TeX page-builder primitive, so an
-%  environment named 'output' would shadow it and break longtable/multicol/index.)
-\NewTCBListing{outputbox}{ !O{} }{mlcode, colback=white, colframe=mlCodeFrame,
-  listing options={style=mlbase,language=text,basicstyle=\ttfamily\mlopscodesize\color{mlGray!80!black}}, #1}
 % Inline
 \newif\ifmlopsCompactCode
 \newcommand{\inlinecode}[1]{{\ifmlopsCompactCode\mlopsfont{inline-compact}\fi\texttt{#1}}}
 \newcommand{\cmd}[1]{\texttt{#1}}
 \newcommand{\file}[1]{\texttt{#1}}
-\newcommand{\kbd}[1]{\texttt{#1}}
-\newcommand{\envvar}[1]{\texttt{#1}}
-\newcommand{\httpverb}[1]{\texttt{#1}}
-% Import external file: \codefile[title=...]{python}{path}
-\newtcbinputlisting{\codefile}[3][]{mlcode, listing file={#3}, listing options={style=mlbase,language={#2}}, #1}
 \endinput

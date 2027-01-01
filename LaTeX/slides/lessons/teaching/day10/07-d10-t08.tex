@@ -18,7 +18,6 @@
 \trainingcard[\mlopsBridgeCardHeight]{Verify signer and bytes}{Sigstore tooling, including cosign for supported artifact workflows, verifies signatures and expected signing identities.}
 \end{traininggrid}
 \par\vspace{\mlopsBridgeGap}\noindent
-% --- inlined stack diagram v19-tool-bridge-37 ---
 % Editable stack placement; all original concepts retained.
 \begin{stackplacementcanvas}
 \stackrow{0}{0.76}{Controlled build|artifact and attached evidence|registry|admission verification}
@@ -32,7 +31,7 @@
 
 \begin{frame}[label=v7-day10-restored-082]{Tracing Artifact Custody with Attestations}
 \courseIntro{Trace the artifact from source to deployment to see which records establish who built and signed it.}
-\begin{mlfigurefit}[0.95]% --- inlined from figures/day10/supply-chain.tikz ---
+\begin{mlfigurefit}[0.95]%
 \renewcommand{\scriptsize}{\fontsize{9.2bp}{10bp}\selectfont}
 \begin{tikzpicture}[node distance=5mm and 4mm, font=\sffamily\scriptsize,
   st/.style={minimum width=20mm, inner sep=2pt,font=\sffamily\fontsize{8.4bp}{9.2bp}\selectfont}]
@@ -54,7 +53,6 @@
   \draw[flow red, dashed] (i3.north) -- ++(0,4mm) -| ([xshift=4mm]ci.south west);
   \draw[flow red, dashed] (i4) -- (reg);
 \end{tikzpicture}
-% --- end figures/day10/supply-chain.tikz ---
 \end{mlfigurefit}
 \courseTerms{159.88}{7.6}{An \textcolor{termKey}{\textbf{AI}} bill of materials \textcolor{termKey}{\textbf{(AI-BOM)}} records \textcolor{termKey}{\textbf{AI-specific}} components such as models and datasets alongside the software}
 \courseTerms{169.00}{7.6}{inventory.}
@@ -146,7 +144,6 @@ Lock dependency hashes (\inlinecode{uv lock}, \inlinecode{pip install --require-
 \end{antipattern}
 \end{frame}
 
-% >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-07-d10-t08}
 \begin{frame}[fragile,label=v64-code-07-d10-t08]{In Code: Scan, Describe, Sign, Attest}
 \courseIntro{Each build step provides different evidence about the contents, origin or integrity of the image being released.}
@@ -176,4 +173,3 @@ Lock dependency hashes (\inlinecode{uv lock}, \inlinecode{pip install --require-
 \end{columns}
 \source{\file{Code/labs/C04.2-gpu-infrastructure-delivery/workflows/image.yml}}
 \end{frame}
-% <<< generated code frame

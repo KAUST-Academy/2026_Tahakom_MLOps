@@ -55,7 +55,6 @@
 
 \begin{frame}[label=v7-day10-restored-053]{Classifying AI Risk at Intake}
 \vspace*{-2bp}\courseIntro{Check each category separately. SMEs are small and medium-sized enterprises, including qualifying start-ups.}
-% --- inlined from figures/day10/risk-tiering.tikz ---
 % Cumulative intake checks; branches do not erase independent obligations.
 \begingroup\renewcommand{\mlopsVisualCompactRowGap}{.12cm}\tikzset{every picture/.append style={scale=.955,transform shape}}\vspace{.5bp}\begin{coursevisual}[compact]{3}
 \visualrow{%
@@ -77,7 +76,6 @@
 \draw[course flow] (q3.south) -- (q3.south |- rowturn) -| (q4.north);
 \draw[course flow] (q4.east) -- (q5.west |- q4.east);
 \end{coursevisual}\endgroup
-% --- end figures/day10/risk-tiering.tikz ---
 
 \source{EU AI Act: \href{https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-6}{Art.\ 6}, \href{https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-50}{Art.\ 50}, \href{https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-113}{Art.\ 113}, \href{https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-99}{Art.\ 99}. US: SR 26-2, HIPAA/FDA, NYC LL 144, Colorado SB 26-189.}
 
@@ -143,7 +141,6 @@ A:200 positives /1000 & 160 /40 /80 /720 & 0.8 /0.1 & 0.667\\
 \source{Chouldechova (2017); Kleinberg et al. (2016). Counts are illustrative.}
 \end{frame}
 
-% >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-05-d10-t05}
 \begin{frame}[fragile,label=v64-code-05-d10-t05]{In Code: A Risk Register Entry}
 \vspace*{-2bp}\courseIntro{A risk register links a specific concern to an owner and the action needed to manage it.}
@@ -176,4 +173,3 @@ A:200 positives /1000 & 160 /40 /80 /720 & 0.8 /0.1 & 0.667\\
 \end{columns}
 \source{\file{Code/capstone/governance/risk\_register.yaml}}
 \end{frame}
-% <<< generated code frame

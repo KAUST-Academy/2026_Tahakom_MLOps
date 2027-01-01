@@ -53,25 +53,11 @@
   morecomment=[s]{/*}{*/},
   morestring=[b]",
 }
-\lstdefinelanguage{json}{
-  keywords={true,false,null},
-  keywordstyle=\color{mlPurple}\bfseries,
-  sensitive=true,
-  morestring=[b]",
-  comment=[l]{//},
-}
 \lstdefinelanguage{pbtxt}{
   keywords={name,platform,backend,max_batch_size,input,output,data_type,dims,reshape,dynamic_batching,preferred_batch_size,max_queue_delay_microseconds,preserve_ordering,priority_levels,default_priority_level,instance_group,count,kind,gpus,KIND_GPU,KIND_CPU,KIND_MODEL,ensemble_scheduling,step,model_name,model_version,input_map,output_map,key,value,parameters,optimization,execution_accelerators,gpu_execution_accelerator,cpu_execution_accelerator,sequence_batching,version_policy,default_model_filename,response_cache,enable,model_warmup,batch_size,inputs,zero_data,random_data,string_value,max_sequence_idle_microseconds,control_input,control,oldest,direct,max_candidate_sequences,decoupled,model_transaction_policy,latest,num_versions,all,specific,versions,cc_model_filenames,TYPE_FP32,TYPE_FP16,TYPE_INT8,TYPE_INT32,TYPE_INT64,TYPE_BOOL,TYPE_STRING,TYPE_BF16},
   sensitive=true,
   comment=[l]{\#},
   morestring=[b]",
-}
-\lstdefinelanguage{promql}{
-  keywords={sum,rate,irate,increase,histogram_quantile,avg,max,min,count,count_values,by,without,on,ignoring,group_left,group_right,delta,deriv,predict_linear,label_replace,label_join,absent,absent_over_time,changes,topk,bottomk,quantile,stddev,stdvar,offset,and,or,unless,bool,avg_over_time,max_over_time,min_over_time,sum_over_time,rate_over_time,clamp,clamp_max,clamp_min,round,floor,ceil,abs,time,vector,scalar,sort,sort_desc},
-  sensitive=true,
-  comment=[l]{\#},
-  morestring=[b]",
-  morestring=[b]',
 }
 \lstdefinelanguage{toml}{
   keywords={true,false},
@@ -90,7 +76,6 @@
   moredelim=[s][\color{mlCodeKeyword}\bfseries]{[}{]},
 }
 \lstdefinelanguage{text}{}
-\lstdefinelanguage{plain}{}
 % Shared listing profiles. Sizes and baselines are in bp.
 \newcommand{\mlopsCodeProfile}[1]{\csuse{mlopsListing@#1}}
 \csdef{mlopsListing@size6p15on6p35}{\renewcommand{\mlopscodesize}{\fontsize{6.15bp}{6.35bp}\selectfont}}

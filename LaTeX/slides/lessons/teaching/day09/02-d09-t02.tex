@@ -129,7 +129,6 @@ Logging full prompts and completions by default can expose PII, increase costs, 
 \begin{frame}[label=v7-day09-core-337,optional]{Tracing Typed Agent Operations}
 \courseIntro{Follow a single agent task to see how model calls, retrieval, tool use and evaluation results appear in a trace.}
 \begin{mlfigure}\begin{adjustbox}{max totalheight=0.72\textheight}%
-% --- inlined from figures/day09/genai-trace.tikz ---
 \mlopsReadableLabels
 \begin{tikzpicture}[font=\sffamily\scriptsize]
   \node[llm, minimum width=52mm, anchor=west] (root) at (0,0)
@@ -153,7 +152,6 @@ Logging full prompts and completions by default can expose PII, increase costs, 
   \draw[flow blue] (chat1.east) -- node[edge label,above]{emitted} (met.west);
   \draw[flow teal] (chat2.east) -- node[edge label,above]{attached} (ev.west);
 \end{tikzpicture}
-% --- end figures/day09/genai-trace.tikz ---
 \end{adjustbox}\end{mlfigure}
 \source{OpenTelemetry GenAI span conventions (Development status, August 2026).}
 \end{frame}
@@ -162,7 +160,7 @@ Logging full prompts and completions by default can expose PII, increase costs, 
 
 \begin{frame}[label=v7-day09-core-335]{Routing Traces Through Collector Tiers}
 \courseIntro{Trace each signal from the application to its storage backend to see where collectors filter, sample or forward it.}
-\begin{mlfigure}% --- inlined from figures/day09/collector-topology.tikz ---
+\begin{mlfigure}%
 \begin{tikzpicture}[font=\sffamily\scriptsize,every node/.append style={execute at begin node={\fontsize{8.4bp}{9.8bp}\selectfont}}]
   \node[pod, minimum width=26mm] (p1) at (0,1.0) {predictor pod\\OTel SDK, /metrics};
   \node[pod, minimum width=26mm] (p2) at (0,0) {vLLM pod\\OTLP traces, /metrics};
@@ -192,14 +190,12 @@ Logging full prompts and completions by default can expose PII, increase costs, 
   \draw[flow] (graf.west) -- (loki.east);
   \draw[flow] (graf.south) -- ++(0,-5mm) -| ([xshift=5mm]prom.north);
 \end{tikzpicture}
-% --- end figures/day09/collector-topology.tikz ---
 \end{mlfigure}
 \source{OpenTelemetry Collector 0.158.0; Prometheus 3.x OTLP receiver; Prometheus Operator v0.93.0.}
 
 \courseTerms{229.50}{7.35}{An \textcolor{termKey}{\textbf{OpenTelemetry}} \textcolor{termKey}{\textbf{(OTel)}} Collector receives, processes and forwards telemetry. \textcolor{termKey}{\textbf{OTLP}} is the protocol used to transmit it.}
 \end{frame}
 
-% >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-02-d09-t02}
 \begin{frame}[fragile,label=v64-code-02-d09-t02]{In Code: Redacting at the Collector}
 \courseIntro{Remove sensitive attributes before telemetry leaves the trusted boundary, including when it goes to multiple exporters.}
@@ -227,4 +223,3 @@ Logging full prompts and completions by default can expose PII, increase costs, 
 \end{columns}
 \source{\file{Code/labs/C09.1-telemetry-drift-eval/monitoring/otel-collector.yaml}}
 \end{frame}
-% <<< generated code frame

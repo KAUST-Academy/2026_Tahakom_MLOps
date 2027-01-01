@@ -29,7 +29,7 @@
 
 \begin{frame}[label=v7-day04-restored-021]{Validating and Applying a Terraform Plan}
 \courseIntro{Terraform reads HashiCorp Configuration Language (HCL). Open Policy Agent (OPA) checks the plan before approval. Apply the reviewed plan from the approved commit.}
-\begin{mlfigure}% --- inlined from figures/day04/iac-loop.tikz ---
+\begin{mlfigure}%
 \begin{tikzpicture}[font=\sffamily\scriptsize]
   \node[comp, small] (pr) at (0mm,0mm) {pull request\\(HCL change)};
   \node[comp, small] (plan) at (35mm,0mm) {terraform plan\\-out=plan.bin};
@@ -49,7 +49,6 @@
   \draw[flow red] (drift) -- (alert);
   \draw[flow gray, dashed] (alert) -- node[edge label, align=center]{remediation =\\a reviewed PR} (pr);
 \end{tikzpicture}
-% --- end figures/day04/iac-loop.tikz ---
 \end{mlfigure}
 \begin{itemize}
   \item Apply calls provider APIs to change resources. State maps resource addresses to remote objects.
@@ -60,7 +59,6 @@
 
 \end{frame}
 
-% >>> phase2 content
 \mlopsFrameContext{v64-d04-tf-state}
 \begin{frame}[label=v64-d04-tf-state]{Terraform State, Locking and Isolation}
 \compactIntro{When multiple engineers manage infrastructure, shared state must stay accessible without allowing conflicting updates.}
@@ -152,7 +150,6 @@ variable "instance_types" {
 \endgroup
 \source{Course repository: \file{labs/C04.2-gpu-infrastructure-delivery/workflows/iac.yml} (plan, drift, apply jobs).}
 \end{frame}
-% <<< phase2 content
 
 
 
@@ -179,7 +176,6 @@ variable "instance_types" {
 \trainingcard[\mlopsBridgeCardHeight]{Apply through delivery}{Helm can manage a release directly; a GitOps controller can instead render the chart and reconcile the resources.}
 \end{traininggrid}
 \par\vspace{\mlopsBridgeGap}\noindent
-% --- inlined stack diagram v19-tool-bridge-18 ---
 % Editable stack placement; all original concepts retained.
 \begin{stackplacementcanvas}
 \stackrow{0}{1.1}{Chart + versioned values|rendered Kubernetes manifests|delivery controller or Helm release|running service}
@@ -276,7 +272,6 @@ variable "instance_types" {
 \trainingcard[\mlopsBridgeCardHeight]{Connect policy to evidence}{Check required release identities and reviewed evidence, then reject resources that violate the enforced policy.}
 \end{traininggrid}
 \par\vspace{\mlopsBridgeGap}\noindent
-% --- inlined stack diagram v19-tool-bridge-19 ---
 % Only the accepted branch proceeds to reconciliation and scheduling.
 \begin{stackplacementcanvas}
 \stacknode{request}{0}{.42}{2.6}{.75}{1}{API request}
@@ -293,7 +288,6 @@ variable "instance_types" {
 \endgroup
 \end{frame}
 
-% >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-02-d04-t02}
 \begin{frame}[fragile,label=v64-code-02-d04-t02]{In Code: A GPU Node Pool Module}
 \vspace*{-2bp}\courseIntro{A reusable node-pool module lets teams change GPU capacity while keeping rollout limits explicit.}
@@ -325,4 +319,3 @@ resource "aws_eks_node_group" "gpu" {
 \end{columns}
 \source{\file{Code/labs/C04.2-gpu-infrastructure-delivery/solution/terraform/modules/gpu-node-pool/main.tf}}
 \end{frame}
-% <<< generated code frame

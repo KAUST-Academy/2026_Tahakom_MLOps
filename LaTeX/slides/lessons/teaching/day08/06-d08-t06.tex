@@ -48,7 +48,7 @@ Gateway 99.99\,\% \(\rightarrow\) router 99.99\,\% \(\rightarrow\) model tier 99
 
 \begin{frame}[label=v7-day08-core-308]{Designing Regional and Zonal Redundancy}
 \compactIntro{Trace what happens when a zone or region fails to see which requests can continue and which data must be restored.}
-\renewcommand{\mlopsFigureMaxHeight}{0.66\textheight}\renewcommand{\mlopsFigureMaxHeight}{142bp}\begin{mlfigure}[0.73]% --- inlined from figures/day08/ha-topology.tikz ---
+\renewcommand{\mlopsFigureMaxHeight}{142bp}\begin{mlfigure}[0.73]%
 \begin{tikzpicture}[node distance=4mm and 6mm, font=\sffamily\scriptsize,every node/.append style={execute at begin node={\fontsize{9bp}{9.3bp}\selectfont}}]
   \node[svc, wide] (gslb) {global steering\\anycast / DNS / GSLB};
   % - region A
@@ -80,7 +80,6 @@ Gateway 99.99\,\% \(\rightarrow\) router 99.99\,\% \(\rightarrow\) model tier 99
   \draw[flow gray,dashed] (obj.east) -| (rb.south);
   \node[note,below=2mm of obj,align=center] {Kafka retention sets the replay window. RPO limits acceptable data loss per failure.\\RTO includes the time to backfill data and rebuild indexes.};
 \end{tikzpicture}
-% --- end figures/day08/ha-topology.tikz ---
 \end{mlfigure}
 \begin{itemize}
   \item For regional autonomy, process each live request without calling another region.
@@ -231,7 +230,6 @@ Stateless tiers are only as available as the stateful ones behind them: feature 
 \end{referencecanvas}
 \end{frame}
 
-% >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-06-d08-t06}
 \begin{frame}[fragile,label=v64-code-06-d08-t06]{In Code: A Disruption Budget}
 \courseIntro{A PodDisruptionBudget limits voluntary evictions made through the Kubernetes Eviction API.}
@@ -254,4 +252,3 @@ spec:
 \end{columns}
 \source{\file{Code/labs/C04.2-gpu-infrastructure-delivery/charts/intent-serving/templates/pdb.yaml}}
 \end{frame}
-% <<< generated code frame
