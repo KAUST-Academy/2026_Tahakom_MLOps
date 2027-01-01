@@ -49,7 +49,7 @@
 
 \mlopsFrameContext{v30-intro-dvc}
 
-\begin{frame}[label=v30-intro-dvc]{DVC Dataset Version Control}
+\begin{frame}[label=v30-intro-dvc]{Versioning Datasets with DVC}
 \begin{referencecanvas}
 \toolLead{DVC links a Git revision to retrievable data and model artifacts stored outside the repository.}
 \toolNode{n0}{0}{1.18}{8.6}{0.98}{dgSand}{Git metadata}{Track artifact identities and pipeline dependencies}
@@ -68,7 +68,7 @@
 
 \mlopsFrameContext{v30-intro-lakefs}
 
-\begin{frame}[label=v30-intro-lakefs]{lakeFS Dataset Version Control}
+\begin{frame}[label=v30-intro-lakefs]{Versioning Datasets with lakeFS}
 \lefthyphenmin=3\relax\righthyphenmin=3\relax\uchyph=0\relax
 \begin{referencecanvas}
 \toolLead{lakeFS keeps changes on a separate branch until the data passes validation and is ready to share.}
@@ -90,7 +90,7 @@
 
 \mlopsFrameContext{v7-day02-core-072}
 
-\begin{frame}[label=v7-day02-core-072]{lakeFS Publication and Training Identity}
+\begin{frame}[label=v7-day02-core-072]{Publishing lakeFS Data and Pinning Training Versions}
 \begin{referencecanvas}
 \refineLead{A failed validation must leave the shared dataset and existing training references unchanged.}
 \refineBox{main}{0}{1.08}{4.3}{1.7}{dgIce}{Accepted state C0}{The shared branch points to C0. An accepted tag resolves to C0 and a training manifest records its commit ID.}
@@ -107,7 +107,7 @@
 
 \mlopsFrameContext{v7-day02-core-073}
 
-\begin{frame}[label=v7-day02-core-073]{Governing Dataset Versioning Practices}
+\begin{frame}[label=v7-day02-core-073]{Keeping Reviewed Dataset Versions Reproducible}
 \begingroup
 \overviewstyle
 \overviewlead{Record which dataset version passed review so later runs can retrieve it even if the storage path changes.}

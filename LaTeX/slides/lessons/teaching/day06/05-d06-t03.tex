@@ -86,7 +86,7 @@
 
 \mlopsFrameContext{v7-day06-restored-034}
 
-\begin{frame}[label=v7-day06-restored-034]{Optimizing GPU Execution Techniques}
+\begin{frame}[label=v7-day06-restored-034]{Choosing a GPU Optimization for the Bottleneck}
 \courseIntro{Choose an optimization based on whether kernel launches, memory transfers or computation account for most of the delay.}
 \begin{itemize}
   \item Fusion reduces kernel launches and round trips to HBM.
@@ -243,7 +243,7 @@ MIG + MPS & MPS clients inside a MIG instance & MIG boundary plus MPS sharing co
 
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-05-d06-t03}
-\begin{frame}[fragile,label=v64-code-05-d06-t03]{In Code: The TensorRT Build Lane}
+\begin{frame}[fragile,label=v64-code-05-d06-t03]{In Code: Building a TensorRT Engine}
 \vspace*{-2bp}\courseIntro{For TensorRT 11.x, use ModelOpt to set precision in the ONNX graph before building the engine.}
 \mlopsCodeProfile{size6p3on7tight}
 \begin{code}[title={\file{labs/C06.1-optimization-gates/gpu/trt\_lane.sh}}]{bash}

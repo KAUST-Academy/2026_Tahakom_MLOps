@@ -8,7 +8,7 @@
 
 \mlopsFrameContext{v19-tool-bridge-23}
 
-\begin{frame}[label=v19-tool-bridge-23]{Separating Serving Platform Responsibilities}
+\begin{frame}[label=v19-tool-bridge-23]{The Roles of Triton, KServe and Ray Serve}
 \begingroup
 \overviewstyle
 \overviewlead{Separate the code that runs predictions from the application that combines them and the platform that deploys them.}
@@ -86,7 +86,7 @@
 
 \mlopsFrameContext{v7-day05-core-172}
 
-\begin{frame}[label=v7-day05-core-172]{Defining Model Repository Contracts}
+\begin{frame}[label=v7-day05-core-172]{How to Organize a Model Repository}
 \begingroup
 \overviewstyle
 \overviewlead{A consistent repository layout lets serving automation find the right model files and load the intended version.}
@@ -124,7 +124,7 @@
 
 \mlopsFrameContext{v30-intro-kserve}
 
-\begin{frame}[label=v30-intro-kserve]{KServe Kubernetes Model Services}
+\begin{frame}[label=v30-intro-kserve]{Deploying Models on Kubernetes with KServe}
 \begin{referencecanvas}
 \hyphenpenalty=10000\relax
 \toolLead{KServe defines the Kubernetes service contract. The runtime handles model requests.}
@@ -196,7 +196,7 @@
 
 \mlopsFrameContext{v30-intro-ray-serve}
 
-\begin{frame}[label=v30-intro-ray-serve]{Ray Serve Python Applications}
+\begin{frame}[label=v30-intro-ray-serve]{Building Python Inference Applications with Ray Serve}
 \begin{referencecanvas}\hyphenpenalty=10000\relax
 \toolLead{Ray Serve composes a Python inference application from deployments that can scale independently.}
 \toolNode{n0}{0.0}{1.35}{3.2}{1.65}{dgMint}{Ingress deployment}{Validate requests and route each call}

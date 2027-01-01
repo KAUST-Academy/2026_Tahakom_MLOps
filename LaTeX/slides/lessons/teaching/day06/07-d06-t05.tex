@@ -8,7 +8,7 @@
 
 \mlopsFrameContext{v7-day06-restored-055}
 
-\begin{frame}[label=v7-day06-restored-055]{Calculating GPU Camera Capacity Limits}
+\begin{frame}[label=v7-day06-restored-055]{How Many Camera Streams Can One GPU Handle?}
 \courseIntro{Estimate how many streams each resource can support, then apply the headroom allowance to the lowest limit.}
 \begingroup
 \begin{coursevisual}[dense]{4}
@@ -237,7 +237,7 @@ Avoid a single 200-source \inlinecode{nvstreammux} unless you have bounded and t
 
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-07-d06-t05}
-\begin{frame}[fragile,label=v64-code-07-d06-t05]{In Code: Two Ceilings, One Capacity}
+\begin{frame}[fragile,label=v64-code-07-d06-t05]{In Code: Estimating Stream Capacity with Headroom}
 \courseIntro{Estimate stream capacity with headroom. A throughput shortfall alone cannot identify the limiting stage.}
 \mlopsCodeProfile{size6p15on6p35}
 \begin{code}[listing options app={breakatwhitespace=true},title={\file{labs/C06.2-multicamera-capacity/tools/capacity.py}}]{python}

@@ -48,7 +48,7 @@ Fits enrichment, document and vision pipelines, batch scoring, and agent workflo
 
 \mlopsFrameContext{v7-day08-core-289}
 
-\begin{frame}[label=v7-day08-core-289]{Operating Kafka Queues with KRaft}
+\begin{frame}[label=v7-day08-core-289]{How In-Sync Replicas Affect Kafka Writes}
 \begin{referencecanvas}
 \hyphenpenalty=10000\relax
 \toolLead{With acks=all and min.insync.replicas=2, how many replicas must stay in sync for Kafka to accept a write?}
@@ -83,7 +83,7 @@ Fits enrichment, document and vision pipelines, batch scoring, and agent workflo
 
 \mlopsFrameContext{v7-day08-core-291}
 
-\begin{frame}[label=v7-day08-core-291]{Partitioning Streams and Guaranteeing Delivery}
+\begin{frame}[label=v7-day08-core-291]{Kafka Partitioning, Ordering and Delivery Guarantees}
 \begingroup
 \overviewstyle
 \overviewlead{Choose a partition count that lets workers run in parallel while keeping records for the same key in order. Check how replay and sink behavior affect delivery guarantees.}

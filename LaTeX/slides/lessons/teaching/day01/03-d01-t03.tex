@@ -34,7 +34,7 @@ Device plugins expose countable resources. With DRA, a workload can request devi
 
 \mlopsFrameContext{v7-day01-core-013}
 
-\begin{frame}[label=v7-day01-core-013]{Matching Placement to Capacity}
+\begin{frame}[label=v7-day01-core-013]{Matching Workloads to Node Capacity}
 \begingroup
 \overviewstyle
 \overviewlead{Match workloads to suitable nodes, reserve capacity where needed, and spread replicas across failure domains. Then check how much allocated capacity is in use.}
@@ -120,7 +120,7 @@ Device plugins expose countable resources. With DRA, a workload can request devi
 
 \mlopsFrameContext{v30-intro-volcano}
 
-\begin{frame}[label=v30-intro-volcano,optional]{Volcano Batch Workload Scheduling}
+\begin{frame}[label=v30-intro-volcano,optional]{Scheduling Batch Workloads with Volcano}
 \begin{referencecanvas}
 \tikzset{ref text/.append style={font=\schedBody}}
 \canvasIntro{white}{\schedLead}{14.45}{0.04}{Gang admission reduces the time GPUs sit idle while a distributed training job waits for enough workers.}
@@ -191,7 +191,7 @@ Device plugins expose countable resources. With DRA, a workload can request devi
 
 \mlopsFrameContext{v30-intro-kai}
 
-\begin{frame}[label=v30-intro-kai,optional]{KAI GPU Workload Scheduling}
+\begin{frame}[label=v30-intro-kai,optional]{Scheduling GPU Workloads with KAI Scheduler}
 \begin{referencecanvas}
 \tikzset{ref text/.append style={font=\schedBody}}
 \canvasIntro{white}{\schedLead}{14.45}{0.04}{KAI balances fair access to GPUs with the need to place cooperating workers close together.}
@@ -216,7 +216,7 @@ Device plugins expose countable resources. With DRA, a workload can request devi
 
 \mlopsFrameContext{v41-scheduler-selection}
 
-\begin{frame}[label=v41-scheduler-selection]{Workload Scheduler Selection}
+\begin{frame}[label=v41-scheduler-selection]{Choosing a Scheduler for GPU Workloads}
 \begin{referencecanvas}
 \tikzset{ref text/.append style={font=\schedBody}}
 \canvasIntro{white}{\schedLead}{14.45}{0.04}{Match the dominant workload bottleneck to the scheduler capability that addresses it.}

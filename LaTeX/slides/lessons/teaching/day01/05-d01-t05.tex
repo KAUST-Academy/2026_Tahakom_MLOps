@@ -40,7 +40,7 @@
 
 \mlopsFrameContext{v29-network-storage-integration}
 
-\begin{frame}[label=v29-network-storage-integration]{Network and Storage Integration}
+\begin{frame}[label=v29-network-storage-integration]{Network and Storage Paths for Distributed Training}
 \begingroup
 \toolcontextstyle
 \overviewlead{Distributed AI workloads need fast communication between workers and reliable access to datasets and model artifacts.}
@@ -304,7 +304,7 @@ Untested loss, congestion or MTU settings. Sharing a fabric without QoS.
 
 \mlopsFrameContext{v7-day01-core-026}
 
-\begin{frame}[label=v7-day01-core-026]{Budgeting Training Checkpoint Stalls}
+\begin{frame}[label=v7-day01-core-026]{How Long Can Training Pause for Checkpoints?}
 \begin{referencecanvas}
 \refineLead{Decide what state to save, how long training can pause, and when the checkpoint counts as durable.}
 \refineBox{flow0}{0.0}{1.2}{4.45}{2.55}{dgIce}{\inlineStepTitle{1}{Estimate write demand}}{Add up the bytes needed to save the model, optimizer, and any other checkpoint state. Divide bytes by effective shared write throughput.}
@@ -323,7 +323,7 @@ Untested loss, congestion or MTU settings. Sharing a fabric without QoS.
 
 \mlopsFrameContext{v7-day01-core-027}
 
-\begin{frame}[label=v7-day01-core-027]{Defining a Storage Benchmark Contract}
+\begin{frame}[label=v7-day01-core-027]{Designing a Representative Storage Benchmark}
 \begingroup
 \overviewstyle
 \overviewlead{Reproduce the workload's access pattern and environment so you can use measured throughput and latency to size storage.}

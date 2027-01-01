@@ -8,7 +8,7 @@
 
 \mlopsFrameContext{v7-day08-core-284}
 
-\begin{frame}[label=v7-day08-core-284]{Scaling Across AI System Dimensions}
+\begin{frame}[label=v7-day08-core-284]{Scaling Across Requests, Models, Tenants and Regions}
 \courseIntro{Serving more models, tenants or regions can increase operational work even if request volume stays the same.}
 \begin{itemize}
   \item \emphk{Traffic} - requests and tokens per second; the axis autoscalers handle
@@ -81,7 +81,7 @@ LLM serving is the exception: the KV cache is \emph{soft} state that is expensiv
 
 \mlopsFrameContext{v7-day08-core-287}
 
-\begin{frame}[label=v7-day08-core-287]{Calculating Reproducible System Capacity}
+\begin{frame}[label=v7-day08-core-287]{Estimating Serving Capacity from Measurements}
 \begingroup\overviewstyle
 \overviewlead{Estimate replica capacity from measured batch size and service time. Little\textquotesingle s law uses mean time in the defined system, including queueing.}
 \trainingledger[dense]{

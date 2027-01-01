@@ -110,7 +110,7 @@
 
 \mlopsFrameContext{v7-day02-core-054}
 
-\begin{frame}[label=v7-day02-core-054]{Guaranteeing Processing at the Sink}
+\begin{frame}[label=v7-day02-core-054]{Preventing Duplicate Writes During Stream Replay}
 \courseIntro{Prevent replay duplicates by coordinating source offsets, checkpoints and sink writes.}
 \renewcommand{\mlopsFigureMaxHeight}{153bp}\begin{mlfigure}
 \begin{tikzpicture}[node distance=4mm and 11mm, font=\sffamily\scriptsize]
@@ -222,7 +222,7 @@ def replay(bus, rate: float, burst: float | None, seconds: float, split: str = "
 
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-03-d02-t02-2}
-\begin{frame}[fragile,label=v64-code-03-d02-t02-2]{In Code: Commit After the Write}
+\begin{frame}[fragile,label=v64-code-03-d02-t02-2]{In Code: Committing Offsets After Writing Data}
 \courseIntro{Committing an offset before its output is durable can cause a consumer to skip work after a restart.}
 \mlopsCodeProfile{size7on8}
 \begin{code}[title={\file{labs/C02.1-reproducible-pipeline/streaming/ingest.py}}]{python}

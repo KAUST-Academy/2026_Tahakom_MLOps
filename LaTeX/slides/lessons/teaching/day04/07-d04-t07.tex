@@ -68,7 +68,7 @@
 
 \mlopsFrameContext{v56-rollback-work-ownership}
 
-\begin{frame}[label=v56-rollback-work-ownership]{Rollback Work Ownership}
+\begin{frame}[label=v56-rollback-work-ownership]{Handling In-Flight and Queued Work During Rollback}
 \hyphenpenalty=10000\relax\exhyphenpenalty=10000\relax
 \begin{referencecanvas}
 \refineLead{Stopping new traffic does not resolve requests already running, queued jobs, or external side effects.}
@@ -157,7 +157,7 @@
 
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-07-d04-t07}
-\begin{frame}[fragile,label=v64-code-07-d04-t07]{In Code: The Release Tuple}
+\begin{frame}[fragile,label=v64-code-07-d04-t07]{In Code: Pinning the Model, Image and Configuration}
 \courseIntro{Pin the model, image and configuration so a rollback restores the exact combination you tested.}
 \mlopsCodeProfile{size7on8}
 \begin{code}[title={\file{labs/C04.2-gpu-infrastructure-delivery/deploy/serving/values-staging.yaml}}]{yaml}

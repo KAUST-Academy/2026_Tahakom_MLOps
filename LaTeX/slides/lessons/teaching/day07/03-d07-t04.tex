@@ -8,7 +8,7 @@
 
 \mlopsFrameContext{v7-day07-restored-035}
 
-\begin{frame}[label=v7-day07-restored-035]{Separating Prefill and Decode Bottlenecks}
+\begin{frame}[label=v7-day07-restored-035]{Why Prefill and Decode Have Different Bottlenecks}
 \courseIntro{Client TTFT includes queueing, parallel prefill and network delay. The server streams text as it generates tokens.}
 \begin{mlfigure}% --- inlined from figures/day07/prefill-decode.tikz ---
 \begin{tikzpicture}[node distance=4mm and 4mm, font=\sffamily\scriptsize]
@@ -75,7 +75,7 @@ Attention architecture sets KV bytes per token. Memory left after weights and ru
 
 \mlopsFrameContext{v7-day07-restored-038}
 
-\begin{frame}[label=v7-day07-restored-038,optional]{Sizing H100 Conversation Capacity}
+\begin{frame}[label=v7-day07-restored-038,optional]{How Many Conversations Fit in an H100’s KV Cache?}
 \begingroup\overviewstyle
 \overviewlead{To estimate KV-cache capacity, subtract the memory used by model weights and other measured non-KV allocations from the engine's memory budget.}
 \trainingledger[dense]{
@@ -308,7 +308,7 @@ Track \inlinecode{kv\_cache\_usage\_perc}, \inlinecode{num\_preemptions\_total} 
 
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-03-d07-t04}
-\begin{frame}[fragile,label=v64-code-03-d07-t04]{In Code: KV Cache by Arithmetic}
+\begin{frame}[fragile,label=v64-code-03-d07-t04]{In Code: Calculating KV Cache Memory per Token}
 \vspace*{-2bp}\compactIntro{Estimate cache memory per token before deciding which precision and GPU layout can support the required sequence count.}
 \mlopsCodeProfile{size6p55on7p2tight}
 \begin{code}[title={\file{labs/C07.1-llm-serving/plan/placement.py}}]{python}

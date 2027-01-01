@@ -170,7 +170,7 @@ Hardware & NVIDIA, AMD, Intel, TPU, CPU & NVIDIA, AMD & NVIDIA only\\
 
 \mlopsFrameContext{v30-intro-lmcache}
 
-\begin{frame}[label=v30-intro-lmcache,optional]{LMCache Attention State Management}
+\begin{frame}[label=v30-intro-lmcache,optional]{Reusing KV Cache Across Requests with LMCache}
 \begin{referencecanvas}
 \hyphenpenalty=10000\relax
 \toolLead{LMCache reuses compatible KV state to avoid repeated prefill and extend attention-cache capacity beyond GPU memory.}
@@ -191,7 +191,7 @@ Hardware & NVIDIA, AMD, Intel, TPU, CPU & NVIDIA, AMD & NVIDIA only\\
 
 \mlopsFrameContext{v30-intro-leaderworkerset}
 
-\begin{frame}[label=v30-intro-leaderworkerset,optional]{LeaderWorkerSet Grouped Serving}
+\begin{frame}[label=v30-intro-leaderworkerset,optional]{Managing Serving Pods as a Group with LeaderWorkerSet}
 \begin{referencecanvas}
 \toolLead{LeaderWorkerSet treats a cooperating set of serving Pods as one logical replica.}
 \path[fill=refSkyPale,rounded corners=3pt] (0.0,1.15) rectangle (7.0,3.20);

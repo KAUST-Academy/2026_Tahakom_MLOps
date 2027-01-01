@@ -122,7 +122,7 @@
 
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-07-d02-t07}
-\begin{frame}[fragile,label=v64-code-07-d02-t07]{In Code: Retry Only What Is Transient}
+\begin{frame}[fragile,label=v64-code-07-d02-t07]{In Code: Retrying Transient Pipeline Failures}
 \mlopsCodeProfile{size7on8}
 \begin{code}[listing options app={breakatwhitespace=true},title={\file{labs/C02.1-reproducible-pipeline/pipeline/run\_local.py}}]{python}
 def with_retry(fn, *args, retries: int = 2, backoff_s: float = 1.0, attempts_log: list, **kw):

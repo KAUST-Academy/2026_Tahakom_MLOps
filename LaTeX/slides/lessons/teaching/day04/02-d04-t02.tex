@@ -27,7 +27,7 @@
 
 \mlopsFrameContext{v7-day04-restored-021}
 
-\begin{frame}[label=v7-day04-restored-021]{Infrastructure Plan Validation and Application}
+\begin{frame}[label=v7-day04-restored-021]{Validating and Applying a Terraform Plan}
 \courseIntro{Terraform reads HashiCorp Configuration Language (HCL). Open Policy Agent (OPA) checks the plan before approval. Apply the reviewed plan from the approved commit.}
 \begin{mlfigure}% --- inlined from figures/day04/iac-loop.tikz ---
 \begin{tikzpicture}[font=\sffamily\scriptsize]
@@ -102,7 +102,7 @@ Workspaces & Use separate configurations and access controls for stronger isolat
 \end{frame}
 
 \mlopsFrameContext{v64-d04-tf-modules}
-\begin{frame}[fragile,label=v64-d04-tf-modules]{Modules, Pins and Policy Checks}
+\begin{frame}[fragile,label=v64-d04-tf-modules]{Checking Terraform Modules, Versions and GPU Policies}
 \courseIntro{This rule checks GPU family prefixes. Validate the full instance type and regional availability separately.}\vspace{3bp}
 \begin{columns}[T,onlytextwidth]
 \column{0.53\textwidth}
@@ -135,7 +135,7 @@ variable "instance_types" {
 \end{frame}
 
 \mlopsFrameContext{v64-d04-tf-workflow}
-\begin{frame}[label=v64-d04-tf-workflow]{Plan in Review, Apply from Main}
+\begin{frame}[label=v64-d04-tf-workflow]{Reviewing Terraform Plans Before Applying from Main}
 \compactIntro{The lab approves the environment. If approval must cover exact changes, review and approve the final saved plan before applying it.}
 \begingroup
 \begin{trainingflowrow}[standard]

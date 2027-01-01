@@ -77,7 +77,7 @@
 
 \mlopsFrameContext{v7-day05-core-195}
 
-\begin{frame}[label=v7-day05-core-195]{Aligning State and Batching Contracts}
+\begin{frame}[label=v7-day05-core-195]{Batching Requests Without Mixing Sequence State}
 \begingroup
 \overviewstyle
 \overviewlead{Batch only compatible requests, keep each sequence's state separate, and match each output to the correct request.}
@@ -169,7 +169,7 @@
 
 \mlopsFrameContext{v7-day05-core-196}
 
-\begin{frame}[fragile,label=v7-day05-core-196]{Validating Serving Tuning with Benchmarks}
+\begin{frame}[fragile,label=v7-day05-core-196]{Benchmarking Changes to Model Serving Settings}
 \begingroup
 \overviewstyle
 \overviewlead{For each tuning change, run two tests. Vary client concurrency in one and set a fixed request arrival rate in the other. Record enough detail to reproduce both tests.}

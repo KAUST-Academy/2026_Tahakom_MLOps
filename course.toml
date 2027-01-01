@@ -183,7 +183,7 @@ schedule_note = "Before the first lab, set up the lab code (its README: make ven
   status = "ready"
 
   [[days.resources]]
-  name   = "C01.2: GPU Platform Evidence"
+  name   = "C01.2: GPU Monitoring and Fault Response"
   detail = "Replace 'the GPUs are fine' with measured utilization, an automated fault response and a data-path budget. Compare GPU\\_UTIL with SM\\_ACTIVE, drive an Xid to quarantine and back, measure I/O and the checkpoint stall, build showback. Ends with the day's evidence handoff. Code: Code/labs/C01.2-gpu-platform-evidence."
   kind   = "lab"
   file   = "Labs/Day_1/C01.2_GPU_Platform_Evidence.pdf"
@@ -320,7 +320,7 @@ icon  = "ri-flow-chart"
   status = "ready"
 
   [[days.resources]]
-  name   = "C02.2: Invalid Data Quarantine"
+  name   = "C02.2: Quarantining Invalid Data"
   detail = "Block broken partitions before anything downstream can read them, keep the evidence of why, and version what you publish. Gate six daily partitions with a versioned Great Expectations suite, repair, version the published set with DVC, publish on review. Ends with the day's evidence handoff. Code: Code/labs/C02.2-data-quarantine."
   kind   = "lab"
   file   = "Labs/Day_2/C02.2_Invalid_Data_Quarantine.pdf"
@@ -587,7 +587,7 @@ icon  = "ri-git-merge-line"
   status = "ready"
 
   [[days.resources]]
-  name   = "C04.1: Gated Registry Release"
+  name   = "C04.1: Checks Before Model Registration"
   detail = "Make a pull request the only way a model reaches the registry. Run the chain locally, then in GitHub Actions: path filter, PR evidence, a deliberate red run, approval and registration. Code: Code/labs/C04.1-gated-registry-release."
   kind   = "lab"
   file   = "Labs/Day_4/C04.1_Gated_Registry_Release.pdf"
@@ -731,7 +731,7 @@ icon  = "ri-server-line"
   status = "ready"
 
   [[days.resources]]
-  name   = "C05.2: Secure Serving Batches"
+  name   = "C05.2: Secure Inference and Request Batching"
   detail = "Meet a latency objective with batching, shed the right traffic under overload, and authorize every request. Search batching under a p99 objective, run the security matrix through a JWT gateway, overload and recover. Ends with the day's evidence handoff. Code: Code/labs/C05.2-secure-serving."
   kind   = "lab"
   file   = "Labs/Day_5/C05.2_Secure_Serving_Batches.pdf"
@@ -868,7 +868,7 @@ icon  = "ri-dashboard-3-line"
   status = "ready"
 
   [[days.resources]]
-  name   = "C06.1: Optimization Gates"
+  name   = "C06.1: Quality Checks for Optimized Models"
   detail = "Accept an optimized model only through a gate that compares it item by item with the original. Measure the execution-provider ladder, build a TensorRT engine with a cache, quantize with two calibration sets, gate. Code: Code/labs/C06.1-optimization-gates."
   kind   = "lab"
   file   = "Labs/Day_6/C06.1_Optimization_Gates.pdf"
@@ -1037,7 +1037,7 @@ icon  = "ri-robot-line"
   status = "ready"
 
   [[days.resources]]
-  name   = "C07.2: Observable Agent Recovery"
+  name   = "C07.2: Tracing Agent Recovery After a Failure"
   detail = "Operate an agent with side effects: no duplicate actions, human approval, contained injection, a release gate. Crash after a refund and resume, approve from another process, stop a prompt injection, gate on 20 tasks. Ends with the day's evidence handoff. Code: Code/labs/C07.2-agent-operations."
   kind   = "lab"
   file   = "Labs/Day_7/C07.2_Observable_Agent_Recovery.pdf"
@@ -1151,7 +1151,7 @@ icon  = "ri-stack-line"
   status = "ready"
 
   [[days.resources]]
-  name   = "Topic 3: Edge Cloud and Hybrid Deployment"
+  name   = "Topic 3: Edge, Cloud and Hybrid Deployment"
   detail = "Dividing Edge and Cloud Responsibilities, Packaging Artifacts for Target Runtimes, Greengrass Edge Application Runtime, Reconciling Desired State Across Fleets, Serving Offline with Confidence Cascades, Protecting Models on Untrusted Hardware, Placing Sovereign and Hybrid Workloads, In Code: Mirroring for Disconnected Sites, In Code: Verified Updates at the Edge"
   kind   = "slides"
   file   = "Slides/Day_8/03_Edge_Cloud_and_Hybrid_Deployment.pdf"
@@ -1543,7 +1543,7 @@ schedule_note = "C10.2 is the capstone readiness demonstration: each team traces
   status = "ready"
 
   [[days.resources]]
-  name   = "X3: PDPL Compliance as Engineering Controls"
+  name   = "X3: Engineering Controls for PDPL Obligations"
   detail = "Optional extension lab. Turn PDPL duties into checks and drills that produce evidence on demand. Check the RoPA against deployed configuration, scan logs for raw PII, run a data subject request across ML stores, run the 72-hour breach clock. Code: Code/labs/X3-pdpl-compliance."
   kind   = "lab"
   file   = "Labs/Day_10/X3_PDPL_Compliance_as_Engineering_Controls.pdf"
