@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.4
+# Tahakom MLOps course v6.5
 """PII redaction for logs, traces and audit events (Day 5, Day 9, capstone M6).
 
 Patterns cover what appears in ICOP support messages: Saudi national/iqama IDs,

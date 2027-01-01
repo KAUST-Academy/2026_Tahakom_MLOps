@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Tahakom MLOps course v6.4
+# Tahakom MLOps course v6.5
 """Tier-1 latency inside Triton while tier 2 overloads it (Step 3).
 
     python tools/triton_priority.py --label NONE       # both tiers send priority 2

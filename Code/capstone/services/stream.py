@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.4
+# Tahakom MLOps course v6.5
 """Event path: replay producer and micro-batching consumer (support.requests -> support.predictions, DLQ).
 
     # producer: replay the fixture as live events (burst for the M4 target: 200 events/s)

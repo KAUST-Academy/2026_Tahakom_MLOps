@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.4
+# Tahakom MLOps course v6.5
 # Cluster route for the streaming step: the raw event topic the landing writer consumes.
 # One partition keeps the offset story simple to read (one committed offset per group);
 # the capstone's support.requests uses 6. Raw messages: short retention, same as the capstone.

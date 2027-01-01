@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.4
+# Tahakom MLOps course v6.5
 """Retrieval over the policy corpus.
 
 Offline / CPU route: BM25 over the course normalizer's tokens (works for Arabic

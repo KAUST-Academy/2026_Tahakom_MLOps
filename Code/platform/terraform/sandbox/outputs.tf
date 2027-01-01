@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.4
+# Tahakom MLOps course v6.5
 output "cluster_name" {
   value = module.eks.cluster_name
 }

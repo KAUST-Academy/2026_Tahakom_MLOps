@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.4
+# Tahakom MLOps course v6.5
 # A pod in team-b that calls the model server directly, past the gateway: the NetworkPolicy must block it.
 apiVersion: v1
 kind: Pod

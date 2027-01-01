@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Tahakom MLOps course v6.4
+# Tahakom MLOps course v6.5
 """Send traced requests through the gateway: normal ones, one with PII, one that fails.
 
     python tools/trace_demo.py --gateway http://localhost:9000 --token "$(python ../C05.2-secure-serving/tools/issue_token.py token --tenant tenant-a --models icop-intent)"

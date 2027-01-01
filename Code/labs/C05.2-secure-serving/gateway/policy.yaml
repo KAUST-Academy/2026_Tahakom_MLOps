@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.4
+# Tahakom MLOps course v6.5
 # Gateway policy: versioned, reviewed, and named in every audit event.
 version: "2026.11-1"
 issuer: https://idp.course.local

@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.4
+# Tahakom MLOps course v6.5
 """Ray Serve deployment of the same ONNX model with @serve.batch.
 
     serve run ray.app:app                         # local, from labs/C05.1-serving-platforms

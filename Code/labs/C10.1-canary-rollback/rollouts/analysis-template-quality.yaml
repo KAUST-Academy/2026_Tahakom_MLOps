@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.4
+# Tahakom MLOps course v6.5
 # Step 4: a canary can be fast, error-free and wrong. Service metrics cannot see that;
 # a labelled golden set sent to the canary Service can. Runs as a Job inside the analysis.
 apiVersion: argoproj.io/v1alpha1

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Tahakom MLOps course v6.4
+# Tahakom MLOps course v6.5
 """Record C07.2 resume and permission evidence from the live services.
 
     python agent/record.py resume      --thread t-crash

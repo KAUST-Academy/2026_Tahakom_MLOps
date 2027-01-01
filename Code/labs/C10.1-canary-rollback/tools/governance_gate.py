@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Tahakom MLOps course v6.4
+# Tahakom MLOps course v6.5
 """Privacy and governance gate that runs before a canary may start.
 
     python tools/governance_gate.py --approver "$APPROVER" --logs "$GATEWAY_LOG" "$MODEL_LOG" --record          # PROMOTE or BLOCK, exit 0 / 1

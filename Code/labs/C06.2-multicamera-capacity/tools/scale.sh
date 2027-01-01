@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tahakom MLOps course v6.4
+# Tahakom MLOps course v6.5
 # Run the reference pipeline at N sources and capture FPS, SM/tensor activity and decoder use.
 #   tools/scale.sh 4 fp16 0          # sources, precision (fp16|int8), interval
 #   tools/scale.sh 16 int8 1

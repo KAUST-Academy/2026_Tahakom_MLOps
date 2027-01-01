@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.4
+# Tahakom MLOps course v6.5
 # Risk register: one row per risk; scored likelihood x impact (1-5). Reviewed at every release.
 - id: R1
   risk: Model routes Arabic dialect messages to the wrong queue more often than English

@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.4
+# Tahakom MLOps course v6.5
 # Pinned drift method, reference and thresholds. Changing any of these is a reviewed change.
 reference_window: replay_baseline       # fixture name (production: a frozen, versioned window)
 method: psi                             # effect size, not a p-value: big samples make every p-value tiny

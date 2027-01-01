@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.4
+# Tahakom MLOps course v6.5
 # Training parameters for the CI candidate. A change here is a pull request,
 # so the PR comment shows its effect on the gated metrics.
 epochs: 4

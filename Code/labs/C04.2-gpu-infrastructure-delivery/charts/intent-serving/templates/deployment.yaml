@@ -1,4 +1,4 @@
-{{/* Tahakom MLOps course v6.4 */}}
+{{/* Tahakom MLOps course v6.5 */}}
 {{- if eq .Values.mode "deployment" }}
 apiVersion: apps/v1
 kind: Deployment

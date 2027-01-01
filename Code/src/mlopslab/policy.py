@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.4
+# Tahakom MLOps course v6.5
 """Policy facts for the fictional provider "ICOP" used across the course.
 
 One source of truth for: the capstone RAG policy corpus, the LLM judge set

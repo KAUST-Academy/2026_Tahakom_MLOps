@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.4
+# Tahakom MLOps course v6.5
 # Alertmanager webhook receiver that appends firing/resolved alerts to the incident timeline.
 apiVersion: apps/v1
 kind: Deployment

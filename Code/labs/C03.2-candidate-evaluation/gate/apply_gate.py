@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Tahakom MLOps course v6.4
+# Tahakom MLOps course v6.5
 """Apply the written acceptance rule to an evaluation report and record the decision.
 
     python gate/apply_gate.py --report report/report.json --rule gate/acceptance_rule.yaml

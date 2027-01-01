@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Tahakom MLOps course v6.4
+# Tahakom MLOps course v6.5
 """Repair a quarantined partition and put it back in landing for a safe rerun.
 
     python gate/repair.py --root data/work/c022 --partition 2026-04-02 --fix rename:message=text

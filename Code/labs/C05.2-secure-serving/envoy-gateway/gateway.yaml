@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.4
+# Tahakom MLOps course v6.5
 # Cluster route: the same controls with Envoy Gateway instead of the Python gateway.
 # Field names follow the gateway.envoyproxy.io/v1alpha1 CRDs of the version pinned in
 # platform/versions.env; `kubectl explain securitypolicy.spec.jwt` confirms them.

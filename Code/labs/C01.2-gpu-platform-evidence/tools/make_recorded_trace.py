@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Tahakom MLOps course v6.4
+# Tahakom MLOps course v6.5
 """Write fixtures/recorded_dcgm.csv: a reference DCGM trace for the CPU route.
 
 It is a *synthetic reference trace* shaped like an L4 running the two workloads

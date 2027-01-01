@@ -1,4 +1,4 @@
-// Tahakom MLOps course v6.4
+// Tahakom MLOps course v6.5
 // k6 alternative to bench/load.py (same texts, closed loop):
 //   k6 run -e TARGET=ray -e URL=http://localhost:8000 -e VUS=16 k6/load.js
 import http from 'k6/http';

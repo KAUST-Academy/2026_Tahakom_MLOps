@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Tahakom MLOps course v6.4
+# Tahakom MLOps course v6.5
 """Record the reviewed publish decision and the evidence for C02.2.
 
     python gate/review.py --root data/work/c022 --reviewer "Name" --decision approve \

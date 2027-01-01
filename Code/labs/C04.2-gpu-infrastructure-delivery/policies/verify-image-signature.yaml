@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.4
+# Tahakom MLOps course v6.5
 # Admission rule 3: course images must be signed by the team's image workflow on
 # main (keyless, GitHub OIDC) and carry a CycloneDX SBOM attestation.
 # Replace TEAM-ORG/TEAM-REPO. Kyverno also rewrites the tag to the verified digest.

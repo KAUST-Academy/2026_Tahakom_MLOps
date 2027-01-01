@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Tahakom MLOps course v6.4
+# Tahakom MLOps course v6.5
 """pyservicemaker rebuild of the pipeline with a per-ROI people counter (GPU route).
 
     python3 deepstream/roi_counter.py file:///opt/nvidia/deepstream/deepstream/samples/streams/sample_1080p_h264.mp4

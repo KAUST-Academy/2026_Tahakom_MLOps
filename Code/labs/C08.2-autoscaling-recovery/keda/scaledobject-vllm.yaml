@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.4
+# Tahakom MLOps course v6.5
 # LLM serving scales on its own queue, not GPU utilization (which is near 100 % even when idle-batching).
 apiVersion: keda.sh/v1alpha1
 kind: ScaledObject

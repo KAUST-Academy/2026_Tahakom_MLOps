@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.4
+# Tahakom MLOps course v6.5
 """Offline regression cases for cache state, evidence isolation and latency."""
 import asyncio
 import importlib.util

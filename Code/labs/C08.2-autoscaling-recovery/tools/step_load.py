@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Tahakom MLOps course v6.4
+# Tahakom MLOps course v6.5
 """Open-loop step load (requests are sent on schedule, whether or not earlier ones returned).
 
     python tools/step_load.py --url http://localhost:8080 --steps 20:120 120:240 300:120 20:240 --out results/load.csv

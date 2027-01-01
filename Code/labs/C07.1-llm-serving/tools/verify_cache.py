@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.4
+# Tahakom MLOps course v6.5
 """Verify the explicit flag on the sole Ready Qwen3 server, before benchmarking."""
 import argparse
 import json
