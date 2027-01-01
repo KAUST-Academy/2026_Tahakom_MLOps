@@ -58,7 +58,6 @@ Report \emphk{label latency} and \emphk{label coverage} with the estimate. At 15
 \begin{frame}[label=v7-day09-core-342]{Estimating Quality Before Labels Arrive}
 \courseIntro{Track estimates and confirmed outcomes separately so a provisional quality signal can be checked when labels arrive.}
 \begin{mlfigure}\begin{adjustbox}{max totalheight=0.68\textheight}%
-% --- inlined from figures/day09/delayed-labels.tikz ---
 \begin{tikzpicture}[font=\sffamily\scriptsize,every node/.append style={execute at begin node={\fontsize{8.4bp}{9.5bp}\selectfont}}]
   \node[svc, small, minimum width=32mm] (srv) at (0,0) {serving pods\\prediction\_id, score,\\model\_version, trace\_id};
   \node[storage, small, minimum width=30mm] (log) at (3.7,0) {prediction log\\Parquet by model\\and day};
@@ -83,7 +82,6 @@ Report \emphk{label latency} and \emphk{label coverage} with the estimate. At 15
   \draw[flow dashed] (real.north) -- ++(0,6mm) -| node[edge label,pos=.25,above=.3mm]{recalibrate} (cbpe.south);
   \node[lbl dark, below=2mm of out, align=center] {Report label delay and coverage\\for approved transactions.};
 \end{tikzpicture}
-% --- end figures/day09/delayed-labels.tikz ---
 \end{adjustbox}\end{mlfigure}
 \source{NannyML CBPE classification / DLE regression documentation. Estimates require validated assumptions.}
 
@@ -197,7 +195,6 @@ If only approved transactions receive labels, errors on declined transactions ma
 \end{antipattern}
 \end{frame}
 
-% >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-04-d09-t03}
 \begin{frame}[fragile,label=v64-code-04-d09-t03]{In Code: Pinned Drift Thresholds}
 \vspace*{-2bp}\courseIntro{Fix the reference data, drift measure and response thresholds before comparing monitoring periods.}
@@ -228,4 +225,3 @@ responses:
 \courseTerms{211.52}{7.6}{The population stability index \textcolor{termKey}{\textbf{(PSI)}} compares reference and current proportions across fixed bins. Use the same bin}
 \courseTerms{220.64}{7.6}{boundaries for both samples.}
 \end{frame}
-% <<< generated code frame

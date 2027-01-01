@@ -42,7 +42,6 @@
 \begin{frame}[label=v7-day05-restored-048]{How Multi-Model Pipelines Execute Each Step}
 \courseIntro{A directed acyclic graph (DAG) fixes step dependencies. Scripts can choose the next step from a result.}
 \begin{mlfigure}[0.99]
-% --- inlined from figures/day05/composition-options.tikz ---
 \begin{tikzpicture}[node distance=4mm and 19mm, font=\sffamily\scriptsize]
   % (A) Triton ensemble
   \node[pod] (a1) at (0,0) {preprocess\\(Python)};
@@ -75,7 +74,6 @@
     \node[group filled, fit=(d1)(d2)(d3), inner sep=6pt, label={[group label]north west:(D) Ray Serve DAG: actors, possibly on different nodes}] {};
   \end{scope}
 \end{tikzpicture}
-% --- end figures/day05/composition-options.tikz ---
 
 \end{mlfigure}
 \source{Triton ensembles and BLS; KServe \inlinecode{InferenceGraph}; Ray Serve composition (Aug 2026).}
@@ -139,7 +137,6 @@
 \endgroup
 \end{frame}
 
-% >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-04-d05-t04}
 \begin{frame}[fragile,label=v64-code-04-d05-t04]{In Code: A Tokenizer and Model Ensemble}
 \vspace*{-2bp}\courseIntro{The tokenizer’s outputs must match the model’s expected inputs for Triton to run both steps as one request.}
@@ -171,4 +168,3 @@ ensemble_scheduling {
 \end{columns}
 \source{\file{Code/labs/C05.1-serving-platforms/triton/icop\_intent/config.pbtxt}}
 \end{frame}
-% <<< generated code frame

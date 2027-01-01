@@ -237,7 +237,6 @@ Hardware & NVIDIA, AMD, Intel, TPU, CPU & NVIDIA, AMD & NVIDIA only\\
 \courseTerms{72.08}{7.6}{\textcolor{termKey}{\textbf{LeaderWorkerSet}} \textcolor{termKey}{\textbf{(LWS)}} manages a group of Pods as a serving replica when a model spans workers.}
 \end{frame}
 
-% >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-04-d07-t03}
 \begin{frame}[fragile,label=v64-code-04-d07-t03]{In~Code:~Choosing a~Layout~and~Precision}
 \courseIntro{A layout that fits the weights may still leave too little memory for the requested number of concurrent sequences.}
@@ -256,4 +255,3 @@ return {"layout": f"TP{best['tp']} x DP{best['dp']}", "precision": best["precisi
 \end{columns}
 \source{\file{Code/labs/C07.1-llm-serving/plan/placement.py}}
 \end{frame}
-% <<< generated code frame

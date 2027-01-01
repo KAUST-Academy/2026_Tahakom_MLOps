@@ -199,7 +199,6 @@
 \trainingcard[\mlopsBridgeCardHeight]{Reclaim carefully}{Before moving or removing capacity, account for running workloads, their ability to resume from checkpoints, and the time needed to start new GPU nodes.}
 \end{traininggrid}
 \par\vspace{\mlopsBridgeGap}\noindent
-% --- inlined stack diagram v19-tool-bridge-7 ---
 % Editable stack placement; all original concepts retained.
 \begin{stackplacementcanvas}
 \stackrow{0}{1.1}{Pending Pod requirements|Karpenter|cloud node capacity|Kubernetes Pod placement}
@@ -275,7 +274,6 @@ p6-b300 (8x B300) & 112.32 & 14.04\\
 \endgroup
 \end{frame}
 
-% >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-07-d01-t06}
 \begin{frame}[fragile,label=v64-code-07-d01-t06]{In Code: From Xid to Quarantine}
 \courseIntro{When a node reports a GPU fault, stop new placements and preserve diagnostic evidence before attempting recovery.}
@@ -302,4 +300,3 @@ step("reboot-requested", mock=True, seconds=reboot_seconds)
 \end{columns}
 \source{\file{Code/labs/C01.2-gpu-platform-evidence/tools/remediate.py}}
 \end{frame}
-% <<< generated code frame

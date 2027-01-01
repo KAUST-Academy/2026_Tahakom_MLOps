@@ -18,7 +18,6 @@
 \trainingcard[\mlopsBridgeCardHeight]{Synchronize only when required}{When an application needs a Kubernetes Secret, External Secrets Operator synchronizes values from a supported external secret store.}
 \end{traininggrid}
 \par\vspace{\mlopsBridgeGap}\noindent
-% --- inlined stack diagram v19-tool-bridge-38 ---
 % Editable stack placement; all original concepts retained.
 \begin{stackplacementcanvas}
 \stackrow{0}{1.1}{Workload identity or external secret authority|credential delivery|authorized runtime consumer|refresh and audit}
@@ -91,7 +90,7 @@
 
 \begin{frame}[label=v7-day10-restored-090]{How Workloads Obtain and Renew Credentials}
 \courseIntro{Compare how a workload obtains credentials, how long they remain valid and who can revoke them.}
-\begin{mlfigurefit}[1.0]% --- inlined from figures/day10/secrets-flow.tikz ---
+\begin{mlfigurefit}[1.0]%
 \begin{tikzpicture}[x=1mm,y=-1mm,
   cell/.style={inner sep=2pt,minimum height=9mm,font=\sffamily\fontsize{7.9bp}{9.01bp}\selectfont,align=center},
   flow/.append style={-{Stealth[length=1.75mm,width=1.25mm]},line width=.67pt}]
@@ -119,7 +118,6 @@
   \draw[flow dashed] ([xshift=-4mm]api.south east) -- ++(0,5) -| ([xshift=6mm]audit.north west);
 
 \end{tikzpicture}
-% --- end figures/day10/secrets-flow.tikz ---
 \end{mlfigurefit}
 \courseTerms{234.26}{6.65}{Public key infrastructure \textcolor{termKey}{\textbf{(PKI)}} manages certificates. A key management service \textcolor{termKey}{\textbf{(KMS)}} manages keys. Time to live \textcolor{termKey}{\textbf{(TTL)}} limits validity.}
 \end{frame}
@@ -183,7 +181,7 @@
 
 \begin{frame}[label=v7-day10-restored-094]{Promoting Configuration Through Release Controls}
 \courseIntro{A configuration change can alter live behavior even when the model stays the same, so it needs review and a rollback path.}
-\begin{mlfigurefit}[1.0]% --- inlined from figures/day10/config-promotion.tikz ---
+\begin{mlfigurefit}[1.0]%
 \mlopsReadableLabels
 \begin{tikzpicture}[node distance=6mm and 9mm, font=\sffamily\scriptsize,
   env/.style={svc, minimum width=18mm}]
@@ -205,7 +203,6 @@
   \draw[flow teal, dashed] (eso.west) -| (dev.south);
   \node[lbl,font=\sffamily\small, below=1mm of eso] {Commit and review each change. Prepare a rollback path.};
 \end{tikzpicture}
-% --- end figures/day10/config-promotion.tikz ---
 \end{mlfigurefit}
 \begin{itemize}
   \item Prompts are code: repository, tests, evaluations, registry entries with hashes; every response log carries \inlinecode{prompt\_version}, \inlinecode{model\_id} and \inlinecode{config\_hash}
@@ -213,7 +210,6 @@
 \source{Twelve-factor configuration; OpenFeature (CNCF incubating) flag evaluation API and provider model.}
 \end{frame}
 
-% >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-08-d10-t09}
 \begin{frame}[fragile,label=v64-code-08-d10-t09]{In Code: Syncing Kubernetes Secrets with ExternalSecret}
 \courseIntro{Follow the external reference to the Kubernetes Secret to see what the operator refreshes and what the workload must reload.}
@@ -241,4 +237,3 @@ spec:
 \end{columns}
 \source{\file{Code/platform/addons/external-secrets.yaml}}
 \end{frame}
-% <<< generated code frame

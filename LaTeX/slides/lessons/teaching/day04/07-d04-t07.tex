@@ -10,7 +10,7 @@
 
 \begin{frame}[label=v7-day04-core-155]{Rolling Back Complete Release Artifacts}
 \courseIntro{A rollback can fail if the previous model no longer works with the current image, configuration or feature definitions.}
-\begin{mlfigure}[0.88]% --- inlined from figures/day04/rollback-tuple.tikz ---
+\begin{mlfigure}[0.88]%
 \hyphenpenalty=10000\begin{tikzpicture}[font=\sffamily\scriptsize]
   \node[title, anchor=south] at (58mm,3mm) {deployed unit = (image digest, model version, config / prompt version, feature / schema version)\\- every element immutable and versioned};
   \node[comp, text width=32mm, minimum height=10mm] (e1) at (0mm,-6mm) {image digest\\ghcr.io/...@sha256};
@@ -28,7 +28,6 @@
   \node[note,font=\sffamily\small, text width=113mm, anchor=north] at (58mm,-37mm)
     {roll back the tuple, not one element: model v41 needs feature schema v17; a prompt rollback may need the previous index; every lever is tested on a game day};
 \end{tikzpicture}
-% --- end figures/day04/rollback-tuple.tikz ---
 \end{mlfigure}
 \begin{itemize}
   \item Before an incident, practice restoring the model, image, configuration and feature schema together. Time ranges are illustrative mechanism targets, not guaranteed end-to-end recovery
@@ -155,7 +154,6 @@
 \courseTerms{171.00}{7.6}{Break-glass access grants emergency permissions. Record who used them, why and when access ended.}
 \end{frame}
 
-% >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-07-d04-t07}
 \begin{frame}[fragile,label=v64-code-07-d04-t07]{In Code: Pinning the Model, Image and Configuration}
 \courseIntro{Pin the model, image and configuration so a rollback restores the exact combination you tested.}
@@ -182,4 +180,3 @@ networkPolicy:
 \end{columns}
 \source{\file{Code/labs/C04.2-gpu-infrastructure-delivery/deploy/serving/values-staging.yaml}}
 \end{frame}
-% <<< generated code frame

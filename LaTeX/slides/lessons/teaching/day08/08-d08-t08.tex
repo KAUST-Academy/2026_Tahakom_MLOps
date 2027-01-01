@@ -21,7 +21,6 @@
 \endgroup
 \end{frame}
 
-% >>> phase2 content
 \mlopsFrameContext{v64-d08-fanout}
 \begin{frame}[label=v64-d08-fanout]{Tail Latency Grows with Fan-Out}
 \courseIntro{A request that waits for every backend is more likely to encounter a slow response as the number of calls grows.}\vspace{6bp}
@@ -153,9 +152,7 @@ Shared dependency & a feature store or cache saturates & per-client rate limits;
 \end{traininggrid}
 \endgroup
 \end{frame}
-% <<< phase2 content
 
-% >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-08-d08-t08}
 \begin{frame}[fragile,label=v64-code-08-d08-t08]{In Code: A Version-Aware Cache Key}
 \courseIntro{A cache key must distinguish requests that look alike but use different model versions or input values.}
@@ -182,4 +179,3 @@ def cache_key(model: str, version: str, text: str) -> str:
 \end{columns}
 \source{\file{Code/labs/C08.1-tiers-and-caching/tiers/cache.py}}
 \end{frame}
-% <<< generated code frame

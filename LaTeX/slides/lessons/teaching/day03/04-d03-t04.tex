@@ -118,7 +118,6 @@ Self-preference & favors own model family & different judge family; human audit\
 \trainingcard[\mlopsBridgeCardHeight]{Use results as evidence}{Version the prompts, cases, provider configuration, and thresholds; let CI policy decide whether a failure blocks release.}
 \end{traininggrid}
 \par\vspace{\mlopsBridgeGap}\noindent
-% --- inlined stack diagram v19-tool-bridge-16 ---
 % Editable stack placement; all original concepts retained.
 \begin{stackplacementcanvas}
 \stackrow{0}{1.1}{Prompt and provider candidate|evaluation suite|recorded results|release gate}
@@ -142,7 +141,6 @@ Self-preference & favors own model family & different judge family; human audit\
 \endgroup
 \end{frame}
 
-% >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-04-d03-t04}
 \begin{frame}[fragile,label=v64-code-04-d03-t04]{In Code: A Paired Bootstrap Confidence Interval}
 \courseIntro{Resampling the same examples for both models estimates uncertainty in the difference between their scores.}
@@ -169,4 +167,3 @@ def paired_bootstrap_delta(y_true, pred_a, pred_b, metric=macro_f1, n: int = 100
 \courseTerms{202.38}{7.6}{To estimate a paired bootstrap confidence interval, repeatedly sample the same example indices with replacement for}
 \courseTerms{211.50}{7.6}{both models and recompute their score difference.}
 \end{frame}
-% <<< generated code frame

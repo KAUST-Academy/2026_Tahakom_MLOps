@@ -37,7 +37,6 @@
 \trainingcard[\mlopsBridgeCardHeight]{Execute through a backend}{TensorRT or an integrated model-serving backend runs inference while the video pipeline manages frames, metadata, and downstream delivery.}
 \end{traininggrid}
 \par\vspace{\mlopsBridgeGap}\noindent
-% --- inlined stack diagram v19-tool-bridge-29 ---
 % Editable stack placement; all original concepts retained.
 \begin{stackplacementcanvas}
 \stackrow{0}{1.1}{Camera streams|decode and batch|inference and tracking|identified events and consumers}
@@ -69,7 +68,7 @@
 
 \begin{frame}[label=v7-day06-restored-043]{Keeping Video Frames in GPU Memory}
 \courseIntro{Real Time Streaming Protocol (RTSP) controls video. NVDEC writes to NVIDIA-managed buffers (NVMM).}
-\begin{mlfigure}[1.0]% --- inlined from figures/day06/deepstream-pipeline.tikz ---
+\begin{mlfigure}[1.0]%
 \begin{tikzpicture}[x=1mm,y=-1mm,
   cell/.style={inner sep=2pt,minimum height=8mm,font=\sffamily\fontsize{8bp}{9.12bp}\selectfont,align=center},
   flow/.append style={-{Stealth[length=1.75mm,width=1.25mm]},line width=.67pt}]
@@ -102,7 +101,6 @@
 \fill[mlNavy] (fork) circle (1.4pt);
 
 \end{tikzpicture}
-% --- end figures/day06/deepstream-pipeline.tikz ---
 \end{mlfigure}
 \source{DeepStream 9.1 release notes and plugin documentation (Aug 2026).}
 \courseTerms{212.0}{6.2}{The primary \textcolor{termKey}{\textbf{GPU}} inference engine \textcolor{termKey}{\textbf{(PGIE)}} detects objects in frames. The secondary engine \textcolor{termKey}{\textbf{(SGIE)}} can return classifications later.}
@@ -186,7 +184,6 @@
 \endgroup
 \end{frame}
 
-% >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-06-d06-t04}
 \begin{frame}[fragile,label=v64-code-06-d06-t04]{In Code: A DeepStream Pipeline Definition}
 \vspace*{-2bp}\courseIntro{The pipeline configuration determines which components handle incoming streams and how they share batches.}
@@ -218,4 +215,3 @@ config-file=${PRECISION_CONFIG}
 \end{columns}
 \source{\file{Code/labs/C06.2-multicamera-capacity/deepstream/ds\_app.txt.tmpl}}
 \end{frame}
-% <<< generated code frame

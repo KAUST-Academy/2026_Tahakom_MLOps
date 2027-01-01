@@ -179,7 +179,6 @@
 \trainingcard[\mlopsBridgeCardHeight]{Bound host resources}{Linux cgroup v2 organizes processes into one hierarchy for resource accounting and CPU, memory, and I/O controls. GPU allocation and isolation still depend on the GPU resource stack.}
 \end{traininggrid}
 \par\vspace{\mlopsBridgeGap}\noindent
-% --- inlined stack diagram v29-gpu-node-runtime-foundations ---
 % Editable stack placement; all original concepts retained.
 \begin{stackplacementcanvas}
 \stacknote{0}{NFD labels inform placement}
@@ -244,7 +243,6 @@ Request GPUs within quota; deploy models from approved templates through deliver
 
 \end{frame}
 
-% >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-01-d01-t01}
 \begin{frame}[fragile,label=v64-code-01-d01-t01]{In Code: A Schedulable GPU Job}
 \vspace*{-2bp}\courseIntro{For a Job managed by Kueue, queue admission determines when the scheduler can begin placing its Pods.}
@@ -277,4 +275,3 @@ spec:
 \end{columns}
 \source{\file{Code/labs/C01.1-gpu-container-isolation/manifests/50-probe-job.yaml}}
 \end{frame}
-% <<< generated code frame

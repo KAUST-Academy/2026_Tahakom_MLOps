@@ -10,7 +10,7 @@
 
 \begin{frame}[label=v7-day07-core-245]{How an LLM Request Moves Through Service Tiers}
 \courseIntro{Trace a request through authentication, application logic and token generation.}
-\begin{mlfigure}% --- inlined from figures/day07/reference-architecture.tikz ---
+\begin{mlfigure}%
 \begin{tikzpicture}[node distance=5mm and 5mm, font=\sffamily\fontsize{9.8bp}{10.5bp}\selectfont]
   % main request path, left to right
   \node[actor] (client) {\faUser\ client app};
@@ -44,7 +44,6 @@
   \draw[flow gray, thin] (vdb.south) -- (obs.north -| vdb.south);
   \draw[flow gray, thin] (c3.south) -- (obs.north -| c3.south);
 \end{tikzpicture}
-% --- end figures/day07/reference-architecture.tikz ---
 \end{mlfigure}
 \courseTerms{204.5}{7.6}{\textcolor{termKey}{\textbf{Fallback}} Retry eligible 5xx or 429 responses only when policy permits. Apply the same input and output checks}
 \courseTerms{213.62}{7.6}{to every fallback call.}
@@ -57,7 +56,7 @@
 \begin{frame}[label=v7-day07-core-248]{Measuring LLM Retries and Fallbacks}
 \begin{referencecanvas}
 \refineLead{For each model alias, define approved routes, limit retries and specify what to return if no compatible backend is available.}
-\node[anchor=north west,inner sep=0pt] at (0,1.1) {\resizebox{8.1cm}{!}{% --- inlined from figures/day07/gateway-fallbacks.tikz ---
+\node[anchor=north west,inner sep=0pt] at (0,1.1) {\resizebox{8.1cm}{!}{%
 \begin{tikzpicture}[x=1mm,y=-1mm,
   cell/.style={inner sep=2pt,minimum height=9mm,font=\sffamily\fontsize{9.4bp}{10.72bp}\selectfont,align=center},
   flow/.append style={-{Stealth[length=1.75mm,width=1.25mm]},line width=.67pt}]
@@ -74,7 +73,6 @@
   \draw[flow dashed] ([xshift=4mm]gw.south west) -- ++(0,-3mm) -| (cb.north);
 
 \end{tikzpicture}
-% --- end figures/day07/gateway-fallbacks.tikz ---
 }};
 \refineText{8.65}{1.05}{5.95}{Retry within bounds}{Allow up to two retries for transient 5xx or timeout errors within the deadline.}
 \refineText{8.65}{2.65}{5.95}{Approve every alternative}{Preserve safety, authorization, residency, response semantics, context and spending limits.}
@@ -145,7 +143,7 @@ Apply Day 3's model release process to prompts. Evaluate the new version before 
 \begin{frame}[label=v7-day07-core-250,optional]{Budgeting Retrieval Latency Within TTFT}
 \courseIntro{Approximate nearest neighbor (ANN) search finds likely matches and adds to the time to first token (TTFT).}\vspace{6bp}
 \twocol[0.56]{%
-\begin{mlfigure}% --- inlined from figures/day07/rag-pipeline.tikz ---
+\begin{mlfigure}%
 \begin{tikzpicture}[x=1mm,y=-1mm,
   cell/.style={inner sep=2pt,minimum height=9mm,font=\sffamily\fontsize{7.5bp}{8.55bp}\selectfont,align=center},
   flow/.append style={-{Stealth[length=1.75mm,width=1.25mm]},line width=.67pt}]
@@ -164,7 +162,6 @@ Apply Day 3's model release process to prompts. Evaluate the new version before 
   \draw[flow] (asm) -- (llm);
 \node[note,align=center] at (20,49) {Track recall@$k$ and context precision.\\Cache embeddings for frequent queries.};
 \end{tikzpicture}
-% --- end figures/day07/rag-pipeline.tikz ---
 \end{mlfigure}
 }{%
 \begin{itemize}
@@ -203,7 +200,7 @@ Apply Day 3's model release process to prompts. Evaluate the new version before 
 
 \begin{frame}[label=v7-day07-core-251]{Enforcing Guardrails Around Model Execution}
 \courseIntro{Check inputs, retrieved content, tool calls and outputs separately because each can introduce a different failure.}
-\begin{mlfigure}% --- inlined from figures/day07/guardrails-layers.tikz ---
+\begin{mlfigure}%
 \mlopsReadableLabels
 \begin{tikzpicture}[node distance=5mm and 8mm, font=\sffamily\scriptsize]
   \node[actor] (user) {\faUser\ user};
@@ -227,7 +224,6 @@ Apply Day 3's model release process to prompts. Evaluate the new version before 
   \coordinate (b) at (exec.south -| user.west);
   \node[note, below=3mm of b, anchor=north west, align=left] {Measure each guardrail's latency, block rate and false-positive and false-negative rates on this workload.\\Give users a way to appeal incorrect blocks.};
 \end{tikzpicture}
-% --- end figures/day07/guardrails-layers.tikz ---
 \end{mlfigure}
 \begin{itemize}
   \item Run inexpensive checks at the gateway and model-based guardrails in the application. Always validate the output schema.
@@ -280,7 +276,6 @@ Apply Day 3's model release process to prompts. Evaluate the new version before 
 }
 \end{frame}
 
-% >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-02-d07-t02}
 \begin{frame}[fragile,label=v64-code-02-d07-t02]{In Code: Grounded Drafts with Guardrails}
 \courseIntro{A model call can succeed even when the reply fails the application's language or privacy checks.}
@@ -310,4 +305,3 @@ def guardrails(message: str, draft: str) -> dict:
 \end{columns}
 \source{\file{Code/capstone/services/assist.py}}
 \end{frame}
-% <<< generated code frame

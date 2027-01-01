@@ -1,17 +1,4 @@
-%% mlops-brand.sty - THE ONE FILE TO EDIT WHEN REBRANDING THIS COURSE.
-%%
-%% Everything client-specific lives here: organization names, the palette, the wordmark on the
-%% title page, and the footer line. Nothing else in the repository needs to change to deliver
-%% the course under a different brand. After editing, recompile main.tex - slides and handbook both
-%% pick these values up.
-%%
-%% QUICK REBRAND (five values):
-%%   1. \brandorganization  - the delivering organization, printed on title pages and slides
-%%   2. \brandauthor        - who is credited as author (faculty, team, or a person)
-%%   3. \brandprimary/\brandaccent - two colours; everything else is derived from them
-%%   4. \brandwordmark      - the mark on the dark title pages (text by default; see below)
-%%   5. \brandfooter        - the running footer line in the handbook
-%% Check contrast: the primary colour must be dark enough for white text to sit on it.
+% Lab branding, edition and logos.
 \NeedsTeXFormat{LaTeX2e}
 \ProvidesPackage{common/mlops-brand}[2026/08/20 v1.0 MLOps course brand configuration]
 \RequirePackage{xcolor}
@@ -19,22 +6,16 @@
 \RequirePackage{etoolbox}
 
 % =========================================================================
-% 1. NAMES
+% Course and instructor
 % =========================================================================
 \newcommand{\brandcoursetitle}{Machine Learning Operations (MLOps)}
 \newcommand{\brandcourseshort}{MLOps}
 \newcommand{\brandorganization}{}
 \newcommand{\brandauthor}{Dr. Mohammed Farouk Ahmed}
-\newcommand{\brandinstitute}{Academic Lead, AI and Emerging Technologies\\{\mlopsfont{affiliation}KAUST Academy}}
 \newcommand{\mlopsDeckVersion}{6.5}
 \newcommand{\brandedition}{Version \mlopsDeckVersion{} - January 2027}
-\newcommand{\brandsubtitle}{Participant Handbook - Two-Week Intensive Course}
-\newcommand{\brandfooter}{\brandcoursetitle\ - Participant Handbook}
-% Optional confidentiality line printed small on the handbook title page (empty = omitted).
-\newcommand{\brandconfidentiality}{}
-
 % =========================================================================
-% 2. COLOURS
+% Brand colors
 % Tahakom plum/turquoise and KAUST teal/navy/gold drive the identity. The derived tones below keep the
 % contrast relationships of the default design; override any of them if the
 % brand guide is specific.
@@ -52,15 +33,6 @@
 \definecolor{brandtertiary}{HTML}{143C6A}  % LLM / case study
 \definecolor{brandneutral}{HTML}{5C6470}   % secondary text
 
-% =========================================================================
-% 3. WORDMARK
-% Printed on the dark title page and section dividers. The default is the
-% organization name set in small caps. To use a logo instead, replace the body
-% of \brandwordmark with an \includegraphics of a vector PDF/EPS placed in
-% figures/brand/, e.g.
-%     \renewcommand{\brandwordmark}{\includegraphics[height=8mm]{brand/logo-white.pdf}}
-% Use a white/knockout version: it sits on \brandprimary.
-% =========================================================================
 \newcommand{\brandwordmark}{}
 % Original supplied artwork, unchanged; one height preserves each logo's proportions.
 \RequirePackage{graphicx}
@@ -83,24 +55,4 @@
   \hspace{\mlopsLogoGap}%
   \mlopsLogoAsset{tahakom}{#1}%
 }
-
-% Height reserved for the wordmark on title pages (raise it if a logo is taller).
-\newcommand{\brandwordmarkheight}{8mm}
-
-% =========================================================================
-% 4. HANDBOOK TYPOGRAPHY COMPATIBILITY
-% These optional family overrides remain for the reference handbook.
-% Classroom families and sizes are controlled in mlops-settings.sty.
-% Set a handbook family name to override, e.g.
-%     \renewcommand{\brandsansfont}{Inter}
-% The font must be installed and contain the weights used (regular + bold + italic).
-% =========================================================================
-\newcommand{\brandsansfont}{}
-\newcommand{\brandseriffont}{}
-\newcommand{\brandmonofont}{}
-
-% =========================================================================
-% 5. WIRING - do not edit below this line when rebranding.
-% Maps the brand values onto the internal names used by the theme and book style.
-% =========================================================================
 \endinput

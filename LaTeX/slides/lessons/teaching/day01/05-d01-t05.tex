@@ -50,7 +50,6 @@
 \trainingcard[\mlopsBridgeCardHeight]{Validate the complete path}{Host networking software must match the physical fabric. Storage drivers must match the workload access mode, topology, and backend; supported features and performance remain driver-specific.}
 \end{traininggrid}
 \par\vspace{\mlopsBridgeGap}\noindent
-% --- inlined stack diagram v29-network-storage-integration ---
 % Editable stack placement; all original concepts retained.
 \begin{stackplacementcanvas}
 \stacklanerow{0.0}{0.62}{Network path}{operator|host drivers and plugins|network interfaces}
@@ -336,7 +335,6 @@ Untested loss, congestion or MTU settings. Sharing a fabric without QoS.
 \endgroup
 \end{frame}
 
-% >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-05-d01-t05}
 \begin{frame}[fragile,label=v64-code-05-d01-t05]{In Code: The Checkpoint Stall Budget}
 \vspace*{-2bp}\courseIntro{Estimate checkpoint stalls using \inlinecode{write\_mbps} in MB/s and \inlinecode{host\_copy\_gbps} in GB/s. Divide bit rates by eight to get byte rates.}
@@ -367,4 +365,3 @@ def budget(params: float, write_mbps: float, interval_min: float, kind: str = "a
 \vspace*{0bp}
 \source{\file{Code/labs/C01.2-gpu-platform-evidence/tools/stall\_budget.py}}
 \end{frame}
-% <<< generated code frame

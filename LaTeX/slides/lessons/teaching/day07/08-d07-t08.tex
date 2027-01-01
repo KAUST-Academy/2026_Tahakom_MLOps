@@ -105,7 +105,7 @@ Closed-loop tests alone can hide queueing. Check how each tool defines ITL befor
 
 \begin{frame}[label=v7-day07-restored-079]{Diagnosing Bottlenecks in LLM Serving}
 \courseIntro{At the goodput knee, more requests yield little extra work within latency targets. Report input and output sequence lengths (ISL and OSL) in tokens.}
-\renewcommand{\mlopsFigureMaxHeight}{130bp}\begin{mlfigure}% --- inlined from figures/day07/tuning-decision-tree.tikz ---
+\renewcommand{\mlopsFigureMaxHeight}{130bp}\begin{mlfigure}%
 \begin{tikzpicture}[node distance=3mm and 4mm, font=\sffamily\scriptsize]
   \node[box=navy, align=center, minimum width=40mm] (root) {dashboard symptom at the goodput knee?};
   \node[box=blue, align=center, minimum width=34mm, below left=8mm and 9mm of root] (ttft) {High TTFT, normal TPOT};
@@ -123,7 +123,6 @@ Closed-loop tests alone can hide queueing. Check how each tool defines ITL befor
   \draw[flow] (kv) -- (a3);
   \draw[flow gray] (a2) -- (rule);
 \end{tikzpicture}
-% --- end figures/day07/tuning-decision-tree.tikz ---
 \end{mlfigure}
 \begin{keypoint}Speculative decoding: a draft proposes tokens, the target verifies/accepts them, and rejected work adds overhead. Gains depend on acceptance, draft cost and the measured SLO.\end{keypoint}
 \source{Speculative decoding research and engine documentation.}
@@ -165,7 +164,6 @@ Give interactive, agent, and batch traffic separate pools, limits, and prioritie
 \source{Illustrative hardware rental assumptions; MLPerf v6.0 rate; OpenAI public output prices. Benchmarks/models are not quality-equivalent.}
 \end{frame}
 
-% >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-08-d07-t08}
 \begin{frame}[fragile,label=v64-code-08-d07-t08]{In Code: Measuring TTFT and ITL}
 \courseIntro{Timestamp streamed content to estimate time to first token and measure the gaps between chunks.}
@@ -198,4 +196,3 @@ async with client.stream("POST", f"{url}/chat/completions", json=body) as r:
 \end{columns}
 \source{\file{Code/labs/C07.1-llm-serving/bench/bench\_llm.py}}
 \end{frame}
-% <<< generated code frame

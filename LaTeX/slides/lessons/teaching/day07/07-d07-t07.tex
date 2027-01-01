@@ -28,7 +28,7 @@ Multi-LoRA is Day 5's multi-model density problem solved at the tensor level: hu
 
 \begin{frame}[label=v7-day07-restored-068]{Batching Requests Across LoRA Adapters}
 \courseIntro{A shared model server must preserve each request’s adapter choice even when several tenants share a batch.}
-\begin{mlfigurefit}[0.99]% --- inlined from figures/day07/multi-lora.tikz ---
+\begin{mlfigurefit}[0.99]%
 \mlopsReadableLabels
 \begin{tikzpicture}[node distance=5mm and 8mm, font=\sffamily\scriptsize]
   \node[svc, align=center, minimum width=26mm] (gw) {gateway\\tenant $\to$ adapter name\\(OpenAI \texttt{model} field)\\authz + metering};
@@ -45,7 +45,6 @@ Multi-LoRA is Day 5's multi-model density problem solved at the tensor level: hu
 \draw[flow thin] (obj.north) -- node[edge label,right=1mm]{Cold load: hundreds of milliseconds to seconds} (cpu.south);
   \draw[flow dashed, gray] (n1.east) -- (cpu.west);
 \end{tikzpicture}
-% --- end figures/day07/multi-lora.tikz ---
 \end{mlfigurefit}
 \courseTerms{224.84}{7.35}{The endpoint picker \textcolor{termKey}{\textbf{(EPP)}} can favor replicas with the adapter loaded. Least recently used \textcolor{termKey}{\textbf{(LRU)}} eviction removes idle}
 \courseTerms{233.66}{7.35}{adapters first. Segmented gather matrix–vector \textcolor{termKey}{\textbf{(SGMV)}} kernels group rows by adapter and apply each adapter’s weights.}
@@ -141,7 +140,6 @@ About \textbf{2{,}000 concurrent adapters on one GPU} at roughly 5\,\% throughpu
 }
 \end{frame}
 
-% >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-07-d07-t07}
 \begin{frame}[fragile,label=v64-code-07-d07-t07]{In Code: Serving Several LoRA Adapters}
 \courseIntro{Follow the mapping from adapter names to files so clients can select the intended adapter on a shared model.}
@@ -170,4 +168,3 @@ args:
 \end{columns}
 \source{\file{Code/labs/C07.1-llm-serving/manifests/vllm-l4.yaml}}
 \end{frame}
-% <<< generated code frame

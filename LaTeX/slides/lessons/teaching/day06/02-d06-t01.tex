@@ -33,7 +33,6 @@
 \trainingcard[\mlopsBridgeCardHeight]{Select execution providers}{Providers assign supported graph operations to CPU or accelerator implementations; configured provider order governs available fallback paths.}
 \end{traininggrid}
 \par\vspace{\mlopsBridgeGap}\noindent
-% --- inlined stack diagram v19-tool-bridge-26 ---
 % Editable stack placement; all original concepts retained.
 \begin{stackplacementcanvas}
 \stackrow{0}{1.1}{Trained model|validated ONNX export|ONNX Runtime and execution providers|CPU or accelerator kernels}
@@ -95,7 +94,6 @@
 \trainingcard[\mlopsBridgeCardHeight]{Choose the integration path}{Run an engine directly, through Triton, or through ONNX Runtime’s TensorRT execution provider for supported subgraphs.}
 \end{traininggrid}
 \par\vspace{\mlopsBridgeGap}\noindent
-% --- inlined stack diagram v19-tool-bridge-27 ---
 % Editable stack placement; all original concepts retained.
 \begin{stackplacementcanvas}
 \stackrow{0}{1.1}{Validated graph|TensorRT build|compatible engine|runtime execution inside the serving system}
@@ -108,7 +106,7 @@
 
 \begin{frame}[label=v7-day06-restored-012]{Building Hardware-Specific TensorRT Plans}
 \courseIntro{A TensorRT engine built for one environment may need rebuilding when the target GPU or runtime changes.}
-\begin{mlfigure}% --- inlined from figures/day06/trt-build-flow.tikz ---
+\begin{mlfigure}%
 \mlopsReadableLabels
 \begin{tikzpicture}[node distance=5mm and 4mm, font=\sffamily\scriptsize]
   % build time
@@ -137,7 +135,6 @@
     \node[group, fit=(rt)(ctx)(exec), label={[group label,font=\sffamily\small\bfseries,anchor=north west]south west:run time}] {};
   \end{scope}
 \end{tikzpicture}
-% --- end figures/day06/trt-build-flow.tikz ---
 \end{mlfigure}
 \source{TensorRT best practices and engine compatibility documentation (Aug 2026).}
 
@@ -213,7 +210,6 @@ JetPack / DriveOS & - & hardware compatibility unsupported\\
 \courseTerms{226.85}{6.9}{With non-uniform memory access \textcolor{termKey}{\textbf{(NUMA),}} a \textcolor{termKey}{\textbf{CPU}} often accesses memory on its own socket faster than memory on another socket.}
 \end{frame}
 
-% >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-02-d06-t01}
 \begin{frame}[fragile,label=v64-code-02-d06-t01]{In Code: Providers and Engine Cache}
 \vspace*{-2bp}\courseIntro{ONNX Runtime assigns operators by provider priority and support. Reuse engines only with compatible models, settings and hardware.}
@@ -246,4 +242,3 @@ cold = time.perf_counter() - t0
 \end{columns}
 \source{\file{Code/labs/C06.1-optimization-gates/opt/ep\_ladder.py}}
 \end{frame}
-% <<< generated code frame

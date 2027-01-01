@@ -98,7 +98,6 @@
 \trainingcard[\mlopsBridgeCardHeight]{CDI describes injection}{Container Device Interface specifications describe the devices, mounts, and environment changes required by a named device.}
 \end{traininggrid}
 \par\vspace{\mlopsBridgeGap}\noindent
-% --- inlined stack diagram v19-tool-bridge-3 ---
 % Editable stack placement; all original concepts retained.
 \begin{stackplacementcanvas}
 \stackrow{0}{1.1}{GPU-enabled image + host driver|container runtime and toolkit|Container with GPU access}
@@ -193,7 +192,6 @@
 \courseTerms{204.38}{7.6}{\textcolor{termKey}{\textbf{NGC}} is \textcolor{termKey}{\textbf{NVIDIA’s}} catalog of \textcolor{termKey}{\textbf{GPU}} software and container images. A digest identifies the exact image approved for use.}
 \end{frame}
 
-% >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-02-d01-t02}
 \begin{frame}[fragile,label=v64-code-02-d01-t02]{In Code: A Two-Stage GPU Image}
 \vspace*{-2bp}\courseIntro{A two-stage build lets you compile GPU code without shipping the compiler in the runtime image.}
@@ -225,4 +223,3 @@ RUN apt-get update && apt-get install -y --no-install-recommends python3 \
 \end{columns}
 \source{\file{Code/labs/C01.1-gpu-container-isolation/docker/Dockerfile}}
 \end{frame}
-% <<< generated code frame

@@ -92,7 +92,6 @@
 \trainingcard[\mlopsBridgeCardHeight]{Order dependencies}{Install APIs and operators before their custom resources; use the selected controller’s dependency mechanisms.}
 \end{traininggrid}
 \par\vspace{\mlopsBridgeGap}\noindent
-% --- inlined stack diagram v19-tool-bridge-5 ---
 % Editable stack placement; all original concepts retained.
 \begin{stackplacementcanvas}
 \stackrow{0}{1.1}{Reviewed Git revision|Argo CD or Flux|Kubernetes resources|health and reconciliation status}
@@ -157,7 +156,6 @@
 \trainingcard[\mlopsBridgeCardHeight]{Constrain Pod specifications}{Pod Security Admission (PSA) checks Pods against namespace security rules. For violations, \textbf{enforce} blocks the Pod, \textbf{audit} marks the audit log and \textbf{warn} alerts the user.}
 \end{traininggrid}
 \par\vspace{\dimexpr\mlopsBridgeGap-1pt\relax}\noindent
-% --- inlined stack diagram v29-platform-identity-admission ---
 % Editable stack placement; all original concepts retained.
 \begin{stackplacementcanvas}
 \stackrowcompact{0.0}{0.42}{IdP|authenticated identity|authorization}
@@ -169,7 +167,6 @@
 \source{OpenID Connect Core; cert-manager documentation; Kubernetes Pod Security Admission.}
 \end{frame}
 
-% >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-06-d01-t07}
 \begin{frame}[fragile,label=v64-code-06-d01-t07]{In Code: GPU Quota per Namespace}
 \vspace*{-2bp}\courseIntro{A namespace quota limits the GPUs its workloads can request, even when the cluster has more GPUs available.}
@@ -201,4 +198,3 @@ spec:
 \end{columns}
 \source{\file{Code/labs/C01.1-gpu-container-isolation/manifests/10-quota.yaml}}
 \end{frame}
-% <<< generated code frame

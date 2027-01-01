@@ -28,7 +28,7 @@
 
 \begin{frame}[label=v7-day07-restored-048]{Matching Quantization to Serving Bottlenecks}
 \courseIntro{Choose what to quantize according to whether weights, cache memory or computation limits the service.}
-\renewcommand{\mlopsFigureMaxHeight}{.75\textheight}\begin{mlfigurefit}[1.0]% --- inlined from figures/day07/quant-decision.tikz ---
+\renewcommand{\mlopsFigureMaxHeight}{.75\textheight}\begin{mlfigurefit}[1.0]%
 \mlopsReadableLabels\begin{tikzpicture}[node distance=3mm and 6mm, font=\sffamily\scriptsize]
   \node[box=navy, align=center, minimum width=34mm] (root) {serving traffic profile?};
   \node[box=blue, align=center, minimum width=34mm, below left=5mm and 3mm of root] (lat) {latency-bound, low concurrency,\\decode-dominated};
@@ -47,7 +47,6 @@
   \draw[flow red, dashed] (kvq) -- (warn);
   \draw[flow gray] (kvq) -- (leaf);
 \end{tikzpicture}
-% --- end figures/day07/quant-decision.tikz ---
 \end{mlfigurefit}
 \courseTerms{233.33}{7.6}{\textcolor{termKey}{\textbf{W4A16}} uses 4-bit weights and 16-bit activations. \textcolor{termKey}{\textbf{W8A8}} uses 8 bits for both. Neither specifies the \textcolor{termKey}{\textbf{KV}} cache format.}
 \end{frame}
@@ -150,7 +149,6 @@ Ship the recipe and the evaluation report as one registry artifact with the chec
 }
 \end{frame}
 
-% >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-05-d07-t05}
 \begin{frame}[fragile,label=v64-code-05-d07-t05]{In Code: Precision Options per GPU}
 \mlopsCodeProfile{size6p6on7p6}
@@ -172,4 +170,3 @@ BYTES = {"bf16": 2.0, "fp8": 1.0, "int8-w8a8": 1.0, "int4-awq": 0.5}
 \end{columns}
 \source{\file{Code/labs/C07.1-llm-serving/plan/placement.py}}
 \end{frame}
-% <<< generated code frame

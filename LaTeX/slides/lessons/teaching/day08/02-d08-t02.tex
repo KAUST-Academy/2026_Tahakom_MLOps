@@ -34,7 +34,6 @@ Fits enrichment, document and vision pipelines, batch scoring, and agent workflo
 \trainingcard[\mlopsBridgeCardHeight]{Track consumer progress}{Consumer groups track their progress through assigned partitions. Recovery depends on which records are replayed and how the sink handles them.}
 \end{traininggrid}
 \par\vspace{\mlopsBridgeGap}\noindent
-% --- inlined stack diagram v19-tool-bridge-35 ---
 % Editable stack placement; all original concepts retained.
 \begin{stackplacementcanvas}
 \stackrow{0}{0.76}{Producers|broker partition logs|consumers}
@@ -96,7 +95,6 @@ Fits enrichment, document and vision pipelines, batch scoring, and agent workflo
 \endgroup
 \end{frame}
 
-% >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-02-d08-t02}
 \begin{frame}[fragile,label=v64-code-02-d08-t02]{In Code: At-Least-Once with a DLQ}
 \courseIntro{Confirm every prediction, retry and dead-letter delivery before committing input offsets.}
@@ -128,4 +126,3 @@ bus.commit()  # only after process_batch confirms all deliveries
 \source{\file{Code/capstone/services/stream.py}}
 \courseTerms{226.83}{7.6}{A dead-letter queue \textcolor{termKey}{\textbf{(DLQ)}} holds failed messages for investigation. Deduplicate replayed outputs by \inlinecode{message\_id}.}
 \end{frame}
-% <<< generated code frame

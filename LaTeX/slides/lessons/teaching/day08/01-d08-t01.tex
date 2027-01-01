@@ -100,7 +100,6 @@ LLM serving is the exception: the KV cache is \emph{soft} state that is expensiv
 \courseTerms{209.50}{7.6}{completed requests or successful ones.}
 \end{frame}
 
-% >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-01-d08-t01}
 \begin{frame}[fragile,label=v64-code-01-d08-t01]{In Code: Ingress with a Circuit Breaker}
 \courseIntro{A circuit breaker lets the ingress stop calling an unhealthy prediction service while it recovers.}
@@ -131,4 +130,3 @@ async def predict_upstream(texts: list[str]) -> list[dict]:
 \end{columns}
 \source{\file{Code/labs/C08.1-tiers-and-caching/tiers/ingress.py}}
 \end{frame}
-% <<< generated code frame

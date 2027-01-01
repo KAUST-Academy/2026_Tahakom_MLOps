@@ -18,11 +18,6 @@
 \usefonttheme{professionalfonts}
 \RequirePackage{mlops-fonts}
 
-% Dedicated learner checkpoint frames opt into a shared badge and safe body offset.
-\newif\ifmlopsCheckpoint
-\define@key{beamerframe}{checkpoint}[true]{%
-  \ifstrequal{#1}{true}{\mlopsCheckpointtrue}{\mlopsCheckpointfalse}}
-\BeforeBeginEnvironment{frame}{\mlopsCheckpointfalse}
 
 % Optional frames: reading material, skipped in class when the day runs short.
 % \begin{frame}[label=...,optional]{...} puts an "Optional" tag in the footer,
@@ -135,19 +130,11 @@
     \node[anchor=east,inner sep=0pt] at
       ([xshift=-\mlopsMargin,yshift=-\mlopsHeaderCenter]current page.north east)
       {\brandlogos{\mlopsHeaderLogoHeight}};
-    \ifmlopsCheckpoint
-      \node[anchor=north east,inner sep=\mlopsCheckpointTagPadding,
-        rounded corners=\mlopsCardRadius,fill=mlSky!8,text=mlBlue,
-        font=\sffamily\bfseries\mlopsfont{checkpoint-label}] at
-        ([xshift=-\mlopsMargin,yshift=-\mlopsCheckpointTagTop]current page.north east)
-        {Checkpoint};
-    \fi
     \draw[mlSky,line width=0.7pt]
       ([xshift=\mlopsMargin,yshift=-\mlopsHeaderRule]current page.north west) --
       ([xshift=-\mlopsMargin,yshift=-\mlopsHeaderRule]current page.north east);
   \end{tikzpicture}%
   \vspace*{\mlopsHeaderReserve}%
-  \ifmlopsCheckpoint\vspace*{\mlopsCheckpointHeaderReserve}\fi%
   \ifx\insertframesubtitle\@empty\else
     {\usebeamerfont{framesubtitle}\usebeamercolor[fg]{framesubtitle}\insertframesubtitle\par}%
   \fi

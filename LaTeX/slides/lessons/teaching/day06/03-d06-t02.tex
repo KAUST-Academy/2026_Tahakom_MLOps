@@ -45,8 +45,8 @@
 
 \begin{frame}[label=v7-day06-restored-017]{Navigating Inference Precision Tradeoffs}
 \courseIntro{Compare how number formats allocate bits to understand which values they can represent accurately.}
-\begin{mlfigure}% --- inlined from figures/day06/slide-numeric-formats.tikz ---
-% Slide variant of day06/numeric-formats.tikz: the block-scale annotations are
+\begin{mlfigure}%
+% The block-scale annotations are
 % shortened and the two right-hand columns shifted so nothing overlaps when the
 % picture is scaled into a 16:9 frame. Same content and styles.
 \mlopsReadableLabels
@@ -102,7 +102,6 @@
   % width guides
   \draw[mlGray!60, line width=0.3pt] (0,4) -- (32,4); \node[lbl] at (16,5.8) {32 bits};
 \end{tikzpicture}
-% --- end figures/day06/slide-numeric-formats.tikz ---
 \end{mlfigure}
 \source{Micikevicius et al., FP8 formats (2022); OCP Microscaling spec; NVIDIA, Introducing NVFP4 (June 24, 2025).}
 \courseTerms{204.15}{7.25}{\textcolor{termKey}{\textbf{FP8}} \textcolor{termKey}{\textbf{E4M3}} uses four exponent bits and three fraction bits. \textcolor{termKey}{\textbf{E5M2}} uses five and two for greater range but less precision.}
@@ -313,7 +312,6 @@
 \endgroup
 \end{frame}
 
-% >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-03-d06-t02}
 \begin{frame}[fragile,label=v64-code-03-d06-t02]{In Code: Static INT8 with Exclusions}
 \courseIntro{Quantizing selected operations lets you test INT8 inference while retaining higher precision where the model needs it.}
@@ -339,4 +337,3 @@ class Reader(CalibrationDataReader):
 \end{columns}
 \source{\file{Code/labs/C06.1-optimization-gates/opt/quantize.py}}
 \end{frame}
-% <<< generated code frame

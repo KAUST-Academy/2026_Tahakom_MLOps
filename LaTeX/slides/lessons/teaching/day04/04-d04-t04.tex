@@ -28,7 +28,7 @@ When human approval is required, record the approver's identity and decision in 
 
 \begin{frame}[label=v7-day04-core-145]{Combining Retraining Triggers and Gates}
 \courseIntro{Follow each trigger through validation and evaluation to see when a candidate needs human review.}
-\begin{mlfigurefit}[0.69]% --- inlined from figures/day04/ct-triggers.tikz ---
+\begin{mlfigurefit}[0.69]%
 \renewcommand{\scriptsize}{\fontsize{8.15bp}{9bp}\selectfont}
 \begin{tikzpicture}[font=\sffamily\scriptsize]
   % triggers
@@ -54,7 +54,6 @@ When human approval is required, record the approver's identity and decision in 
   \draw[flow] (gate) -- node[edge label,right=1mm]{Review required} (human);
   \draw[flow red] ([yshift=-2mm]gate.west) -- ++(-4mm,0) |- node[edge label,pos=.75,above=1mm]{Failed checks} (rej.east);
 \end{tikzpicture}
-% --- end figures/day04/ct-triggers.tikz ---
 \end{mlfigurefit}
 \source{Synthesized from Google MLOps Level 1, TFX Evaluator, and Databricks CT workflow patterns (2026).}
 \end{frame}
@@ -71,7 +70,6 @@ When human approval is required, record the approver's identity and decision in 
 \trainingcard[\mlopsBridgeCardHeight]{Bound the run}{Declare dependencies, concurrency, deadlines, and artifact identities so retries cannot create uncontrolled training work.}
 \end{traininggrid}
 \par\vspace{\mlopsBridgeGap}\noindent
-% --- inlined stack diagram v19-tool-bridge-21 ---
 % Editable stack placement; all original concepts retained.
 \begin{stackplacementcanvas}
 \stackrow{0}{1.1}{Schedule or event|Workflow submission|task Pods|validation, training, evaluation, and promotion evidence}
@@ -113,7 +111,6 @@ Anything else stops at \inlinecode{@challenger} for a human: architecture change
 
 \end{frame}
 
-% >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-04-d04-t04}
 \begin{frame}[fragile,label=v64-code-04-d04-t04]{In Code: Drift Alert to Retraining}
 \courseIntro{A drift alert can request retraining without authorizing deployment of the resulting model.}
@@ -141,4 +138,3 @@ Anything else stops at \inlinecode{@challenger} for a human: architecture change
 \end{columns}
 \source{\file{Code/platform/helm-values/kube-prometheus-stack.yaml}}
 \end{frame}
-% <<< generated code frame

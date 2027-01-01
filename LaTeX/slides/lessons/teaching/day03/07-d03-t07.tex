@@ -137,7 +137,6 @@ Implement release checks in code, tag the model version with the results, and ha
 \source{\href{https://docs.langchain.com/oss/python/langgraph/persistence}{LangGraph state}; \href{https://docs.langchain.com/oss/python/langgraph/use-time-travel}{replay}; \href{https://docs.crewai.com/en/concepts/flows}{CrewAI}; \href{https://docs.dify.ai/en/cloud/use-dify/nodes/agent}{Dify}.}
 \end{frame}
 
-% >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-07-d03-t07}
 \begin{frame}[fragile,label=v64-code-07-d03-t07]{In Code: Promotion Moves Aliases}
 \courseIntro{Moving a registry alias changes which version the name resolves to without changing the stored artifacts.}
@@ -167,4 +166,3 @@ client.set_model_version_tag(MODEL_NAME, chal.version, "promoted_by", a.approved
 \end{columns}
 \source{\file{Code/labs/C04.1-gated-registry-release/ci/promote.py}}
 \end{frame}
-% <<< generated code frame

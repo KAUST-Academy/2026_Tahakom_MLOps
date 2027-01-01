@@ -157,7 +157,6 @@
 \trainingcard[\mlopsBridgeCardHeight]{Retrieve for serving}{Online retrieval reads materialized entity values; processing and materialization jobs must keep those values current.}
 \end{traininggrid}
 \par\vspace{\mlopsBridgeGap}\noindent
-% --- inlined stack diagram v19-tool-bridge-10 ---
 % Editable stack placement; all original concepts retained.
 \begin{stackplacementcanvas}
 \stackrow{0}{1.1}{Feature computation|offline data and materialization|Feast retrieval interfaces|training or online prediction}
@@ -191,7 +190,6 @@
 
 \end{frame}
 
-% >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-04-d02-t03}
 \begin{frame}[fragile,label=v64-code-04-d02-t03]{In Code: A Feast Feature View}
 \courseIntro{A Feast feature view specifies which historical values are eligible for each entity at a given prediction time.}
@@ -222,4 +220,3 @@ customer_activity = FeatureView(
 \source{\file{Code/capstone/features/feature\_repo/definitions.py}}
 \courseTerms{218.83}{7.6}{Time to live \textcolor{termKey}{\textbf{(TTL)}} limits how far back Feast looks for a matching feature value when building historical training data.}
 \end{frame}
-% <<< generated code frame

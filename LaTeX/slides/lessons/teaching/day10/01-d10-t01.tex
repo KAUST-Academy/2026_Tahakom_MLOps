@@ -10,7 +10,7 @@
 
 \begin{frame}[label=v7-day10-core-364]{Separating Model Deployment from Release}
 \courseIntro{A new version can run before it serves users. Compare when each strategy sends traffic to it and how to switch back.}
-\begin{mlfigure}% --- inlined from figures/day10/deployment-strategies.tikz ---
+\begin{mlfigure}%
 \begin{tikzpicture}[node distance=5mm and 5mm, font=\sffamily\scriptsize]
   \node[box=teal, wide, minimum height=17.8mm] (shadow) {shadow / dark launch\\Mirror requests.\\Compare predictions offline.\\Discard shadow responses.};
   \node[box=blue, wide, minimum height=17.8mm, right=of shadow] (canary) {canary\\1-5-25-50\,\%\\metric gates};
@@ -31,7 +31,6 @@
     node[edge label, font=\sffamily\fontsize{9.6bp}{10.5bp}\selectfont, pos=0.5]{Exposure and capacity depend on routing, readiness and recovery resources};
   \node[note, font=\sffamily\fontsize{9.6bp}{10.5bp}\selectfont, below=13mm of bg, align=center] {A/B tests and bandits are experiments on a business KPI,\\not safety mechanisms: sticky cohorts, weeks, statistical power};
 \end{tikzpicture}
-% --- end figures/day10/deployment-strategies.tikz ---
 \end{mlfigure}
 \begin{itemize}
   \item Every strategy answers two questions: how much of the user base a bad version reaches, and what containment costs
@@ -61,7 +60,7 @@ A canary gate must be measurable inside the pause window. If the metric needs 45
 
 \begin{frame}[label=v7-day10-core-368]{Operating Progressive Delivery Feedback Loops}
 \courseIntro{Follow a traffic increase from its Git revision through metric checks to the decision to advance or abort.}
-\begin{mlfigure}% --- inlined from figures/day10/canary-loop.tikz ---
+\begin{mlfigure}%
 \begin{tikzpicture}[x=1mm,y=-1mm,
   cell/.style={inner sep=2pt,minimum height=9mm,font=\sffamily\fontsize{8bp}{9.12bp}\selectfont,align=center},
   flow/.append style={-{Stealth[length=1.75mm,width=1.25mm]},line width=.67pt}]
@@ -92,7 +91,6 @@ A canary gate must be measurable inside the pause window. If the metric needs 45
   \draw[flow teal] ([xshift=7mm]p.north) -- node[edge label,right]{Results} ([xshift=7mm]ar.south);
 \node[note] at (60,55) {Evaluate success rate, p95 latency and uncertain predictions separately before increasing exposure.};
 \end{tikzpicture}
-% --- end figures/day10/canary-loop.tikz ---
 \end{mlfigure}
 \end{frame}
 
@@ -143,7 +141,6 @@ A canary gate must be measurable inside the pause window. If the metric needs 45
 \source{DORA metrics (2026)}
 \end{frame}
 
-% >>> phase2 content
 \mlopsFrameContext{v64-d10-strategies}
 \begin{frame}[label=v64-d10-strategies]{Choosing a Rollout Strategy}
 \courseIntro{Compare how many users each strategy exposes to a faulty release and what it takes to restore the previous version.}\vspace{3bp}
@@ -203,9 +200,7 @@ strategy:
 \end{columns}
 \source{\file{Code/labs/C10.1-canary-rollback/rollouts/analysis-preview.yaml} + deployment-rolling.yaml + rollout-bluegreen.yaml.}
 \end{frame}
-% <<< phase2 content
 
-% >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-01-d10-t01}
 \begin{frame}[fragile,label=v64-code-01-d10-t01]{In Code: A Canary Rollout with Analysis}
 \courseIntro{Analysis starts at step 1 during the two-minute pause at 10\%. An abort routes traffic back to the stable version.}
@@ -237,4 +232,3 @@ strategy:
 \end{columns}
 \source{\file{Code/labs/C10.1-canary-rollback/rollouts/rollout.yaml}}
 \end{frame}
-% <<< generated code frame

@@ -11,7 +11,6 @@
 \begin{frame}[label=v7-day05-restored-064]{Increasing Throughput with Dynamic Batching}
 \courseIntro{An available instance starts a batch when four requests are queued or the oldest has waited 2 ms. A busy instance can delay execution further.}
 \begin{mlfigure}[0.92]
-% --- inlined from figures/day05/dynamic-batching-timeline.tikz ---
 \begin{tikzpicture}[x=1.05cm,y=1cm,font=\sffamily\scriptsize]
   \draw[timeline,-{Stealth[length=2mm]}] (0,0)--(11.6,0) node[right,lbl dark]{ms};
   \foreach \x in {0,1,...,11}{
@@ -33,7 +32,6 @@
   \draw[mlAmber!80!black,{Bar}-{Bar}] (7,3.88)--(9,3.88) node[midway,above,lbl dark,fill=white,inner sep=1pt]{2 ms limit};
   \draw[mlGray!50,dashed] (-1.9,2.43)--(11.2,2.43);
 \end{tikzpicture}
-% --- end figures/day05/dynamic-batching-timeline.tikz ---
 
 \end{mlfigure}
 {\trainingfont Illustrative execution times for 2, 3 and 4 requests are 1.8, 2.5 and 3 ms. With two instances, requests 11 and 12 wait until 9 ms and run together.\par}
@@ -198,7 +196,6 @@
 \courseTerms{220.64}{7.6}{independently of responses.}
 \end{frame}
 
-% >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-06-d05-t06}
 \begin{frame}[fragile,label=v64-code-06-d05-t06]{In Code: A Deadline-Aware Batcher}
 \courseIntro{The batcher collects requests until it reaches its size target or the timer expires, then checks individual deadlines.}
@@ -227,4 +224,3 @@ while size < cfg["max_batch"]:
 \end{columns}
 \source{\file{Code/src/mlopslab/serve.py}}
 \end{frame}
-% <<< generated code frame

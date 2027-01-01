@@ -45,7 +45,7 @@ The serving techniques covered earlier on Day 7 support each model call. AgentOp
 
 \begin{frame}[label=v7-day07-core-267]{Separating Agent Workers from State}
 \courseIntro{Store task progress outside the worker Pod so another worker can resume after a restart or an approval pause.}
-\begin{mlfigure}% --- inlined from figures/day07/agent-runtime.tikz ---
+\begin{mlfigure}%
 \begin{tikzpicture}[x=1mm,y=1mm,
   unit/.style={font=\sffamily\fontsize{9.8bp}{10.3bp}\selectfont,align=center,inner sep=3pt},
   edge label/.append style={font=\sffamily\fontsize{10.8bp}{11bp}\selectfont}]
@@ -163,7 +163,7 @@ Letta (MemGPT) & core / recall / archival tiers managed by the agent & self-mana
 
 \begin{frame}[label=v7-day07-core-276]{Tracing Agent Tasks and Operations}
 \courseIntro{Trace one task across model and tool calls to identify which operations account for its latency and cost.}
-\begin{mlfigurefit}[0.84]% --- inlined from figures/day07/agent-trace-tree.tikz ---
+\begin{mlfigurefit}[0.84]%
 \begin{tikzpicture}[x=1mm,y=-1mm,
   cell/.style={inner sep=2pt,minimum height=7mm,font=\sffamily\fontsize{7.6bp}{8.66bp}\selectfont,align=center},
   flow/.append style={-{Stealth[length=1.75mm,width=1.25mm]},line width=.67pt}]
@@ -182,7 +182,6 @@ Letta (MemGPT) & core / recall / archival tiers managed by the agent & self-mana
 \coordinate (trunk) at (-10,3); \draw[link] (trunk) -- (-10,55);
 \foreach \n in {s1,s2,s3,s4,s5,s6}{\draw[flow thin] (trunk |- \n.west) -- (\n.west);}
 \end{tikzpicture}
-% --- end figures/day07/agent-trace-tree.tikz ---
 \end{mlfigurefit}
 \begin{itemize}
   \item Sum tokens across the three model calls. Limit trace sampling, access and retention.
@@ -207,7 +206,6 @@ Letta (MemGPT) & core / recall / archival tiers managed by the agent & self-mana
 \endgroup
 \end{frame}
 
-% >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-09-d07-t09}
 \begin{frame}[fragile,label=v64-code-09-d07-t09]{In Code: Idempotent Tools, Human Approval}
 \vspace*{-2bp}\courseIntro{A tool call may be retried after approval, so check both authorization and whether the action has already occurred.}
@@ -239,4 +237,3 @@ Letta (MemGPT) & core / recall / archival tiers managed by the agent & self-mana
 \end{columns}
 \source{\file{Code/labs/C07.2-agent-operations/agent/agent.py}}
 \end{frame}
-% <<< generated code frame

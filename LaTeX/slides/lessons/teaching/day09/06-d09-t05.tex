@@ -11,7 +11,6 @@
 \begin{frame}[label=v7-day09-core-351]{Understanding Distribution Changes Behind Drift}
 \courseIntro{First identify which distribution changed. Then determine whether you can detect the change from inputs alone or need outcome labels.}
 \begin{mlfigure}\begin{adjustbox}{max totalheight=0.66\textheight}%
-% --- inlined from figures/day09/drift-taxonomy.tikz ---
 \begin{tikzpicture}[node distance=6mm and 10mm, font=\sffamily\scriptsize]
   \node[box=navy, minimum width=40mm] (joint) {joint $P(X,Y) = P(Y\mid X)\,P(X) = P(X\mid Y)\,P(Y)$};
   \node[box=blue, small, minimum width=36mm, below left=8mm and 4mm of joint] (cov) {covariate / data drift\\$P(X)$ changes, $P(Y\mid X)$ stable\\new market, campaign mix\\detectable without labels};
@@ -30,7 +29,6 @@
   \end{scope}
   \node[lbl dark, below=3mm of g, align=center] {drift is a \emph{diagnostic}; the alertable quantity is performance (realized, estimated) or a KPI guardrail};
 \end{tikzpicture}
-% --- end figures/day09/drift-taxonomy.tikz ---
 \end{adjustbox}\end{mlfigure}
 \source{Evidently and Alibi Detect documentation (August 2026).}
 
@@ -81,7 +79,6 @@ MMD (RBF, permutation) & multivariate and embeddings, $p < 0.05$ & kernel bandwi
 \begin{frame}[label=v7-day09-core-354]{Turning Drift Scores into Decisions}
 \courseIntro{A drift score should trigger a defined investigation before the team decides whether to retrain.}
 \begin{mlfigure}\begin{adjustbox}{max totalheight=0.66\textheight}%
-% --- inlined from figures/day09/drift-playbook.tikz ---
 \begin{tikzpicture}[x=1mm,y=-1mm,
   cell/.style={inner sep=2pt,minimum height=9mm,font=\sffamily\fontsize{8bp}{9.12bp}\selectfont,align=center},
   flow/.append style={-{Stealth[length=1.75mm,width=1.25mm]},line width=.67pt}]
@@ -108,7 +105,6 @@ MMD (RBF, permutation) & multivariate and embeddings, $p < 0.05$ & kernel bandwi
   \draw[flow dashed] (reset.west) -- ++(-5mm,0) |- (ref.west);
 \node[note] at (62,52) {Check schema, nulls and freshness immediately. Calibrate drift thresholds by feature and sample size.};
 \end{tikzpicture}
-% --- end figures/day09/drift-playbook.tikz ---
 \end{adjustbox}\end{mlfigure}
 \end{frame}
 
@@ -141,7 +137,6 @@ Versioned reference; seasonality-aligned windows with a minimum $N$; importance-
 \end{referencecanvas}
 \end{frame}
 
-% >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-06-d09-t05}
 \begin{frame}[fragile,label=v64-code-06-d09-t05]{In Code: Comparing PSI and Jensen–Shannon Distance}
 \vspace*{-2bp}\courseIntro{Compare the same bins in two distributions to measure how far the observed data has moved from its reference.}
@@ -172,4 +167,3 @@ def js_distance(p: np.ndarray, q: np.ndarray) -> float:
 \end{columns}
 \source{\file{Code/src/mlopslab/metrics.py}}
 \end{frame}
-% <<< generated code frame

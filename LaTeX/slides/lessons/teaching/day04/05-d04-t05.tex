@@ -18,7 +18,6 @@
 \trainingcard[\mlopsBridgeCardHeight]{Decide from evidence}{The rollout controller uses analysis results and policy to promote, pause, or abort the rollout. The routing infrastructure applies supported traffic changes.}
 \end{traininggrid}
 \par\vspace{\mlopsBridgeGap}\noindent
-% --- inlined stack diagram v19-tool-bridge-22 ---
 % Editable stack placement; all original concepts retained.
 \begin{stackplacementcanvas}
 \stackrow{0}{1.1}{Git revision|Argo CD reconciliation|Rollout controller|traffic exposure and analysis|promote or abort}
@@ -51,7 +50,7 @@
 
 \begin{frame}[label=v7-day04-core-148]{Promoting Model Releases Through Git}
 \courseIntro{Track the approved artifact from Git to the cluster. Each rollout wave updates a group of targets, here one region at a time.}
-\begin{mlfigurefit}[0.78]% --- inlined from figures/day04/gitops-promotion.tikz ---
+\begin{mlfigurefit}[0.78]%
 \begin{tikzpicture}[font=\sffamily\scriptsize]
   \node[comp, small, text width=24mm] (ci) at (0mm,0mm) {CI: build image,\\scan, attest, sign};
   \node[box=sky, small, text width=26mm] (pr1) at (32mm,0mm) {bot PR: bump digest\\+ model version\\in envs/staging};
@@ -69,7 +68,6 @@
   \draw[flow] (pr2) -- (argo2);
   \draw[flow] (argo2.west) -- ++(-6mm,0) |- (eu.east); \draw[flow] (argo2.west) -- ++(-6mm,0) |- (us.east); \draw[flow] (argo2.west) -- ++(-6mm,0) |- (ap.east);
 \end{tikzpicture}
-% --- end figures/day04/gitops-promotion.tikz ---
 \end{mlfigurefit}
 \source{Argo CD 3.5 (Source Hydrator beta, ApplicationSets); Kargo (Akuity, Apache-2.0), 2026.}
 \end{frame}
@@ -137,7 +135,6 @@
 \end{referencecanvas}
 \end{frame}
 
-% >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-05-d04-t05}
 \begin{frame}[fragile,label=v64-code-05-d04-t05]{In Code: GitOps Owns the Serving Release}
 \vspace*{-2bp}\courseIntro{A GitOps controller needs an explicit reference to the serving configuration it should deploy and keep in sync.}
@@ -169,4 +166,3 @@ spec:
 \end{columns}
 \source{\file{Code/labs/C04.2-gpu-infrastructure-delivery/argocd/application.yaml}}
 \end{frame}
-% <<< generated code frame

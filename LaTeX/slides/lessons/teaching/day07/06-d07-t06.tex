@@ -172,7 +172,6 @@ Ideal BF16 KV token pool & no fit & 387.6k & 156.9k\\
 }
 \end{frame}
 
-% >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-06-d07-t06}
 \begin{frame}[fragile,label=v64-code-06-d07-t06]{In Code: Tensor vs. Data Parallelism on Two GPUs}
 \courseIntro{Two GPUs can split one model or serve independent copies, with different effects on latency and throughput.}
@@ -196,4 +195,3 @@ kubectl -n team-a rollout status deploy/vllm-qwen3 --timeout=15m
 \source{\file{Code/labs/C07.1-llm-serving/manifests/vllm-tp2-vs-dp2.md}}
 \courseTerms{182.88}{7.6}{\textcolor{termKey}{\textbf{DP2}} runs two independent data-parallel replicas. \textcolor{termKey}{\textbf{TP2}} divides one replica’s tensor operations between two \textcolor{termKey}{\textbf{GPUs.}}}
 \end{frame}
-% <<< generated code frame

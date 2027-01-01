@@ -53,7 +53,6 @@ Ranking models by aggregate score, then discovering the license forbids your use
 \trainingcard[\mlopsBridgeWideHeight]{Separate application controls}{The gateway enforces access and routing policies. The application coordinates retrieval and tool calls, and the serving engine runs the model.}
 \end{traininggrid}
 \par\vspace{\mlopsBridgeGap}\noindent
-% --- inlined stack diagram v19-tool-bridge-30 ---
 % Editable stack placement; all original concepts retained.
 \begin{stackplacementcanvas}
 \stackrow{0}{1.1}{Application and gateway|LLM serving engine|model kernels and GPU memory}
@@ -99,7 +98,6 @@ Image pull plus weight load runs 8-15 minutes unmitigated. Netflix materializes 
 \end{casestudy}
 \end{frame}
 
-% >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-01-d07-t01}
 \begin{frame}[fragile,label=v64-code-01-d07-t01]{In Code: Configuring a vLLM Deployment}
 \courseIntro{The deployment settings determine which model vLLM loads and how much GPU memory remains for active requests.}
@@ -129,4 +127,3 @@ readinessProbe: {httpGet: {path: /health, port: http}, periodSeconds: 5, failure
 \end{columns}
 \source{\file{Code/labs/C07.1-llm-serving/manifests/vllm-l4.yaml}}
 \end{frame}
-% <<< generated code frame

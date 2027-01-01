@@ -186,7 +186,6 @@ Evolution & Hidden partitioning; schema and partition evolution & Schema enforce
 \courseTerms{219.95}{7.6}{Google Cloud Storage \textcolor{termKey}{\textbf{(GCS)}} stores objects. The table format describes how files and metadata form a consistent table.}
 \end{frame}
 
-% >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-03-d02-t02}
 \begin{frame}[fragile,label=v64-code-03-d02-t02]{In~Code:~Replaying a~Stream~with~Bursts}
 \vspace*{-2bp}\courseIntro{A replayable event stream lets you test how a consumer handles bursts without waiting for live traffic.}
@@ -218,9 +217,7 @@ def replay(bus, rate: float, burst: float | None, seconds: float, split: str = "
 \end{columns}
 \source{\file{Code/capstone/services/stream.py}}
 \end{frame}
-% <<< generated code frame
 
-% >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-03-d02-t02-2}
 \begin{frame}[fragile,label=v64-code-03-d02-t02-2]{In Code: Committing Offsets After Writing Data}
 \courseIntro{Committing an offset before its output is durable can cause a consumer to skip work after a restart.}
@@ -245,4 +242,3 @@ def replay(bus, rate: float, burst: float | None, seconds: float, split: str = "
 \end{columns}
 \source{\file{Code/labs/C02.1-reproducible-pipeline/streaming/ingest.py}}
 \end{frame}
-% <<< generated code frame
