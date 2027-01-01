@@ -9,16 +9,27 @@
 \mlopsFrameContext{v7-day01-core-029}
 
 \begin{frame}[label=v7-day01-core-029]{Establishing Platform Security Baselines}
-\begingroup
-\overviewstyle
-\overviewlead{Limit workload permissions and verify that the platform allows authorized requests and rejects unauthorized ones.}
-\begin{traininggrid}{2}
-\trainingcard[\mlopsCardGridHeight]{Least privilege}{Apply least privilege to service accounts and deployment identities.}
-\trainingcard[\mlopsCardGridHeight]{Runtime isolation}{Restrict container privileges and set a default-deny network posture.}
-\trainingcard[\mlopsCardGridHeight]{Credential handling}{Keep credentials outside images, manifests, and logs.}
-\trainingcard[\mlopsCardGridHeight]{Policy verification}{Verify the policy with an allowed request and a denied request.}
-\end{traininggrid}
-\endgroup
+\begin{referencecanvas}
+\toolLead{Test the permissions a workload needs and verify that other operations are blocked.}
+\fill[refPale,rounded corners=2.5pt] (0.00,0.63) rectangle +(7.18,1.64);
+\node[ref text,align=flush left,font=\toolBodyFont,text=refMuted,text width=6.80cm] at (0.19,0.78) {{\toolHeadFont\color{refPurpleInk}Least privilege}\mlopsCardBreak Allow the monitoring account to read Jobs only. Run the checks below as that account in the \texttt{training} namespace.};
+\fill[refPale,rounded corners=2.5pt] (7.42,0.63) rectangle +(7.18,1.64);
+\node[ref text,align=flush left,font=\toolBodyFont,text=refMuted,text width=6.80cm] at (7.61,0.78) {{\toolHeadFont\color{refPurpleInk}Runtime isolation}\mlopsCardBreak Run as non-root. Block privilege escalation, drop unused capabilities and allow only required traffic.};
+\fill[refPale,rounded corners=2.5pt] (0.00,2.44) rectangle +(7.18,1.64);
+\node[ref text,align=flush left,font=\toolBodyFont,text=refMuted,text width=6.80cm] at (0.19,2.59) {{\toolHeadFont\color{refPurpleInk}Credential handling}\mlopsCardBreak Use workload identity for temporary read-only access to training data. Keep keys out of images, Git and logs.};
+\fill[refPale,rounded corners=2.5pt] (7.42,2.44) rectangle +(7.18,1.64);
+\node[ref text,align=flush left,font=\toolBodyFont,text=refMuted,text width=6.80cm] at (7.61,2.59) {{\toolHeadFont\color{refPurpleInk}Policy verification}\mlopsCardBreak Use an identity allowed to create Pods. Confirm the intended admission policy blocks a noncompliant Pod. Test networking separately.};
+\node[anchor=north west,inner sep=0pt,text=refInk,font=\toolBodyFont] at (0.00,4.25) {%
+  \def\mlopsTablePadding{0pt}%
+  \begin{tabular}{>{\centering\arraybackslash}m{9.98cm}>{\centering\arraybackslash}m{4.62cm}}
+    \rowcolor{refSkyPale}\rule[-.11cm]{0pt}{0.327cm}\textbf{Authorization check} & \textbf{Expected result} \\
+    \rowcolor{dgCloud!65}\rule[-.11cm]{0pt}{0.327cm}\texttt{kubectl auth can-i get jobs -n training} & \textcolor{refGreenInk}{\textbf{Yes}} \\
+    \rowcolor{dgCloud!30}\rule[-.11cm]{0pt}{0.327cm}\texttt{kubectl auth can-i get secrets -n training} & \textbf{No} \\
+    \rowcolor{dgCloud!65}\rule[-.11cm]{0pt}{0.327cm}\texttt{kubectl auth can-i list secrets -n training} & \textbf{No} \\
+    \rowcolor{dgCloud!30}\rule[-.11cm]{0pt}{0.327cm}\texttt{kubectl auth can-i watch secrets -n training} & \textbf{No} \\
+    \rowcolor{dgCloud!65}\rule[-.11cm]{0pt}{0.327cm}\texttt{kubectl auth can-i patch deployments -n training} & \textbf{No} \\
+  \end{tabular}};
+\end{referencecanvas}
 \end{frame}
 
 \mlopsFrameContext{v7-day01-core-030}
@@ -83,21 +94,28 @@
 \mlopsFrameContext{v19-tool-bridge-5}
 
 \begin{frame}[label=v19-tool-bridge-5]{GitOps Cluster Reconciliation}
-\begingroup
-\overviewstyle
-\overviewlead{After deployment or a manual change, reconcile the cluster with the reviewed configuration.}
-\begin{traininggrid}{3}
-\trainingcard[\mlopsBridgeCardHeight]{Store desired state}{Git records the reviewed Kubernetes configuration for each environment.}
-\trainingcard[\mlopsBridgeCardHeight]{Reconcile with a controller}{Argo CD and Flux are GitOps delivery controllers that compare declared state with the running cluster.}
-\trainingcard[\mlopsBridgeCardHeight]{Order dependencies}{Install APIs and operators before their custom resources; use the selected controller’s dependency mechanisms.}
-\end{traininggrid}
-\par\vspace{\mlopsBridgeGap}\noindent
-% Editable stack placement; all original concepts retained.
-\begin{stackplacementcanvas}
-\stackrow{0}{1.1}{Reviewed Git revision|Argo CD or Flux|Kubernetes resources|health and reconciliation status}
-\end{stackplacementcanvas}
-\par
-\endgroup
+\begin{referencecanvas}
+\toolLead{A manual edit cuts a Deployment from three replicas to one. How does GitOps correct this drift?}
+\fill[refPale,rounded corners=2.5pt] (0.00,0.85) rectangle +(4.68,2.56);
+\node[ref text,align=flush left,font=\toolBodyFont,text=refMuted,text width=4.30cm] at (0.19,1.00) {{\toolHeadFont\color{refPurpleInk}Store desired state}\mlopsCardBreak A reviewed Git commit sets three replicas, an approved image digest and resource limits. Git records when each setting changed.};
+\fill[refPale,rounded corners=2.5pt] (4.96,0.85) rectangle +(4.68,2.56);
+\node[ref text,align=flush left,font=\toolBodyFont,text=refMuted,text width=4.30cm] at (5.15,1.00) {{\toolHeadFont\color{refPurpleInk}Reconcile with a controller}\mlopsCardBreak Argo CD or Flux compares the live count with Git. With automatic drift correction enabled, the controller restores the desired count to three.};
+\fill[refPale,rounded corners=2.5pt] (9.92,0.85) rectangle +(4.68,2.56);
+\node[ref text,align=flush left,font=\toolBodyFont,text=refMuted,text width=4.30cm] at (10.11,1.00) {{\toolHeadFont\color{refPurpleInk}Order dependencies}\mlopsCardBreak Install KServe Custom Resource Definitions (CRDs). Deploy the controller and wait for its webhooks to be ready before creating an InferenceService.};
+\node[dg panel,dg role=dgSand,align=center,font=\toolNodeFont,inner sep=1pt,minimum width=2.08cm,minimum height=0.93cm] (git) at (1.06,5.02) {\textbf{Git revision}\\3 replicas};
+\node[dg panel,dg role=dgLilac,align=center,font=\toolNodeFont,inner sep=1pt,minimum width=2.56cm,minimum height=0.93cm] (controller) at (3.96,5.02) {\textbf{GitOps controller}\\Argo CD or Flux};
+\node[dg panel,dg role=dgIce,align=center,font=\toolNodeFont,inner sep=1pt,minimum width=2.79cm,minimum height=0.93cm] (deploy) at (9.63,5.02) {\textbf{Deployment}\\1 replica after edit};
+\node[dg panel,dg role=dgMist,align=center,font=\toolNodeFont,inner sep=1pt,minimum width=2.79cm,minimum height=0.48cm] (manual) at (9.63,3.92) {Manual edit to 1};
+\node[dg panel,dg role=dgMint,align=center,font=\toolNodeFont,inner sep=1pt,minimum width=3.05cm,minimum height=0.93cm] (ready) at (13.05,5.02) {\textbf{Recovery verified}\\3 Pods are ready};
+\draw[tool arrow] (git.east) -- (controller.west);
+\draw[tool control] (manual.south) -- (deploy.north);
+\draw[tool arrow] ([yshift=5pt]controller.east) -- node[above,font=\toolNodeFont]{Apply desired count} ([yshift=5pt]deploy.west);
+\draw[tool control] ([yshift=-5pt]deploy.west) -- node[below,font=\toolNodeFont]{Observe live count} ([yshift=-5pt]controller.east);
+\draw[tool arrow] (deploy.east) -- (ready.west);
+\node[font=\toolNodeFont,text=refMuted] at (3.64,3.96) {The controller reads the desired replica count from Git.};
+\fill[brandaccent!13,rounded corners=2.5pt] (0.00,5.93) rectangle +(14.60,0.94);
+\node[ref text,align=flush left,font=\toolBodyFont,text=refInk,text width=14.20cm] at (0.20,6.09) {\textbf{Verify readiness}\quad Restoring the count does not guarantee that replacement Pods are ready.\\If a Horizontal Pod Autoscaler owns the replica count, configure GitOps to leave that field alone.};
+\end{referencecanvas}
 \end{frame}
 
 \mlopsFrameContext{v7-day01-core-031}

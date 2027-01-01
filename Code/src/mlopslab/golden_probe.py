@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.5
+# Tahakom MLOps course v6.6
 """Golden-set probe: send labelled messages to one service, fail if accuracy is too low.
 
     python -m mlopslab.golden_probe --url http://intent-canary/v1/predict --n 300 --min-accuracy 0.85

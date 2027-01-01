@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Tahakom MLOps course v6.5
+# Tahakom MLOps course v6.6
 """Run the pipeline locally with retries, and prove repeatability.
 
     python pipeline/run_local.py                         # one run, writes a run manifest

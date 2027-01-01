@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tahakom MLOps course v6.5
+# Tahakom MLOps course v6.6
 # Render manifests with the image digest you pushed. Refuses tags: a tag is a
 # moving pointer, and the evidence must name exactly what ran.
 #   scripts/render.sh registry.example.com/team-a/gpu-probe@sha256:abc...  > /tmp/c011.yaml

@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.5
+# Tahakom MLOps course v6.6
 # MLflow tracking server with PostgreSQL metadata and a PVC artifact store served
 # through the tracking server (--serve-artifacts), so clients need no bucket creds.
 apiVersion: v1

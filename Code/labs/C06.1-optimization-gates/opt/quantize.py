@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Tahakom MLOps course v6.5
+# Tahakom MLOps course v6.6
 """Static INT8 (QDQ) quantization with two calibration sets, evaluated against FP32.
 
     python opt/quantize.py --model ../../artifacts/candidates/baseline/model.onnx --out results/quant

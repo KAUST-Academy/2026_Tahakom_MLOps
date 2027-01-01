@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.5
+# Tahakom MLOps course v6.6
 # A stand-in for a model that needs 10 ms per batch, so that a queue forms at a load one client can make.
 # The README appends triton/priority.pbtxt.
 name: "slow_intent"

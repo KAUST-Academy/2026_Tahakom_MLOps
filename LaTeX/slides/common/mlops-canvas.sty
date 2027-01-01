@@ -126,13 +126,26 @@
 \newcommand{\foundHeading}{\hyphenpenalty=10000\exhyphenpenalty=10000\relax\sffamily\bfseries\fontsize{7.9bp}{9.1bp}\selectfont}
 \newcommand{\foundLead}{\hyphenpenalty=10000\exhyphenpenalty=10000\relax\sffamily\fontsize{7.6bp}{9.2bp}\selectfont}
 
-\newcommand{\foundPillar}[7]{%
-  \mlopsSelectStepPalette{#5}%
-  \node[anchor=north west,minimum width=#4cm,minimum height=4.15cm,inner sep=0pt,dg panel,dg step] (#1) at (#2,#3) {};
-  \node[ref text,font=\foundBody,text width=#4cm-0.44cm] at (#2+0.22,#3+0.24) {\inlineStepTitle{#5}{\foundHeading\color{dgInk}#6}\mlopsCardBreak
-    {\foundBody #7}};}
-\newcommand{\foundStage}[7]{%
-  \node[anchor=north west,minimum width=#4cm,minimum height=0.82cm,inner sep=4pt,text width=#4cm-0.28cm,align=center,dg panel,dg role=#5,rounded corners=3pt,font=\foundSmall,text=refInk] (#1) at (#2,#3) {{\bfseries#6}\ifblank{#7}{}{\mlopsCardBreak #7}};}
+\newcommand{\foundPillar}[8][4.15]{%
+  \mlopsSelectStepPalette{#6}%
+  \node[anchor=north west,minimum width=#5cm,minimum height=#1cm,inner sep=0pt,dg panel,dg step] (#2) at (#3,#4) {};
+  \node[ref text,font=\foundBody,text width=#5cm-0.44cm] at (#3+0.22,#4+0.24) {\inlineStepTitle{#6}{\foundHeading\color{dgInk}#7}\mlopsCardBreak
+    {\foundBody #8}};}
+% Pipeline stage with an example tool line.
+\newcommand{\foundStage}[8]{%
+  \node[anchor=north west,minimum width=#4cm,minimum height=1.68cm,inner sep=0pt,dg panel,dg role=#5] (#1) at (#2,#3) {};
+  \node[anchor=north,inner sep=0pt,font=\foundBody,text=dgInk,align=center,text width=#4cm-.16cm] at ([yshift=-.13cm]#1.north)
+    {\textbf{#6}\par\vspace{2bp}#7};
+  \node[anchor=south,inner sep=0pt,font=\foundSmall,text=refMuted] at ([yshift=.13cm]#1.south) {#8};}
+\newcommand{\foundExample}[3]{%
+  \draw[dgSteel!45,line width=.35pt] ([xshift=.2cm,yshift=1.53cm]#1.south west) -- ([xshift=-.2cm,yshift=1.53cm]#1.south east);
+  \node[ref text,font=\foundBody,text width=#2cm-.4cm] at ([xshift=.20cm,yshift=1.37cm]#1.south west) {#3};}
+\newcommand{\foundKey}[1]{%
+  \node[anchor=north west,align=left,fill=dgMint,rounded corners=3pt,inner xsep=.20cm,inner ysep=.13cm,text width=14.2cm,text=dgInk,font=\foundBody] at (0,6.12)
+    {\textbf{\textcolor{dgTeal}{Key point}}\quad #1};}
+\newcommand{\foundReturn}[5]{%
+  \draw[refine control] ([xshift=#2cm]#1.south) -- ++(0,#3) -| (#4.south);
+  \node[fill=white,inner sep=1pt,font=\foundSmall,text=dgTeal] at ($(#4.south)!.5!([xshift=#2cm]#1.south)+(0,#3)$) {#5};}
 \newcommand{\foundArrow}[4]{\draw[ref arrow] (#1.#2) -- (#3.#4);}
 
 % Tool narratives

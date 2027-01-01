@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Tahakom MLOps course v6.5
+# Tahakom MLOps course v6.6
 """Record which dataset versions exist and prove that an old one can be restored exactly.
 
     python gate/dataset_version.py --root ../../data/work/c022 --record

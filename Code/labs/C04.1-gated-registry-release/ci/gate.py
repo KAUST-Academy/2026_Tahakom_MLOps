@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Tahakom MLOps course v6.5
+# Tahakom MLOps course v6.6
 """CI quality gate: exit non-zero to stop the workflow before registration.
 
     python ci/gate.py --eval build/eval.json --min-f1 0.85 --min-ar-f1 0.85 --margin 0.005

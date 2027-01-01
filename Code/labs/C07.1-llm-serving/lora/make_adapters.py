@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Tahakom MLOps course v6.5
+# Tahakom MLOps course v6.6
 """Create three rank-8 LoRA adapters for Qwen3-0.6B (GPU route; needs transformers + peft).
 
     python lora/make_adapters.py --base /assets/qwen3-0.6b --out /adapters --mode random   # mechanics only, minutes

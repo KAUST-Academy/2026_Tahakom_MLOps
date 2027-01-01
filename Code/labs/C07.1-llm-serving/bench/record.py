@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Tahakom MLOps course v6.5
+# Tahakom MLOps course v6.6
 """Record C07.1 evidence from bench_llm.py result files.
 
     python bench/record.py prefix --shared-on r/shared_on.json --shared-off r/shared_off.json \

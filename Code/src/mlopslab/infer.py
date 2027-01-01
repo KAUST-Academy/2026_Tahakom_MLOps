@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.5
+# Tahakom MLOps course v6.6
 """ONNX Runtime wrapper used by the reference server, batch scoring and tests."""
 from __future__ import annotations
 

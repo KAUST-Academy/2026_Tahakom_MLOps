@@ -132,30 +132,23 @@
 \mlopsFrameContext{v7-day01-restored-013}
 
 \begin{frame}[fragile,label=v7-day01-restored-013]{Declaring Distributed Training Jobs}
-\begingroup
-\overviewstyle
-\overviewlead{Before training starts, confirm that the runtime can launch the requested workers and that the queue has admitted the workload.}
-\small
-\begin{columns}[T,onlytextwidth]
-\column{0.317\textwidth}
-\begin{conceptcard}
-\conceptheading{Select launch runtime}Choose a runtime that can launch the training workers across the requested nodes.
-\end{conceptcard}
-\column{0.317\textwidth}
-\begin{conceptcard}
-\conceptheading{Declare worker allocation}Declare the number of nodes and the resources needed on each node.
-\end{conceptcard}
-\column{0.317\textwidth}
-\begin{conceptcard}
-\conceptheading{Admit the workload}Attach the workload to a queue so admission precedes scheduling.
-\end{conceptcard}
-\end{columns}
-\begin{conceptcheck}
-\textbf{Check:} How many GPUs does a two-node job with eight GPUs per node request?
-\end{conceptcheck}
-\source{Kubeflow Trainer v2.2 release blog (Mar 20, 2026); JobSet releases.}
-
-\endgroup
+\begin{referencecanvas}
+\toolLead{Plan a two-node PyTorch job with one worker Pod per node and one training process per GPU.}
+\fill[refPale,rounded corners=2.5pt] (0.00,0.71) rectangle +(4.68,2.41);
+\node[ref text,align=flush left,font=\toolBodyFont,text=refMuted,text width=4.30cm] at (0.19,0.86) {{\toolHeadFont\color{refPurpleInk}Select launch runtime}\mlopsCardBreak Choose a Kubeflow Trainer runtime for PyTorch Distributed Data Parallel (DDP). It defines how workers start and join the training group.};
+\fill[refPale,rounded corners=2.5pt] (4.96,0.71) rectangle +(4.68,2.41);
+\node[ref text,align=flush left,font=\toolBodyFont,text=refMuted,text width=4.30cm] at (5.15,0.86) {{\toolHeadFont\color{refPurpleInk}Declare worker allocation}\mlopsCardBreak Request 8 GPUs, 32 CPUs and 256 GiB per worker. Require separate nodes for the two Pods and launch eight processes in each.};
+\fill[refPale,rounded corners=2.5pt] (9.92,0.71) rectangle +(4.68,2.41);
+\node[ref text,align=flush left,font=\toolBodyFont,text=refMuted,text width=4.30cm] at (10.11,0.86) {{\toolHeadFont\color{refPurpleInk}Admit the workload}\mlopsCardBreak Submit to the \texttt{team-training} LocalQueue. Kueue checks quota and admission rules. Kubernetes still needs to place the Pods.};
+\node[dg panel,dg role=dgLilac,align=center,font=\toolNodeFont,inner sep=1pt,minimum width=10.16cm,minimum height=0.61cm] (job) at (7.30,3.68) {\textbf{Distributed training job}\quad 16 GPUs, 64 CPUs and 512 GiB of memory};
+\node[dg panel,dg role=dgIce,align=center,font=\toolNodeFont,inner sep=1pt,minimum width=5.58cm,minimum height=1.07cm] (p0) at (2.80,4.88) {\textbf{Node 1 - Worker Pod 1}\\8 GPUs, 32 CPUs, 256 GiB\\Training processes with ranks 0-7};
+\node[dg panel,dg role=dgIce,align=center,font=\toolNodeFont,inner sep=1pt,minimum width=5.58cm,minimum height=1.07cm] (p1) at (11.80,4.88) {\textbf{Node 2 - Worker Pod 2}\\8 GPUs, 32 CPUs, 256 GiB\\Training processes with ranks 8-15};
+\foreach \i in {0,1}{\draw[tool arrow] (job.south -| p\i.north) -- (p\i.north);}
+\draw[tool exchange] (p0.east) -- node[above,font=\toolNodeFont] {DDP gradient} node[below,font=\toolNodeFont] {synchronization} (p1.west);
+\fill[brandaccent!13,rounded corners=2.5pt] (0.00,5.67) rectangle +(14.60,0.66);
+\node[ref text,align=flush left,font=\toolBodyFont,text=refInk,text width=14.20cm] at (0.20,5.83) {\textbf{World size}\quad Count all participating training processes. Two workers with eight processes each give a world size of 16.};
+\canvasSource{Source: Kubeflow Trainer v2.2 release blog (Mar 20, 2026); JobSet releases.}
+\end{referencecanvas}
 \end{frame}
 
 \mlopsFrameContext{v7-day01-restored-033}
@@ -353,25 +346,26 @@
 \mlopsFrameContext{v7-day01-core-016}
 
 \begin{frame}[label=v7-day01-core-016]{Recovering Through Retries and Checkpoints}
-\begingroup
-\overviewstyle
-\overviewlead{Make retries safe, publish outputs atomically, and test that the job can resume from a checkpoint after an interruption.}
-\begin{coursevisual}[standard]{3}
-\visualrow{%
-\visualnode{r1}{(0,0)}{1 Safe retry}{A retry is safe when repeated work produces a consistent final state.}
-\visualnode{r2}{(4.95,0)}{2 Atomic outputs}{Store intermediate artifacts under a unique run ID and publish the completed outputs atomically.}
-\visualnode{r3}{(9.9,0)}{3 Resumable state}{A checkpoint must include the state needed to resume the work.}
-}
-\visualanchor{inputrow}{(r1)(r2)(r3)}
-\visualbar{r4}{([yshift=-\mlopsVisualRowGap]inputrow.south west)}{4 Recovery verification}{Verify recovery by interrupting a run and checking the resumed result.}
-\coordinate (verificationjoin) at ([yshift=-0.14cm]inputrow.south);
-\draw[course connector] (r1.south) -- (r1.south |- verificationjoin);
-\draw[course connector] (r2.south) -- (r2.south |- verificationjoin);
-\draw[course connector] (r3.south) -- (r3.south |- verificationjoin);
-\draw[course connector] (r1.south |- verificationjoin) -- (r3.south |- verificationjoin);
-\draw[course flow] (verificationjoin) -- (verificationjoin |- r4.north);
-\end{coursevisual}
-\endgroup
+\begin{referencecanvas}
+\toolLead{Training saves a checkpoint every 100 steps. The job fails during step 1,070, before that step finishes.}
+\fill[dgIce,rounded corners=2.5pt] (0.00,0.88) rectangle +(4.68,2.47);
+\node[ref text,align=flush left,font=\toolBodyFont,text=refMuted,text width=4.30cm] at (0.19,1.03) {{\toolHeadFont\color{refPurpleInk}\inlineStepTitle{1}{Safe retry}}\mlopsCardBreak Keep the logical run ID (run-42). Give each attempt a separate output path so a retry cannot overwrite valid files from another attempt.};
+\fill[dgLilac,rounded corners=2.5pt] (4.96,0.88) rectangle +(4.68,2.47);
+\node[ref text,align=flush left,font=\toolBodyFont,text=refMuted,text width=4.30cm] at (5.15,1.03) {{\toolHeadFont\color{refPurpleInk}\inlineStepTitle{2}{Atomic outputs}}\mlopsCardBreak Validate all files in the attempt directory. Atomically publish a single manifest pointing to the successful attempt so readers see a complete result.};
+\fill[dgMint,rounded corners=2.5pt] (9.92,0.88) rectangle +(4.68,2.47);
+\node[ref text,align=flush left,font=\toolBodyFont,text=refMuted,text width=4.30cm] at (10.11,1.03) {{\toolHeadFont\color{refPurpleInk}\inlineStepTitle{3}{Resumable state}}\mlopsCardBreak Save weights, optimizer state, learning-rate scheduler state and the completed step. Include random generator and sampler state for reproducible recovery.};
+\draw[tool guide] (2.34,3.35) -- (2.34,3.55) -- (12.26,3.55) -- (12.26,3.35);
+\draw[tool arrow] (7.3,3.35) -- (7.3,3.80);
+\fill[refPale,rounded corners=2.5pt] (0.00,3.80) rectangle +(14.60,1.05);
+\node[ref text,align=flush left,font=\toolBodyFont,text=refMuted,text width=14.22cm] at (0.19,3.95) {{\toolHeadFont\color{refPurpleInk}\inlineStepTitle{4}{Recovery verification}}\mlopsCardBreak Verify that training repeats steps 1,001-1,069 (69 completed steps) and publishes only one final result.};
+\node[dg panel,dg role=dgIce,align=center,font=\toolNodeFont,inner sep=1pt,minimum width=3.17cm,minimum height=0.87cm] (s0) at (1.58,5.49) {\textbf{Save checkpoint}\\After step 1,000};
+\node[dg panel,dg role=dgLilac,align=center,font=\toolNodeFont,inner sep=1pt,minimum width=3.17cm,minimum height=0.87cm] (s1) at (5.39,5.49) {\textbf{Interrupt job}\\During step 1,070};
+\node[dg panel,dg role=dgSand,align=center,font=\toolNodeFont,inner sep=1pt,minimum width=3.17cm,minimum height=0.87cm] (s2) at (9.21,5.49) {\textbf{Restore state}\\From step 1,000};
+\node[dg panel,dg role=dgMint,align=center,font=\toolNodeFont,inner sep=1pt,minimum width=3.17cm,minimum height=0.87cm] (s3) at (13.02,5.49) {\textbf{Resume training}\\Start at step 1,001};
+\foreach \i/\j in {0/1,1/2,2/3}{\draw[tool arrow] (s\i.east) -- (s\j.west);}
+\fill[brandaccent!13,rounded corners=2.5pt] (0.00,6.13) rectangle +(14.60,0.66);
+\node[ref text,align=flush left,font=\toolBodyFont,text=refInk,text width=14.20cm] at (0.20,6.29) {Saving more often reduces repeated work but increases storage traffic and can add training pauses.};
+\end{referencecanvas}
 \end{frame}
 
 \mlopsFrameContext{v30-intro-slurm}

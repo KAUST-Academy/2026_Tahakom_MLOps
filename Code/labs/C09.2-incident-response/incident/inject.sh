@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tahakom MLOps course v6.5
+# Tahakom MLOps course v6.6
 # Instructor: inject a scenario into the staging release AND start the client traffic it needs
 # (without requests there is nothing to fail: the burn rate is 0/0).
 #   incident/inject.sh S3        # helm upgrade with scenarios/s3.yaml, start traffic, write the timeline entry

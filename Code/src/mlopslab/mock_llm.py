@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.5
+# Tahakom MLOps course v6.6
 """A deterministic OpenAI-compatible chat server for tests and offline rehearsal.
 
     uvicorn mlopslab.mock_llm:app --port 8000

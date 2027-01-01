@@ -9,32 +9,55 @@
 \mlopsFrameContext{v7-day01-core-017}
 
 \begin{frame}[label=v7-day01-core-017]{Building Immutable Runtime Images}
-\begingroup
-\overviewstyle
-\overviewlead{As an immutable release moves between environments, its pinned dependencies and verified artifact identities stay the same.}
-\begin{trainingflowrow}[standard]
-\trainingflowcard{1 Pin dependencies}{Pin the runtime image and dependencies used by a release.}
-\trainingflowcard{2 Record identities}{Record the image, model, and dataset identifiers together.}
-\trainingflowcard{3 Scan and sign}{Scan and sign release artifacts before allowing deployment.}
-\trainingflowcard{4 Promote unchanged}{Promote the reviewed artifact without rebuilding it for each environment.}
-\end{trainingflowrow}
-\endgroup
-\courseTerms{197.88}{7.6}{An immutable image stays unchanged after the build. To update it, build a new image and deploy its new digest.}
+\begin{referencecanvas}
+\toolLead{Build once and promote the verified image. Rebuilding between stages can introduce untested changes.}
+\fill[dgIce,rounded corners=2.5pt] (0.00,0.83) rectangle +(3.35,3.17);
+\node[ref text,align=flush left,font=\toolBodyFont,text=refMuted,text width=2.97cm] at (0.19,0.98) {{\toolHeadFont\color{refPurpleInk}\inlineStepTitle{1}{Pin dependencies}}\mlopsCardBreak Pin the CUDA base image by digest. Install Python packages from a lock file. A tag such as \texttt{latest} can point to a different image later.};
+\fill[dgLilac,rounded corners=2.5pt] (3.75,0.83) rectangle +(3.35,3.17);
+\node[ref text,align=flush left,font=\toolBodyFont,text=refMuted,text width=2.97cm] at (3.94,0.98) {{\toolHeadFont\color{refPurpleInk}\inlineStepTitle{2}{Record identities}}\mlopsCardBreak Link the image digest to the model, dataset and Git commit. Use this record to trace a production release back to its source.};
+\draw[tool arrow] (3.35,2.4) -- (3.75,2.4);
+\fill[dgMint,rounded corners=2.5pt] (7.50,0.83) rectangle +(3.35,3.17);
+\node[ref text,align=flush left,font=\toolBodyFont,text=refMuted,text width=2.97cm] at (7.69,0.98) {{\toolHeadFont\color{refPurpleInk}\inlineStepTitle{3}{Scan and sign}}\mlopsCardBreak Scan with Trivy and review findings against release policy. Sign the approved digest with Cosign and verify the signature before deployment.};
+\draw[tool arrow] (7.10,2.4) -- (7.50,2.4);
+\fill[dgCloud,rounded corners=2.5pt] (11.25,0.83) rectangle +(3.35,3.17);
+\node[ref text,align=flush left,font=\toolBodyFont,text=refMuted,text width=2.97cm] at (11.44,0.98) {{\toolHeadFont\color{refPurpleInk}\inlineStepTitle{4}{Promote unchanged}}\mlopsCardBreak Deploy the same digest in every environment. Supply endpoints, credentials and other settings at deployment time. Build a new image for software changes.};
+\draw[tool arrow] (10.85,2.4) -- (11.25,2.4);
+\node[anchor=north west,inner sep=0pt,text=refInk,font=\toolBodyFont] at (0.00,4.23) {%
+  \def\mlopsTablePadding{0pt}%
+  \begin{tabular}{>{\centering\arraybackslash}m{4.10cm}>{\centering\arraybackslash}m{3.40cm}>{\centering\arraybackslash}m{3.40cm}>{\centering\arraybackslash}m{3.70cm}}
+    \rowcolor{refSkyPale}\rule[-.11cm]{0pt}{0.45cm}\textbf{Image digest} & \textbf{Model} & \textbf{Dataset} & \textbf{Git commit} \\
+    \rowcolor{dgCloud!65}\rule[-.11cm]{0pt}{0.45cm}\texttt{sha256:7ac…} & v12 & v8 & \texttt{a91f2c} \\
+  \end{tabular}};
+\node[dg panel,dg role=dgIce,align=center,font=\toolNodeFont,inner sep=1pt,minimum width=3.17cm,minimum height=0.89cm] (s0) at (1.58,5.94) {\textbf{Build}\\\texttt{sha256:7ac…}};
+\node[dg panel,dg role=dgLilac,align=center,font=\toolNodeFont,inner sep=1pt,minimum width=3.17cm,minimum height=0.89cm] (s1) at (5.39,5.94) {\textbf{Testing}\\\texttt{sha256:7ac…}};
+\node[dg panel,dg role=dgSand,align=center,font=\toolNodeFont,inner sep=1pt,minimum width=3.17cm,minimum height=0.89cm] (s2) at (9.21,5.94) {\textbf{Staging}\\\texttt{sha256:7ac…}};
+\node[dg panel,dg role=dgMint,align=center,font=\toolNodeFont,inner sep=1pt,minimum width=3.17cm,minimum height=0.89cm] (s3) at (13.02,5.94) {\textbf{Production}\\\texttt{sha256:7ac…}};
+\foreach \i/\j in {0/1,1/2,2/3}{\draw[tool arrow] (s\i.east) -- (s\j.west);}
+\end{referencecanvas}
 \end{frame}
 
 \mlopsFrameContext{v7-day01-core-018}
 
 \begin{frame}[label=v7-day01-core-018,optional]{Separating Build Tools from Runtime Images}
-\begingroup
-\overviewstyle
-\overviewlead{A lean runtime image gives the model access only to the software and privileges it needs in production.}
-\begin{traininggrid}{2}
-\trainingcard[\mlopsCardGridHeight]{Build environment}{Separate build tools from the runtime environment.}
-\trainingcard[\mlopsCardGridHeight]{Runtime files}{Copy only the files needed to serve the model into the runtime image.}
-\trainingcard[\mlopsCardGridHeight]{Container privileges}{Run as a non-root user and avoid secrets in image layers.}
-\trainingcard[\mlopsCardGridHeight]{Model versioning}{Keep the model artifact independently versioned when release policy requires it.}
-\end{traininggrid}
-\endgroup
+\begin{referencecanvas}
+\toolLead{A multi-stage build keeps compilers, headers and build caches out of the production image.}
+\fill[refPale,rounded corners=2.5pt] (0.00,0.75) rectangle +(7.18,1.80);
+\node[ref text,align=flush left,font=\toolBodyFont,text=refMuted,text width=6.80cm] at (0.19,0.90) {{\toolHeadFont\color{refPurpleInk}Build environment}\mlopsCardBreak Compile \texttt{vector\_add.cu} with \texttt{nvcc} in a CUDA \texttt{devel} image. Verify that the build produces the expected executable.};
+\fill[refPale,rounded corners=2.5pt] (7.42,0.75) rectangle +(7.18,1.80);
+\node[ref text,align=flush left,font=\toolBodyFont,text=refMuted,text width=6.80cm] at (7.61,0.90) {{\toolHeadFont\color{refPurpleInk}Runtime files}\mlopsCardBreak Copy the executable and required shared libraries into a compatible CUDA runtime image. Exclude source files and development tools.};
+\fill[refPale,rounded corners=2.5pt] (0.00,2.72) rectangle +(7.18,1.80);
+\node[ref text,align=flush left,font=\toolBodyFont,text=refMuted,text width=6.80cm] at (0.19,2.87) {{\toolHeadFont\color{refPurpleInk}Container privileges}\mlopsCardBreak Run as a non-root user with \texttt{USER 10001}. Allow writes only to required directories. Mount credentials at runtime.};
+\fill[refPale,rounded corners=2.5pt] (7.42,2.72) rectangle +(7.18,1.80);
+\node[ref text,align=flush left,font=\toolBodyFont,text=refMuted,text width=6.80cm] at (7.61,2.87) {{\toolHeadFont\color{refPurpleInk}Model versioning}\mlopsCardBreak Store models in a versioned artifact repository. If serving image v3 supports both v12 and v13, switch models without rebuilding the image.};
+\node[dg panel,dg role=dgIce,align=center,font=\toolNodeFont,inner sep=1pt,minimum width=3.17cm,minimum height=0.80cm] (s0) at (1.58,5.39) {\textbf{Build stage}\\CUDA devel};
+\node[dg panel,dg role=dgLilac,align=center,font=\toolNodeFont,inner sep=1pt,minimum width=3.17cm,minimum height=0.80cm] (s1) at (5.39,5.39) {\textbf{Compile}\\\texttt{nvcc}};
+\node[dg panel,dg role=dgSand,align=center,font=\toolNodeFont,inner sep=1pt,minimum width=3.17cm,minimum height=0.80cm] (s2) at (9.21,5.39) {\textbf{Executable}\\\texttt{vector\_add}};
+\node[dg panel,dg role=dgMint,align=center,font=\toolNodeFont,inner sep=1pt,minimum width=3.17cm,minimum height=0.80cm] (s3) at (13.02,5.39) {\textbf{Final stage}\\CUDA runtime};
+\foreach \i/\j in {0/1,1/2,2/3}{\draw[tool arrow] (s\i.east) -- (s\j.west);}
+\node[dg panel,dg role=dgMist,align=center,font=\toolNodeFont,inner sep=1pt,minimum width=6.98cm,minimum height=0.61cm] (exclude) at (6.45,6.38) {\textbf{Build stage only}\quad Compiler, headers and caches};
+\draw[tool control] (s0.south) |- (exclude.west);
+\node[font=\toolNodeFont,text=dgTeal] at (11.11,4.77) {\texttt{COPY {-}{-}from=build}};
+\end{referencecanvas}
 \end{frame}
 
 \mlopsFrameContext{v7-day01-restored-015}

@@ -1,15 +1,38 @@
 \mlopsFrameContext{v64-d02-recap}
 \begin{frame}[label=v64-d02-recap]{Day 2 Recap}
-\begin{itemize}
-  \item Use content digests to identify a step's inputs and make the step idempotent so retries are safe.
-  \item Retry what is transient; never retry bad data. Quarantine it with evidence.
-  \item Training and serving must read the same feature definitions: test offline/online parity.
-  \item Use at-least-once delivery with an idempotent sink. Keep every published dataset version restorable.
-\end{itemize}
-\vspace{\mlopsGapBlock}
-\begin{traininggrid}{3}
-\trainingcard[\mlopsRecapHeight]{Labs today}{C02.1, C02.2; finish with \mbox{\inlinecode{make evidence-check}}.}
-\trainingcard[\mlopsRecapHeight]{Capstone}{M2: Show that the sink received the stream after recovery. Include the run manifest, quarantined batch and both dataset versions.}
-\trainingcard[\mlopsRecapHeight]{Next}{Day 3: Training, tracking and model management.}
-\end{traininggrid}
+\begin{referencecanvas}
+\refineLead{A run quarantines 250 of 100,000 rows and crashes after writing output but before logging success.}
+\node[ref text,align=flush left,font=\refineBodyFont,text=refMuted,text width=14.600cm] at (0.000,0.850) {\textbf{Recovery drill}\quad The contract allows partial acceptance. The source can deliver the same records again.};
+\fill[refSkyPale] (0.000,1.460) rectangle +(4.914,0.451);
+\node[anchor=west,inner sep=0pt,font=\refineBodyFont\bfseries,text=refMuted] at (0.160,1.688) {Question};
+\fill[refSkyPale] (4.920,1.460) rectangle +(9.674,0.451);
+\node[anchor=west,inner sep=0pt,font=\refineBodyFont\bfseries,text=refMuted] at (5.080,1.688) {Expected response};
+\fill[dgCloud!70] (0.000,1.915) rectangle +(4.914,0.451);
+\node[anchor=west,inner sep=0pt,font=\refineBodyFont,text=refMuted] at (0.160,2.143) {Restart every step?};
+\fill[dgCloud!70] (4.920,1.915) rectangle +(9.674,0.451);
+\node[anchor=west,inner sep=0pt,font=\refineBodyFont,text=refMuted] at (5.080,2.143) {Verify existing outputs and resume incomplete work.};
+\fill[dgCloud!35] (0.000,2.370) rectangle +(4.914,0.451);
+\node[anchor=west,inner sep=0pt,font=\refineBodyFont,text=refMuted] at (0.160,2.598) {How do we avoid duplicates?};
+\fill[dgCloud!35] (4.920,2.370) rectangle +(9.674,0.451);
+\node[anchor=west,inner sep=0pt,font=\refineBodyFont,text=refMuted] at (5.080,2.598) {Write conditionally per key. Reuse any accepted manifest.};
+\fill[dgCloud!70] (0.000,2.825) rectangle +(4.914,0.451);
+\node[anchor=west,inner sep=0pt,font=\refineBodyFont,text=refMuted] at (0.160,3.053) {What happens to invalid rows?};
+\fill[dgCloud!70] (4.920,2.825) rectangle +(9.674,0.451);
+\node[anchor=west,inner sep=0pt,font=\refineBodyFont,text=refMuted] at (5.080,3.053) {Keep the failed rules and source identity with the quarantined data.};
+\fill[dgCloud!35] (0.000,3.280) rectangle +(4.914,0.451);
+\node[anchor=west,inner sep=0pt,font=\refineBodyFont,text=refMuted] at (0.160,3.507) {How do we verify the result?};
+\fill[dgCloud!35] (4.920,3.280) rectangle +(9.674,0.451);
+\node[anchor=west,inner sep=0pt,font=\refineBodyFont,text=refMuted] at (5.080,3.507) {Reconcile 99,750 accepted rows and 250 rejects. Verify digests.};
+\fill[dgCloud!70] (0.000,3.735) rectangle +(4.914,0.451);
+\node[anchor=west,inner sep=0pt,font=\refineBodyFont,text=refMuted] at (0.160,3.962) {Which evidence do we keep?};
+\fill[dgCloud!70] (4.920,3.735) rectangle +(9.674,0.451);
+\node[anchor=west,inner sep=0pt,font=\refineBodyFont,text=refMuted] at (5.080,3.962) {Retain the manifest, validation report, versions and lineage.};
+\node[ref text,align=flush left,font=\refineBodyFont,text=refMuted,text width=14.550cm] at (0.000,4.470) {Retry transient failures only. Keep every accepted version restorable and test offline and online features against the same definition and prediction time.};
+\fill[dgCloud,rounded corners=2pt] (0.000,5.380) rectangle +(4.713,1.560);
+\node[ref text,align=flush left,font=\refineBodyFont,text=refMuted,text width=4.353cm] at (0.180,5.525) {{\refineHeadFont\color{refPurpleInk}Labs today}\mlopsCardBreak {\fontsize{6.9}{8.5}\selectfont\ttfamily make evidence-check LAB=C02.1\\make evidence-check LAB=C02.2}};
+\fill[dgCloud,rounded corners=2pt] (4.943,5.380) rectangle +(4.713,1.560);
+\node[ref text,align=flush left,font=\refineBodyFont,text=refMuted,text width=4.353cm] at (5.123,5.525) {{\refineHeadFont\color{refPurpleInk}Capstone M2}\mlopsCardBreak Show sink recovery, the manifest, the quarantined batch and both dataset versions.};
+\fill[dgCloud,rounded corners=2pt] (9.887,5.380) rectangle +(4.713,1.560);
+\node[ref text,align=flush left,font=\refineBodyFont,text=refMuted,text width=4.353cm] at (10.067,5.525) {{\refineHeadFont\color{refPurpleInk}Next}\mlopsCardBreak Day 3 covers training, experiment tracking and model management.};
+\end{referencecanvas}
 \end{frame}

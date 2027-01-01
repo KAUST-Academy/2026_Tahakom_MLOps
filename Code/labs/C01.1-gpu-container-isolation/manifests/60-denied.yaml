@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.5
+# Tahakom MLOps course v6.6
 # Each object here must be REJECTED or stay UNSCHEDULED. scripts/denial_tests.sh applies
 # them one at a time and records the exact refusal.
 #

@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.5
+# Tahakom MLOps course v6.6
 """Fake ICOP CRM with side effects worth protecting (SQLite).
 
     uvicorn services.crm:app --port 9101

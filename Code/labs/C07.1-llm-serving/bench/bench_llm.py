@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Tahakom MLOps course v6.5
+# Tahakom MLOps course v6.6
 """Streaming benchmark for any OpenAI-compatible server (vLLM, llama-server, TGI, the gateway).
 
     python bench/bench_llm.py --url http://localhost:8000/v1 --model Qwen/Qwen3-0.6B \

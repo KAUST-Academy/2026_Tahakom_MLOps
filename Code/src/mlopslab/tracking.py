@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.5
+# Tahakom MLOps course v6.6
 """MLflow setup shared by every lab.
 
 Default (laptop / CPU route): SQLite metadata at <repo>/mlflow.db and artifacts

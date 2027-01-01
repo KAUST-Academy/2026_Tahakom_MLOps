@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.5
+# Tahakom MLOps course v6.6
 # Course tools image (CPU): the repo plus requirements/base.txt. Labs reference it
 # as COURSE_IMAGE and always by digest:
 #   docker build -t $REG/mlops-labs:dev . && docker push $REG/mlops-labs:dev

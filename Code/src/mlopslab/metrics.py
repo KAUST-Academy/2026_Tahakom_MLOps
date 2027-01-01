@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.5
+# Tahakom MLOps course v6.6
 """Metrics used in evaluation (Day 3), optimization gates (Day 6) and drift (Day 9)."""
 from __future__ import annotations
 

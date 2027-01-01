@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.5
+# Tahakom MLOps course v6.6
 # OpenTelemetry Collector: receives OTLP from the gateway, model server and agent;
 # exports traces to Tempo (or Jaeger) and keeps a debug exporter for the lab.
 apiVersion: v1

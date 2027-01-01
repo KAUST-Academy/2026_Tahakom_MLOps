@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.5
+# Tahakom MLOps course v6.6
 # One benchmark protocol for Triton, KServe, Ray Serve and the reference server (C05.1).
 # bench/load.py reads the measurement settings from here and stamps every result with
 # this file's hash and the conditions you declare; compare.py refuses to rank results

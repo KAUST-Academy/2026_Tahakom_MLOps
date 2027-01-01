@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.5
+# Tahakom MLOps course v6.6
 """Nearest-rank quantiles for raw latency samples. Histogram estimates stay separate."""
 from math import ceil
 from fractions import Fraction

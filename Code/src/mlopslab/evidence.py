@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.5
+# Tahakom MLOps course v6.6
 """Evidence records: the one format every lab hands off.
 
 A lab is graded on what it recorded, not on what it describes. Each call to

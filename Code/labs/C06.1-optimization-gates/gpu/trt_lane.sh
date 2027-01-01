@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tahakom MLOps course v6.5
+# Tahakom MLOps course v6.6
 # TensorRT 11.x, ModelOpt ONNX, Polygraphy and ONNX Runtime. Run on the target GPU.
 set -euo pipefail
 MODEL=${1:?usage: trt_lane.sh model.onnx [calib.npz]}

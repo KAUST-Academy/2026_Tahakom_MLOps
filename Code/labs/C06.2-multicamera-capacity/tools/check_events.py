@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Tahakom MLOps course v6.5
+# Tahakom MLOps course v6.6
 """Check emitted detection events against the privacy contract.
 
     kcat -b $KAFKA:9092 -t ds-events -C -o -200 -e > events.jsonl

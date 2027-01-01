@@ -1,3 +1,3 @@
-# Tahakom MLOps course v6.5
+# Tahakom MLOps course v6.6
 # S2 dependency latency: 400 ms on 60 % of requests
 server: {inject: {latencyMs: 400, latencyFraction: 0.6}}

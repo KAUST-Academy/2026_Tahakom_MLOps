@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.5
+# Tahakom MLOps course v6.6
 """validate -> transform -> train -> evaluate, as pure functions with typed I/O.
 
 Every step:

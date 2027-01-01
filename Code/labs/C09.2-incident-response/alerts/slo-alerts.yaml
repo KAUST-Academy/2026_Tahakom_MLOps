@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.5
+# Tahakom MLOps course v6.6
 # Multiwindow, multi-burn-rate alerts for the intent service (SRE workbook pattern).
 # SLO: 99.5 % of requests succeed over 28 days -> error budget 0.5 %.
 #   page   : burn rate 14.4 over 1 h AND 5 m  (2 % of the 28-day budget in 1 h)

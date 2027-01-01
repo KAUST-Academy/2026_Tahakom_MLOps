@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.5
+# Tahakom MLOps course v6.6
 # Offline provider installation (CPU route without registry access, or an air-gapped site).
 # Populate once on a connected machine:
 #   terraform -chdir=platform/terraform/sandbox providers mirror /opt/terraform/providers

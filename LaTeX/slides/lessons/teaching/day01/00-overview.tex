@@ -9,26 +9,22 @@
 
 \begin{frame}[label=v7-day01-core-005]{The End-to-End ML Pipeline}
 \begin{referencecanvas}
-\tikzset{ref text/.append style={font=\foundBody}}
-\canvasIntro{white}{\foundLead}{14.45}{0.02}{A production ML system trains a model on validated data, serves it, and uses operational measurements to guide the next release.}
-\foundStage{system-data}{0.45}{1.00}{4.15}{dgIce}{Data Collection \& Validation}{}
-\foundStage{system-training}{5.30}{1.00}{4.15}{dgLilac}{Training \& Evaluation}{}
-\foundStage{system-artifact}{10.15}{1.00}{4.15}{dgSand}{Model artifact}{}
-\foundStage{system-next}{0.45}{2.35}{4.15}{dgLilac}{Next Release}{Feedback-driven Decisions}
-\foundStage{system-monitoring}{5.30}{2.35}{4.15}{dgMint}{Monitoring \& Feedback Logging}{}
-\foundStage{system-serving}{10.15}{2.35}{4.15}{dgMint}{Serving}{Callers}
+\canvasIntro{white}{\foundLead}{14.45}{0.02}{An ML pipeline trains a model on versioned data and deploys it to serve requests. Production metrics and feedback help the team decide what to change in the next release.}
+\foundStage{system-data}{.36}{.86}{4.34}{dgIce}{Data Collection \& Validation}{Check input types, missing values and label quality.}{DVC and Great Expectations}
+\foundStage{system-training}{5.30}{.86}{4.34}{dgLilac}{Training \& Evaluation}{Train a model and measure recall on held-out data.}{PyTorch and MLflow}
+\foundStage{system-artifact}{10.24}{.86}{4.34}{dgSand}{Model Artifact}{Package the model with its input schema and preprocessing steps.}{MLflow Models and Model Registry}
+\foundStage{system-next}{.36}{2.98}{4.34}{dgLilac}{Next Release}{Review errors and start a new training run if needed.}{Kubeflow Pipelines}
+\foundStage{system-monitoring}{5.30}{2.98}{4.34}{dgCloud}{Monitoring \& Feedback Logging}{Track latency. Check predictions as verified labels arrive.}{Prometheus and Evidently}
+\foundStage{system-serving}{10.24}{2.98}{4.34}{dgMint}{Serving}{Load the approved model and return predictions to callers.}{KServe and NVIDIA Triton}
 \foundArrow{system-data}{east}{system-training}{west}
 \foundArrow{system-training}{east}{system-artifact}{west}
 \foundArrow{system-artifact}{south}{system-serving}{north}
 \foundArrow{system-serving}{west}{system-monitoring}{east}
 \foundArrow{system-monitoring}{west}{system-next}{east}
-\draw[ref arrow] (system-next.west) -- (0.15,2.76) -- (0.15,1.41) -- (system-data.west);
-\node[ref text,font=\foundHeading,text=refInk,text width=4.38cm] at (0,3.60) {Data and Training};
-\node[ref text,font=\foundSmall,text width=4.38cm] at (0,4.07) {Data collection and validation feed training and evaluation.};
-\node[ref text,font=\foundHeading,text=refInk,text width=4.38cm] at (5.10,3.60) {Serving};
-\node[ref text,font=\foundSmall,text width=4.38cm] at (5.10,4.07) {The serving layer handles model requests and logs how the service responds.};
-\node[ref text,font=\foundHeading,text=refInk,text width=4.40cm] at (10.20,3.60) {Monitoring and Feedback};
-\node[ref text,font=\foundSmall,text width=4.40cm] at (10.20,4.07) {Teams use monitoring data and feedback to decide what to change in the next release.};
+\draw[refine control] (system-next.north) -- node[right=2pt,font=\foundSmall,text=dgTeal] {Update training data} (system-data.south);
+\hyphenpenalty=10000\relax\refineText{0}{5.02}{4.53}{Data and Training}{Evaluate on data the model never saw during training.}
+\refineText{5.01}{5.02}{4.48}{Serving}{Record the model version with each prediction so you can trace errors to a specific release.}
+\refineText{10.00}{5.02}{4.58}{Monitoring and Feedback}{If recall drops, check for drift, label errors and model changes before retraining.}
 \end{referencecanvas}
 \end{frame}
 
@@ -36,15 +32,22 @@
 
 \begin{frame}[label=v7-day01-core-006]{Operational MLOps Lifecycle}
 \begin{referencecanvas}
-\tikzset{ref text/.append style={font=\foundBody}}
-\canvasIntro{white}{\foundLead}{14.45}{0.02}{Teams agree on a service contract, review the release, and use production feedback to decide what to change next.}
-\foundPillar{lifecycle-contract}{0}{1.55}{3.25}{1}{Define the Contract}{Define the problem and the service contract before selecting the runtime.}
-\foundPillar{lifecycle-candidate}{3.78}{1.55}{3.25}{2}{Build a Candidate}{Record the data version, train and evaluate a candidate model, and document the decision.}
-\foundPillar{lifecycle-operate}{7.56}{1.55}{3.25}{3}{Deploy and Monitor}{Deploy a reviewed artifact and monitor both service health and model quality.}
-\foundPillar{lifecycle-feedback}{11.34}{1.55}{3.25}{4}{Use Feedback}{Use production feedback to decide whether a change is needed.}
+\canvasIntro{white}{\foundLead}{14.45}{0.02}{Before deployment, define when to approve a model, expand its rollout or roll it back. The targets below are examples.}
+\foundPillar[3.92]{lifecycle-contract}{0}{.76}{3.25}{1}{Define the Contract}{Recall measures the share of actual positives the model detects.}
+\foundPillar[3.92]{lifecycle-candidate}{3.78}{.76}{3.25}{2}{Build a Candidate}{Train on versioned data. Compare both models on the same held-out test set.}
+\foundPillar[3.92]{lifecycle-operate}{7.56}{.76}{3.25}{3}{Deploy and Monitor}{Route 5\% of traffic to the new model. Monitor enough requests and labeled predictions to assess both targets.}
+\foundPillar[3.92]{lifecycle-feedback}{11.34}{.76}{3.25}{4}{Use Feedback}{Add capacity if demand rises. Track the new version’s error rate over the monitoring window.}
+\foundExample{lifecycle-contract}{3.25}{\textbf{Targets}\par Recall at least 95\%.\\p95 latency under 100\,ms.}
+\foundExample{lifecycle-candidate}{3.25}{\textbf{Release review}\par Record test results and the approval decision.}
+\foundExample{lifecycle-operate}{3.25}{\textbf{Rollout decision}\par Expand only if recall and latency meet their targets.}
+\foundExample{lifecycle-feedback}{3.25}{\textbf{Corrective action}\par Roll back if the error rate for that window exceeds 2\%.}
 \foundArrow{lifecycle-contract}{east}{lifecycle-candidate}{west}
 \foundArrow{lifecycle-candidate}{east}{lifecycle-operate}{west}
 \foundArrow{lifecycle-operate}{east}{lifecycle-feedback}{west}
+\foundReturn{lifecycle-feedback}{-.92}{.32}{lifecycle-operate}{Scale or roll back}
+\foundReturn{lifecycle-feedback}{0}{.74}{lifecycle-candidate}{Retrain if needed}
+\foundReturn{lifecycle-feedback}{.92}{1.16}{lifecycle-contract}{Revise targets if requirements change}
+\foundKey{A p95 latency below 100\,ms means at least 95\% of requests finish in under 100\,ms.}
 \end{referencecanvas}
 \end{frame}
 
@@ -52,15 +55,12 @@
 
 \begin{frame}[label=v7-day01-core-007]{Who Owns Each Part of the ML Platform?}
 \begin{referencecanvas}
-\tikzset{ref text/.append style={font=\foundBody}}
-\canvasIntro{white}{\foundLead}{14.45}{0.02}{Assign owners for shared infrastructure, model behavior, service reliability and governance records so each production issue has a clear point of contact.}
-\refineBox{owner-control}{0}{1.06}{14.6}{.85}{dgLilac}{Control Owners}{\textbf{Governance \& Controls}\quad Security and governance owners verify that required controls are in place.}
-\refineBox{owner-platform}{0}{2.33}{14.6}{.85}{dgCloud}{Platform Team}{\textbf{Shared Infrastructure \& Contracts}\quad Owns shared infrastructure and its service contracts.}
-\refineBox{owner-model}{0}{3.60}{14.6}{.85}{dgIce}{Model Team}{\textbf{Model Behavior \& Requirements}\quad Owns model behavior, evaluation, and training requirements.}
-\refineBox{owner-service}{0}{4.87}{14.6}{.85}{dgMint}{Service Owners}{\textbf{Endpoint Reliability}\quad Operate the serving endpoint and respond to incidents.}
-\draw[refine arrow] (owner-control.south) -- (owner-platform.north);
-\draw[refine arrow] (owner-platform.south) -- (owner-model.north);
-\draw[refine arrow] (owner-model.south) -- (owner-service.north);
+\canvasIntro{white}{\foundLead}{14.45}{0.02}{The service owner coordinates incident response and brings in the teams responsible for the affected components.}
+\refineBox{owner-control}{0}{.91}{7.15}{2.16}{dgLilac}{Control Owners}{Set access and retention rules, verify security controls and review release approvals.\strut\par\vspace{4bp}{\color{dgSteel!45}\hrule height .35pt}\vspace{3.5bp}\textbf{Example}\enspace A user accesses restricted data without approval. Review permissions and audit logs.}
+\refineBox{owner-platform}{7.45}{.91}{7.15}{2.16}{dgCloud}{Platform Team}{Maintain GPU nodes, allocate shared capacity and enforce workload isolation.\strut\par\vspace{4bp}{\color{dgSteel!45}\hrule height .35pt}\vspace{3.5bp}\textbf{Example}\enspace A training job stays pending. Check GPU capacity, quotas and scheduling constraints.}
+\refineBox{owner-model}{0}{3.51}{7.15}{2.16}{dgIce}{Model Team}{Validate training data, evaluate model versions and investigate prediction errors.\strut\par\vspace{4bp}{\color{dgSteel!45}\hrule height .35pt}\vspace{3.5bp}\textbf{Example}\enspace Recall falls from 95\% to 82\%. Check for data drift, labeling errors and recent model changes.}
+\refineBox{owner-service}{7.45}{3.51}{7.15}{2.16}{dgMint}{Service Owners}{Deploy approved models, monitor endpoint reliability and coordinate incident response.\strut\par\vspace{4bp}{\color{dgSteel!45}\hrule height .35pt}\vspace{3.5bp}\textbf{Example}\enspace Latency doubles during a rollout. Pause it and compare the new and current versions.}
+\foundKey{A service can respond quickly and still return incorrect predictions. Track both latency and model quality.}
 \end{referencecanvas}
 \end{frame}
 
@@ -68,13 +68,18 @@
 
 \begin{frame}[label=v7-day01-core-004]{ML Infrastructure Foundations}
 \begin{referencecanvas}
-\tikzset{ref text/.append style={font=\foundBody}}
-\canvasIntro{white}{\foundLead}{14.45}{0.02}{Identify what the model needs to run, reproduce those dependencies across environments, and verify that it runs on the intended hardware.}
-\foundPillar{infra-dependencies}{0}{1.55}{4.45}{1}{Define Dependencies}{\textbf{Data, Runtime, Controls, Monitoring}\par\vspace{6pt}Identify data access, runtime, deployment controls, and monitoring needed to operate the model as a production service.}
-\foundPillar{infra-environments}{5.075}{1.55}{4.45}{2}{Reproduce Environments}{\textbf{Version images \& infrastructure config}\par\vspace{6pt}Version images and infrastructure configuration to recreate and verify these dependencies consistently across development and production.}
-\foundPillar{infra-execution}{10.15}{1.55}{4.45}{3}{Validate Execution}{\textbf{Compatibility, Isolation, Performance}\par\vspace{6pt}Check that the platform meets the workload's requirements for compatibility, isolation and performance.}
+\canvasIntro{white}{\foundLead}{14.45}{0.02}{A training job can run in development and fail on a cluster if the drivers, available memory or data permissions differ.}
+\foundPillar{infra-dependencies}{0}{.94}{4.45}{1}{Define Dependencies}{\textbf{Compute}\enspace GPUs, CPU and RAM.\par\vspace{3bp}\textbf{Runtime}\enspace Compatible drivers and libraries.\par\vspace{3bp}\textbf{Access}\enspace Data paths, network access and permissions.}
+\foundPillar{infra-environments}{5.075}{.94}{4.45}{2}{Reproduce Environments}{\textbf{Software}\enspace Pin library versions and build a container image.\par\vspace{3bp}\textbf{Configuration}\enspace Version the deployment manifests.\par\vspace{3bp}\textbf{Data}\enspace Record the dataset version.}
+\foundPillar{infra-execution}{10.15}{.94}{4.45}{3}{Validate Execution}{\textbf{Access}\enspace Read a data sample.\par\vspace{3bp}\textbf{Isolation}\enspace Test resource limits and access restrictions.\par\vspace{3bp}\textbf{Performance}\enspace Track memory use and throughput.}
+\foundExample{infra-dependencies}{4.45}{\textbf{Example request}\par Two GPUs with at least 40\,GB each, 16 CPU cores and 64\,GB of system RAM.}
+\foundExample{infra-environments}{4.45}{\textbf{Example deployment}\par Pin the same image by digest in staging and production. Use separate credentials.}
+\foundExample{infra-execution}{4.45}{\textbf{Example test}\par Check that both GPUs are visible and run a batch on each without memory errors.}
 \foundArrow{infra-dependencies}{east}{infra-environments}{west}
 \foundArrow{infra-environments}{east}{infra-execution}{west}
+\foundReturn{infra-execution}{-.85}{.33}{infra-environments}{Fix configuration errors}
+\foundReturn{infra-execution}{.85}{.76}{infra-dependencies}{Add missing dependencies or change versions}
+\foundKey{An image digest is a fixed identifier for specific image content. If the content changes, the digest changes.}
 \end{referencecanvas}
 \end{frame}
 

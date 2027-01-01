@@ -35,16 +35,25 @@ Device plugins expose countable resources. With DRA, a workload can request devi
 \mlopsFrameContext{v7-day01-core-013}
 
 \begin{frame}[label=v7-day01-core-013]{Matching Workloads to Node Capacity}
-\begingroup
-\overviewstyle
-\overviewlead{Match workloads to suitable nodes, reserve capacity where needed, and spread replicas across failure domains. Then check how much allocated capacity is in use.}
-\begin{traininggrid}{2}
-\trainingcard[\mlopsCardGridHeight]{Placement rules}{Node selectors and affinity express placement requirements.}
-\trainingcard[\mlopsCardGridHeight]{Reserved pools}{Taint dedicated nodes to exclude other Pods. Give intended Pods a toleration and require node affinity if they must use that pool.}
-\trainingcard[\mlopsCardGridHeight]{Failure domains}{Spread serving replicas across failure domains where the platform supports it.}
-\trainingcard[\mlopsCardGridHeight]{Capacity usage records}{Keep a record of capacity that is allocated, busy, and idle.}
-\end{traininggrid}
-\endgroup
+\begin{referencecanvas}
+\toolLead{Check which nodes qualify for a Pod and how actively the workload uses its allocated GPUs.}
+\fill[refPale,rounded corners=2.5pt] (0.00,0.76) rectangle +(7.18,1.91);
+\node[ref text,align=flush left,font=\toolBodyFont,text=refMuted,text width=6.80cm] at (0.19,0.91) {{\toolHeadFont\color{refPurpleInk}Placement rules}\mlopsCardBreak Request two GPUs and select nodes labeled \texttt{gpu-type=h100}. If no matching node has two GPUs available, the Pod stays pending.};
+\fill[refPale,rounded corners=2.5pt] (7.42,0.76) rectangle +(7.18,1.91);
+\node[ref text,align=flush left,font=\toolBodyFont,text=refMuted,text width=6.80cm] at (7.61,0.91) {{\toolHeadFont\color{refPurpleInk}Reserved pools}\mlopsCardBreak Taint nodes with \texttt{dedicated=training:NoSchedule}. Label them \texttt{dedicated=training}. Pods must tolerate the taint. Use required node affinity to match the label. Nodes still need free capacity.};
+\fill[refPale,rounded corners=2.5pt] (0.00,2.84) rectangle +(7.18,1.91);
+\node[ref text,align=flush left,font=\toolBodyFont,text=refMuted,text width=6.80cm] at (0.19,2.99) {{\toolHeadFont\color{refPurpleInk}Failure domains}\mlopsCardBreak Spread three serving replicas across three eligible zones. If one zone fails, the other two can handle requests if they have enough capacity.};
+\fill[refPale,rounded corners=2.5pt] (7.42,2.84) rectangle +(7.18,1.91);
+\node[ref text,align=flush left,font=\toolBodyFont,text=refMuted,text width=6.80cm] at (7.61,2.99) {{\toolHeadFont\color{refPurpleInk}Capacity usage records}\mlopsCardBreak Compare allocation with utilization from NVIDIA DCGM. Low utilization may indicate slow data loading, synchronization delays or small batches.};
+\node[anchor=north west,inner sep=0pt,text=refInk,font=\toolBodyFont] at (0.00,4.93) {%
+  \def\mlopsTablePadding{0pt}%
+  \begin{tabular}{>{\centering\arraybackslash}m{2.22cm}>{\centering\arraybackslash}m{2.40cm}>{\centering\arraybackslash}m{2.51cm}>{\centering\arraybackslash}m{2.62cm}>{\centering\arraybackslash}m{4.85cm}}
+    \rowcolor{refSkyPale}\rule[-.11cm]{0pt}{0.45cm}\textbf{Total GPUs} & \textbf{Allocated} & \textbf{Unallocated} & \textbf{Allocation rate} & \textbf{Mean use of allocated GPUs} \\
+    \rowcolor{dgCloud!65}\rule[-.11cm]{0pt}{0.45cm}8 & 6 & 2 & 75\% & 40\% \\
+  \end{tabular}};
+\fill[brandaccent!13,rounded corners=2.5pt] (0.00,6.06) rectangle +(14.60,0.66);
+\node[ref text,align=flush left,font=\toolBodyFont,text=refInk,text width=14.20cm] at (0.20,6.22) {Before requesting more GPUs, check whether workers spend time waiting for data or for other workers.};
+\end{referencecanvas}
 \end{frame}
 
 \mlopsFrameContext{v7-day01-restored-009}
@@ -104,17 +113,43 @@ Device plugins expose countable resources. With DRA, a workload can request devi
 
 \mlopsFrameContext{v41-scheduler-overview}
 
-\begin{frame}[label=v41-scheduler-overview,optional]{GPU Workload Scheduler Architecture}
+\begin{frame}[label=v41-scheduler-overview,optional]{Comparing GPU Scheduling Policies}
 \begin{referencecanvas}
-\tikzset{ref text/.append style={font=\schedBody}}
-\canvasIntro{white}{\schedLead}{14.45}{0.04}{Scheduler extensions coordinate distributed AI jobs, shared queues and hardware placement.}
-\schedPanel{0}{1.12}{14.60}{1.76}{refPurplePale}
-\node[ref text,font=\schedHeading,text=refPurpleInk] at (0.30,1.40) {How schedulers assign GPU resources to workloads};
-\node[ref text,font=\schedLead,text width=13.90cm] at (0.30,1.95) {Volcano, Apache YuniKorn and KAI use different policies to decide which AI workloads get the available resources.};
-\schedCard{0}{3.28}{4.66}{2.36}{refPale}{Volcano Batching}{Admit the required group of training workers together so a partial allocation does not strand expensive GPUs.}
-\schedCard{4.97}{3.28}{4.66}{2.36}{refPale}{YuniKorn Queues}{Share cluster capacity through hierarchical queues that represent teams and their applications.}
-\schedCard{9.94}{3.28}{4.66}{2.36}{refPale}{KAI GPU Topology}{Combine PodGroup admission and resource fairness with configured topology-aware GPU placement.}
-\canvasSource{Architecture focus: distributed AI admission, queue hierarchies and GPU topology optimization}
+\toolLead{Schedulers decide when groups can start, how teams share GPUs and where workers run.}
+\fill[dgIce,rounded corners=2.5pt] (0.00,0.92) rectangle +(4.68,5.25);
+\node[ref text,align=flush left,font=\toolHeadFont,text=refPurpleInk,text width=4.26cm] at (0.21,1.16) {Volcano};
+\node[ref text,align=flush left,font=\toolBodyFont,text=refMuted,text width=4.27cm] at (0.21,1.62) {\textbf{Gang scheduling}\mlopsCardBreak A job needs three workers with two GPUs each. All three must be schedulable together.};
+\node[anchor=north west,inner sep=0pt,text=refInk,font=\toolBodyFont] at (0.20,3.22) {%
+  \def\mlopsTablePadding{0pt}%
+  \begin{tabular}{>{\centering\arraybackslash}m{2.14cm}>{\centering\arraybackslash}m{2.14cm}}
+    \rowcolor{refSkyPale}\rule[-.11cm]{0pt}{0.41cm}\textbf{Capacity} & \textbf{GPUs} \\
+    \rowcolor{dgCloud!65}\rule[-.11cm]{0pt}{0.41cm}Required & 6 \\
+    \rowcolor{dgCloud!30}\rule[-.11cm]{0pt}{0.41cm}Available & 4 \\
+  \end{tabular}};
+\node[ref text,align=flush left,font=\toolBodyFont,text=refMuted,text width=4.26cm] at (0.21,4.67) {\textbf{Decision}\enspace Wait until all three workers fit. Otherwise, two workers could hold GPUs while waiting for the third.};
+\fill[dgLilac,rounded corners=2.5pt] (4.96,0.92) rectangle +(4.68,5.25);
+\node[ref text,align=flush left,font=\toolHeadFont,text=refPurpleInk,text width=4.26cm] at (5.17,1.16) {Apache YuniKorn};
+\node[ref text,align=flush left,font=\toolBodyFont,text=refMuted,text width=4.27cm] at (5.17,1.62) {\textbf{Hierarchical queues}\mlopsCardBreak Two teams share a 100-GPU cluster. Their queues have different resource guarantees.};
+\node[anchor=north west,inner sep=0pt,text=refInk,font=\toolBodyFont] at (5.16,3.22) {%
+  \def\mlopsTablePadding{0pt}%
+  \begin{tabular}{>{\centering\arraybackslash}m{1.15cm}>{\centering\arraybackslash}m{1.98cm}>{\centering\arraybackslash}m{1.15cm}}
+    \rowcolor{refSkyPale}\rule[-.11cm]{0pt}{0.41cm}\textbf{Queue} & \textbf{Guarantee} & \textbf{In use} \\
+    \rowcolor{dgCloud!65}\rule[-.11cm]{0pt}{0.41cm}A & 60 & 40 \\
+    \rowcolor{dgCloud!30}\rule[-.11cm]{0pt}{0.41cm}B & 40 & 40 \\
+  \end{tabular}};
+\node[ref text,align=flush left,font=\toolBodyFont,text=refMuted,text width=4.26cm] at (5.17,4.67) {\textbf{Decision}\enspace Team B can use up to 20 additional GPUs if queue limits and sharing policies permit.};
+\fill[dgMint,rounded corners=2.5pt] (9.92,0.92) rectangle +(4.68,5.25);
+\node[ref text,align=flush left,font=\toolHeadFont,text=refPurpleInk,text width=4.26cm] at (10.13,1.16) {KAI Scheduler};
+\node[ref text,align=flush left,font=\toolBodyFont,text=refMuted,text width=4.27cm] at (10.13,1.62) {\textbf{Topology-aware placement}\mlopsCardBreak A job requests four GPUs. Either network domain can accommodate the full group.};
+\node[anchor=north west,inner sep=0pt,text=refInk,font=\toolBodyFont] at (10.12,3.22) {%
+  \def\mlopsTablePadding{0pt}%
+  \begin{tabular}{>{\centering\arraybackslash}m{2.14cm}>{\centering\arraybackslash}m{2.14cm}}
+    \rowcolor{refSkyPale}\rule[-.11cm]{0pt}{0.41cm}\textbf{Domain} & \textbf{Free GPUs} \\
+    \rowcolor{dgCloud!65}\rule[-.11cm]{0pt}{0.41cm}A & 4 \\
+    \rowcolor{dgCloud!30}\rule[-.11cm]{0pt}{0.41cm}B & 4 \\
+  \end{tabular}};
+\node[ref text,align=flush left,font=\toolBodyFont,text=refMuted,text width=4.26cm] at (10.13,4.67) {\textbf{Decision}\enspace Prefer a single domain when configured for locality. This can reduce communication between domains.};
+\node[ref text,align=flush left,font=\toolNodeFont,text=refMuted,text width=14.60cm] at (0.00,6.42) {Each example highlights one scheduling policy. The three schedulers have overlapping capabilities.};
 \end{referencecanvas}
 \end{frame}
 

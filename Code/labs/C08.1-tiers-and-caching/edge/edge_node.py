@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Tahakom MLOps course v6.5
+# Tahakom MLOps course v6.6
 """An edge node: local inference, store-and-forward uplink, digest-verified model updates.
 
     # cloud side: publish a model version to the update channel (object-store stand-in)
