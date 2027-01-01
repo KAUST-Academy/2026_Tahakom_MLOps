@@ -168,7 +168,7 @@
   \sbox{\refineContent}{\begin{minipage}{\dimexpr#4cm-.36cm\relax}\raggedright\setlength{\parskip}{0pt}\hyphenpenalty=10000\emergencystretch=.5em
    {\refineHeadFont\color{dgInk}#7}\mlopsCardBreak{\refineBodyFont\color{dgInk}#8\par}\end{minipage}}%
   \ifdim\dimexpr\ht\refineContent+\dp\refineContent\relax>\dimexpr#5cm-.06cm\relax
-   \PackageWarning{mlops-content-refinements}{Refinement box #1 height \the\dimexpr\ht\refineContent+\dp\refineContent\relax\space exceeds available \the\dimexpr#5cm-.06cm\relax}\fi
+   \PackageWarning{mlops-canvas}{Refinement box #1 height \the\dimexpr\ht\refineContent+\dp\refineContent\relax\space exceeds available \the\dimexpr#5cm-.06cm\relax}\fi
   \usebox{\refineContent}};
  \node[anchor=north west,inner sep=0pt,outer sep=0pt,minimum width=#4cm,minimum height=#5cm+.24cm] (#1) at (#2,#3) {};}
 \newcommand{\refineText}[5]{\node[ref text,font=\refineBodyFont,text width=#3cm] at (#1,#2) {{\refineHeadFont\color{refPurpleInk}#4}\mlopsCardBreak#5};}
