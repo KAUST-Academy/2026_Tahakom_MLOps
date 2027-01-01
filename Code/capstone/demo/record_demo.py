@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Tahakom MLOps course v6.4
+# Tahakom MLOps course v6.5
 """Record the demonstration's live identifiers (trace id, versions) for the capstone evidence.
 
     python capstone/demo/record_demo.py --trace-id "$TRACE_ID" --model-version 3 --prompt-version assist-v2 \

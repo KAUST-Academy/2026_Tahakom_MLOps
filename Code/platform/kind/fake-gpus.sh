@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tahakom MLOps course v6.4
+# Tahakom MLOps course v6.5
 # CPU route: advertise 4 *fake* nvidia.com/gpu on the kind "gpu" worker so quota,
 # Kueue admission, taints/tolerations and placement labs behave exactly as on a
 # real GPU node. Pods are scheduled and counted but receive no device, so they

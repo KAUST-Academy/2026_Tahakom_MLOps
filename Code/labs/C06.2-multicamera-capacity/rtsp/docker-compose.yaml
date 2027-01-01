@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.4
+# Tahakom MLOps course v6.5
 # Two RTSP cameras for the reconnect test, from the DeepStream sample clip.
 # The `cam2` publisher is the one you stop and start in Step 3.
 services:

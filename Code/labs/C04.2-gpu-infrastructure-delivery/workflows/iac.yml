@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.4
+# Tahakom MLOps course v6.5
 # Copy to .github/workflows/iac.yml in the team fork.
 # PR: fmt, validate, scan and plan; the plan is posted on the PR. Apply is not
 # possible from a PR: it runs only on main, behind the "infra" environment, with

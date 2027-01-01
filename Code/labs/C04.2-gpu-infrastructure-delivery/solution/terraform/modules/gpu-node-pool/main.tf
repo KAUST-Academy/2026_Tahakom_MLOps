@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.4
+# Tahakom MLOps course v6.5
 # GPU node pool for an existing EKS cluster: tainted, labelled, scale-to-zero capable.
 # Written by participants in C04.2 (starter/ has the TODO version); the cloud
 # sandbox in platform/terraform/sandbox consumes this solution.

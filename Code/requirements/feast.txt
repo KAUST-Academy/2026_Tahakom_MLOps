@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.4
+# Tahakom MLOps course v6.5
 feast==0.67.0
 numpy<2.4
 pyarrow>=17

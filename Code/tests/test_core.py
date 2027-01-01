@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.4
+# Tahakom MLOps course v6.5
 import numpy as np
 
 from mlopslab import INTENTS, MAX_LEN

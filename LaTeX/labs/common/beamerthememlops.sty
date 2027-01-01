@@ -116,10 +116,15 @@
 
 
 \newsavebox{\mlopsTitleBox}
+% Give both title lines the same cost for unused space, keeping the left edge fixed.
+\newcommand{\mlopsBalancedTitle}{%
+  \raggedright\rightskip=0pt plus 90pt\parfillskip=0pt%
+  \pretolerance=10000\tolerance=10000\linepenalty=20%
+  \spaceskip=\fontdimen2\font\relax}%
 \newcommand{\mlopsFittedTitle}[1]{%
-  \sbox{\mlopsTitleBox}{\parbox{\mlopsTitleWidth}{\usebeamerfont{frametitle}\raggedright #1}}%
+  \sbox{\mlopsTitleBox}{\parbox{\mlopsTitleWidth}{\usebeamerfont{frametitle}\mlopsBalancedTitle #1}}%
   \ifdim\dimexpr\ht\mlopsTitleBox+\dp\mlopsTitleBox\relax>29bp
-    {\mlopsfont{title-min}\bfseries\raggedright #1\par}%
+    {\mlopsfont{title-min}\bfseries\mlopsBalancedTitle #1\par}%
   \else\usebox{\mlopsTitleBox}\fi}
 \newcommand{\mlopsSeparatorFont}{\ifnum\insertframenumber=1\usebeamerfont{title}\else\mlopsfont{separator-title}\bfseries\fi}
 \newcommand{\mlopsSeparatorMinFont}{\ifnum\insertframenumber=1\mlopsfont{cover-min}\else\mlopsfont{separator-title-min}\fi}
@@ -193,7 +198,7 @@
       ([xshift=\mlopsCoverLeft,yshift=\mlopsCoverBottom]current page.south west)
       {\usebeamerfont{author}\usebeamercolor[fg]{author}\insertauthor\par
        \vspace{2pt}{\usebeamerfont{institute}\usebeamercolor[fg]{institute}\insertinstitute\par}%
-       \vspace{2pt}{\usebeamerfont{date}\usebeamercolor[fg]{date}\insertdate\par}};
+       \vspace{9pt}{\usebeamerfont{date}\usebeamercolor[fg]{date}\insertdate\par}};
     \node[anchor=south east,text=mlGray,font=\sffamily\scriptsize] at
       ([xshift=-\mlopsCoverLeft,yshift=\mlopsCoverBottom]current page.south east)
       {\ifdefempty{\mlops@organization}{}{\mlops@organization}};

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Tahakom MLOps course v6.4
+# Tahakom MLOps course v6.5
 """Evaluate the assist path on the Q/A set, per language, against the capstone RAG gate.
 
     python capstone/eval/rag_eval.py --retrieval-only                       # no LLM needed

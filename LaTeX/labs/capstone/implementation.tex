@@ -36,9 +36,9 @@ Serving & Triton on KServe, ONNX Runtime, vLLM, KEDA, Envoy Gateway & 5-8 & M4\\
 % Relocated from extensions/topics/capstone/gpu.tex; original capstone frame 11.
 \mlopsFrameContext{v7-capstone-restored-011}
 \begin{frame}[label=v7-capstone-restored-011]{What Each Day Adds to the Capstone Repository}
-\begin{mlfigurefit}[0.94]% --- inlined from figures/capstone/day-mapping.tikz ---
+\begin{mlfigurefit}[0.96]% --- inlined from figures/capstone/day-mapping.tikz ---
 \begin{tikzpicture}[x=1mm, y=1mm, font=\sffamily\scriptsize,
-  d/.style={font=\sffamily\scriptsize, text width=30mm, minimum height=13mm, inner sep=2pt, align=center}]
+  tag/.append style={font=\sffamily\bfseries\small}, lbl/.append style={font=\sffamily\small}, d/.style={font=\sffamily\small, text width=30mm, minimum height=15mm, inner sep=2pt, align=center}]
   % - row 0: days 1-5
   \node[box=blue, d, label={[tag]above left:Day 1}] (d1) at (0,0)   {GPU platform\\K8s 1.36, Kueue,\\GPU Operator, DRA};
   \node[box=blue, d, label={[tag]above left:Day 2}] (d2) at (35,0)  {data + features\\Kafka 4.3, KFP,\\Airflow, Feast, GX};
@@ -46,26 +46,26 @@ Serving & Triton on KServe, ONNX Runtime, vLLM, KEDA, Envoy Gateway & 5-8 & M4\\
   \node[box=blue, d, label={[tag]above left:Day 4}] (d4) at (105,0) {CI/CD + CT\\GitHub Actions,\\Helm 4, Argo CD};
   \node[box=teal, d, label={[tag]above left:Day 5}] (d5) at (140,0) {serving\\Triton + KServe,\\dynamic batching};
   % - row 1: days 6-10
-  \node[box=teal, d, label={[tag]above left:Day 6}] (d6) at (0,-22)     {optimization\\ONNX Runtime,\\TensorRT, perf\_analyzer};
-  \node[box=purple, d, label={[tag]above left:Day 7}] (d7) at (35,-22)  {LLM operations\\vLLM, RAG, LoRA,\\gateway};
-  \node[box=purple, d, label={[tag]above left:Day 8}] (d8) at (70,-22)  {scale + events\\Kafka consumers,\\KEDA autoscaling};
-  \node[box=purple, d, label={[tag]above left:Day 9}] (d9) at (105,-22) {observability\\Prometheus, Grafana,\\drift report, tracing};
-  \node[box=purple, d, label={[tag]above left:Day 10}] (d10) at (140,-22) {governance\\canary, cosign,\\model card, PRR};
+  \node[box=teal, d, label={[tag]above left:Day 6}] (d6) at (0,-24)     {optimization\\ONNX Runtime,\\TensorRT,\\perf\_analyzer};
+  \node[box=purple, d, label={[tag]above left:Day 7}] (d7) at (35,-24)  {LLM operations\\vLLM, RAG, LoRA,\\gateway};
+  \node[box=purple, d, label={[tag]above left:Day 8}] (d8) at (70,-24)  {scale + events\\Kafka consumers,\\KEDA autoscaling};
+  \node[box=purple, d, label={[tag]above left:Day 9}] (d9) at (105,-24) {observability\\Prometheus, Grafana,\\drift report, tracing};
+  \node[box=purple, d, label={[tag]above left:Day 10}] (d10) at (140,-24) {governance\\canary, cosign,\\model card, PRR};
   % - capstone band
-  \node[box=navy, minimum width=171mm, minimum height=9mm] (cap) at (70,-40)
+  \node[box=navy, minimum width=171mm, minimum height=9mm] (cap) at (70,-42)
     {Capstone integration: M1 platform, M2 pipeline, M3 CI/CD + CT, M4 serving, M5 observability, M6 governance, M7 demo};
   % - thread order
   \draw[flow thin] (d1) -- (d2);
   \draw[flow thin] (d2) -- (d3);
   \draw[flow thin] (d3) -- (d4);
   \draw[flow thin] (d4) -- (d5);
-  \draw[flow thin] (d5.south) -- ++(0,-5) -| ([xshift=8mm]d6.north);
+  \draw[flow thin] (d5.south) -- ++(0,-2.2) -| ([xshift=8mm]d6.north);
   \draw[flow thin] (d6) -- (d7);
   \draw[flow thin] (d7) -- (d8);
   \draw[flow thin] (d8) -- (d9);
   \draw[flow thin] (d9) -- (d10);
   \foreach \i in {6,7,8,9,10}{\draw[flow gray, dashed] (d\i.south) -- (d\i.south |- cap.north);}
-  \node[lbl] at (70,-48) {each day ends with a 30-minute capstone thread that leaves one component in the team repository};
+  \node[lbl] at (70,-49.5) {each day ends with a 30-minute capstone thread that leaves one component in the team repository};
 \end{tikzpicture}
 % --- end figures/capstone/day-mapping.tikz ---
 \end{mlfigurefit}
@@ -173,8 +173,8 @@ Setting \inlinecode{@champion} from training code bypasses the gate you build in
   \node[svc, n] (sync) at (132,-19)   {Argo CD sync\\(staging)};
   \node[box=red, n] (kyv) at (99,-19) {Kyverno admission:\\signature +\\provenance};
   \node[comp, n] (can) at (66,-19)    {canary 10, 50, 100\\Rollouts / KServe};
-  \node[comp, n] (ana) at (33,-19)    {analysis: errors,\\p95, intent PSI};
-  \node[box=teal, n] (prod) at (0,-19) {prod 100\,\%\\alias @champion};
+  \node[comp, n, text width=25mm] (ana) at (33,-19)    {analysis: errors,\\p95, intent PSI};
+  \node[box=teal, n, text width=25mm] (prod) at (0,-19) {prod 100\,\%\\alias @champion};
   % - row 2: abort and CT loop
   \node[bad, n] (rb) at (0,-45)        {abort: weight 0,\\revert PR,\\alias @previous};
   \node[box=amber, n] (drift) at (33,-38) {drift alert:\\drift report PSI,\\Alertmanager};
@@ -186,7 +186,7 @@ Setting \inlinecode{@champion} from training code bypasses the gate you build in
   \draw[flow] (pr) -- (ci); \draw[flow] (ci) -- (mt); \draw[flow] (mt) -- (bld); \draw[flow] (bld) -- (dep);
   \draw[flow] (dep) -- (sync);
   \draw[flow] (sync) -- (kyv); \draw[flow] (kyv) -- (can); \draw[flow] (can) -- (ana);
-  \draw[flow teal] (ana) -- node[edge label]{pass} (prod);
+  \draw[flow teal] (ana.west) -- node[edge label, above=1mm, font=\sffamily\bfseries\scriptsize, text=mlTeal!75!black]{pass} (prod.east);
   \draw[flow red, dashed] (ana.south) -- ++(0,-4) -| node[edge label, pos=0.25]{fail} (rb.north);
   \draw[flow] (drift.east) -- ([yshift=2.5mm]run.west);
   \draw[flow] (sched.east) -- ([yshift=-2.5mm]run.west);
@@ -233,9 +233,10 @@ Batching only helps when requests arrive concurrently - a load test at concurren
 % Relocated from extensions/topics/capstone/gpu.tex; original capstone frame 23.
 \mlopsFrameContext{v7-capstone-restored-023}
 \begin{frame}[label=v7-capstone-restored-023]{Monitoring Capstone Requests, Events and Models}
-\begin{mlfigurefit}[0.90]% --- inlined from figures/capstone/serving-observability.tikz ---
+\renewcommand{\mlopsFigureMaxHeight}{0.80\textheight}
+\begin{mlfigurefit}[1.0]% --- inlined from figures/capstone/serving-observability.tikz ---
 \begin{tikzpicture}[x=1mm, y=1mm, font=\sffamily\scriptsize,
-  n/.style={font=\sffamily\scriptsize, text width=30mm, minimum height=10mm, inner sep=2pt}]
+  edge label/.append style={font=\sffamily\mlopsfont{detail}, text=mlInk, inner sep=1pt}, n/.style={font=\sffamily\mlopsfont{detail}, text width=30mm, minimum height=10mm, inner sep=2pt}]
   % - row 0: event path
   \node[queue, n, minimum height=13mm] (kin) at (0,0)    {Kafka\\support.requests};
   \node[comp, n] (cons) at (35,0)   {consumer\\retry, DLQ};
@@ -258,11 +259,11 @@ Batching only helps when requests arrive concurrently - a load test at concurren
   % - request flows
   \draw[flow] (kin) -- (cons); \draw[flow] (cons) -- (cls); \draw[flow] (cls) -- (kout);
   \draw[flow] (usr) -- (gw);
-  \draw[flow] (gw.north east) -- node[edge label, pos=0.4]{intent} (cls.south west);
-  \draw[flow] (gw.east) -- node[edge label, pos=0.76, above=0.2mm]{draft request} (llm.west);
+  \draw[flow] (gw.north east) -- node[edge label, pos=0.4, anchor=east, xshift=-1mm]{intent} (cls.south west);
+  \draw[flow] (gw.east) -- node[edge label, pos=0.76, above=0.55mm]{draft request} (llm.west);
   % - telemetry flows
-  \draw[flow gray, dashed] (cls.south) -- node[edge label, pos=0.78]{metrics} (prom.north);
-  \draw[flow gray, dashed] (llm.south) -- node[edge label]{traces} (trace.north);
+  \draw[flow gray, dashed] (cls.south) -- node[edge label, pos=0.78, anchor=west, xshift=1mm]{metrics} (prom.north);
+  \draw[flow gray, dashed] (llm.south) -- node[edge label, anchor=west, xshift=1mm]{traces} (trace.north);
   \draw[flow gray, dashed] (kout.south) -- ++(0,-2.5) -| node[edge label, pos=0.75]{predictions} (evd.north);
   \draw[flow gray, dashed] (kin.west) -- ++(-3.5,0) |- node[edge label, pos=0.7]{lag} (keda.west);
   \draw[flow] (prom) -- (keda);
@@ -270,9 +271,9 @@ Batching only helps when requests arrive concurrently - a load test at concurren
   \draw[flow] (prom.south) -- ++(0,-2.5) -| (graf.north);
   \draw[flow] (trace) -- (judge);
   \draw[flow] (judge) -- (am);
-  \draw[flow] (evd.south) -- ++(0,-2.5) -| ([xshift=7mm]am.north);
+  \draw[flow] (evd.south) -- ++(0,-4.6) -| ([xshift=7mm]am.north);
   \draw[flow amber] (am.south) -- ++(0,-3.5) -| node[edge label, pos=0.3]{drift or quality alert} (ct.south);
-  \draw[flow teal, dashed] (keda.north) -- ++(0,2.5) -| node[edge label, pos=0.6, anchor=east, xshift=-1mm]{scale replicas} ([xshift=-6mm]cls.south);
+  \draw[flow teal, dashed] (keda.north) -- ++(0,2.5) -| node[edge label, pos=0.565, anchor=east, xshift=-1mm]{scale replicas} ([xshift=-6mm]cls.south);
 \end{tikzpicture}
 % --- end figures/capstone/serving-observability.tikz ---
 \end{mlfigurefit}
@@ -331,22 +332,22 @@ Governance pack & model card, datasheet, PRR record, risk register, OWASP list, 
 % Relocated from extensions/topics/capstone/gpu.tex; original capstone frame 28.
 \mlopsFrameContext{v7-capstone-restored-028}
 \begin{frame}[label=v7-capstone-restored-028]{How the Capstone Is Scored}
-\begin{mlfigurefit}[0.82]% --- inlined from figures/capstone/rubric-weights.tikz ---
+\begin{mlfigurefit}[0.94]% --- inlined from figures/capstone/rubric-weights.tikz ---
 \begin{tikzpicture}
 \begin{axis}[
     width=12.4cm, height=6.6cm,
-    xbar, bar width=9pt,
-    xmin=0, xmax=26,
+    xbar, bar width=10pt,
+    xmin=0, xmax=22,
     xlabel={weight (points out of 100)},
-    xlabel style={font=\sffamily\scriptsize},
-    xticklabel style={font=\sffamily\scriptsize},
+    xlabel style={font=\sffamily\small},
+    xticklabel style={font=\sffamily\small},
     symbolic y coords={{Presentation and design review},{Governance and security},{Observability and drift/eval},{Serving and performance},{CI/CD/CT and quality gates},{Tracking and registry},{Data and training pipelines},{Infrastructure and GPU platform}},
     ytick=data,
-    yticklabel style={font=\sffamily\scriptsize, align=right},
+    yticklabel style={font=\sffamily\small, align=right},
     enlarge y limits=0.09,
     axis lines*=left,
-    nodes near coords,
-    every node near coord/.append style={font=\sffamily\scriptsize, color=mlInk},
+    xtick={0,5,10,15,20}, nodes near coords,
+    every node near coord/.append style={font=\sffamily\small\bfseries, color=mlInk},
     tick align=outside,
     clip=false,
 ]
@@ -456,7 +457,7 @@ Governance (10) & model card and PRR record, Kyverno and ESO in place & OWASP th
 
 % Relocated from extensions/topics/capstone/advanced.tex; original capstone frame 38.
 \mlopsFrameContext{v7-capstone-restored-038}
-\begin{frame}[label=v7-capstone-restored-038]{Which Failures Must the Capstone Demo Show?}
+\begin{frame}[label=v7-capstone-restored-038]{Which~Failures~Must the~Capstone~Demo~Show?}
 \begin{keypoint}
 Make the system prove things. A team that describes its gates has not built them.
 \end{keypoint}

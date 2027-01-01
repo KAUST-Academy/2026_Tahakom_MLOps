@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.4
+# Tahakom MLOps course v6.5
 # Enable the Gateway API traffic-router plugin for Argo Rollouts (once per cluster).
 # Pin the plugin release to the one listed for your Rollouts version. The asset is per CPU architecture:
 # apply with  sed "s#linux-amd64#linux-$ARCH#" rollouts/plugin-config.yaml | kubectl apply -f -

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tahakom MLOps course v6.4
+# Tahakom MLOps course v6.5
 # Step 2.4: apply each object that must be refused and record what happened.
 # Output: denials.json (consumed by record_evidence.py denials)
 set -uo pipefail

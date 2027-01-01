@@ -1,4 +1,4 @@
-# MLOps classroom slides v6.4, student edition: Overleaf project
+# MLOps classroom slides v6.5, student edition: Overleaf project
 
 1. Overleaf: **New Project > Upload Project**, choose this zip (files are at the zip root).
 2. **Menu > Compiler: XeLaTeX** (the included `latexmkrc` forces XeLaTeX anyway).

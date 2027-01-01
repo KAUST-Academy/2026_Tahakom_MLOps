@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.4
+# Tahakom MLOps course v6.5
 apiVersion: cli.kyverno.io/v1alpha1
 kind: Value
 metadata:

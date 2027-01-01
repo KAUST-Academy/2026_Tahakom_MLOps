@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.4
+# Tahakom MLOps course v6.5
 # CPU / offline route, Step 2: plan the module you wrote without an AWS account.
 # The provider gets fake keys and skips every call to AWS, so `terraform plan` shows what
 # the module WOULD create (6 resources with the solution module). Nothing is applied.

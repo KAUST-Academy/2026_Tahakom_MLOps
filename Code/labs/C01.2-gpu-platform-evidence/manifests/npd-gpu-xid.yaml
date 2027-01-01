@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.4
+# Tahakom MLOps course v6.5
 # Node Problem Detector with a GPU Xid rule. A fatal Xid sets the permanent node
 # condition GPUXidError=True; recoverable ones emit a Warning event only.
 # Xid meanings: https://docs.nvidia.com/deploy/xid-errors/ (48 DBE, 63/64 row remap,

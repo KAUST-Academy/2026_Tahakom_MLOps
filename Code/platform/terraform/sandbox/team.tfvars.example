@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.4
+# Tahakom MLOps course v6.5
 team        = "t01"
 region      = "eu-central-1"
 admin_cidrs = ["203.0.113.0/24"] # classroom egress range

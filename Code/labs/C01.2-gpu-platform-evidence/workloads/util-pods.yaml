@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.4
+# Tahakom MLOps course v6.5
 # Step 1.2 (GPU route): run both workloads on the same node type, one at a time
 # (or two GPUs), for 5 minutes each, then compare DCGM metrics per pod.
 # They run workloads/gpu_load.py from the ConfigMap gpu-load: create it first (README, Step 1).

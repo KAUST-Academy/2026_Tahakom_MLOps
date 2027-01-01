@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.4
+# Tahakom MLOps course v6.5
 # Per-team cloud sandbox: one EKS cluster, two CPU nodes, one NVIDIA L4 node pool.
 # Estimated cost while running: about USD 1.6/hour per team (g6.xlarge + 2x m6i.large + EKS).
 # Park the GPU pool between lab days (Terraform ignores desired_size after creation):

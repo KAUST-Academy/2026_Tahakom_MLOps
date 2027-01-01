@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.4
+# Tahakom MLOps course v6.5
 """Feast definitions for the capstone: one entity, one feature view.
 
 Customer activity aggregates are computed daily by ``make_customer_features.py``

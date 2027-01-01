@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Tahakom MLOps course v6.4
+# Tahakom MLOps course v6.5
 """Sweep batching settings of the reference server under a p99 objective (CPU route).
 
     python tools/batching_sweep.py --model ../../artifacts/candidates/baseline/model.onnx --slo-ms 50

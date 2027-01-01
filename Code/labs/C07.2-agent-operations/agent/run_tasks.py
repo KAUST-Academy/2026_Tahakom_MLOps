@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Tahakom MLOps course v6.4
+# Tahakom MLOps course v6.5
 """Release gate for the agent: run the 20 tasks, check outcomes and side effects.
 
     python agent/run_tasks.py --threshold 0.8

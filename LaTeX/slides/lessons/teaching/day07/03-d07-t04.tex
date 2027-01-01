@@ -128,32 +128,32 @@ Attention architecture sets KV bytes per token. Memory left after weights and ru
 
 \begin{frame}[label=v7-day07-restored-041]{Scheduling Requests with Continuous Batching}
 \courseIntro{Continuous batching reuses slots. Long prefills can increase inter-token latency (ITL), the gap between tokens.}
-\begin{mlfigurefit}[0.82]% --- inlined from figures/day07/continuous-batching.tikz ---
-\begin{tikzpicture}[font=\sffamily\scriptsize, x=8mm, y=-4.6mm]
+\begin{mlfigurefit}[0.97]% --- inlined from figures/day07/continuous-batching.tikz ---
+\begin{tikzpicture}[font=\sffamily\scriptsize, x=11.8mm, y=-3.96mm]
   % - static batching panel
   \node[title, anchor=west] at (0,-1.1) {static batching: the batch runs until R1 finishes; freed slots idle, new requests wait};
   \foreach \r/\s/\e/\c/\t in {0/0/8/mlBlue/R1, 1/0/3/mlPurple/R2, 2/0/5/mlPurple/R3, 3/0/2/mlPurple/R4} {
     \fill[\c!30, draw=\c!70!black, line width=0.4pt] (\s,\r) rectangle (\e,\r+0.85);
-    \node[anchor=west, font=\sffamily\tiny] at (\s+0.05,\r+0.42) {\t};
+    \node[anchor=west, font=\sffamily\bfseries\scriptsize] at (\s+0.05,\r+0.42) {\t};
   }
   \foreach \r/\s/\e in {1/3/8, 2/5/8, 3/2/8} {
     \draw[mlGray, dashed, line width=0.4pt, fill=mlGrayLight] (\s,\r) rectangle (\e,\r+0.85);
-    \node[anchor=west, font=\sffamily\fontsize{6.3bp}{6bp}\selectfont, text=mlGray] at (\s+0.1,\r+0.42) {idle slot};
+    \node[anchor=west, font=\sffamily\scriptsize, text=mlInk] at (\s+0.1,\r+0.42) {idle slot};
   }
   \node[anchor=west, font=\sffamily\scriptsize, text=mlRed] at (0,4.3) {R5–R8 wait until step 8 while freed batch slots sit idle, increasing TTFT.};
   % - continuous batching panel
   \node[title, anchor=west] at (0,5.5) {continuous batching: requests join and leave every iteration; chunked prefill (P) rides with decodes};
   \foreach \r/\s/\e/\c/\t in {6.6/0/8/mlBlue/R1, 7.6/0/3/mlPurple/R2, 7.6/3/6/mlTeal/R5, 7.6/6/8/mlAmber/R7, 8.6/0/5/mlPurple/R3, 8.6/5/8/mlTeal/R6, 9.6/0/2/mlPurple/R4, 9.6/2/8/mlTeal/R8} {
     \fill[\c!30, draw=\c!70!black, line width=0.4pt] (\s,\r) rectangle (\e,\r+0.85);
-    \node[anchor=west, font=\sffamily\tiny] at (\s+0.05,\r+0.42) {\t};
+    \node[anchor=west, font=\sffamily\bfseries\scriptsize] at (\s+0.05,\r+0.42) {\t};
   }
   \foreach \x/\y in {3/7.6, 6/7.6, 5/8.6, 2/9.6} {
     \fill[mlAmber!70, draw=mlAmber!85!black, line width=0.4pt] (\x+0.55,\y+0.1) rectangle (\x+0.95,\y+0.75);
-    \node[font=\sffamily\tiny] at (\x+0.75,\y+0.42) {P};
+    \node[font=\sffamily\bfseries\scriptsize] at (\x+0.75,\y+0.42) {P};
   }
   \node[anchor=west, font=\sffamily\scriptsize, text=mlTeal!70!black] at (0,10.9) {Refill slots each step. Tune prefill and decode budgets to limit TTFT and ITL for queued requests.};
   % time axis
-  \draw[flow gray] (0,11.9) -- (8.4,11.9) node[anchor=west, lbl]{decode iterations (steps)};
+  \draw[flow gray] (0,11.9) -- (8.4,11.9) node[anchor=west, lbl dark]{decode iterations (steps)};
   \foreach \x in {0,...,8} { \draw[mlGray] (\x,11.75) -- (\x,12.05); }
 \end{tikzpicture}
 % --- end figures/day07/continuous-batching.tikz ---

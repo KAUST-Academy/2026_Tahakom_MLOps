@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.4
+# Tahakom MLOps course v6.5
 """Render one course manifest to stdout with an operator-approved image digest."""
 import argparse
 import re

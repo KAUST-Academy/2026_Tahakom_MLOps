@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Tahakom MLOps course v6.4
+# Tahakom MLOps course v6.5
 """Copyability check for shell blocks in the repository's Markdown files.
 
 Every ```bash / ```sh / ```shell block must pass `bash -n` as written and must not

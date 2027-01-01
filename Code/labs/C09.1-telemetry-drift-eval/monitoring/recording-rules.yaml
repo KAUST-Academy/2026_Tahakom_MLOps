@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.4
+# Tahakom MLOps course v6.5
 # Recording rules first, panels second. Quantiles are computed from summed buckets
 # (sum by le), never by averaging per-pod quantiles. No per-user/request labels here:
 # those belong in logs and traces.

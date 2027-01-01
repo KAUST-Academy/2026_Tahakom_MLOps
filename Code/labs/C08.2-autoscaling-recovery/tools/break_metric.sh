@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tahakom MLOps course v6.4
+# Tahakom MLOps course v6.5
 # Make the scaling metric disappear, watch KEDA's fallback, then restore it.
 #   tools/break_metric.sh team-a-staging intent-model
 set -euo pipefail

@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.4
+# Tahakom MLOps course v6.5
 # PeopleNet (NGC: nvidia/tao/peoplenet, pruned) as primary detector. Engine is built on
 # first start and cached next to the model: keep that directory on a PVC (C06.1 lesson).
 [property]

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tahakom MLOps course v6.4
+# Tahakom MLOps course v6.5
 # Print every container image the course needs, one per line, for mirroring
 # into an internal registry (air-gapped or restricted-egress sites).
 #

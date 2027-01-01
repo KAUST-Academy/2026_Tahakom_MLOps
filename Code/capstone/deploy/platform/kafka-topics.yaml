@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.4
+# Tahakom MLOps course v6.5
 # Event-path topics for the capstone (Strimzi). Retention here is a privacy control:
 # it must match capstone/governance/ropa.yaml, and labs/X3-pdpl-compliance/pdpl_check.py
 # fails if it does not.

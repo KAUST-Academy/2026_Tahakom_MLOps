@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Tahakom MLOps course v6.4
+# Tahakom MLOps course v6.5
 """Kubeflow Pipelines v2 version of the same four steps.
 
     export COURSE_IMAGE=<registry>/mlops-labs@sha256:...   # never a tag

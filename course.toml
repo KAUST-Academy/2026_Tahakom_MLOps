@@ -28,7 +28,7 @@ title_rest = "Operations"
 tagline  = "Ten days on running machine learning in production: GPU platforms, pipelines, training and release automation, serving and optimization, large language models, scale, observability and governance."
 client   = "Tahakom"
 provider = "KAUST Academy"
-year     = "2026"
+year     = "2027"
 
 starts   = "TBC"
 ends     = "TBC"
@@ -100,56 +100,56 @@ schedule_note = "Before the first lab, set up the lab code (its README: make ven
 
   [[days.resources]]
   name   = "Day 1 Overview"
-  detail = "The course title and roadmap, then the day's architecture map: Operational MLOps Lifecycle, Governance and Ownership Boundaries, ML Infrastructure Foundations"
+  detail = "Course introduction and Day 1 overview. Course Roadmap, How to Check Course Software Versions, GPU Platform Architecture, The End-to-End ML Pipeline, Operational MLOps Lifecycle, Who Owns Each Part of the ML Platform?, ML Infrastructure Foundations"
   kind   = "slides"
   file   = "Slides/Day_1/00_Day_Overview.pdf"
   status = "ready"
 
   [[days.resources]]
   name   = "Topic 1: Kubernetes Architecture for AI"
-  detail = "Controlling AI Workloads with Kubernetes, Managing Pods and Deployments, Isolating Tenants with Namespaces, containerd Container Runtime, Node Feature Discovery, GPU Node Runtime Foundations, Extending Kubernetes for AI Workloads, AI Internal Developer Platforms, In Code: A Schedulable GPU Job"
+  detail = "Controlling AI Workloads with Kubernetes, How Deployments and Jobs Manage Pods, Tenant Isolation Beyond Kubernetes Namespaces, The containerd Runtime, Node Feature Discovery, How Containers Get Access to GPUs, Extending Kubernetes for AI Workloads, AI Internal Developer Platforms, In Code: A Schedulable GPU Job"
   kind   = "slides"
   file   = "Slides/Day_1/01_Kubernetes_Architecture_for_AI.pdf"
   status = "ready"
 
   [[days.resources]]
   name   = "Topic 2: GPU Containerization and Runtime Integration"
-  detail = "Building Immutable Runtime Images, Defining Container Build Boundaries, Separating Host Drivers from CUDA, CUDA Compatibility Decisions, Connecting Containers to GPU Hardware, Enabling GPU Containers with CDI, Understanding GPU Operator Components, Hardening GPU Container Images, In Code: A Two-Stage GPU Image"
+  detail = "Building Immutable Runtime Images, Separating Build Tools from Runtime Images, Host GPU Drivers and Container CUDA Libraries, Checking CUDA and Driver Compatibility, Connecting Containers to GPU Hardware, Enabling GPU Containers with CDI, What the NVIDIA GPU Operator Manages, Hardening GPU Container Images, In Code: A Two-Stage GPU Image"
   kind   = "slides"
   file   = "Slides/Day_1/02_GPU_Containerization_and_Runtime_Integration.pdf"
   status = "ready"
 
   [[days.resources]]
   name   = "Topic 3: GPU Scheduling and Resource Management"
-  detail = "Discovering and Allocating GPU Devices, Matching Placement to Capacity, Managing Workload Admission with Kueue, Admitting and Placing Training Gangs, GPU Workload Scheduler Architecture, Volcano Batch Workload Scheduling, YuniKorn Queue Based Scheduling, KAI GPU Workload Scheduling, Workload Scheduler Selection, Choosing GPU Sharing Models, In Code: Quota and Borrowing with Kueue"
+  detail = "Discovering and Allocating GPU Devices, Matching Workloads to Node Capacity, Managing Workload Admission with Kueue, Admitting and Placing Training Gangs, GPU Workload Scheduler Architecture, Scheduling Batch Workloads with Volcano, Queue-Based Scheduling with YuniKorn, Scheduling GPU Workloads with KAI Scheduler, Choosing a Scheduler for GPU Workloads, Choosing GPU Sharing Models, In Code: Quota and Borrowing with Kueue"
   kind   = "slides"
   file   = "Slides/Day_1/03_GPU_Scheduling_and_Resource_Management.pdf"
   status = "ready"
 
   [[days.resources]]
   name   = "Topic 4: Distributed GPU Infrastructure"
-  detail = "Kubeflow and JobSet Infrastructure, Kubeflow Distributed Training Management, JobSet Distributed Job Coordination, Kubeflow and JobSet Integration, Declaring Distributed Training Jobs, Placing Training Gangs Within Racks, Prioritizing Training and Inference Placement, Controlling Queueing and Admission, Recovering Through Retries and Checkpoints, Slurm Cluster Workload Management, Comparing Slurm and Kubernetes Placement, In Code: One Training Job, Two Ranks"
+  detail = "How Kubeflow Trainer Uses JobSet, Reusing Training Runtimes Across TrainJobs, How JobSet Coordinates Related Jobs, From TrainJob to Running Pods, Declaring Distributed Training Jobs, Placing Training Gangs Within Racks, Prioritizing Training and Inference Placement, From Workload Submission to Pod Readiness, Recovering Through Retries and Checkpoints, Managing Cluster Workloads with Slurm, Comparing Slurm and Kubernetes Placement, In Code: One Training Job, Two Ranks"
   kind   = "slides"
   file   = "Slides/Day_1/04_Distributed_GPU_Infrastructure.pdf"
   status = "ready"
 
   [[days.resources]]
   name   = "Topic 5: AI Storage and High-Performance Networking"
-  detail = "Mapping HGX Node Interconnects, Network and Storage Integration, Separating GPU Cluster Network Fabrics, Designing Rail Optimized GPU Fabrics, NVIDIA Network Operator, Accelerating Transfers with GPUDirect RDMA, NCCL Collective Communication, Tiering Storage for Training Workloads, Matching Storage to Access Patterns, Budgeting Training Checkpoint Stalls, Defining a Storage Benchmark Contract, In Code: The Checkpoint Stall Budget"
+  detail = "Mapping HGX Node Interconnects, Network and Storage Paths for Distributed Training, Separating GPU Cluster Network Fabrics, Designing Rail-Optimized GPU Fabrics, NVIDIA Network Operator, GPUDirect RDMA and Storage Transfers, NCCL Collective Communication, Tiering Storage for Training Workloads, Matching Storage to Access Patterns, How Long Can Training Pause for Checkpoints?, Designing a Representative Storage Benchmark, In Code: The Checkpoint Stall Budget"
   kind   = "slides"
   file   = "Slides/Day_1/05_AI_Storage_and_High-Performance_Networking.pdf"
   status = "ready"
 
   [[days.resources]]
   name   = "Topic 6: Production AI Infrastructure Practices"
-  detail = "Establishing Platform Security Baselines, Enforcing Workload Admission Controls, Enterprise AI Confidential Computing, GitOps Cluster Reconciliation, GitOps Drift and Emergency Changes, Certificate Lifecycle with Cert Manager, Platform Identity and Admission, In Code: GPU Quota per Namespace"
+  detail = "Establishing Platform Security Baselines, Enforcing Workload Admission Controls, How Confidential Computing Protects Data in Use, GitOps Cluster Reconciliation, GitOps Drift and Emergency Changes, Certificate Lifecycle with cert-manager, Platform Identity, TLS and Pod Admission, In Code: GPU Quota per Namespace"
   kind   = "slides"
   file   = "Slides/Day_1/06_Production_AI_Infrastructure_Practices.pdf"
   status = "ready"
 
   [[days.resources]]
   name   = "Topic 7: GPU Cluster Lifecycle Management"
-  detail = "DCGM GPU Health Management, Node Problem Detector, GPU Maintenance Decision Framework, Operating the Node Lifecycle, Responding to GPU Xid Failures, Planning GPU Driver Upgrades, Provisioning Nodes for GPU Demand, Planning the GPU Capacity Portfolio, Defining Infrastructure Service Objectives, Rehearsing Infrastructure Recovery and Restore, In Code: From Xid to Quarantine, as Code, and the Day 1 Recap"
+  detail = "Monitoring GPU Health with DCGM, Node Problem Detector, When to Take a GPU Node Out of Service, Managing a GPU Node from Provisioning to Recovery, Responding to GPU Xid Failures, Planning GPU Driver Upgrades, Provisioning Nodes for GPU Demand, Choosing GPU Capacity and Pricing Options, Setting Measurable Infrastructure Service Objectives, Testing Service Recovery and Data Restoration, In Code: From Xid to Quarantine, Day 1 Recap"
   kind   = "slides"
   file   = "Slides/Day_1/07_GPU_Cluster_Lifecycle_Management.pdf"
   status = "ready"
@@ -258,28 +258,28 @@ icon  = "ri-flow-chart"
 
   [[days.resources]]
   name   = "Day 2 Overview"
-  detail = "The day's cover and its map: Production Pipeline Architecture, Pipeline Publication Contract"
+  detail = "Day overview. Production Pipeline Architecture, From Data Sources to Model Serving, What a Pipeline Must Publish for Each Data Interval"
   kind   = "slides"
   file   = "Slides/Day_2/00_Day_Overview.pdf"
   status = "ready"
 
   [[days.resources]]
   name   = "Topic 1: ML Workflow Orchestration"
-  detail = "Comparing Workflow Orchestrator Families, Kubeflow Machine Learning Pipelines, Compiling Portable Kubeflow Pipelines, Pinning Components and Typing Artifacts, Apache Airflow Workflow Orchestration, Separating Airflow Services and Tasks, In Code: The Pipeline in Airflow 3"
+  detail = "Comparing Workflow Orchestrator Families, Kubeflow Machine Learning Pipelines, Compiling Portable Kubeflow Pipelines, Pinning Components and Typing Artifacts, Apache Airflow Workflow Orchestration, How Airflow Schedules and Runs a Task, In Code: The Pipeline in Airflow 3"
   kind   = "slides"
   file   = "Slides/Day_2/01_ML_Workflow_Orchestration.pdf"
   status = "ready"
 
   [[days.resources]]
   name   = "Topic 2: Pipeline Automation and Scheduling"
-  detail = "Scheduling Workflows from Data Events, Running Jobs on Schedules, Deferring Airflow Tasks Efficiently, Choosing the Authoritative Orchestrator, Backfill Publication Workflow, In Code: The Pipeline in KFP v2"
+  detail = "Scheduling Workflows from Data Events, Scheduling Kubernetes Jobs with CronJobs, Deferring Airflow Tasks Efficiently, Which Orchestrator Owns State and Retries?, Validating and Publishing Backfilled Data, In Code: The Pipeline in KFP v2"
   kind   = "slides"
   file   = "Slides/Day_2/02_Pipeline_Automation_and_Scheduling.pdf"
   status = "ready"
 
   [[days.resources]]
   name   = "Topic 3: Batch and Streaming Data Ingestion"
-  detail = "Apache Kafka Event Streaming, Apache Spark Data Processing, Apache Flink Stream Processing, Matching Ingestion to Freshness Requirements, Capturing Source Data Changes, Guaranteeing Processing at the Sink, Defining Data Ingestion Contracts, Open Table Formats for ML, In Code: Replaying a Stream with Bursts, In Code: Commit After the Write"
+  detail = "Apache Kafka Event Streaming, Apache Spark Data Processing, Apache Flink Stream Processing, Matching Ingestion to Freshness Requirements, Capturing Source Data Changes, Preventing Duplicate Writes During Stream Replay, Defining Data Ingestion Contracts, Open Table Formats for ML, In Code: Replaying a Stream with Bursts, In Code: Committing Offsets After Writing Data"
   kind   = "slides"
   file   = "Slides/Day_2/03_Batch_and_Streaming_Data_Ingestion.pdf"
   status = "ready"
@@ -293,21 +293,21 @@ icon  = "ri-flow-chart"
 
   [[days.resources]]
   name   = "Topic 5: Data Validation and Quality Assurance"
-  detail = "Validating Data at Pipeline Boundaries, Applying Five Data Validation Classes, Enforcing Data Contracts Before Training, Continuous Data Observability, Enforcing Producer Data Contracts, Quarantining and Reconciling Invalid Data, In Code: A Versioned Expectation Suite"
+  detail = "Validating Data at Pipeline Boundaries, Five Types of Data Validation Checks, Enforcing Data Contracts Before Training, Continuous Data Observability, Enforcing Producer Data Contracts, Quarantining and Reconciling Invalid Data, In Code: A Versioned Expectation Suite"
   kind   = "slides"
   file   = "Slides/Day_2/05_Data_Validation_and_Quality_Assurance.pdf"
   status = "ready"
 
   [[days.resources]]
   name   = "Topic 6: Dataset and Artifact Versioning"
-  detail = "Identifying Dataset Versions with Hashes, Recording the Pipeline Run Manifest, DVC Dataset Version Control, lakeFS Dataset Version Control, lakeFS Publication and Training Identity, Governing Dataset Versioning Practices, In Code: Content-Addressed Pipeline Steps, In Code: Dataset Versions with DVC"
+  detail = "Identifying Dataset Versions with Hashes, Recording the Pipeline Run Manifest, Versioning Datasets with DVC, Versioning Datasets with lakeFS, Publishing lakeFS Data and Pinning Training Versions, Keeping Reviewed Dataset Versions Reproducible, In Code: Content-Addressed Pipeline Steps, In Code: Dataset Versions with DVC"
   kind   = "slides"
   file   = "Slides/Day_2/06_Dataset_and_Artifact_Versioning.pdf"
   status = "ready"
 
   [[days.resources]]
   name   = "Topic 7: Pipeline Reliability and Reproducibility"
-  detail = "Making Pipeline Operations Idempotent, Routing Pipeline Failures by Type, Building Cache Keys from Data Identity, OpenLineage Pipeline Metadata, Tracing Pipeline Incidents with OpenLineage, In Code: Retry Only What Is Transient, and the Day 2 Recap"
+  detail = "Making Pipeline Operations Idempotent, Routing Pipeline Failures by Type, Building Cache Keys from Data Identity, OpenLineage Pipeline Metadata, Tracing Pipeline Incidents with OpenLineage, In Code: Retrying Transient Pipeline Failures, Day 2 Recap"
   kind   = "slides"
   file   = "Slides/Day_2/07_Pipeline_Reliability_and_Reproducibility.pdf"
   status = "ready"
@@ -395,56 +395,56 @@ icon  = "ri-flask-line"
 
   [[days.resources]]
   name   = "Day 3 Overview"
-  detail = "The day's cover and its map: Training and Model Lifecycle, Training Release Evidence Contract, Distributing Training Across Parallelism Axes"
+  detail = "Day overview. Training and Model Lifecycle, Planning Distributed Training and Model Comparisons, What to Record Before Releasing a Model, Ways to Split Training Across GPUs"
   kind   = "slides"
   file   = "Slides/Day_3/00_Day_Overview.pdf"
   status = "ready"
 
   [[days.resources]]
   name   = "Topic 1: Distributed Training Strategies"
-  detail = "PyTorch DDP Gradient Synchronization, Calculating Ring All Reduce Communication, Sharding Training State with ZeRO, PyTorch FSDP2 Parameter Sharding, Matching Training Parallelism to Topology, Transformer Engine Precision Management, Choosing Distributed Training Precision, PyTorch Distributed Checkpointing, Launching Training Across Cluster Platforms, Measuring Model FLOPs Utilization, Hardening Training for Production, In Code: DDP or FSDP2 Behind One Flag"
+  detail = "PyTorch DDP Gradient Synchronization, Calculating Communication Volume for Ring All-Reduce, Sharding Training State with ZeRO, PyTorch FSDP2 Parameter Sharding, Matching Training Parallelism to Topology, Transformer Engine Precision Management, Choosing Distributed Training Precision, PyTorch Distributed Checkpointing, Launching Training Across Cluster Platforms, Measuring Model FLOPs Utilization, Hardening Training for Production, In Code: Switching Between DDP and FSDP2"
   kind   = "slides"
   file   = "Slides/Day_3/01_Distributed_Training_Strategies.pdf"
   status = "ready"
 
   [[days.resources]]
   name   = "Topic 2: Experiment Tracking and Lineage"
-  detail = "Connecting Experiments to Governed Releases, Tracking Models with MLflow, Logging Reproducible Training Evidence, Tracing Dataset to Deployment Lineage, Operating Production Experiment Tracking, Maintaining Immutable Experiment Identities, In Code: Lineage Tags on Every Run"
+  detail = "Tracing a Released Model Back to Its Experiment, Tracking Models with MLflow, What to Log to Reproduce a Training Run, Tracing a Deployment Back to Its Training Data, Operating Production Experiment Tracking, Keeping Experiment IDs Stable When Names Change, In Code: Lineage Tags on Every Run"
   kind   = "slides"
   file   = "Slides/Day_3/02_Experiment_Tracking_and_Lineage.pdf"
   status = "ready"
 
   [[days.resources]]
   name   = "Topic 3: Scalable Hyperparameter Optimization"
-  detail = "Optuna Hyperparameter Search, Designing Hyperparameter Search Spaces, Selecting Scalable Search Algorithms, Pruning and Promoting ASHA Trials, Distributing Hyperparameter Search Studies, Ray Tune Trial Orchestration, Governing Hyperparameter Search Experiments, In Code: Two Workers, One Audited Study"
+  detail = "Optuna Hyperparameter Search, Designing Hyperparameter Search Spaces, Selecting Scalable Search Algorithms, Pruning and Promoting ASHA Trials, Distributing Hyperparameter Search Studies, Ray Tune Trial Orchestration, How to Keep Hyperparameter Trials Comparable, In Code: Two Workers, One Audited Study"
   kind   = "slides"
   file   = "Slides/Day_3/03_Scalable_Hyperparameter_Optimization.pdf"
   status = "ready"
 
   [[days.resources]]
   name   = "Topic 4: Model Evaluation and Benchmarking"
-  detail = "Designing the Model Evaluation Pyramid, Versioning Model Evaluation Datasets, Measuring Slice Performance and Calibration, Model Evaluation Release Decisions, Calibrating and Auditing LLM Judges, Testing LLM Behavior Before Release, Governing Model Evaluation Practices, In Code: A Paired Bootstrap CI"
+  detail = "Designing the Model Evaluation Pyramid, Versioning Model Evaluation Datasets, Measuring Slice Performance and Calibration, Comparing a Candidate Model with the Baseline, Calibrating and Auditing LLM Judges, Testing LLM Behavior Before Release, Making Model Evaluations Repeatable and Fair, In Code: A Paired Bootstrap Confidence Interval"
   kind   = "slides"
   file   = "Slides/Day_3/04_Model_Evaluation_and_Benchmarking.pdf"
   status = "ready"
 
   [[days.resources]]
   name   = "Topic 5: Model Registry Lifecycle Management"
-  detail = "Governing Deployable Model Versions, Versioning Model Release Contracts, Sigstore Artifact Signature Verification, Model Artifact Verification Decisions, Retaining and Securing Registry Artifacts, In Code: Registering a Challenger"
+  detail = "Governing Deployable Model Versions, When to Change a Model’s Version Number, Sigstore Artifact Signature Verification, Verifying the Model Package and Its Signer, Retaining and Securing Registry Artifacts, In Code: Registering a Challenger"
   kind   = "slides"
   file   = "Slides/Day_3/05_Model_Registry_Lifecycle_Management.pdf"
   status = "ready"
 
   [[days.resources]]
   name   = "Topic 6: Active Learning and Continuous Improvement"
-  detail = "Turning Production Feedback into Training Data, Selecting Active Learning Queries, Active Learning Query Budget Example, Label Quality and Provenance, Measuring Active Learning Sampling Bias, Synthetic Data and Red-Teaming, In Code: Choosing What Humans Label Next, In Code: Active Learning Against Random"
+  detail = "Turning Production Feedback into Training Data, Selecting Active Learning Queries, Allocating a Labeling Budget in Active Learning, Label Quality and Provenance, Measuring Active Learning Sampling Bias, Synthetic Data and Red-Teaming, In Code: Choosing What Humans Label Next, In Code: Active Learning vs. Random Sampling"
   kind   = "slides"
   file   = "Slides/Day_3/06_Active_Learning_and_Continuous_Improvement.pdf"
   status = "ready"
 
   [[days.resources]]
   name   = "Topic 7: Model Promotion and Release Workflows"
-  detail = "Automating Governed Model Promotion, Defining Model Promotion Gates, Model Promotion Decision States, Model Release Compatibility, Agentic Releases and State, In Code: Promotion Moves Aliases, and the Day 3 Recap"
+  detail = "Automating Governed Model Promotion, Defining Model Promotion Gates, Model Promotion Decision States, Model Release Compatibility, What to Version When Releasing an AI Agent, In Code: Promotion Moves Aliases, Day 3 Recap"
   kind   = "slides"
   file   = "Slides/Day_3/07_Model_Promotion_and_Release_Workflows.pdf"
   status = "ready"
@@ -532,56 +532,56 @@ icon  = "ri-git-merge-line"
 
   [[days.resources]]
   name   = "Day 4 Overview"
-  detail = "The day's cover and its map: ML Delivery Control Flow, Deployment Release Contract"
+  detail = "Day overview. ML Delivery Control Flow, Which Checks Does Each ML Change Require?, What a Model Release Authorizes"
   kind   = "slides"
   file   = "Slides/Day_4/00_Day_Overview.pdf"
   status = "ready"
 
   [[days.resources]]
   name   = "Topic 1: CI/CD Pipelines for ML"
-  detail = "Identifying ML System Change Triggers, Connecting CI CD and CT, Defining Pipeline Triggers and Artifacts, Pipeline and Model Release Identities, Operating Dedicated GPU CI Runners, Structuring Repositories Around Ownership, Pinning Training Dependency Versions, Preserving Reproducibility and Artifact Identity, In Code: CI with an Approval Gate"
+  detail = "Identifying ML System Change Triggers, Connecting CI, CD, and CT, Defining Pipeline Triggers and Artifacts, Tracking Pipeline and Model Releases Separately, Operating Dedicated GPU CI Runners, Structuring Repositories Around Ownership, Pinning Training Dependency Versions, Preserving Reproducibility and Artifact Identity, In Code: CI with an Approval Gate"
   kind   = "slides"
   file   = "Slides/Day_4/01_CI_CD_Pipelines_for_ML.pdf"
   status = "ready"
 
   [[days.resources]]
   name   = "Topic 2: Infrastructure as Code"
-  detail = "Terraform Infrastructure Provisioning, Infrastructure Plan Validation and Application, Terraform State, Locking and Isolation, Modules, Pins and Policy Checks, Plan in Review, Apply from Main, Packaging Kubernetes Applications with Helm, Packaging Serving Infrastructure with Helm, Argo CD Application Delivery, Flux GitOps Reconciliation, GitOps Synchronization Policy, Enforcing Policy at Kubernetes Admission, In Code: A GPU Node Pool Module"
+  detail = "Terraform Infrastructure Provisioning, Validating and Applying a Terraform Plan, Terraform State, Locking and Isolation, Checking Terraform Modules, Versions and GPU Policies, Reviewing Terraform Plans Before Applying from Main, Packaging Kubernetes Applications with Helm, Packaging Serving Infrastructure with Helm, Argo CD Application Delivery, Flux GitOps Reconciliation, GitOps Synchronization Policy, Enforcing Policy at Kubernetes Admission, In Code: A GPU Node Pool Module"
   kind   = "slides"
   file   = "Slides/Day_4/02_Infrastructure_as_Code.pdf"
   status = "ready"
 
   [[days.resources]]
   name   = "Topic 3: Automated ML Model Testing"
-  detail = "Designing the ML Test Pyramid, Assessing the ML Test Score, Turning Model Behavior into Executable Tests, CheckList Behavioral Model Testing, CheckList Sentiment Regression Example, pytest Automated Test Execution, Hypothesis Property Based Testing, Validating Data Across CI and Pipelines, In Code: A Written Acceptance Rule"
+  detail = "Designing the ML Test Pyramid, Assessing the ML Test Score, Turning Model Behavior into Executable Tests, CheckList Behavioral Model Testing, CheckList Sentiment Regression Example, Running Automated Tests with pytest, Property-Based Testing with Hypothesis, Validating Data Across CI and Pipelines, In Code: Setting Model Acceptance Criteria"
   kind   = "slides"
   file   = "Slides/Day_4/03_Automated_ML_Model_Testing.pdf"
   status = "ready"
 
   [[days.resources]]
   name   = "Topic 4: Continuous Training Workflows"
-  detail = "Triggering Continuous Training Automatically, Combining Retraining Triggers and Gates, Running Retraining Workflows on Kubernetes, Automating GPU Training and Registration, Combining Automatic Promotion Conditions, In Code: Drift Alert to Retraining"
+  detail = "Why Retraining Still Requires a Release Decision, Combining Retraining Triggers and Gates, Running Retraining Workflows on Kubernetes, Automating GPU Training and Registration, When Can a Model Be Promoted Automatically?, In Code: Drift Alert to Retraining"
   kind   = "slides"
   file   = "Slides/Day_4/04_Continuous_Training_Workflows.pdf"
   status = "ready"
 
   [[days.resources]]
   name   = "Topic 5: Automated Model Deployment Pipelines"
-  detail = "Separating Deployment from Release Control, Argo Rollouts Progressive Delivery, Promoting Model Releases Through Git, GitOps Multi-Stage Promotion, GitOps Promotion Evidence, Canary Analysis Decision Example, In Code: GitOps Owns the Serving Release"
+  detail = "Separating Deployment from Release Control, Argo Rollouts Progressive Delivery, Promoting Model Releases Through Git, GitOps Multi-Stage Promotion, Comparing Staging and Production Releases in GitOps, When Should a Canary Advance?, In Code: GitOps Owns the Serving Release"
   kind   = "slides"
   file   = "Slides/Day_4/05_Automated_Model_Deployment_Pipelines.pdf"
   status = "ready"
 
   [[days.resources]]
   name   = "Topic 6: Release Validation and Quality Gates"
-  detail = "Release Gate Evidence Coverage, Serving Compatibility Gate, Evaluation Gate Failure Triage, Recording Versioned Release Gate Decisions, Release Decision Workflow, In Code: Admission That CI Cannot Bypass"
+  detail = "What to Verify Before Releasing a Model, Serving Compatibility Gate, Diagnosing a Failed Model Evaluation, Recording Versioned Release Gate Decisions, Release Decision Workflow, In Code: Admission Checks for Team Pods"
   kind   = "slides"
   file   = "Slides/Day_4/06_Release_Validation_and_Quality_Gates.pdf"
   status = "ready"
 
   [[days.resources]]
   name   = "Topic 7: Safe Model Release Rollback"
-  detail = "Rolling Back Complete Release Artifacts, Verifying Recovery Across System Layers, Rollback Work Ownership, Rollback and Forward Recovery, Rehearsing Runbooks and Compatible Rollbacks, In Code: The Release Tuple, and the Day 4 Recap"
+  detail = "Rolling Back Complete Release Artifacts, Verifying Recovery Across System Layers, Handling In-Flight and Queued Work During Rollback, Rollback and Forward Recovery, Rehearsing Runbooks and Compatible Rollbacks, In Code: Pinning the Model, Image and Configuration, Day 4 Recap"
   kind   = "slides"
   file   = "Slides/Day_4/07_Safe_Model_Release_Rollback.pdf"
   status = "ready"
@@ -669,56 +669,56 @@ icon  = "ri-server-line"
 
   [[days.resources]]
   name   = "Day 5 Overview"
-  detail = "The day's cover and its map: Production Serving Architecture, Inference Gateway Selection"
+  detail = "Day overview. Production Serving Architecture, Designing the Model Serving Path, Choosing an Inference Gateway"
   kind   = "slides"
   file   = "Slides/Day_5/00_Day_Overview.pdf"
   status = "ready"
 
   [[days.resources]]
   name   = "Topic 1: Production Inference Patterns"
-  detail = "Matching Serving Patterns to Callers, Defining SLOs Before Serving Patterns, Comparing Serving Pattern Cost Profiles, Controlling Tail Latency Across Dependencies, Knative Eventing Inference Routing, Placing Models in Streaming Pipelines, Separating Serving Process Responsibilities, In Code: An Idempotent Async Contract"
+  detail = "Matching Serving Patterns to Callers, Define SLOs Before Choosing a Serving Pattern, How Serving Patterns Affect Cost and Freshness, Controlling Tail Latency Across Dependencies, Routing Inference Events with Knative Eventing, Placing Models in Streaming Pipelines, What a Model Serving Process Does, In Code: An Idempotent Async Contract"
   kind   = "slides"
   file   = "Slides/Day_5/01_Production_Inference_Patterns.pdf"
   status = "ready"
 
   [[days.resources]]
   name   = "Topic 2: Inference API Contracts"
-  detail = "Choosing RPC Transports and Client Behavior, Designing Durable Inference API Contracts, Defining Asynchronous Inference Contracts, Defining Compatible Generation API Contracts, Dispatching Inference Through Event Messages, In Code: Deadlines in the Online Contract"
+  detail = "Choosing RPC Transports and Client Behavior, Designing Durable Inference API Contracts, Defining Asynchronous Inference Contracts, Defining Compatible Generation API Contracts, Turning Events into Inference Requests, In Code: Deadlines in the Online Contract"
   kind   = "slides"
   file   = "Slides/Day_5/02_Inference_API_Contracts.pdf"
   status = "ready"
 
   [[days.resources]]
   name   = "Topic 3: Model Serving Platforms"
-  detail = "Separating Serving Platform Responsibilities, Triton Model Inference Serving, Managing Models and Schedulers with Triton, Defining Model Repository Contracts, Safe Triton Model Loading, KServe Kubernetes Model Services, Understanding the KServe Control Plane, Selecting KServe Runtimes and Modes, NVIDIA NIM Inference Services, Ray Serve Python Applications, Replicating Python Services with Ray Serve, Batching and Composing Ray Services, In Code: Triton Model Configuration, In Code: A Fair Serving Benchmark"
+  detail = "The Roles of Triton, KServe and Ray Serve, Serving Models with Triton, Managing Models and Schedulers with Triton, How to Organize a Model Repository, Safe Triton Model Loading, Deploying Models on Kubernetes with KServe, Understanding the KServe Control Plane, Selecting KServe Runtimes and Modes, NVIDIA NIM Inference Services, Building Python Inference Applications with Ray Serve, Replicating Python Services with Ray Serve, Batching and Composing Ray Services, In Code: Triton Model Configuration, In Code: A Fair Serving Benchmark"
   kind   = "slides"
   file   = "Slides/Day_5/03_Model_Serving_Platforms.pdf"
   status = "ready"
 
   [[days.resources]]
   name   = "Topic 4: Multi-Model and Ensemble Serving"
-  detail = "Routing Requests Across Multiple Models, Choosing Model Composition Patterns, Comparing Model Composition Execution Paths, Building Triton Inference Ensembles, Branching and Routing with InferenceGraph, In Code: A Tokenizer and Model Ensemble"
+  detail = "Routing Requests Across Multiple Models, Choosing Model Composition Patterns, How Multi-Model Pipelines Execute Each Step, Building Triton Inference Ensembles, Branching and Routing with InferenceGraph, In Code: A Tokenizer and Model Ensemble"
   kind   = "slides"
   file   = "Slides/Day_5/04_Multi-Model_and_Ensemble_Serving.pdf"
   status = "ready"
 
   [[days.resources]]
   name   = "Topic 5: Inference Access and API Security"
-  detail = "Envoy Gateway Request Entry, Istio Service Communication Controls, OPA External Policy Decisions, SPIFFE and SPIRE Workload Identity, Securing Gateways and Service Meshes, Prioritizing OWASP Serving Security Risks, Protecting Model Specific Attack Surfaces, In Code: Authorization from Claims"
+  detail = "How Envoy Gateway Configures Request Routing, Istio Service Communication Controls, How OPA Makes Authorization Decisions, SPIFFE and SPIRE Workload Identity, Securing Gateways and Service Meshes, Prioritizing OWASP Serving Security Risks, Protecting Model-Specific Attack Surfaces, In Code: Authorization from Claims"
   kind   = "slides"
   file   = "Slides/Day_5/05_Inference_Access_and_API_Security.pdf"
   status = "ready"
 
   [[days.resources]]
   name   = "Topic 6: Inference Batching and Request Scheduling"
-  detail = "Increasing Throughput with Dynamic Batching, Configuring Inference Instances and Shapes, Serving Stateful Prediction Sequences, Aligning State and Batching Contracts, Configuring Stateful Sequence Batching, Prioritizing Requests and Shedding Overload, Validating Serving Tuning with Benchmarks, In Code: A Deadline-Aware Batcher"
+  detail = "Increasing Throughput with Dynamic Batching, Configuring Inference Instances and Shapes, Serving Stateful Prediction Sequences, Batching Requests Without Mixing Sequence State, Configuring Stateful Sequence Batching, Prioritizing Requests and Shedding Overload, Benchmarking Changes to Model Serving Settings, In Code: A Deadline-Aware Batcher"
   kind   = "slides"
   file   = "Slides/Day_5/06_Inference_Batching_and_Request_Scheduling.pdf"
   status = "ready"
 
   [[days.resources]]
   name   = "Topic 7: Scalable Serving Architectures"
-  detail = "Autoscaling GPU Serving on Saturation, Budgeting GPU Serving Cold Starts, Estimating Serving Capacity and Cost, Capacity Assumptions and Failure Reserves, Defining Regional Deployments and Cache Identity, In Code: Triton on KServe, and the Day 5 Recap"
+  detail = "Autoscaling GPU Serving on Saturation, Budgeting GPU Serving Cold Starts, Estimating Serving Capacity and Cost, Capacity Assumptions and Failure Reserves, Model Versions and Cache Boundaries During Failover, In Code: Triton on KServe, Day 5 Recap"
   kind   = "slides"
   file   = "Slides/Day_5/07_Scalable_Serving_Architectures.pdf"
   status = "ready"
@@ -806,28 +806,28 @@ icon  = "ri-dashboard-3-line"
 
   [[days.resources]]
   name   = "Day 6 Overview"
-  detail = "The day's cover and its map: Inference Optimization Workflow, Optimization Acceptance Scenario"
+  detail = "Day overview. Inference Optimization Workflow, Optimizing Models Against Quality Gates, Did the Optimization Meet Its Targets?"
   kind   = "slides"
   file   = "Slides/Day_6/00_Day_Overview.pdf"
   status = "ready"
 
   [[days.resources]]
   name   = "Topic 1: Performance Profiling and Benchmarking"
-  detail = "Defining Reproducible Benchmark Contracts, Comparing Offline and Online Measurements, Profiling Across Inference System Layers, Profiling CPU and Python Execution, Nsight Systems Execution Timelines, Nsight Compute Kernel Analysis, Selecting the Right Profiling Tools, In Code: Cold Start, Latency, Throughput"
+  detail = "What to Record for a Reproducible Benchmark, Comparing Offline and Online Measurements, Profiling Across Inference System Layers, Profiling CPU and Python Execution, Nsight Systems Execution Timelines, Nsight Compute Kernel Analysis, Selecting the Right Profiling Tools, In Code: Cold Start, Latency, Throughput"
   kind   = "slides"
   file   = "Slides/Day_6/01_Performance_Profiling_and_Benchmarking.pdf"
   status = "ready"
 
   [[days.resources]]
   name   = "Topic 2: Model Runtime Optimization"
-  detail = "Defining Exported Model Contracts, Separating Model Formats from Execution, ONNX Runtime Model Execution, Assigning ONNX Subgraphs to Providers, Compiling Models for NVIDIA GPUs, Building Hardware Specific TensorRT Plans, Identifying Compatible TensorRT Engine Artifacts, Optimizing Model Computation Graphs, Optimizing CPU Inference Systematically, CPU Thread and Worker Budgets, In Code: Providers and Engine Cache"
+  detail = "Validating an Exported Model Before Deployment, Separating Model Formats from Execution, ONNX Runtime Model Execution, Assigning ONNX Subgraphs to Providers, Compiling Models for NVIDIA GPUs, Building Hardware-Specific TensorRT Plans, When Can You Reuse a TensorRT Engine?, Optimizing Model Computation Graphs, Optimizing CPU Inference Systematically, CPU Thread and Worker Budgets, In Code: Providers and Engine Cache"
   kind   = "slides"
   file   = "Slides/Day_6/02_Model_Runtime_Optimization.pdf"
   status = "ready"
 
   [[days.resources]]
   name   = "Topic 3: Model Compression and Quantization"
-  detail = "Choosing Model Numerical Precision, Mapping Values into Quantized Representations, Navigating Inference Precision Tradeoffs, Calculating Model Weight Storage, Quantizing Models After Training, Comparing Static and Dynamic Quantization, Quantization Method Selection, Model Optimizer Compression Workflows, torchao PyTorch Model Optimization, Quantization Runtime Compatibility, Compressing Models Beyond Quantization, Enforcing Optimization Accuracy Gates, In Code: Static INT8 with Exclusions"
+  detail = "Choosing Numerical Precision for Inference, How Quantization Maps Real Values to Integers, Navigating Inference Precision Tradeoffs, Calculating Model Weight Storage, Quantizing Models After Training, Comparing Static and Dynamic Quantization, Choosing a Quantization Method, Model Optimizer Compression Workflows, Optimizing PyTorch Models with torchao, Quantization Runtime Compatibility, Compressing Models Beyond Quantization, Enforcing Optimization Accuracy Gates, In Code: Static INT8 with Exclusions"
   kind   = "slides"
   file   = "Slides/Day_6/03_Model_Compression_and_Quantization.pdf"
   status = "ready"
@@ -841,28 +841,28 @@ icon  = "ri-dashboard-3-line"
 
   [[days.resources]]
   name   = "Topic 5: GPU Execution Optimization"
-  detail = "Diagnosing GPU Roofline Bottlenecks, Locating Workloads on the Roofline, Optimizing GPU Execution Techniques, Choosing GPU Concurrency and Sharing, Interpreting GPU Utilization Metrics, Measuring Work with DCGM Profiling, Reducing Attention Memory Traffic, Optimizing Attention Beyond Compilation, Reducing Serialization and Data Movement, In Code: The TensorRT Build Lane"
+  detail = "Diagnosing GPU Roofline Bottlenecks, Locating Workloads on the Roofline, Choosing a GPU Optimization for the Bottleneck, Choosing GPU Concurrency and Sharing, Interpreting GPU Utilization Metrics, Measuring Work with DCGM Profiling, Reducing Attention Memory Traffic, Optimizing Attention Beyond Compilation, Reducing Serialization and Data Movement, In Code: Building a TensorRT Engine"
   kind   = "slides"
   file   = "Slides/Day_6/05_GPU_Execution_Optimization.pdf"
   status = "ready"
 
   [[days.resources]]
   name   = "Topic 6: Video AI Inference Pipelines"
-  detail = "GStreamer Media Pipeline Composition, Turning Camera Streams into Model Events, DeepStream Video Analytics Pipelines, Keeping Video Frames in GPU Memory, Understanding DeepStream Elements and Metadata, Tuning DeepStream Capacity Controls, Building a Multicamera DeepStream Pipeline, In Code: A DeepStream Pipeline Definition"
+  detail = "Building Media Pipelines with GStreamer, Turning Camera Streams into Model Events, DeepStream Video Analytics Pipelines, Keeping Video Frames in GPU Memory, Understanding DeepStream Elements and Metadata, Tuning DeepStream Capacity Controls, Building a Multicamera DeepStream Pipeline, In Code: A DeepStream Pipeline Definition"
   kind   = "slides"
   file   = "Slides/Day_6/06_Video_AI_Inference_Pipelines.pdf"
   status = "ready"
 
   [[days.resources]]
   name   = "Topic 7: Multi-Stream and Multi-Camera Processing"
-  detail = "Calculating GPU Camera Capacity Limits, Batching Video Streams Across Cameras, Selecting Trackers Through Camera Benchmarks, Designing Large Camera Fleets, Managing Dynamic Video Stream Lifecycles, Budgeting Camera to Event Latency, Placing Video Inference Across Environments, Avoiding Oversized Video Stream Multiplexers, In Code: Two Ceilings, One Capacity"
+  detail = "How Many Camera Streams Can One GPU Handle?, Batching Video Streams Across Cameras, Selecting Trackers Through Camera Benchmarks, Designing Large Camera Fleets, Managing Dynamic Video Stream Lifecycles, Budgeting Camera-to-Event Latency, Placing Video Inference Across Environments, Avoiding Oversized Video Stream Multiplexers, In Code: Estimating Stream Capacity with Headroom"
   kind   = "slides"
   file   = "Slides/Day_6/07_Multi-Stream_and_Multi-Camera_Processing.pdf"
   status = "ready"
 
   [[days.resources]]
   name   = "Topic 8: Optimization in Practice"
-  detail = "An Optimization Order That Pays Off, Worked Example: The ICOP Classifier, and the Day 6 Recap"
+  detail = "Which Inference Optimization to Try First, Worked Example: The ICOP Intent Classifier, Day 6 Recap"
   kind   = "slides"
   file   = "Slides/Day_6/08_Optimization_in_Practice.pdf"
   status = "ready"
@@ -954,77 +954,77 @@ icon  = "ri-robot-line"
 
   [[days.resources]]
   name   = "Day 7 Overview"
-  detail = "The day's cover and its map: Production LLM Architecture, Enterprise Assistant Operating Scenario"
+  detail = "Day overview. Production LLM Architecture, LLM Request Quality and Resource Requirements, How a Policy Assistant Handles Requests"
   kind   = "slides"
   file   = "Slides/Day_7/00_Day_Overview.pdf"
   status = "ready"
 
   [[days.resources]]
   name   = "Topic 1: Production LLM Deployment"
-  detail = "Adapting Serving for LLM Workloads, Selecting Models from Deployment Configuration, Introducing the LLM Serving Engine, vLLM Inference Serving, LLM Production Readiness Criteria, In Code: A Pinned vLLM Deployment"
+  detail = "Adapting Serving for LLM Workloads, Choosing an LLM for Your Deployment, Introducing the LLM Serving Engine, vLLM Inference Serving, LLM Production Readiness Criteria, In Code: Configuring a vLLM Deployment"
   kind   = "slides"
   file   = "Slides/Day_7/01_Production_LLM_Deployment.pdf"
   status = "ready"
 
   [[days.resources]]
   name   = "Topic 2: LLM Application Architecture"
-  detail = "Separating LLM Application Service Tiers, Measuring LLM Retries and Fallbacks, LiteLLM Model Gateway, Versioning and Evaluating Prompt Artifacts, Retrieval Publication and Evaluation, Budgeting Retrieval Latency Within TTFT, NeMo Guardrails Application Controls, Enforcing Guardrails Around Model Execution, Caching LLM Application Results, Hardening LLM Application Architecture, In Code: Grounded Drafts with Guardrails"
+  detail = "How an LLM Request Moves Through Service Tiers, Measuring LLM Retries and Fallbacks, LiteLLM Model Gateway, Versioning and Evaluating Prompt Artifacts, Building a Retrieval Index and Evaluating Results, Budgeting Retrieval Latency Within TTFT, NeMo Guardrails Application Controls, Enforcing Guardrails Around Model Execution, Caching LLM Application Results, Hardening LLM Application Architecture, In Code: Grounded Drafts with Guardrails"
   kind   = "slides"
   file   = "Slides/Day_7/02_LLM_Application_Architecture.pdf"
   status = "ready"
 
   [[days.resources]]
   name   = "Topic 3: KV Caching and Continuous Batching"
-  detail = "Separating Prefill and Decode Bottlenecks, Calculating LLM KV Cache Memory, Sizing H100 Conversation Capacity, Managing KV Memory with PagedAttention, Scheduling Requests with Continuous Batching, Controlling Chunked Prefill and Preemption, SGLang Inference Serving, Reusing Prefixes with SGLang, Sizing LLM Serving Concurrency, Scheduling Requests by Prompt Length, In Code: KV Cache by Arithmetic"
+  detail = "Why Prefill and Decode Have Different Bottlenecks, Calculating LLM KV Cache Memory, How Many Conversations Fit in an H100’s KV Cache?, Managing KV Memory with PagedAttention, Scheduling Requests with Continuous Batching, Controlling Chunked Prefill and Preemption, SGLang Inference Serving, Reusing Prefixes with SGLang, Sizing LLM Serving Concurrency, Scheduling Requests by Prompt Length, In Code: Calculating KV Cache Memory per Token"
   kind   = "slides"
   file   = "Slides/Day_7/03_KV_Caching_and_Continuous_Batching.pdf"
   status = "ready"
 
   [[days.resources]]
   name   = "Topic 4: LLM Serving Platforms"
-  detail = "TensorRT LLM Inference Optimization, Operating TensorRT LLM Inference, Understanding TGI Serving Architecture, Selecting LLM Engines and Platforms, Distributed LLM Serving Foundations, NVIDIA Dynamo Distributed Serving, Gateway API Inference Extension, LMCache Attention State Management, LeaderWorkerSet Grouped Serving, Assembling the Kubernetes LLM Stack, In Code: Choosing a Layout and Precision"
+  detail = "Optimizing Inference with TensorRT-LLM, Running Inference with TensorRT-LLM, Understanding TGI Serving Architecture, Selecting LLM Engines and Platforms, Distributed LLM Serving Foundations, NVIDIA Dynamo Distributed Serving, Gateway API Inference Extension, Reusing KV Cache Across Requests with LMCache, Managing Serving Pods as a Group with LeaderWorkerSet, Assembling the Kubernetes LLM Stack, In Code: Choosing a Layout and Precision"
   kind   = "slides"
   file   = "Slides/Day_7/04_LLM_Serving_Platforms.pdf"
   status = "ready"
 
   [[days.resources]]
   name   = "Topic 5: LLM Quantization and Optimization"
-  detail = "LLM Compressor Quantization Workflows, Matching Quantization to Serving Bottlenecks, Quantization Phase Comparison, Loading Quantized Checkpoints into Engines, Balancing FP8 Cache Memory and Quality, Gating Quantized Model Releases, Avoiding LLM Quantization Failure Modes, In Code: Precision Options per GPU"
+  detail = "LLM Compressor Quantization Workflows, Matching Quantization to Serving Bottlenecks, How Output Length Affects Quantization Speedups, Loading Quantized Checkpoints into Engines, Balancing FP8 Cache Memory and Quality, Gating Quantized Model Releases, Avoiding LLM Quantization Failure Modes, In Code: Precision Options per GPU"
   kind   = "slides"
   file   = "Slides/Day_7/05_LLM_Quantization_and_Optimization.pdf"
   status = "ready"
 
   [[days.resources]]
   name   = "Topic 6: Distributed LLM Inference"
-  detail = "Identifying Multi GPU Serving Requirements, Distributed LLM Strategy Selection, Dense Model Parallelism Placement, MoE Attention and Expert Placement, Placing a 70B Model, Operating Distributed Tensor Parallel Groups, Managing Groups with LeaderWorkerSet, Sequencing Distributed LLM Deployment Decisions, In Code: TP2 versus DP2"
+  detail = "Identifying Multi-GPU Serving Requirements, Choosing a Distributed LLM Serving Strategy, Combining Tensor and Pipeline Parallelism, MoE Attention and Expert Placement, Placing a 70B Model, Operating Distributed Tensor Parallel Groups, Managing Groups with LeaderWorkerSet, When to Move from One GPU to Several, In Code: Tensor vs. Data Parallelism on Two GPUs"
   kind   = "slides"
   file   = "Slides/Day_7/06_Distributed_LLM_Inference.pdf"
   status = "ready"
 
   [[days.resources]]
   name   = "Topic 7: LoRA Adapter Serving"
-  detail = "Increasing Serving Density with LoRA, Batching Requests Across LoRA Adapters, Accelerating Heterogeneous LoRA Batches, Tuning vLLM Multi LoRA Serving, Routing and Governing LoRA Fleets, Avoiding Multi LoRA Serving Mistakes, In Code: Serving Several LoRA Adapters"
+  detail = "Increasing Serving Density with LoRA, Batching Requests Across LoRA Adapters, Accelerating Heterogeneous LoRA Batches, Tuning Multi-LoRA Serving in vLLM, Routing and Governing LoRA Fleets, Avoiding Multi-LoRA Serving Mistakes, In Code: Serving Several LoRA Adapters"
   kind   = "slides"
   file   = "Slides/Day_7/07_LoRA_Adapter_Serving.pdf"
   status = "ready"
 
   [[days.resources]]
   name   = "Topic 8: LLM Performance Tuning"
-  detail = "Measuring LLM Service Performance, Optimizing LLM Goodput Against SLOs, Prioritizing LLM Application Tuning, Tuning High Impact LLM Parameters, Benchmarking LLMs with Open Loop Traffic, Diagnosing LLM Serving Performance Symptoms, Ordering LLM Tuning by Cost, Optimizing Cost per Million Tokens, In Code: Measuring TTFT and ITL"
+  detail = "Measuring LLM Service Performance, Optimizing LLM Goodput Against SLOs, Prioritizing LLM Application Tuning, Which LLM Serving Settings Matter Most?, Benchmarking LLMs with Open-Loop Traffic, Diagnosing Bottlenecks in LLM Serving, Which LLM Optimizations Should You Try First?, Optimizing Cost per Million Tokens, In Code: Measuring TTFT and ITL"
   kind   = "slides"
   file   = "Slides/Day_7/08_LLM_Performance_Tuning.pdf"
   status = "ready"
 
   [[days.resources]]
   name   = "Topic 9: AgentOps and Stateful Execution"
-  detail = "Understanding Agent Workload Requirements, MCP External Tool Integration, Separating Agent Workers from State, LangGraph Stateful Agent Execution, Agent Approval Recovery Scenario, Authorizing MCP Tool Integrations, Separating Agent Memory from Checkpoints, Tracing Agent Tasks and Operations, Evaluating Agent Execution Trajectories, In Code: Idempotent Tools, Human Approval"
+  detail = "Measuring Agent Cost and Latency per Task, Connecting Agents to External Tools with MCP, Separating Agent Workers from State, Managing Agent State with LangGraph, Resuming an Approved Agent Task After a Restart, Authorizing MCP Tool Integrations, Agent Memory vs. Task Checkpoints, Tracing Agent Tasks and Operations, Evaluating Agent Execution Trajectories, In Code: Idempotent Tools, Human Approval"
   kind   = "slides"
   file   = "Slides/Day_7/09_AgentOps_and_Stateful_Execution.pdf"
   status = "ready"
 
   [[days.resources]]
   name   = "Topic 10: Arabic Language Models in Production"
-  detail = "Why Arabic Is an Operations Problem, Arabic-Capable Models to Evaluate, Tokens per Word Set the Cost, Serving ALLaM-7B on One L4, One Normalizer, Used Everywhere, Evaluating Arabic Quality, In Code: An Arabic Quality Check, and the Day 7 Recap"
+  detail = "Operational Challenges in Serving Arabic Language Models, Arabic-Capable Models to Evaluate, How Tokenization Affects Arabic Processing Costs, Serving ALLaM-7B on One or Four L4 GPUs, How Arabic Text Normalization Affects Retrieval, Evaluating Arabic Quality, In Code: An Arabic Quality Check, Day 7 Recap"
   kind   = "slides"
   file   = "Slides/Day_7/10_Arabic_Language_Models_in_Production.pdf"
   status = "ready"
@@ -1131,21 +1131,21 @@ icon  = "ri-stack-line"
 
   [[days.resources]]
   name   = "Day 8 Overview"
-  detail = "The day's cover and its map: Scalable AI Reference Architecture, Regional Inference Operating Scenario"
+  detail = "Day overview. Scalable AI Reference Architecture, Planning Capacity and Recovering Services, Keeping Regional Inference Available During Failures"
   kind   = "slides"
   file   = "Slides/Day_8/00_Day_Overview.pdf"
   status = "ready"
 
   [[days.resources]]
   name   = "Topic 1: Scalable AI System Architecture"
-  detail = "Scaling Across AI System Dimensions, Separating Training and Inference Platforms, Controlling Cost Through Scalable Design, Applying Backpressure and Failure Isolation, Calculating Reproducible System Capacity, In Code: Ingress with a Circuit Breaker"
+  detail = "Scaling Across Requests, Models, Tenants and Regions, Separating Training and Inference Platforms, Controlling Cost Through Scalable Design, Applying Backpressure and Failure Isolation, Estimating Serving Capacity from Measurements, In Code: Ingress with a Circuit Breaker"
   kind   = "slides"
   file   = "Slides/Day_8/01_Scalable_AI_System_Architecture.pdf"
   status = "ready"
 
   [[days.resources]]
   name   = "Topic 2: Event-Driven Inference Pipelines"
-  detail = "Decoupling Inference with Durable Logs, Separating Kafka Data and Metadata, Operating Kafka Queues with KRaft, Designing Event Driven Inference Topologies, Partitioning Streams and Guaranteeing Delivery, In Code: At-Least-Once with a DLQ"
+  detail = "Decoupling Inference with Durable Logs, Separating Kafka Data and Metadata, How In-Sync Replicas Affect Kafka Writes, Designing Event-Driven Inference Topologies, Kafka Partitioning, Ordering and Delivery Guarantees, In Code: At-Least-Once with a DLQ"
   kind   = "slides"
   file   = "Slides/Day_8/02_Event-Driven_Inference_Pipelines.pdf"
   status = "ready"
@@ -1159,28 +1159,28 @@ icon  = "ri-stack-line"
 
   [[days.resources]]
   name   = "Topic 4: Serving Autoscaling Signals and Controls"
-  detail = "Kubernetes Horizontal Pod Autoscaling, KEDA Event Driven Autoscaling, Knative Request Driven Serving, Matching Autoscalers to Workload Behavior, Autoscaling Signal Selection, In Code: Scaling on a Serving Signal"
+  detail = "Kubernetes Horizontal Pod Autoscaling, Event-Driven Autoscaling with KEDA, Request-Driven Serving with Knative, Matching Autoscalers to Workload Behavior, Choosing an Autoscaling Signal, In Code: Scaling on In-Flight Requests"
   kind   = "slides"
   file   = "Slides/Day_8/04_Serving_Autoscaling_Signals_and_Controls.pdf"
   status = "ready"
 
   [[days.resources]]
   name   = "Topic 5: Capacity Planning and Cost Optimization"
-  detail = "Forecasting Traffic Shape and Bursts, Planning Replicas Against Service Objectives, Pricing Successful Requests Across Replicas, Calculating Infrastructure Unit Cost, OpenCost Kubernetes Cost Allocation, GPU Cost Attribution Example, In Code: GPU Showback from DCGM"
+  detail = "Forecasting Traffic Shape and Bursts, Planning Replicas Against Service Objectives, Calculating Cost per Request That Meets the SLO, Calculating Infrastructure Unit Cost, OpenCost Kubernetes Cost Allocation, GPU Cost Attribution Example, In Code: GPU Showback from DCGM"
   kind   = "slides"
   file   = "Slides/Day_8/05_Capacity_Planning_and_Cost_Optimization.pdf"
   status = "ready"
 
   [[days.resources]]
   name   = "Topic 6: High Availability and Fault Tolerance"
-  detail = "Calculating End to End Availability, Strengthening the Weakest Availability Tier, Designing Regional and Zonal Redundancy, Recovery Objectives and Replay Windows, Model Service Recovery Decisions, Protecting Inference Paths Through Resilience, Shedding Overload Before Latency Collapses, Zonal Failover Capacity Example, In Code: A Disruption Budget"
+  detail = "Calculating End-to-End Availability, Strengthening the Weakest Availability Tier, Designing Regional and Zonal Redundancy, Recovery Objectives and Replay Windows, Model Service Recovery Decisions, Choosing How to Handle Dependency Failures, Shedding Excess Load Before Latency Spikes, Zonal Failover Capacity Example, In Code: A Disruption Budget"
   kind   = "slides"
   file   = "Slides/Day_8/06_High_Availability_and_Fault_Tolerance.pdf"
   status = "ready"
 
   [[days.resources]]
   name   = "Topic 7: Automated Failure Recovery"
-  detail = "Automating the Failure Recovery Lifecycle, Recovering Work Through Durable State, Chaos Mesh Resilience Experiments, LitmusChaos Resilience Experiments, Testing Inference Service Resilience Claims, In Code: Missing-Metric Policies"
+  detail = "Automating Fault Detection and Recovery, Recovering Work Through Durable State, Chaos Mesh Resilience Experiments, LitmusChaos Resilience Experiments, Testing How Inference Services Recover from Failure, In Code: Missing-Metric Policies"
   kind   = "slides"
   file   = "Slides/Day_8/07_Automated_Failure_Recovery.pdf"
   status = "ready"
@@ -1194,7 +1194,7 @@ icon  = "ri-stack-line"
 
   [[days.resources]]
   name   = "Topic 9: On-Premises and Air-Gapped Operations"
-  detail = "From Public Cloud to Air-Gapped, What Has to Cross the Gap, Mirrors Without Changing Manifests, Operating a Disconnected ML Platform, In Code: Digest-Preserving Load, and the Day 8 Recap"
+  detail = "From Public Cloud to Air-Gapped Deployment, What to Transfer Before Disconnecting a Site, Using Registry Mirrors Without Changing Manifests, Operating a Disconnected ML Platform, In Code: Verifying Image Digests After Import, Day 8 Recap"
   kind   = "slides"
   file   = "Slides/Day_8/09_On-Premises_and_Air-Gapped_Operations.pdf"
   status = "ready"
@@ -1297,14 +1297,14 @@ icon  = "ri-pulse-line"
 
   [[days.resources]]
   name   = "Day 9 Overview"
-  detail = "The day's cover and its map: AI Observability Operating Loop, Observability and Telemetry Stack"
+  detail = "Day overview. From Service Measurements to Operational Response, Tracing Service Problems to Models and Infrastructure, Observability and Telemetry Stack"
   kind   = "slides"
   file   = "Slides/Day_9/00_Day_Overview.pdf"
   status = "ready"
 
   [[days.resources]]
   name   = "Topic 1: AI Observability and Telemetry"
-  detail = "Correlating the Four Observability Signals, Monitoring Signal Selection, Designing ML Platform Observability Architecture, Prometheus Metrics Collection, Thanos Global Metrics Queries, OpenTelemetry Distributed Instrumentation, Pyroscope Continuous Application Profiling, Grafana Operational Data Analysis, Alertmanager Notification Routing, Measuring Latency with Native Histograms, Budgeting Model Service Metric Cardinality, In Code: SLIs as Recording Rules"
+  detail = "Correlating the Four Observability Signals, Choosing Monitoring Signals for an Investigation, Designing ML Platform Observability Architecture, Prometheus Metrics Collection, Querying Metrics Across Clusters with Thanos, OpenTelemetry Distributed Instrumentation, Pyroscope Continuous Application Profiling, Investigating Service Behavior with Grafana, Alertmanager Notification Routing, Measuring Latency with Native Histograms, Budgeting Model Service Metric Cardinality, In Code: SLIs as Recording Rules"
   kind   = "slides"
   file   = "Slides/Day_9/01_AI_Observability_and_Telemetry.pdf"
   status = "ready"
@@ -1318,42 +1318,42 @@ icon  = "ri-pulse-line"
 
   [[days.resources]]
   name   = "Topic 3: GPU and Infrastructure Monitoring"
-  detail = "Connecting Telemetry to Remediation, Interpreting GPU Utilization Signals, Distinguishing GPU Activity from Useful Work, Diagnosing GPUs with DCGM Fields, Routing GPU Xid Failure Responses, Classifying GPU Alerts by Action, Avoiding Misleading GPU Monitoring Practices, In Code: Utilization That Means Work"
+  detail = "Connecting Telemetry to Remediation, Interpreting GPU Utilization Signals, Distinguishing GPU Activity from Useful Work, Diagnosing GPU and Serving Bottlenecks, Responding to GPU Xid Events, Classifying GPU Alerts by Action, Avoiding Misleading GPU Monitoring Practices, In Code: Comparing GPU Utilization and SM Activity"
   kind   = "slides"
   file   = "Slides/Day_9/03_GPU_and_Infrastructure_Monitoring.pdf"
   status = "ready"
 
   [[days.resources]]
   name   = "Topic 4: Model Performance Monitoring"
-  detail = "Monitoring Without Timely Labels, NannyML Production Performance Estimation, Estimating Quality Before Labels Arrive, Using Quality Proxies Between Labels, Evidently Production Quality Monitoring, Detecting Quality Signals Without Labels, Confirming Quality Estimates with Labels, Hardening Production Quality Monitoring, In Code: Pinned Drift Thresholds"
+  detail = "Monitoring Without Timely Labels, NannyML Production Performance Estimation, Estimating Quality Before Labels Arrive, Using Quality Proxies Until Labels Arrive, Evidently Production Quality Monitoring, Detecting Prediction Shifts Without Labels, Confirming Quality Estimates with Labels, Hardening Production Quality Monitoring, In Code: Pinned Drift Thresholds"
   kind   = "slides"
   file   = "Slides/Day_9/04_Model_Performance_Monitoring.pdf"
   status = "ready"
 
   [[days.resources]]
   name   = "Topic 5: Production AI Evaluation"
-  detail = "Choosing Online Evaluation Designs, Production Evaluation Sampling, Evaluating LLM Systems in Production, Production Judge Calibration Monitoring, Evaluation With Delayed Outcomes, In Code: A Golden-Set Probe"
+  detail = "Choosing Online Evaluation Designs, Production Evaluation Sampling, Evaluating LLM Systems in Production, Checking Whether an LLM Judge Is Still Calibrated, Evaluation With Delayed Outcomes, In Code: A Golden-Set Probe"
   kind   = "slides"
   file   = "Slides/Day_9/05_Production_AI_Evaluation.pdf"
   status = "ready"
 
   [[days.resources]]
   name   = "Topic 6: Data Quality and Drift Detection"
-  detail = "Understanding Distribution Changes Behind Drift, Matching Drift Statistics to Data, Choosing Drift Windows and Thresholds, Turning Drift Scores into Decisions, Alerting on Actionable Data Quality, Drift Diagnosis Scenarios, In Code: PSI and Jensen-Shannon in Code"
+  detail = "Understanding Distribution Changes Behind Drift, Matching Drift Statistics to Data, Choosing Drift Windows and Thresholds, Turning Drift Scores into Decisions, Alerting on Actionable Data Quality, Drift Diagnosis Scenarios, In Code: Comparing PSI and Jensen–Shannon Distance"
   kind   = "slides"
   file   = "Slides/Day_9/06_Data_Quality_and_Drift_Detection.pdf"
   status = "ready"
 
   [[days.resources]]
   name   = "Topic 7: AI Service Reliability Engineering"
-  detail = "Assigning AI System SRE Responsibilities, Choosing Supportable AI Service Objectives, Service Objective Budget Example, Calculating Error Budgets and Burn Rates, Detecting SLO Burn Across Windows, Correlating Burn Windows into Incidents, Enforcing Policies Against Error Budgets, In Code: Multiwindow Burn-Rate Alerts"
+  detail = "Assigning AI System SRE Responsibilities, Defining Which Requests Count Toward an SLO, Calculating an Error Budget from Request Counts, Calculating Error Budgets and Burn Rates, Detecting SLO Burn Across Windows, When Multiwindow Burn-Rate Alerts Clear, Enforcing Policies Against Error Budgets, In Code: Multiwindow Burn-Rate Alerts"
   kind   = "slides"
   file   = "Slides/Day_9/07_AI_Service_Reliability_Engineering.pdf"
   status = "ready"
 
   [[days.resources]]
   name   = "Topic 8: Incident Response and Recovery"
-  detail = "AI Incident Response Lifecycle, Declaring Incident Severity and Roles, Choosing Safe Incident Mitigations, Writing Runbooks for Incident Response, Documenting a Retraining Regression Postmortem, Responding to LLM Production Incidents, Measuring Detection and Pruning Alerts, In Code: Predicting When the Page Fires, and the Day 9 Recap"
+  detail = "AI Incident Response Lifecycle, Declaring Incident Severity and Roles, Choosing Safe Incident Mitigations, Writing Runbooks for Incident Response, Documenting a Retraining Regression Postmortem, Responding to LLM Production Incidents, Detection Times and Alert Quality, In Code: Predicting When Alert Conditions Are Met, Day 9 Recap"
   kind   = "slides"
   file   = "Slides/Day_9/08_Incident_Response_and_Recovery.pdf"
   status = "ready"
@@ -1446,14 +1446,14 @@ schedule_note = "C10.2 is the capstone readiness demonstration: each team traces
 
   [[days.resources]]
   name   = "Day 10 Overview"
-  detail = "The day's cover and its map: Governed Deployment Workflow, Verifying Production Trust and Readiness"
+  detail = "Day overview. Governed Deployment Workflow, Releasing Models with Bounded Risk, Checking Artifact Trust, Credentials and Recovery"
   kind   = "slides"
   file   = "Slides/Day_10/00_Day_Overview.pdf"
   status = "ready"
 
   [[days.resources]]
   name   = "Topic 1: Production Model Deployment Strategies"
-  detail = "Separating Model Deployment from Release, Controlling Rollout Analysis Execution, Operating Progressive Delivery Feedback Loops, Sizing Canary Steps by Traffic, Preparing Verified Rollback Artifacts, Choosing a Rollout Strategy, Rolling and Blue-Green Config, In Code: A Canary Rollout with Analysis"
+  detail = "Separating Model Deployment from Release, When Rollout Checks Run and Halt Promotion, Operating Progressive Delivery Feedback Loops, Sizing Canary Steps by Traffic, Preparing Verified Rollback Artifacts, Choosing a Rollout Strategy, Configuring Rolling and Blue-Green Deployments, In Code: A Canary Rollout with Analysis"
   kind   = "slides"
   file   = "Slides/Day_10/01_Production_Model_Deployment_Strategies.pdf"
   status = "ready"
@@ -1467,28 +1467,28 @@ schedule_note = "C10.2 is the capstone readiness demonstration: each team traces
 
   [[days.resources]]
   name   = "Topic 3: AI Security and Access Control"
-  detail = "Threat Modeling Production ML Systems, Applying STRIDE to ML Systems, AI Security Reference Selection, Matching AI Frameworks to Responsibilities, Assigning Workload and Agent Identities, Layering Security Around LLM Applications, Scanning Images and Model Artifacts, Triaging Vulnerability Findings, In Code: A Tool Allowlist for Agents"
+  detail = "Threat Modeling Production ML Systems, Applying STRIDE to ML Systems, Choosing Security Frameworks for AI Systems, Matching AI Frameworks to Responsibilities, Assigning Workload and Agent Identities, Layering Security Around LLM Applications, Scanning Images and Model Artifacts, Triaging Vulnerability Findings, In Code: A Tool Allowlist for Agents"
   kind   = "slides"
   file   = "Slides/Day_10/03_AI_Security_and_Access_Control.pdf"
   status = "ready"
 
   [[days.resources]]
   name   = "Topic 4: Model Governance and Auditability"
-  detail = "Recording Model Governance Evidence, Model Governance Documentation and Evidence, Matching Governance Depth to Risk, Separating Model Governance Duties, Managing the Governance Evidence Lifecycle, In Code: A Governance Pack Check, In Code: The Governance Gate"
+  detail = "Tracing a Deployed Model to Its Approval, What to Document for Each Deployed Model, Matching Governance Depth to Risk, Separating Model Governance Duties, Managing the Governance Evidence Lifecycle, In Code: A Governance Pack Check, In Code: The Governance Gate"
   kind   = "slides"
   file   = "Slides/Day_10/04_Model_Governance_and_Auditability.pdf"
   status = "ready"
 
   [[days.resources]]
   name   = "Topic 5: Responsible AI and Regulatory Compliance"
-  detail = "Jurisdiction and Role Applicability, Understanding EU AI Act Risk Categories, Classifying AI Risk at Intake, Mapping Regulatory Roles to Evidence, Classifying Employment Screening AI Risk, Comparing Incompatible Fairness Criteria, In Code: A Risk Register Entry"
+  detail = "Which AI Rules Apply to Your Organization?, Understanding EU AI Act Risk Categories, Classifying AI Risk at Intake, What Evidence Does Each Regulatory Role Require?, Classifying Employment Screening AI Risk, Comparing Incompatible Fairness Criteria, In Code: A Risk Register Entry"
   kind   = "slides"
   file   = "Slides/Day_10/05_Responsible_AI_and_Regulatory_Compliance.pdf"
   status = "ready"
 
   [[days.resources]]
   name   = "Topic 6: AI Privacy Protection"
-  detail = "Applying GDPR Principles to ML Design, Assessing Privacy Risks in Trained Models, Matching Privacy Techniques to Threats, Evaluating Privacy Technique Tradeoffs, Budgeting Differential Privacy Guarantees, Verifying Privacy Claims with Evidence, Isolating Tenants Across RAG Retrieval, In Code: Redacting Personal Data"
+  detail = "Applying GDPR Principles to ML Design, Assessing Privacy Risks in Trained Models, Matching Privacy Techniques to Threats, Evaluating Privacy Technique Tradeoffs, Budgeting Differential Privacy Guarantees, Verifying Privacy Claims with Evidence, Isolating Tenants During Retrieval in RAG Systems, In Code: Redacting Personal Data"
   kind   = "slides"
   file   = "Slides/Day_10/06_AI_Privacy_Protection.pdf"
   status = "ready"
@@ -1502,21 +1502,21 @@ schedule_note = "C10.2 is the capstone readiness demonstration: each team traces
 
   [[days.resources]]
   name   = "Topic 8: Secrets and Configuration Management"
-  detail = "Supplying Credentials Without Persistent Keys, External Secrets Operator Synchronization, Vault Secrets Lifecycle Management, OpenBao Secrets Lifecycle Management, Prioritizing Dynamic Workload Credentials, Synchronizing and Issuing Workload Secrets, Promoting Configuration Through Release Controls, In Code: Secrets Through External Secrets"
+  detail = "Supplying Credentials Without Persistent Keys, External Secrets Operator Synchronization, Vault Secrets Lifecycle Management, OpenBao Secrets Lifecycle Management, How Workloads Obtain and Renew Credentials, Synchronizing and Issuing Workload Secrets, Promoting Configuration Through Release Controls, In Code: Syncing Kubernetes Secrets with ExternalSecret"
   kind   = "slides"
   file   = "Slides/Day_10/08_Secrets_and_Configuration_Management.pdf"
   status = "ready"
 
   [[days.resources]]
   name   = "Topic 9: Production Readiness Criteria"
-  detail = "Production Readiness for ML Systems, Risk Based Production Readiness, Recording Structured Production Readiness Evidence, Production Readiness Exceptions, Designing the Capstone Reference Architecture, Enterprise MLOps Capstone Handoff, In Code: A Production Readiness Review"
+  detail = "Production Readiness for ML Systems, Risk-Based Production Readiness, Recording Release Tests and Approvals by Version, Production Readiness Exceptions, Designing the Capstone Reference Architecture, Enterprise MLOps Capstone Handoff, In Code: A Production Readiness Review"
   kind   = "slides"
   file   = "Slides/Day_10/09_Production_Readiness_Criteria.pdf"
   status = "ready"
 
   [[days.resources]]
   name   = "Topic 10: Saudi Regulatory Context for AI Systems"
-  detail = "Saudi Instruments for ML Platforms, PDPL Obligations as Controls, PDPL Draft Amendments to Watch, Every API Call Can Be a Transfer, NCA Controls, NDMO Levels, SDAIA AI Ethics in Practice, In Code: Checking the RoPA Against Reality, and the Day 10 Recap"
+  detail = "Saudi Data and Cybersecurity Rules for ML Platforms, PDPL Obligations as Controls, PDPL Proposals and Existing Requirements, When an API Call Can Transfer Personal Data Abroad, NCA Cybersecurity Controls and NDMO Data Classification, SDAIA AI Ethics in Practice, In Code: Checking RoPA Configuration, Day 10 Recap"
   kind   = "slides"
   file   = "Slides/Day_10/10_Saudi_Regulatory_Context_for_AI_Systems.pdf"
   status = "ready"

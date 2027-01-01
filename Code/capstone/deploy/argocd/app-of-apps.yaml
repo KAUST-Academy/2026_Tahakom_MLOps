@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.4
+# Tahakom MLOps course v6.5
 # One Application that owns every other Application of the team (platform, serving, monitoring).
 # Point repoURL at the team's deploy repository; Argo CD becomes the only writer to the cluster.
 apiVersion: argoproj.io/v1alpha1

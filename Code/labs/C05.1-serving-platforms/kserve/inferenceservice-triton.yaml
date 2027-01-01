@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.4
+# Tahakom MLOps course v6.5
 # KServe with the Triton runtime, repository on a PVC (Standard / raw deployment).
 # Copy the repository in first:  kubectl cp model_repository team-a/repo-loader:/mnt/models/
 apiVersion: v1

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Tahakom MLOps course v6.4
+# Tahakom MLOps course v6.5
 """Streaming ingestion into the landing zone: replay, validate, land, crash, resume.
 
     python streaming/ingest.py produce --events 2000          # replay as live events (+ resends, bad, late)

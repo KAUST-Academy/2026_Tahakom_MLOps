@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.4
+# Tahakom MLOps course v6.5
 # Airflow 3 standalone image with the course package and CPU dependencies.
 # Built from the repo root by docker-compose.yaml in this folder.
 FROM apache/airflow:3.1.0-python3.12

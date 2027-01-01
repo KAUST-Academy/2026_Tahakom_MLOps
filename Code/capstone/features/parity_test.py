@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Tahakom MLOps course v6.4
+# Tahakom MLOps course v6.5
 """Offline/online parity for the capstone feature view (M2 evidence).
 
     python capstone/features/parity_test.py [--entities 120] [--record] [--lab C02.1]
