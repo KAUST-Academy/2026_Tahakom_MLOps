@@ -28,7 +28,7 @@ ML asks two questions a stateless web tier does not: is the model still \emph{ri
 
 \mlopsFrameContext{v7-day09-restored-006}
 
-\begin{frame}[label=v7-day09-restored-006]{Monitoring Signal Selection}
+\begin{frame}[label=v7-day09-restored-006]{Choosing Monitoring Signals for an Investigation}
 \begin{referencecanvas}
 \refineLead{Start with the question the operator needs to answer. Check the relevant signals alongside model quality and the version deployed.}
 \refineBox{red}{0}{1.1}{7.05}{2.25}{dgMint}{RED for request services}{\textbf{Rate} requests per second and completed work.\par\vspace{3bp}\textbf{Errors} fraction of requests that fail or time out.\par\vspace{3bp}\textbf{Duration} latency histograms for comparable outcomes.}
@@ -122,7 +122,7 @@ ML asks two questions a stateless web tier does not: is the model still \emph{ri
 
 \mlopsFrameContext{v30-intro-thanos}
 
-\begin{frame}[label=v30-intro-thanos,optional]{Thanos Global Metrics Queries}
+\begin{frame}[label=v30-intro-thanos,optional]{Querying Metrics Across Clusters with Thanos}
 \begin{referencecanvas}
 
 \canvasIntro{white}{\refLead}{14.4}{0.04}{Thanos Query combines recent and historical metrics from multiple clusters so operators can investigate them through one interface.}
@@ -202,7 +202,7 @@ ML asks two questions a stateless web tier does not: is the model still \emph{ri
 
 \mlopsFrameContext{v30-intro-grafana}
 
-\begin{frame}[label=v30-intro-grafana,optional]{Grafana Operational Data Analysis}
+\begin{frame}[label=v30-intro-grafana,optional]{Investigating Service Behavior with Grafana}
 \begin{referencecanvas}
 \hyphenpenalty=10000\relax
 \toolLead{Grafana lets teams investigate signals together while each backend continues to store its own data.}

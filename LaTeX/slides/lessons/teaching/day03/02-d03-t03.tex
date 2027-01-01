@@ -8,7 +8,7 @@
 
 \mlopsFrameContext{v19-tool-bridge-15}
 
-\begin{frame}[label=v19-tool-bridge-15]{Connecting Experiments to Governed Releases}
+\begin{frame}[label=v19-tool-bridge-15]{Tracing a Released Model Back to Its Experiment}
 \begingroup
 \overviewstyle
 \overviewlead{To use a model in production, trace its results to the exact model artifact, training data, code, and configuration.}
@@ -55,7 +55,7 @@
 
 \mlopsFrameContext{v7-day03-restored-033}
 
-\begin{frame}[label=v7-day03-restored-033]{Logging Reproducible Training Evidence}
+\begin{frame}[label=v7-day03-restored-033]{What to Log to Reproduce a Training Run}
 \courseIntro{Record enough information for another engineer to reproduce the run and explain any difference in results.}
 \begin{checklist}
   \item Hyperparameters and the full resolved config (as artifact); seeds
@@ -71,7 +71,7 @@
 
 \mlopsFrameContext{v7-day03-core-091}
 
-\begin{frame}[label=v7-day03-core-091]{Tracing Dataset to Deployment Lineage}
+\begin{frame}[label=v7-day03-core-091]{Tracing a Deployment Back to Its Training Data}
 \courseIntro{Start from a deployed model and trace it back to the dataset, code and training run that produced it.}
 \begin{mlfigure}
 \begin{tikzpicture}[node distance=4mm and 7mm, font=\sffamily\scriptsize]
@@ -127,7 +127,7 @@
 
 \mlopsFrameContext{v7-day03-core-094}
 
-\begin{frame}[label=v7-day03-core-094]{Maintaining Immutable Experiment Identities}
+\begin{frame}[label=v7-day03-core-094]{Keeping Experiment IDs Stable When Names Change}
 \courseIntro{Shared experiment tracking needs stable identifiers so results remain traceable when names or locations change.}\vspace{6bp}
 \pairedcards[0.5]{%
 \begin{bestpractice}

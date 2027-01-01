@@ -23,7 +23,7 @@
 
 \mlopsFrameContext{v7-day01-core-014}
 
-\begin{frame}[label=v7-day01-core-014]{Running Jobs on Schedules}
+\begin{frame}[label=v7-day01-core-014]{Scheduling Kubernetes Jobs with CronJobs}
 \begin{referencecanvas}
 \node[ref text,font=\refLead,text=refInk,text width=14.56cm] at (0,.02)
  {Schedule a Job to run at regular intervals and specify how to handle failures and overlapping runs.};
@@ -98,7 +98,7 @@ Deferral lets workers run other tasks. Test late, repeated and missing events. R
 
 \mlopsFrameContext{v7-day02-core-051}
 
-\begin{frame}[label=v7-day02-core-051]{Choosing the Authoritative Orchestrator}
+\begin{frame}[label=v7-day02-core-051]{Which Orchestrator Owns State and Retries?}
 \begingroup
 \overviewstyle
 \overviewlead{When several tools run pipeline steps, use one orchestrator to track state and decide when to retry.}
@@ -137,7 +137,7 @@ Deferral lets workers run other tasks. Test late, repeated and missing events. R
 
 \mlopsFrameContext{v56-pipeline-backfill-contract}
 
-\begin{frame}[label=v56-pipeline-backfill-contract]{Backfill Publication Workflow}
+\begin{frame}[label=v56-pipeline-backfill-contract]{Validating and Publishing Backfilled Data}
 \begin{referencecanvas}
 \refineLead{A backfill reruns a selected period of past data. Keep its results separate until validation passes and limit its impact on production work.}
 \refineBox{flow0}{0.0}{1.2}{4.45}{2.55}{dgIce}{\inlineStepTitle{1}{Bound the replay}}{Choose logical intervals, pin input and transformation versions, and cap parallel work.}

@@ -35,7 +35,7 @@
 
 \mlopsFrameContext{v7-day03-core-108}
 
-\begin{frame}[label=v7-day03-core-108]{Versioning Model Release Contracts}
+\begin{frame}[label=v7-day03-core-108]{When to Change a Model’s Version Number}
 \courseIntro{Choose the version increment according to what downstream consumers must change to use the release.}
 \slidetablesmall
 \begin{center}
@@ -79,7 +79,7 @@ PATCH & repackaging, dependency fix, identical weights & CVE bump; runtime image
 
 \mlopsFrameContext{v7-day03-core-109}
 
-\begin{frame}[label=v7-day03-core-109]{Model Artifact Verification Decisions}
+\begin{frame}[label=v7-day03-core-109]{Verifying the Model Package and Its Signer}
 \begin{referencecanvas}
 \refineLead{Before loading a model, verify the exact package and confirm that the signer was authorized to release it.}
 \refineBox{manifest}{0}{1.1}{4.3}{1.8}{dgIce}{Signed package}{An illustrative model directory contains weights, tokenizer and configuration. Its signed manifest identifies the approved files.}

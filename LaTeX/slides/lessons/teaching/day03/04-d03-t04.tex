@@ -62,7 +62,7 @@ Changing the eval set silently between candidates - the comparison becomes meani
 
 \mlopsFrameContext{v53-evaluation-release-decisions}
 
-\begin{frame}[label=v53-evaluation-release-decisions]{Model Evaluation Release Decisions}
+\begin{frame}[label=v53-evaluation-release-decisions]{Comparing a Candidate Model with the Baseline}
 \begingroup\overviewstyle
 \overviewlead{Compare the baseline and candidate on the same held-out examples. Apply predefined margins, check critical slices, and account for uncertainty before deciding whether to release.}
 \slidetablesmall
@@ -129,7 +129,7 @@ Self-preference & favors own model family & different judge family; human audit\
 
 \mlopsFrameContext{v7-day03-core-103}
 
-\begin{frame}[label=v7-day03-core-103]{Governing Model Evaluation Practices}
+\begin{frame}[label=v7-day03-core-103]{Making Model Evaluations Repeatable and Fair}
 \begingroup
 \overviewstyle
 \overviewlead{For a fair comparison, freeze the evaluation data, version the evaluation method, and record the release decision.}
@@ -144,7 +144,7 @@ Self-preference & favors own model family & different judge family; human audit\
 
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-04-d03-t04}
-\begin{frame}[fragile,label=v64-code-04-d03-t04]{In Code: A Paired Bootstrap CI}
+\begin{frame}[fragile,label=v64-code-04-d03-t04]{In Code: A Paired Bootstrap Confidence Interval}
 \courseIntro{Resampling the same examples for both models estimates uncertainty in the difference between their scores.}
 \mlopsCodeProfile{size7on8}
 \begin{code}[title={\file{src/mlopslab/metrics.py}}]{python}

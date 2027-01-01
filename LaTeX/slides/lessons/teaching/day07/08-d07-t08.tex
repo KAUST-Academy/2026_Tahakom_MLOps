@@ -58,7 +58,7 @@ Requests that miss their SLOs do not count toward goodput, even when throughput 
 
 \mlopsFrameContext{v7-day07-restored-077}
 
-\begin{frame}[label=v7-day07-restored-077]{Tuning High Impact LLM Parameters}
+\begin{frame}[label=v7-day07-restored-077]{Which LLM Serving Settings Matter Most?}
 \courseIntro{Measure the distribution of prompt and response lengths before tuning batching or cache limits.}
 \begin{enumerate}
   \item The \emphk{input-length distribution} - 128-token synthetic prompts do not model 4k RAG prompts
@@ -103,7 +103,7 @@ Closed-loop tests alone can hide queueing. Check how each tool defines ITL befor
 
 \mlopsFrameContext{v7-day07-restored-079}
 
-\begin{frame}[label=v7-day07-restored-079]{Diagnosing LLM Serving Performance Symptoms}
+\begin{frame}[label=v7-day07-restored-079]{Diagnosing Bottlenecks in LLM Serving}
 \courseIntro{At the goodput knee, more requests yield little extra work within latency targets. Report input and output sequence lengths (ISL and OSL) in tokens.}
 \renewcommand{\mlopsFigureMaxHeight}{130bp}\begin{mlfigure}% --- inlined from figures/day07/tuning-decision-tree.tikz ---
 \begin{tikzpicture}[node distance=3mm and 4mm, font=\sffamily\scriptsize]
@@ -131,7 +131,7 @@ Closed-loop tests alone can hide queueing. Check how each tool defines ITL befor
 
 \mlopsFrameContext{v7-day07-restored-080}
 
-\begin{frame}[label=v7-day07-restored-080,optional]{Ordering LLM Tuning by Cost}
+\begin{frame}[label=v7-day07-restored-080,optional]{Which LLM Optimizations Should You Try First?}
 \courseIntro{Test inexpensive changes to request limits and model settings before committing to additional serving infrastructure.}
 \begin{enumerate}
   \item Right-size the model and the quantization regime (LLM Quantization)

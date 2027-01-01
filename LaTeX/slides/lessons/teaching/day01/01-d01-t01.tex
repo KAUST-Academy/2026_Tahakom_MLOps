@@ -47,7 +47,7 @@
 
 \mlopsFrameContext{v7-day01-core-009}
 
-\begin{frame}[label=v7-day01-core-009,optional]{Managing Pods and Deployments}
+\begin{frame}[label=v7-day01-core-009,optional]{How Deployments and Jobs Manage Pods}
 \begin{referencecanvas}
 \node[ref text,font=\refLead,text=refInk,text width=14.55cm] at (0,0.04)
  {Deployments keep long-running applications available, while Jobs run finite tasks to completion.\\Both use replaceable Pods, so persistent data must survive Pod replacement.};
@@ -95,7 +95,7 @@
 
 \mlopsFrameContext{v7-day01-core-011}
 
-\begin{frame}[label=v7-day01-core-011]{Isolating Tenants with Namespaces}
+\begin{frame}[label=v7-day01-core-011]{Tenant Isolation Beyond Kubernetes Namespaces}
 \begin{referencecanvas}
 \node[ref text,font=\refLead,text=refInk,text width=14.55cm] at (0,.02)
  {To isolate tenants, combine namespaces with API permissions, network policies and application checks.};
@@ -169,7 +169,7 @@
 
 \mlopsFrameContext{v29-gpu-node-runtime-foundations}
 
-\begin{frame}[label=v29-gpu-node-runtime-foundations]{GPU Node Runtime Foundations}
+\begin{frame}[label=v29-gpu-node-runtime-foundations]{How Containers Get Access to GPUs}
 \begingroup
 \toolcontextstyle
 \overviewlead{To run a GPU workload, select a suitable node, give the container access to the GPU, and limit its use of host resources.}

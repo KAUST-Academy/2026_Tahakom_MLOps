@@ -8,7 +8,7 @@
 
 \mlopsFrameContext{v7-day07-core-266}
 
-\begin{frame}[label=v7-day07-core-266]{Understanding Agent Workload Requirements}
+\begin{frame}[label=v7-day07-core-266]{Measuring Agent Cost and Latency per Task}
 \begin{itemize}
   \item Measure cost and latency per task. A task can take many calls, and the number of steps has a long-tailed distribution.
   \item Enforce permissions on tools that can change external systems. Filtering model output alone cannot control those actions.
@@ -22,7 +22,7 @@ The serving techniques covered earlier on Day 7 support each model call. AgentOp
 
 \mlopsFrameContext{v30-intro-mcp}
 
-\begin{frame}[label=v30-intro-mcp]{MCP External Tool Integration}
+\begin{frame}[label=v30-intro-mcp]{Connecting Agents to External Tools with MCP}
 \lefthyphenmin=3\relax\righthyphenmin=3\relax\uchyph=0\relax
 \begin{referencecanvas}
 \toolLead{MCP standardizes how an AI application discovers and invokes capabilities exposed by external servers.}
@@ -91,7 +91,7 @@ The serving techniques covered earlier on Day 7 support each model call. AgentOp
 
 \mlopsFrameContext{v30-intro-langgraph}
 
-\begin{frame}[label=v30-intro-langgraph]{LangGraph Stateful Agent Execution}
+\begin{frame}[label=v30-intro-langgraph]{Managing Agent State with LangGraph}
 \begin{referencecanvas}
 \toolLead{LangGraph models an agent's workflow as a graph of steps. The workflow can pause, save its state and resume from a checkpoint.}
 \toolNode{n0}{0}{1.15}{3.95}{1.35}{dgIce}{Read current state}{Resume the workflow from the configured checkpoint store}
@@ -112,7 +112,7 @@ The serving techniques covered earlier on Day 7 support each model call. AgentOp
 
 \mlopsFrameContext{v19-tool-bridge-33}
 
-\begin{frame}[label=v19-tool-bridge-33,optional]{Agent Approval Recovery Scenario}
+\begin{frame}[label=v19-tool-bridge-33,optional]{Resuming an Approved Agent Task After a Restart}
 \begin{referencecanvas}
 \refineLead{After a restart, resume the approved task from its checkpoint and avoid repeating any external action that already succeeded.}
 \refineBox{pause}{0}{1.08}{4.3}{2.05}{dgMint}{Persist before approval}{LangGraph thread T42 reaches a refund interrupt. Save the checkpoint, graph/state schema, proposed action and release identity.}
@@ -142,7 +142,7 @@ The serving techniques covered earlier on Day 7 support each model call. AgentOp
 
 \mlopsFrameContext{v7-day07-core-275}
 
-\begin{frame}[label=v7-day07-core-275,optional]{Separating Agent Memory from Checkpoints}
+\begin{frame}[label=v7-day07-core-275,optional]{Agent Memory vs. Task Checkpoints}
 \courseIntro{A paused task needs a record of where to resume, while a later conversation may need facts learned during earlier sessions.}
 \slidetablesmall
 \begin{center}

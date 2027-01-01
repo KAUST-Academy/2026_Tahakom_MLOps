@@ -7,7 +7,7 @@
 
 \mlopsFrameContext{v21-day03-part-1-intro}
 
-\begin{frame}[label=v21-day03-part-1-intro]{Connecting Training Runs to Evidence}
+\begin{frame}[label=v21-day03-part-1-intro]{Planning Distributed Training and Model Comparisons}
 \begingroup
 \overviewstyle
 \overviewlead{When distributing training and searching over parameters, record enough information to reproduce evaluations and compare candidate models.}
@@ -23,7 +23,7 @@
 
 \mlopsFrameContext{v56-intro-training-contract}
 
-\begin{frame}[label=v56-intro-training-contract]{Training Release Evidence Contract}
+\begin{frame}[label=v56-intro-training-contract]{What to Record Before Releasing a Model}
 \begin{referencecanvas}
 \refineLead{A training run should produce a reproducible candidate and enough evidence to decide whether to deploy it.}
 \path[fill=refSkyPale] (0,1.1) rectangle (14.6,1.72);
@@ -52,7 +52,7 @@
 % Parallelism foundation retained in the daily introduction.
 \mlopsFrameContext{v7-day03-restored-004}
 
-\begin{frame}[label=v7-day03-restored-004]{Distributing Training Across Parallelism Axes}
+\begin{frame}[label=v7-day03-restored-004]{Ways to Split Training Across GPUs}
 \courseIntro{DistributedDataParallel (DDP) replicates models. Zero Redundancy Optimizer (ZeRO) and Fully Sharded Data Parallel (FSDP) split training state to save memory.}
 \lefthyphenmin=3\relax\righthyphenmin=3\relax\uchyph=0\relax
 \begin{mlfigure}

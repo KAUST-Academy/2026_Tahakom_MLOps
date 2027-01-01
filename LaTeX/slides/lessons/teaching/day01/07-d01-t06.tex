@@ -8,7 +8,7 @@
 
 \mlopsFrameContext{v30-intro-dcgm}
 
-\begin{frame}[label=v30-intro-dcgm]{DCGM GPU Health Management}
+\begin{frame}[label=v30-intro-dcgm]{Monitoring GPU Health with DCGM}
 \begin{referencecanvas}
 
 \canvasIntro{white}{\refLead}{14.4}{0.04}{Device-level data helps determine how GPU health and temperature affect decisions about when and how to resume workloads.}
@@ -61,7 +61,7 @@
 
 \mlopsFrameContext{v7-day01-core-032}
 
-\begin{frame}[label=v7-day01-core-032]{GPU Maintenance Decision Framework}
+\begin{frame}[label=v7-day01-core-032]{When to Take a GPU Node Out of Service}
 \begin{referencecanvas}
 \refineLead{Planned maintenance and unexpected faults require different initial actions. In both cases, verify the node before returning it to service.}
 \refineBox{planned}{0}{1.1}{6.7}{1.15}{dgIce}{Planned maintenance}{Cordon first. Confirm spare capacity, workload recovery and disruption rules before draining.}
@@ -77,7 +77,7 @@
 
 \mlopsFrameContext{v7-day01-restored-060}
 
-\begin{frame}[label=v7-day01-restored-060]{Operating the Node Lifecycle}
+\begin{frame}[label=v7-day01-restored-060]{Managing a GPU Node from Provisioning to Recovery}
 \begin{referencecanvas}
 \refineLead{Test new nodes before admitting workloads, isolate degraded nodes and\\verify repairs before returning them to service.}
 \refineBox{provision}{0}{.81}{4.3}{1.7}{dgLilac}{Provisioning}{Allocate the reviewed node configuration. Keep production workloads off new nodes until validation passes.}
@@ -210,7 +210,7 @@
 
 \mlopsFrameContext{v7-day01-restored-066}
 
-\begin{frame}[label=v7-day01-restored-066,optional]{Planning the GPU Capacity Portfolio}
+\begin{frame}[label=v7-day01-restored-066,optional]{Choosing GPU Capacity and Pricing Options}
 \courseIntro{Compare GPU-hour prices and commitment periods against the amount of training demand you can predict.}\vspace{6bp}
 \twocol[0.47]{%
 \slidetablesmall
@@ -243,7 +243,7 @@ p6-b300 (8x B300) & 112.32 & 14.04\\
 
 \mlopsFrameContext{v7-day01-core-034}
 
-\begin{frame}[label=v7-day01-core-034,optional]{Defining Infrastructure Service Objectives}
+\begin{frame}[label=v7-day01-core-034,optional]{Setting Measurable Infrastructure Service Objectives}
 \begingroup
 \overviewstyle
 \overviewlead{A service objective is useful only if the team can measure it and respond when it is missed.}
@@ -262,7 +262,7 @@ p6-b300 (8x B300) & 112.32 & 14.04\\
 
 \mlopsFrameContext{v7-day01-core-035}
 
-\begin{frame}[label=v7-day01-core-035]{Rehearsing Infrastructure Recovery and Restore}
+\begin{frame}[label=v7-day01-core-035]{Testing Service Recovery and Data Restoration}
 \begingroup
 \overviewstyle
 \overviewlead{Use recovery drills to check whether service and data recovery meet the agreed targets.}

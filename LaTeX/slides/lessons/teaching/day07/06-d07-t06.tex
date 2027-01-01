@@ -22,7 +22,7 @@ Exhaust single-GPU levers first - quantization, KV quantization, offloading - be
 
 \mlopsFrameContext{v7-day07-restored-058}
 
-\begin{frame}[label=v7-day07-restored-058]{Distributed LLM Strategy Selection}
+\begin{frame}[label=v7-day07-restored-058]{Choosing a Distributed LLM Serving Strategy}
 \begin{referencecanvas}
 \refineLead{Identify the bottleneck first. Add distributed communication and recovery mechanisms only when measurements justify their cost.}
 \def\refineBodyFont{\sffamily\fontsize{7bp}{8.0bp}\selectfont}
@@ -39,7 +39,7 @@ Exhaust single-GPU levers first - quantization, KV quantization, offloading - be
 
 \mlopsFrameContext{v7-day07-restored-059}
 
-\begin{frame}[label=v7-day07-restored-059]{Dense Model Parallelism Placement}
+\begin{frame}[label=v7-day07-restored-059]{Combining Tensor and Pipeline Parallelism}
 \begin{referencecanvas}
 \refineLead{An illustrative 32-layer GQA model combines two pipeline stages with four-way tensor parallelism inside each node.}
 \refineBox{stagea}{0}{1.12}{7.0}{1.9}{dgCloud}{Node A with TP4}{Pipeline stage 1 owns layers 1-16. Four GPU ranks split each layer's matrices and frequently exchange data through collectives over fast local links.}
@@ -149,7 +149,7 @@ Ideal BF16 KV token pool & no fit & 387.6k & 156.9k\\
 
 \mlopsFrameContext{v7-day07-restored-065}
 
-\begin{frame}[label=v7-day07-restored-065,optional]{Sequencing Distributed LLM Deployment Decisions}
+\begin{frame}[label=v7-day07-restored-065,optional]{When to Move from One GPU to Several}
 \pairedcards[0.5]{%
 \begin{bestpractice}
 \begin{itemize}
@@ -174,7 +174,7 @@ Ideal BF16 KV token pool & no fit & 387.6k & 156.9k\\
 
 % >>> generated code frame (gen_codeframes.py)
 \mlopsFrameContext{v64-code-06-d07-t06}
-\begin{frame}[fragile,label=v64-code-06-d07-t06]{In Code: TP2 versus DP2}
+\begin{frame}[fragile,label=v64-code-06-d07-t06]{In Code: Tensor vs. Data Parallelism on Two GPUs}
 \courseIntro{Two GPUs can split one model or serve independent copies, with different effects on latency and throughput.}
 \mlopsCodeProfile{size6p1on7p6}
 \begin{code}[title={\file{labs/C07.1-llm-serving/manifests/vllm-tp2-vs-dp2.md}}]{text}

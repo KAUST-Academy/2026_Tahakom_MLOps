@@ -35,7 +35,7 @@ Serving & Triton on KServe, ONNX Runtime, vLLM, KEDA, Envoy Gateway & 5-8 & M4\\
 
 % Relocated from extensions/topics/capstone/gpu.tex; original capstone frame 11.
 \mlopsFrameContext{v7-capstone-restored-011}
-\begin{frame}[label=v7-capstone-restored-011]{Integrating Daily Capstone Repository Contributions}
+\begin{frame}[label=v7-capstone-restored-011]{What Each Day Adds to the Capstone Repository}
 \begin{mlfigurefit}[0.94]% --- inlined from figures/capstone/day-mapping.tikz ---
 \begin{tikzpicture}[x=1mm, y=1mm, font=\sffamily\scriptsize,
   d/.style={font=\sffamily\scriptsize, text width=30mm, minimum height=13mm, inner sep=2pt, align=center}]
@@ -78,7 +78,7 @@ Serving & Triton on KServe, ONNX Runtime, vLLM, KEDA, Envoy Gateway & 5-8 & M4\\
 
 % Relocated from extensions/topics/capstone/gpu.tex; original capstone frame 12.
 \mlopsFrameContext{v7-capstone-restored-012}
-\begin{frame}[label=v7-capstone-restored-012]{Assigning Capstone Build Responsibilities}
+\begin{frame}[label=v7-capstone-restored-012]{Capstone Roles for Platform, Data and Training}
 
 \begin{description}
 \item[A - Platform and delivery] cluster, namespace, Kueue quota, ESO secrets, IaC and Helm, Argo CD, CI, signing, admission; owns \cmd{make up}
@@ -87,7 +87,7 @@ Serving & Triton on KServe, ONNX Runtime, vLLM, KEDA, Envoy Gateway & 5-8 & M4\\
 \end{frame}
 
 \mlopsFrameContext{v7-capstone-restored-012-b}
-\begin{frame}[label=v7-capstone-restored-012-b]{Assigning Capstone Production Responsibilities}
+\begin{frame}[label=v7-capstone-restored-012-b]{Capstone Roles for Serving, Reliability and Governance}
 \begin{description}
 \item[C - Serving and performance] Triton repository, KServe, ONNX/TensorRT, vLLM with RAG and LoRA, gateway policies, KEDA, load tests
   \item[D - Reliability and governance] rules and dashboards, drift and judge jobs, canary analysis, card, datasheet, PRR, risk register, runbook, demo script
@@ -100,7 +100,7 @@ Three-person teams move D's observability duties to C and its governance duties 
 
 % Relocated from extensions/topics/capstone/gpu.tex; original capstone frame 13.
 \mlopsFrameContext{v7-capstone-restored-013}
-\begin{frame}[label=v7-capstone-restored-013]{Assigning Accountable Capstone Work Owners}
+\begin{frame}[label=v7-capstone-restored-013]{Who Owns Each Capstone Work Package?}
 \slidetablesmall
 \begin{tabularx}{\linewidth}{@{}Ycccc@{}}\toprule
 \headrow \colhead{Work package (milestone)} & \colhead{A platform} & \colhead{B data} & \colhead{C serving} & \colhead{D reliability}\\ \midrule
@@ -204,7 +204,7 @@ Setting \inlinecode{@champion} from training code bypasses the gate you build in
 
 % Relocated from extensions/topics/capstone/advanced.tex; original capstone frame 21.
 \mlopsFrameContext{v7-capstone-restored-021}
-\begin{frame}[label=v7-capstone-restored-021]{Automating Capstone CI and Training}
+\begin{frame}[label=v7-capstone-restored-021]{Capstone CI Checks and Retraining Triggers}
 \begin{itemize}
   \item \emphk{Goal}: a pull request is the only way anything reaches the cluster
   \item \emphk{Done}: unit, data and model tests gate the merge; one deliberate red run stays in the history
@@ -232,7 +232,7 @@ Batching only helps when requests arrive concurrently - a load test at concurren
 
 % Relocated from extensions/topics/capstone/gpu.tex; original capstone frame 23.
 \mlopsFrameContext{v7-capstone-restored-023}
-\begin{frame}[label=v7-capstone-restored-023]{Integrating Capstone Telemetry Signals}
+\begin{frame}[label=v7-capstone-restored-023]{Monitoring Capstone Requests, Events and Models}
 \begin{mlfigurefit}[0.90]% --- inlined from figures/capstone/serving-observability.tikz ---
 \begin{tikzpicture}[x=1mm, y=1mm, font=\sffamily\scriptsize,
   n/.style={font=\sffamily\scriptsize, text width=30mm, minimum height=10mm, inner sep=2pt}]
@@ -282,7 +282,7 @@ Batching only helps when requests arrive concurrently - a load test at concurren
 
 % Relocated from extensions/topics/capstone/advanced.tex; original capstone frame 24.
 \mlopsFrameContext{v7-capstone-restored-024}
-\begin{frame}[label=v7-capstone-restored-024]{Evaluating Capstone Production Quality}
+\begin{frame}[label=v7-capstone-restored-024]{Monitoring Capstone Reliability, Quality and Cost}
 \begin{itemize}
   \item \emphk{Goal}: one board that answers is it up, is it fast, is it right, is it cheap - for both models
   \item \emphk{Done}: recording rules first, panels second; dashboard JSON and alert rules committed to the repository
@@ -296,7 +296,7 @@ Alerting on p-values over an hour of predictions rejects trivially. Use effect s
 
 % Relocated from extensions/topics/capstone/advanced.tex; original capstone frame 25.
 \mlopsFrameContext{v7-capstone-restored-025}
-\begin{frame}[label=v7-capstone-restored-025]{Governing Capstone Releases Safely}
+\begin{frame}[label=v7-capstone-restored-025]{Capstone Release Controls and Automatic Rollback}
 \begin{itemize}
   \item \emphk{Goal}: production is reached only through a canary with automated analysis, and a bad model rolls back by itself
   \item \emphk{Done}: one 10-50-100\,\% promotion recorded, plus one automated abort with rollback and deploy-repo revert
@@ -330,7 +330,7 @@ Governance pack & model card, datasheet, PRR record, risk register, OWASP list, 
 
 % Relocated from extensions/topics/capstone/gpu.tex; original capstone frame 28.
 \mlopsFrameContext{v7-capstone-restored-028}
-\begin{frame}[label=v7-capstone-restored-028]{Weighting the Capstone Assessment Areas}
+\begin{frame}[label=v7-capstone-restored-028]{How the Capstone Is Scored}
 \begin{mlfigurefit}[0.82]% --- inlined from figures/capstone/rubric-weights.tikz ---
 \begin{tikzpicture}
 \begin{axis}[
@@ -393,7 +393,7 @@ Governance (10) & model card and PRR record, Kyverno and ESO in place & OWASP th
 
 % Relocated from extensions/topics/capstone/advanced.tex; original capstone frame 31.
 \mlopsFrameContext{v7-capstone-restored-031}
-\begin{frame}[label=v7-capstone-restored-031]{Providing Verifiable Capstone Evidence}
+\begin{frame}[label=v7-capstone-restored-031]{Tracing a Prediction to Its Supporting Artifacts}
 \begin{mlfigurefit}[0.99]% --- inlined from figures/capstone/traceability-chain.tikz ---
 \begin{tikzpicture}[x=1mm, y=1mm, font=\sffamily\scriptsize,
   n/.style={font=\sffamily\scriptsize, text width=30mm, minimum height=11mm, inner sep=2pt}]
@@ -443,7 +443,7 @@ Governance (10) & model card and PRR record, Kyverno and ESO in place & OWASP th
 
 % Relocated from extensions/topics/capstone/advanced.tex; original capstone frame 37.
 \mlopsFrameContext{v7-capstone-restored-037}
-\begin{frame}[label=v7-capstone-restored-037]{Defining Strong Capstone Engineering Outcomes}
+\begin{frame}[label=v7-capstone-restored-037]{What Strong Capstone Engineering Looks Like}
 \begin{description}
   \item[It reproduces.] A stranger with credentials runs \cmd{make up} and has the platform in 45 minutes
   \item[It traces.] Every artifact behind a prediction is reachable from the prediction, live
@@ -456,7 +456,7 @@ Governance (10) & model card and PRR record, Kyverno and ESO in place & OWASP th
 
 % Relocated from extensions/topics/capstone/advanced.tex; original capstone frame 38.
 \mlopsFrameContext{v7-capstone-restored-038}
-\begin{frame}[label=v7-capstone-restored-038]{Demonstrating Capstone Acceptance Evidence}
+\begin{frame}[label=v7-capstone-restored-038]{Which Failures Must the Capstone Demo Show?}
 \begin{keypoint}
 Make the system prove things. A team that describes its gates has not built them.
 \end{keypoint}
@@ -469,7 +469,7 @@ Make the system prove things. A team that describes its gates has not built them
 
 % Relocated from extensions/topics/capstone/advanced.tex; original capstone frame 40.
 \mlopsFrameContext{v7-capstone-restored-040}
-\begin{frame}[label=v7-capstone-restored-040]{Presenting the Live Capstone Demonstration}
+\begin{frame}[label=v7-capstone-restored-040]{Timing the Live Capstone Demo and Defense}
 \begingroup
 \begin{coursevisual}[dense]{2}
 \visualnode{demo0}{(0,0)}{Time allocation}{M7 is the final Day 10 lab: a 10-minute live demo and 10-minute defense per team; allocate tracks to cohort size}

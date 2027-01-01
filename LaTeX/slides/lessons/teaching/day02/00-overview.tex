@@ -7,7 +7,7 @@
 
 \mlopsFrameContext{v7-day02-core-044}
 
-\begin{frame}[label=v7-day02-core-044]{Mapping Data Sources to Serving}
+\begin{frame}[label=v7-day02-core-044]{From Data Sources to Model Serving}
 \begin{referencecanvas}
 \refineLead{A directed acyclic graph (DAG) connects pipeline steps without loops. Kubeflow Pipelines (KFP) runs these steps and records metadata for repeatable runs.}
 \dayMapLayer{orchestration}{0}{1.08}{14.6}{.65}{dgLilac}{Orchestration}{DAGs, triggers, retries and backfills: Airflow / KFP / Argo or peers.}
@@ -29,7 +29,7 @@
 
 \mlopsFrameContext{v56-intro-pipeline-contract}
 
-\begin{frame}[label=v56-intro-pipeline-contract]{Pipeline Publication Contract}
+\begin{frame}[label=v56-intro-pipeline-contract]{What a Pipeline Must Publish for Each Data Interval}
 \begin{referencecanvas}
 \refineLead{For each source interval, the pipeline publishes validated data with a version that both training and serving can identify.}
 \refineBox{flow0}{0.0}{1.2}{4.45}{2.55}{dgIce}{\inlineStepTitle{1}{Identify source work}}{Record which source snapshot or event offsets and which transformation version belong to each data interval.}

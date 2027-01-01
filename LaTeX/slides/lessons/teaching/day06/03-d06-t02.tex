@@ -8,7 +8,7 @@
 
 \mlopsFrameContext{v7-day06-core-210}
 
-\begin{frame}[label=v7-day06-core-210]{Choosing Model Numerical Precision}
+\begin{frame}[label=v7-day06-core-210]{Choosing Numerical Precision for Inference}
 \begingroup
 \overviewstyle
 \overviewlead{Lower precision changes how the model stores values and performs computations. Compare the candidate with the FP32 baseline under the same conditions.}
@@ -27,7 +27,7 @@
 
 \mlopsFrameContext{v7-day06-core-211}
 
-\begin{frame}[label=v7-day06-core-211]{Mapping Values into Quantized Representations}
+\begin{frame}[label=v7-day06-core-211]{How Quantization Maps Real Values to Integers}
 \begingroup\overviewstyle
 \overviewlead{Quantization maps real values to a finite set of levels. The scale and clipping limits affect how closely those levels represent the original values and can change predictions.}
 \trainingledger[dense]{
@@ -162,7 +162,7 @@
 
 \mlopsFrameContext{v7-day06-restored-021}
 
-\begin{frame}[label=v7-day06-restored-021]{Quantization Method Selection}
+\begin{frame}[label=v7-day06-restored-021]{Choosing a Quantization Method}
 \lefthyphenmin=3\relax\righthyphenmin=3\relax\uchyph=0\relax
 \begin{referencecanvas}
 \refineLead{Activation-aware weight quantization (AWQ) protects sensitive weights. GPTQ uses calibration examples to limit the effect of weight rounding on layer outputs. Check runtime support.}
@@ -225,7 +225,7 @@
 
 \mlopsFrameContext{v30-intro-torchao}
 
-\begin{frame}[label=v30-intro-torchao,optional]{torchao PyTorch Model Optimization}
+\begin{frame}[label=v30-intro-torchao,optional]{Optimizing PyTorch Models with torchao}
 \begin{referencecanvas}
 \hyphenpenalty=10000\relax
 \toolLead{torchao supports low precision and sparsity in PyTorch on compatible backends.}
