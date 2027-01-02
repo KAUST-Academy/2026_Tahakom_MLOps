@@ -104,6 +104,9 @@ def validate_lora(result, flag, adapters):
             ttft = row.get("ttft_ms")
             if not positive_measurement(ttft):
                 reject(f"successful request for {model!r} requires positive, finite ttft_ms")
+            duration = row.get("e2e_ms")
+            if not positive_measurement(duration) or duration < ttft:
+                reject(f"successful request for {model!r} requires finite e2e_ms >= ttft_ms")
             latencies[model].append(ttft)
         elif not isinstance(error, str) or not error.strip():
             reject("incomplete requests require an error reason")
@@ -118,6 +121,11 @@ def validate_lora(result, flag, adapters):
         expected = nearest_rank(samples, 0.95)
         if by_adapter[adapter] != expected:
             reject(f"adapter {adapter!r} P95 TTFT must match the measured {expected} ms")
+    # Pool successful requests across adapters, preserving each adapter's sample count.
+    overall = nearest_rank((t for samples in latencies.values() for t in samples), 0.95)
+    reported = summary.get("ttft_ms_p95")
+    if not positive_measurement(reported) or reported != overall:
+        reject(f"summary.ttft_ms_p95 must match the overall measured P95 of {overall} ms")
     return summary
 
 

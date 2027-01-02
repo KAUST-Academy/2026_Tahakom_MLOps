@@ -139,13 +139,13 @@ class Safeguards(unittest.TestCase):
         script = str(L / "bench" / "record.py")
         common = {"scenario": "lora", "requests": 2, "ok": 2, "failed": 0,
                   "wall_s": 1, "ok_without_token_count": 0, "aggregate_tok_per_s": 3,
-                  "ttft_ms_p95_by_adapter": {"a": 12, "b": 16}}
+                  "ttft_ms_p95": 16, "ttft_ms_p95_by_adapter": {"a": 12, "b": 16}}
         valid = [dict(common, run_id="four"), dict(common, run_id="one")]
 
         def document(summary):
             return {"summary": dict(summary), "requests": [
-                dict(model="a", completed=True, status=200, error=None, output_tokens=2, ttft_ms=12),
-                dict(model="b", completed=True, status=200, error=None, output_tokens=1, ttft_ms=16),
+                dict(model="a", completed=True, status=200, error=None, output_tokens=2, ttft_ms=12, e2e_ms=24),
+                dict(model="b", completed=True, status=200, error=None, output_tokens=1, ttft_ms=16, e2e_ms=16),
             ]}
 
         with tempfile.TemporaryDirectory() as tmp, patch.object(evidence, "EVIDENCE_DIR", Path(tmp)):
@@ -240,6 +240,22 @@ class Safeguards(unittest.TestCase):
                 rejected("request records")
 
             for idx in range(2):
+                for field, invalid in (
+                    ("e2e_ms", [11.99, None, 0, -1, True, "24", float("nan"), float("inf"), -float("inf")]),
+                    ("ttft_ms_p95", [900, 12, None, 0, -1, True, "16", float("nan"), float("inf")]),
+                ):
+                    for value in [*invalid, "missing"]:
+                        with self.subTest(index=idx, field=field, value=value):
+                            docs = [document(item) for item in valid]
+                            obj = docs[idx]["summary"] if field == "ttft_ms_p95" else docs[idx]["requests"][0]
+                            if value == "missing":
+                                del obj[field]
+                            else:
+                                obj[field] = value
+                            write_pair(docs)
+                            rejected(field)
+
+            for idx in range(2):
                 for field, expected in [("requests", "request records"), ("wall_s", "wall_s"),
                                         ("ttft_ms", "ttft_ms")]:
                     with self.subTest(index=idx, missing=field):
@@ -278,11 +294,11 @@ class Safeguards(unittest.TestCase):
                 "summary": {
                     "scenario": "lora", "run_id": uid, "requests": 3, "ok": 2,
                     "failed": 1, "ok_without_token_count": 0, "wall_s": 1.0,
-                    "aggregate_tok_per_s": 20, "ttft_ms_p95_by_adapter": {"a": 12, "b": 16},
+                    "aggregate_tok_per_s": 20, "ttft_ms_p95": 16, "ttft_ms_p95_by_adapter": {"a": 12, "b": 16},
                 },
                 "requests": [
-                    dict(model="a", status=200, completed=True, error=None, output_tokens=8, ttft_ms=12),
-                    dict(model="b", status=200, completed=True, error=None, output_tokens=12, ttft_ms=16),
+                    dict(model="a", status=200, completed=True, error=None, output_tokens=8, ttft_ms=12, e2e_ms=24),
+                    dict(model="b", status=200, completed=True, error=None, output_tokens=12, ttft_ms=16, e2e_ms=16),
                     dict(model="a", status=200, completed=False, error="incomplete_stream", output_tokens=None),
                 ],
             }
@@ -307,12 +323,33 @@ class Safeguards(unittest.TestCase):
             # must not inflate the adapter P95 or affect the other adapter.
             many = sample("four")
             many["requests"] = [
-                dict(many["requests"][0], ttft_ms=t, output_tokens=1)
+                dict(many["requests"][0], ttft_ms=t, e2e_ms=1000, output_tokens=1)
                 for t in [1000, *range(19, 0, -1)]
             ] + many["requests"][1:]
             many["requests"][-1]["ttft_ms"] = 3000
-            many["summary"].update(requests=22, ok=21, aggregate_tok_per_s=32,
+            many["summary"].update(requests=22, ok=21, aggregate_tok_per_s=32, ttft_ms_p95=19,
                                    ttft_ms_p95_by_adapter={"a": 19, "b": 16})
+            run([many, sample("one")])
+            record.assert_called_once()
+            record.reset_mock()
+            # With 21 successes, the overall P95 is rank 20. Pool the requests,
+            # not the two adapter percentiles. The failed 3000 ms sample is excluded.
+            many["requests"][20].update(ttft_ms=40, e2e_ms=45)
+            many["summary"]["ttft_ms_p95_by_adapter"]["b"] = 40
+            many["summary"]["ttft_ms_p95"] = 40
+            run([many, sample("one")])
+            record.assert_called_once()
+            record.reset_mock()
+            for wrong in (19, 900, 1000):
+                many["summary"]["ttft_ms_p95"] = wrong
+                with self.subTest(overall=wrong), patch.object(sys, "stderr", io.StringIO()), self.assertRaises(SystemExit):
+                    run([many, sample("one")])
+                record.assert_not_called()
+            # Here the pooled percentile is neither adapter's P95.
+            many["requests"][20].update(ttft_ms=1100, e2e_ms=1200)
+            many["summary"]["ttft_ms_p95_by_adapter"]["b"] = 1100
+            many["summary"]["ttft_ms_p95"] = 1000
+            many["summary"].update(wall_s=2, aggregate_tok_per_s=16)
             run([many, sample("one")])
             record.assert_called_once()
             record.reset_mock()
