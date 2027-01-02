@@ -152,26 +152,28 @@ Ideal BF16 KV token pool & no fit & 387.6k & 156.9k\\
 \mlopsFrameContext{v7-day07-restored-065}
 
 \begin{frame}[label=v7-day07-restored-065,optional]{When~to~Move from~One~GPU~to~Several}
+\courseIntro{A model may exceed one GPU's memory or fit comfortably and still miss its throughput target. Splitting the model can solve the first problem. Extra replicas may solve the second.}
 \pairedcards[0.5]{%
-\begin{bestpractice}
+\begin{bestpractice}[Workload and placement]
 \begin{itemize}
-  \item If the model fits on one device, establish a baseline that meets the quality requirements there. Add parallelism when memory or measured SLO capacity requires it.
-  \item Compare DP, TP, PP and EP against model structure, topology, memory and recovery cost.
-  \item Choose P/D separation only when measured benefits exceed KV-transfer and operating cost.
-  \item Match TP to kv\_heads; DP attention plus EP for MLA
-  \item Pin group pods to one topology; test node loss
+\item \textbf{Fits and meets targets.} One GPU suffices.
+\item \textbf{Fits but queues grow.} Extra replicas can serve independent requests.
+\item \textbf{Too large.} Tensor parallelism splits operations. Pipeline parallelism splits layers.
+\item \textbf{Mixture of experts.} Expert parallelism distributes experts across GPUs.
+\item \textbf{Uneven prefill and decode loads.} Pools can scale separately.
 \end{itemize}
 \end{bestpractice}
 }{%
-\begin{antipattern}
+\begin{antipattern}[What can erase the gain?]
 \begin{itemize}
-  \item Unmeasured cross-node TP communication cost or unsuitable links
-  \item Ignoring expert-load imbalance in EP; validate balancing support
-  \item Assuming RDMA alone proves benefit, or that every non-RDMA path is unsuitable
-  \item Treating multi-node serving as stateless when draining
+\item Slow links can make cross-node tensor communication dominate latency.
+\item Uneven routing can overload a few experts while other GPUs sit idle.
+\item Separate pools transfer cached keys and values.
+\item Draining a node can interrupt a group of workers serving the same request.
 \end{itemize}
 \end{antipattern}
 }
+\vspace{3bp}\trainingband{Benchmark}{At equal load and quality, comparing throughput, latency and cost per request reveals whether the gains from extra GPUs outweigh communication overhead.}
 \end{frame}
 
 \mlopsFrameContext{v64-code-06-d07-t06}

@@ -54,31 +54,27 @@
 \mlopsFrameContext{v7-day10-restored-053}
 
 \begin{frame}[label=v7-day10-restored-053]{Classifying AI Risk at Intake}
-\vspace*{-2bp}\courseIntro{The intended use of an AI system helps determine which risk category and obligations apply.}
-% Cumulative intake checks; branches do not erase independent obligations.
-\begingroup\renewcommand{\mlopsVisualCompactRowGap}{.12cm}\tikzset{every picture/.append style={scale=.955,transform shape}}\vspace{.5bp}\begin{coursevisual}[compact]{3}
-\visualrow{%
-\visualnode{q1}{(0,0)}{1 Prohibited practices}{Check Art. 5 and its exceptions. If prohibited, \emphk{stop}. Art. 99 caps fines at \texteuro35M. For undertakings, compare this with 7\% of prior-year worldwide turnover. Use the higher cap, or the lower for SMEs. SMEs are small and medium-sized enterprises, including qualifying start-ups.}
-\visualnode{q2}{([xshift=\mlopsVisualThreeStep]q1.north west)}{2 High-risk classification}{Annex I: product/safety component plus required third-party assessment. Annex III: specified use; exception requires no significant harm and an eligible Art.\ 6(3) task, documented. Profiling remains high-risk. Qualifying high-risk uses need the provider/deployer program (internal tier 1).}
-\visualnode{q3}{([xshift=\mlopsVisualThreeStep]q2.north west)}{3 Transparency triggers}{Art.\ 50: check the actor and activity. Providers: direct interaction or synthetic outputs. Deployers: emotion/biometrics, deepfakes or public-interest text. Apply each duty's exceptions, at any risk tier.}
-}
-\visualanchor{row1}{(q1)(q2)(q3)}
-\def\mlopsVisualWidth{\mlopsVisualTwoWidth}
-\visualrow{%
-\visualnode{q4}{([yshift=-.43cm]row1.south west)}{4 General-purpose model track}{Check the separate GPAI track (Arts.\ 53-55). Systemic risk is presumed above \(10^{25}\) training FLOPs. This check can coexist with system-risk and transparency duties.}
-\visualnode{q5}{([xshift=\mlopsVisualTwoStep]q4.north west)}{5 Inventory and sector duties}{Keep an owner, card and monitoring. Check US banking model risk, health privacy and medical devices, NYC hiring tools and Colorado automated decision-making technology (ADMT) rules.}
-}
-\visualanchor{row2}{(q4)(q5)}
-\visualbar{dates}{([yshift=-\mlopsVisualRowGap]row2.south west)}{High-risk application dates}{Annex III: 2 December 2027. Annex I product-related systems: 2 August 2028. Continue all applicable intake checks.}
-\draw[course flow] (q1.east) -- (q2.west |- q1.east);
-\draw[course flow] (q2.east) -- (q3.west |- q2.east);
-\coordinate (rowturn) at ([yshift=-.215cm]row1.south);
-\draw[course flow] (q3.south) -- (q3.south |- rowturn) -| (q4.north);
-\draw[course flow] (q4.east) -- (q5.west |- q4.east);
-\end{coursevisual}\endgroup
-
-\source{EU AI Act: \href{https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-6}{Art.\ 6}, \href{https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-50}{Art.\ 50}, \href{https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-113}{Art.\ 113}, \href{https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-99}{Art.\ 99}. US: SR 26-2, HIPAA/FDA, NYC LL 144, Colorado SB 26-189.}
-
+\courseIntro{EU AI Act duties can overlap. They depend on intended use, role and model type.}
+\begingroup
+\begin{tikzpicture}[card/.style={anchor=north west,rounded corners=3pt,inner sep=4bp,draw=mlTeal,fill=mlTeal!8,text width=4.37cm,execute at begin node={\hyphenpenalty=10000\relax},font=\fontsize{7.2bp}{8.4bp}\selectfont,align=left},head/.style={text=mlNavy}]
+\node[card,text width=14.15cm,align=center,fill=mlNavy!9,draw=mlNavy] (q) at (0,0) {\textbf{Intake}\quad What is the intended use? Who provides or deploys the system? Art.\ 5 bans certain uses unless exempt.};
+\node[card,minimum height=3.32cm,fill=blue!6] (a) at (0,-.95) {\textbf{System classification}\par
+Art.\ 6 covers Annex I products or safety components needing third-party assessment and Annex III uses.\par Art.\ 6(3) allows an Annex III exception for eligible tasks posing no significant risk. Providers must document why. Annex III systems that profile people remain high-risk.};
+\node[card,minimum height=3.32cm,fill=mlNavy!8] (b) at (4.89,-.95) {\textbf{Transparency}\par
+Art.\ 50 duties depend on the activity and can apply at any risk level.\par
+Providers may need to flag AI interaction or mark synthetic outputs.\par Deployers may need to disclose emotion recognition, biometric categorization, deepfakes or public-interest text. Exceptions vary by duty.};
+\node[card,minimum height=3.32cm] (c) at (9.78,-.95) {\textbf{General-purpose AI models}\par
+Articles 53 to 55 cover model providers. Systemic risk is presumed above $10^{25}$ training FLOPs.\par
+A model provider can have duties even when another firm deploys the AI system. That firm has duties tied to its use of the system.};
+\coordinate (fork) at ([yshift=-.18cm]q.south);
+\draw[mlNavy] (q.south)--(fork) (fork -| a.north)--(fork -| c.north);
+\foreach \i in {a,b,c}{\draw[course flow] (fork -| \i.north)--(\i.north);}
+\node[card,text width=14.15cm,fill=orange!12,draw=orange!65!black] (dates) at (0,-4.42) {\textbf{High-risk rules}\quad Annex III from 2 December 2027. Annex I product rules from 2 August 2028.\par
+\textbf{Art.\ 5 breaches}\quad For businesses, Art.\ 99 sets a cap of \texteuro35 million or 7\% of prior-year worldwide turnover.\par Small and medium-sized firms use the lower cap. Other firms use the higher one.};
+\end{tikzpicture}\par
+{\scriptsize\textbf{Inventory}\quad The owner records sector rules and monitoring on the system card. High-risk uses enter internal tier 1 review.\par}
+\endgroup
+\source{EU AI Act: \href{https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-5}{Art.\ 5}, \href{https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-6}{Art.\ 6}, \href{https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-50}{Art.\ 50}, \href{https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-113}{Art.\ 113}, \href{https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-99}{Art.\ 99}. \href{https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-51}{Art.\ 51}. US: SR 26-2, HIPAA/FDA, NYC LL 144, Colorado SB 26-189.}
 \end{frame}
 
 \mlopsFrameContext{v7-day10-restored-055}

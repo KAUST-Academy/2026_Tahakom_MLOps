@@ -83,15 +83,28 @@ Fits enrichment, document and vision pipelines, batch scoring, and agent workflo
 \mlopsFrameContext{v7-day08-core-291}
 
 \begin{frame}[label=v7-day08-core-291]{Kafka Partitioning, Ordering and Delivery Guarantees}
-\begingroup
-\overviewstyle
-\overviewlead{Partition count limits worker parallelism, while routing records with the same key to one partition helps preserve their order. Replay and sink behavior also affect delivery guarantees.}
+\begingroup\overviewstyle\vspace*{-3bp}
+\overviewlead{Kafka orders records within each partition. If a consumer writes a result and fails before committing its offset, the next consumer may repeat the write.}
 \begin{traininggrid}{2}
-\trainingcard[\mlopsCardGridHeight]{Partition count}{Choose partitions from ordering requirements and the intended worker concurrency.}
-\trainingcard[\mlopsCardGridHeight]{Ordered keys}{A record key determines which work must remain ordered together.}
-\trainingcard[\mlopsCardGridHeight]{Replay and idempotency}{State where replay is possible and where idempotency is enforced.}
-\trainingcard[\mlopsCardGridHeight]{Sink guarantee}{Confirm sink behavior before claiming an end-to-end delivery guarantee.}
+\trainingcard[1.77cm]{Partition count}{In a standard consumer group, three partitions can keep up to three consumers busy. Here A reads two partitions and B reads one.}
+\trainingcard[1.77cm]{Ordered keys}{Events for the same key retain log order when they stay in one partition. Different partitions have no shared ordering.}
+\trainingcard[1.77cm]{Replay after failure}{Consumer A writes event 42, then crashes. On restart, the group resumes from its last committed offset and reads event 42 again.}
+\trainingcard[1.77cm]{Idempotent writes}{A unique event ID lets the database reject a second insert for event 42. The replay then leaves just one result.}
 \end{traininggrid}
+\vspace{2bp}
+\centering
+\begin{tikzpicture}[n/.style={rounded corners=2pt,draw=mlTeal,fill=mlTeal!10,font=\small,minimum height=12bp,minimum width=3.1cm}]
+\node[n] (p0) at (0,0) {Partition 0};
+\node[n] (p1) at (0,-.52) {Partition 1};
+\node[n] (p2) at (0,-1.04) {Partition 2};
+\node[n,fill=mlNavy!10,minimum height=26bp] (a) at (5,-.26) {Consumer A};
+\node[n,fill=mlNavy!10] (b) at (5,-1.04) {Consumer B};
+\node[n,fill=orange!16,minimum height=40bp,align=center] (db) at (10,-.52) {Database\\Unique event ID};
+\draw[course flow] (p0.east)--(p0.east -| a.west);
+\draw[course flow] (p1.east)--(p1.east -| a.west);
+\draw[course flow] (p2.east)--(b.west);
+\foreach \k in {a,b}{\draw[course flow] (\k.east)--(\k.east -| db.west);}
+\end{tikzpicture}\par
 \endgroup
 \end{frame}
 

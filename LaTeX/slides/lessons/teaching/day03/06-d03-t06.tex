@@ -152,7 +152,9 @@ Retest configured protections and review domain-specific failures.}
 
 \mlopsFrameContext{v64-code-06-d03-t06}
 \begin{frame}[fragile,label=v64-code-06-d03-t06]{In Code: Choosing What Humans Label Next}
-\mlopsCodeProfile{size6p7on7p6}
+\courseIntro{Close scores flag uncertain predictions. Random sampling can reveal confident mistakes.}
+{\small\textbf{A}\enspace $0.51-0.47=0.04$\qquad\textbf{B}\enspace $0.90-0.06=0.84$\qquad A's smaller margin gives it priority for labeling.\par}
+\mlopsCodeProfile{size6p55on6p86tight}
 \renewcommand{\mlopsCodeGap}{1.5pt}
 \renewcommand{\mlopsCodeVerticalPadding}{2pt}
 \begin{code}[title={\file{capstone/tools/select\_for\_labeling.py}}]{python}
@@ -174,12 +176,10 @@ def select(probs: np.ndarray, budget: int, per_intent: int, random_share: float,
     rest = np.setdiff1d(np.arange(len(probs)), picked)
     rng = np.random.default_rng(seed)  # Fill unused slots randomly after the cap.
     picked += list(rng.choice(rest, size=min(budget - n_unc, len(rest)), replace=False))
+    return np.asarray(picked), n_unc
 \end{code}
-\vspace{3pt}
-\begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace For each predicted intent, limit the number of examples selected because the model is uncertain. Fill the remaining budget by sampling unselected items at random.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace In the reference run, the model made errors on 57\% of examples selected for uncertainty and 3\% of randomly selected examples.\par}
-\end{columns}
+\vspace{2pt}
+{\scriptsize Random draws fill the remaining slots after per-intent limits apply. Illustrative error rates are 57\% for uncertain picks and 3\% for random picks.\par}
 \source{\file{Code/capstone/tools/select\_for\_labeling.py}}
 \end{frame}
 
