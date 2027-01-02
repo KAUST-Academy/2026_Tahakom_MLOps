@@ -11,7 +11,7 @@
 \begin{frame}[label=v7-day07-core-262]{Measuring LLM Service Performance}
 \begingroup
 \overviewstyle
-\overviewlead{Report time to first token, inter-token latency, and end-to-end request latency separately. Specify the distribution of prompt and output lengths.}
+\overviewlead{Time to first token, inter-token latency and total request time describe different parts of the user experience. All depend on the mix of prompt and output lengths.}
 \begin{traininggrid}{2}
 \trainingcard[\mlopsCardGridHeight]{First token}{Time to first token measures the wait for the first streamed output.}
 \trainingcard[\mlopsCardGridHeight]{Token pacing}{Inter-token latency describes subsequent output pacing.}
@@ -46,7 +46,7 @@ Requests that miss their SLOs do not count toward goodput, even when throughput 
 \begin{frame}[label=v7-day07-core-264,optional]{Prioritizing LLM Application Tuning}
 \begingroup
 \overviewstyle
-\overviewlead{Check application requirements and request controls first. Accept runtime changes only after testing the entire application.}
+\overviewlead{Application requirements and request limits guide runtime tuning. End-to-end tests reveal whether the changes help the application.}
 \begin{trainingflowrow}[standard]
 \trainingflowcard{1 Check the contract}{Check the contract, prompt length, and retrieval path first.}
 \trainingflowcard{2 Check request limits}{Inspect request limits, caching, and service queueing.}
@@ -59,7 +59,7 @@ Requests that miss their SLOs do not count toward goodput, even when throughput 
 \mlopsFrameContext{v7-day07-restored-077}
 
 \begin{frame}[label=v7-day07-restored-077]{Which LLM Serving Settings Matter Most?}
-\courseIntro{Measure the distribution of prompt and response lengths before tuning batching or cache limits.}
+\courseIntro{The distribution of prompt and response lengths\hfil\break determines how much work each batch and cache must accommodate.}
 \begin{enumerate}
   \item The \emphk{input-length distribution} - 128-token synthetic prompts do not model 4k RAG prompts
   \item The \emphk{output-length distribution} - decides how decode-heavy the run is
@@ -77,7 +77,7 @@ Closed-loop tests alone can hide queueing. Check how each tool defines ITL befor
 \begin{frame}[fragile,label=v7-day07-restored-078]{Benchmarking LLMs with Open-Loop Traffic}
 \begingroup
 \overviewstyle
-\overviewlead{Increase the arrival rate independently of response times and count requests that complete successfully within the latency target.}
+\overviewlead{A load test with an independent arrival rate shows how many requests complete successfully within the latency target as demand rises.}
 \small
 \begin{columns}[T,onlytextwidth]
 \column{0.317\textwidth}
@@ -104,7 +104,7 @@ Closed-loop tests alone can hide queueing. Check how each tool defines ITL befor
 \mlopsFrameContext{v7-day07-restored-079}
 
 \begin{frame}[label=v7-day07-restored-079]{Diagnosing Bottlenecks in LLM Serving}
-\courseIntro{At the goodput knee, more requests yield little extra work within latency targets. Report input and output sequence lengths (ISL and OSL) in tokens.}
+\courseIntro{At the goodput knee, extra demand yields little additional work within latency targets. Input and output sequence lengths (ISL and OSL) in tokens help explain that limit.}
 \renewcommand{\mlopsFigureMaxHeight}{130bp}\begin{mlfigure}%
 \begin{tikzpicture}[node distance=3mm and 4mm, font=\sffamily\scriptsize]
   \node[box=navy, align=center, minimum width=40mm] (root) {dashboard symptom at the goodput knee?};
@@ -131,7 +131,7 @@ Closed-loop tests alone can hide queueing. Check how each tool defines ITL befor
 \mlopsFrameContext{v7-day07-restored-080}
 
 \begin{frame}[label=v7-day07-restored-080,optional]{Which LLM Optimizations Should You Try First?}
-\courseIntro{Test inexpensive changes to request limits and model settings before committing to additional serving infrastructure.}
+\courseIntro{Changes to request limits or model settings may improve performance\hfil\break at lower cost than adding serving infrastructure.}
 \begin{enumerate}
   \item Right-size the model and the quantization regime (LLM Quantization)
   \item Cap \inlinecode{max\_model\_len} and \inlinecode{max\_tokens}; lock sampling defaults server-side
@@ -149,7 +149,7 @@ Give interactive, agent, and batch traffic separate pools, limits, and prioritie
 
 \begin{frame}[label=v7-day07-restored-082]{Optimizing Cost per Million Tokens}
 \begingroup\overviewstyle
-\overviewlead{Over equal time intervals, compare the cost per million output tokens that meet the same SLO. Count idle time once.}
+\overviewlead{Cost per million output tokens is comparable when both services meet the same SLO over equal intervals and idle time is counted once.}
 \trainingledger[dense]{
 \rowcolor{mlBg}
 \trainingrowlabel{Measured cost} & $\$/10^6\ \mathrm{output\ tokens}=10^6\times\mathrm{interval\ cost}/\mathrm{SLO\ compliant\ output\ tokens}$.\\[\mlopsLedgerGap]
@@ -166,33 +166,30 @@ Give interactive, agent, and batch traffic separate pools, limits, and prioritie
 
 \mlopsFrameContext{v64-code-08-d07-t08}
 \begin{frame}[fragile,label=v64-code-08-d07-t08]{In Code: Measuring TTFT and ITL}
-\courseIntro{Timestamp streamed content to estimate time to first token and measure the gaps between chunks.}
+\courseIntro{Elapsed time from submission to the first nonempty content or reasoning chunk approximates time to first token.\hfil\break Gaps between chunks only approximate inter-token latency.}
 \mlopsCodeProfile{size7on8}
 \renewcommand{\mlopsCodeGap}{1.5pt}
 \renewcommand{\mlopsCodeVerticalPadding}{2pt}
 \begin{code}[title={\file{labs/C07.1-llm-serving/bench/bench\_llm.py}}]{python}
 async with client.stream("POST", f"{url}/chat/completions", json=body) as r:
     status = r.status_code
-    async for line in r.aiter_lines():
-        if not line.startswith("data: ") or line == "data: [DONE]":
-            continue
-        d = json.loads(line[6:])
-        if d.get("usage"):
-            usage = d["usage"]
-        delta = (d.get("choices") or [{}])[0].get("delta", {})
-        if delta.get("content") or delta.get("reasoning_content"):
+    r.raise_for_status()
+    async for delta, counts in validated_events(r):
+        if counts is not None:
+            usage = counts
+        if any(delta.get(k) for k in ("content", "reasoning", "reasoning_content")):
             now = time.perf_counter()
-            if first is None:
-                first = now
-            elif last is not None:
+            if last is not None:
                 gaps.append((now - last) * 1000)
+            first = now if first is None else first
             last = now
             chunks += 1
+    completed = True
 \end{code}
-\vspace{3pt}
+\vspace{8pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Start the timer at submission. Stop it at the first nonempty content or reasoning chunk.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace One chunk can contain several tokens, so chunk gaps only approximate inter-token latency.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace Per-request throughput equals reported output tokens divided by the full request time in seconds.\par}
+\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace Goodput counts completed requests that meet both latency targets. One chunk gives no measurable gap.\par}
 \end{columns}
 \source{\file{Code/labs/C07.1-llm-serving/bench/bench\_llm.py}}
 \end{frame}

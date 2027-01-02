@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Tahakom MLOps course v6.6
+# Tahakom MLOps course v6.7
 """Capacity worksheet: two ceilings (decode and inference) and the operating point.
 
     python tools/capacity.py --runs results/run-*.json --target-fps 30 --headroom 0.2

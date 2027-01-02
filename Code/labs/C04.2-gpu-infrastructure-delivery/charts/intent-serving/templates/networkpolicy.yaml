@@ -1,4 +1,4 @@
-{{/* Tahakom MLOps course v6.6 */}}
+{{/* Tahakom MLOps course v6.7 */}}
 {{- if .Values.networkPolicy.enabled }}
 # Only the gateway and monitoring may reach the model server (C05.2 relies on it).
 apiVersion: networking.k8s.io/v1

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Tahakom MLOps course v6.6
+# Tahakom MLOps course v6.7
 """A bounded, checkpointed, observable support agent (LangGraph).
 
     python agent/agent.py run    --thread t-001 --task "Customer C001 was charged twice, refund 120 SAR"

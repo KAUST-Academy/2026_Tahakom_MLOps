@@ -1,7 +1,7 @@
 \mlopsFrameContext{v54-day05-architecture}
 \begin{frame}[label=v54-day05-architecture]{Production Serving Architecture}
 \begin{referencecanvas}
-\dayMapLead{Keep the client API stable as the runtime executes model stages, the autoscaler adjusts capacity and the control plane manages deployments.}
+\dayMapLead{A stable client API lets the runtime execute model stages, the autoscaler adjust capacity and the control plane manage deployments independently of client code.}
 \dayMapKey
 
 \dayMapBox{patterns}{0}{1.35}{4.3}{1.85}{dgMint}{Inference patterns}{Define how each serving pattern accepts inputs and delivers results for batch jobs, online requests, asynchronous work and streams.}

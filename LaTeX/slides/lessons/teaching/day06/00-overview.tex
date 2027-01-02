@@ -10,7 +10,7 @@
 \begin{frame}[label=v21-day06-part-1-intro]{Optimizing Models Against Quality Gates}
 \begingroup
 \overviewstyle
-\overviewlead{Compare each optimized model with the original to see whether lower execution cost justifies any loss in quality or portability.}
+\overviewlead{Comparing an optimized model with the original reveals whether lower execution cost justifies any loss of quality or portability.}
 \begin{traininggrid}{3}
 \trainingcard[\mlopsPartIntroCardHeight]{1 Establish a valid baseline}{Fix the input and output contract, isolate preprocessing and execution costs, and record quality and service acceptance criteria.}
 \trainingcard[\mlopsPartIntroCardHeight]{2 Select the optimization layer}{Distinguish portable model formats from runtime execution; evaluate ONNX Runtime, TensorRT, precision changes, and compression techniques.}
@@ -25,7 +25,7 @@
 
 \begin{frame}[label=v56-intro-optimization-scenario]{Did the Optimization Meet Its Targets?}
 \begin{referencecanvas}
-\refineLead{Repeat the same workload before and after optimization. Check whether the target metric improves while model quality stays within the agreed limits.}
+\refineLead{A before-and-after test with the same workload shows whether an optimization improves the target metric while preserving model quality.}
 \refineBox{flow0}{0.0}{1.2}{4.45}{2.55}{dgIce}{\inlineStepTitle{1}{Freeze the workload}}{Use the same request mix, shapes, concurrency, data identity and measurement conditions.}
 \refineBox{flow1}{5.075}{1.2}{4.45}{2.55}{dgLilac}{\inlineStepTitle{2}{Change one mechanism}}{Use the measured bottleneck to decide whether to change the runtime, precision, batching, data transfers or execution settings.}
 \refineBox{flow2}{10.15}{1.2}{4.45}{2.55}{dgMint}{\inlineStepTitle{3}{Accept the operating point}}{Compare quality, latency distribution, useful throughput, memory and cost against agreed gates.}

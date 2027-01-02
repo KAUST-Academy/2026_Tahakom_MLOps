@@ -1,7 +1,7 @@
 \mlopsFrameContext{v64-d06-recap}
 \begin{frame}[label=v64-d06-recap]{Day 6 Recap}
 \begin{itemize}
-  \item Profile first: the bottleneck is often outside the model.
+  \item Profiling often reveals that the slowest stage lies outside the model.
   \item Treat the optimized model as a new artifact and check per-item agreement before accepting it.
   \item Check both decoding and inference limits when sizing video workloads, and state how much capacity you reserve as headroom.
 \end{itemize}

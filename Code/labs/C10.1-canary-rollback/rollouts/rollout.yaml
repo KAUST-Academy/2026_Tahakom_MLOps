@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.6
+# Tahakom MLOps course v6.7
 # The release: model version, image digest and config change together as one tuple.
 # A rollout is triggered by changing the pod template (here: model version 2 + injected latency).
 apiVersion: argoproj.io/v1alpha1

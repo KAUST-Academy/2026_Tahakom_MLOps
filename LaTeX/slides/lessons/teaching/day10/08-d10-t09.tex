@@ -11,7 +11,7 @@
 \begin{frame}[label=v19-tool-bridge-38]{Supplying Credentials Without Persistent Keys}
 \begingroup
 \overviewstyle
-\overviewlead{Give model services and pipelines only the access they need to other systems. Keep long-lived credentials out of images and source control.}
+\overviewlead{Least privilege limits access by model services and pipelines. Keeping long-lived credentials out of images and source control reduces exposure.}
 \begin{traininggrid}{3}
 \trainingcard[\mlopsBridgeCardHeight]{Prefer workload identity}{Exchange a workload’s identity for authorized access where the target platform supports federation.}
 \trainingcard[\mlopsBridgeCardHeight]{Issue leased credentials}{Vault or OpenBao can issue supported dynamic secrets with limited scope and lifetime.}
@@ -89,7 +89,7 @@
 \mlopsFrameContext{v7-day10-restored-090}
 
 \begin{frame}[label=v7-day10-restored-090]{How Workloads Obtain and Renew Credentials}
-\courseIntro{Compare how a workload obtains credentials, how long they remain valid and who can revoke them.}
+\courseIntro{Credential delivery methods differ in how workloads obtain access, how long it lasts and who can revoke it.}
 \begin{mlfigurefit}[1.0]%
 \begin{tikzpicture}[x=1mm,y=-1mm,
   cell/.style={inner sep=2pt,minimum height=9mm,font=\sffamily\fontsize{7.9bp}{9.01bp}\selectfont,align=center},
@@ -127,7 +127,7 @@
 \begin{frame}[fragile,label=v7-day10-restored-091,optional]{Synchronizing and Issuing Workload Secrets}
 \begingroup
 \overviewstyle
-\overviewlead{Trace how a rotated credential reaches the application and how the team verifies that the application uses it.}
+\overviewlead{Rotation is complete only when the application has received the replacement credential and its use has been verified.}
 \small\def\mlopsConceptCardHeight{68bp}\vspace{-7bp}
 \begin{columns}[T,onlytextwidth]
 \column{0.317\textwidth}
@@ -212,7 +212,7 @@
 
 \mlopsFrameContext{v64-code-08-d10-t09}
 \begin{frame}[fragile,label=v64-code-08-d10-t09]{In Code: Syncing Kubernetes Secrets with ExternalSecret}
-\courseIntro{Follow the external reference to the Kubernetes Secret to see what the operator refreshes and what the workload must reload.}
+\courseIntro{The operator updates a Kubernetes Secret from an external reference. The workload must then pick up the changed value.}
 \mlopsCodeProfile{size7on8}
 \begin{code}[title={\file{platform/addons/external-secrets.yaml}}]{yaml}
 apiVersion: external-secrets.io/v1

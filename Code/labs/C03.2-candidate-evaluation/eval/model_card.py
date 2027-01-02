@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Tahakom MLOps course v6.6
+# Tahakom MLOps course v6.7
 """Generate a model card skeleton whose evaluation section cites real numbers.
 
     python eval/model_card.py --report report/report.json --decision ../../evidence/C03.2/gate_decision.json

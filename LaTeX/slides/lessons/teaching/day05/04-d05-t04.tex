@@ -11,7 +11,7 @@
 \begin{frame}[label=v7-day05-core-185]{Routing Requests Across Multiple Models}
 \begingroup
 \overviewstyle
-\overviewlead{Check that the tenant may use the requested model, load or reuse the correct artifact, and log which version handled the request.}
+\overviewlead{A multi-model service must authorize access, select the correct model artifact and record which version served each request.}
 \begin{trainingflowrow}[standard]
 \trainingflowcard{1 Resolve model}{Resolve the requested model identity to a reviewed version.}
 \trainingflowcard{2 Authorize tenant}{Check tenant access before loading or invoking the model.}
@@ -26,7 +26,7 @@
 \begin{frame}[label=v7-day05-core-187]{Choosing Model Composition Patterns}
 \begingroup
 \overviewstyle
-\overviewlead{Decide whether the caller, a service, or a workflow should coordinate the models. Consider latency, failure isolation, and available capacity.}
+\overviewlead{The caller, a service or a workflow can coordinate multiple models. Each choice affects latency, failure isolation and capacity needs.}
 \begin{traininggrid}{3}
 \trainingcard[\mlopsCardCompositionHeight]{Caller orchestration}{A caller can orchestrate several independent model services.}
 \trainingcard[\mlopsCardCompositionHeight]{Internal composition}{A service can compose preprocessing, prediction, and postprocessing internally.}
@@ -113,7 +113,7 @@
 \begin{frame}[fragile,label=v7-day05-core-188]{Branching and Routing with InferenceGraph}
 \begingroup
 \overviewstyle
-\overviewlead{Decide whether a request must follow a specific rule or can go to any eligible branch.}
+\overviewlead{A switch selects a route from request attributes.\hfil\break A splitter distributes traffic among eligible model services.}
 \small
 \begin{columns}[T,onlytextwidth]
 \column{0.317\textwidth}

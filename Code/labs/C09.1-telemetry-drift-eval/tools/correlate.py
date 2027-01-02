@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Tahakom MLOps course v6.6
+# Tahakom MLOps course v6.7
 """Join JSON log lines from every tier by trace id and check redaction.
 
     python tools/correlate.py --trace-id <id> --logs gateway.log model.log [--record]

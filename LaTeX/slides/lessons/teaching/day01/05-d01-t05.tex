@@ -9,7 +9,7 @@
 \mlopsFrameContext{v7-day01-restored-038}
 
 \begin{frame}[label=v7-day01-restored-038]{Mapping HGX Node Interconnects}
-\courseIntro{Trace the path between GPUs, network adapters and storage to identify which transfers share PCIe bandwidth.}
+\courseIntro{GPU, network and storage transfers can compete for bandwidth when they share a PCIe link.}
 \begin{mlfigure}
 \begin{tikzpicture}[x=1mm,y=-1mm,
   cell/.style={inner sep=2pt,minimum height=9mm,font=\sffamily\fontsize{8.4bp}{9.58bp}\selectfont,align=center},
@@ -63,7 +63,7 @@
 \mlopsFrameContext{v7-day01-restored-039}
 
 \begin{frame}[label=v7-day01-restored-039]{Separating GPU Cluster Network Fabrics}
-\courseIntro{Compare the links used within a node, between nodes and for storage before estimating how fast data can move.}
+\courseIntro{Data transfer speed depends on the links along the path, both within and between nodes and storage systems.}
 \slidetablesmall
 \begin{center}
 \begin{tabular}{@{}llll@{}}\toprule
@@ -252,7 +252,7 @@ Untested loss, congestion or MTU settings. Sharing a fabric without QoS.
 \mlopsFrameContext{v7-day01-restored-050}
 
 \begin{frame}[label=v7-day01-restored-050]{Tiering Storage for Training Workloads}
-\overviewlead{NVMe over Fabrics (NVMe-oF) connects hosts to remote drives. Compare capacity, bandwidth and cost when staging data and saving checkpoints.}
+\overviewlead{NVMe over Fabrics (NVMe-oF) connects hosts to remote drives. Data staging and checkpointing place different demands on capacity, bandwidth and cost.}
 \begin{mlfigure}
 \begin{tikzpicture}[node distance=1.2mm, font=\sffamily\scriptsize, layer/.append style={minimum height=7.5mm}]
   \node[layer, minimum width=30mm] (hbm) {GPU HBM: 80-288 GB/GPU, TB/s};
@@ -275,7 +275,7 @@ Untested loss, congestion or MTU settings. Sharing a fabric without QoS.
 \begin{frame}[label=v7-day01-core-022]{Matching Storage to Access Patterns}
 \begin{referencecanvas}
 \hyphenpenalty=10000\relax
-\refineLead{For each workload, identify the authoritative copy of the data, where processing runs, and which identity reads the data.}
+\refineLead{Storage design depends on which copy is authoritative,\hfil\break where computation runs and which identity needs access.}
 \path[fill=refSkyPale] (0,1.1) rectangle (14.6,1.72);
 \node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.860cm] at (0.170,1.28) {Storage layer};
 \node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=4.910cm] at (3.370,1.28) {Production role};
@@ -305,7 +305,7 @@ Untested loss, congestion or MTU settings. Sharing a fabric without QoS.
 
 \begin{frame}[label=v7-day01-core-026]{How Long Can Training Pause for Checkpoints?}
 \begin{referencecanvas}
-\refineLead{Decide what state to save, how long training can pause, and when the checkpoint counts as durable.}
+\refineLead{A checkpoint policy defines what to save, how long training can pause and when the saved state is durable.}
 \refineBox{flow0}{0.0}{1.2}{4.45}{2.55}{dgIce}{\inlineStepTitle{1}{Estimate write demand}}{Add up the bytes needed to save the model, optimizer, and any other checkpoint state. Divide bytes by effective shared write throughput.}
 \refineBox{flow1}{5.075}{1.2}{4.45}{2.55}{dgLilac}{\inlineStepTitle{2}{Compare pause budget}}{0.98 TB / 20 GB/s takes 49 s. For 1,800 s of work, a 2\% wall-time cap allows 36.7 s of pause.}
 \refineBox{flow2}{10.15}{1.2}{4.45}{2.55}{dgMint}{\inlineStepTitle{3}{Measure the whole path}}{Include serialization, synchronization and contention. Before staging or sharding asynchronously, test completion checks and restores.}
@@ -324,7 +324,7 @@ Untested loss, congestion or MTU settings. Sharing a fabric without QoS.
 
 \begin{frame}[label=v7-day01-core-027]{Designing a Representative Storage Benchmark}
 \begin{referencecanvas}
-\toolLead{Measure training reads and checkpoint writes separately to identify storage bottlenecks.}
+\toolLead{Training reads and checkpoint writes stress storage differently. Separate measurements reveal which operation slows training.}
 \fill[refPale,rounded corners=2.5pt] (0.00,0.66) rectangle +(7.18,1.61);
 \node[ref text,align=flush left,font=\toolBodyFont,text=refMuted,text width=6.80cm] at (0.19,0.81) {{\toolHeadFont\color{refPurpleInk}Workload specification}\mlopsCardBreak Use eight nodes with four readers each. Read shuffled 256 MiB shards from the training storage tier.};
 \fill[refPale,rounded corners=2.5pt] (7.42,0.66) rectangle +(7.18,1.61);
@@ -348,7 +348,7 @@ Untested loss, congestion or MTU settings. Sharing a fabric without QoS.
 
 \mlopsFrameContext{v64-code-05-d01-t05}
 \begin{frame}[fragile,label=v64-code-05-d01-t05]{In Code: The Checkpoint Stall Budget}
-\vspace*{-2bp}\courseIntro{Estimate checkpoint stalls using \inlinecode{write\_mbps} in MB/s and \inlinecode{host\_copy\_gbps} in GB/s. Divide bit rates by eight to get byte rates.}
+\vspace*{-2bp}\courseIntro{Checkpoint size and transfer rates determine the stall. The code expects \inlinecode{host\_copy\_gbps} in GB/s\hfil\break and \inlinecode{write\_mbps} in MB/s, so rates in bits per second need conversion to bytes per second.}
 \mlopsCodeProfile{size6p55on7p2tight}
 \begin{code}[title={\file{labs/C01.2-gpu-platform-evidence/tools/stall\_budget.py}}]{python}
 def budget(params: float, write_mbps: float, interval_min: float, kind: str = "adam-mixed",

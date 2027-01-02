@@ -11,7 +11,7 @@
 \begin{frame}[label=v19-tool-bridge-15]{Tracing a Released Model Back to Its Experiment}
 \begingroup
 \overviewstyle
-\overviewlead{To use a model in production, trace its results to the exact model artifact, training data, code, and configuration.}
+\overviewlead{A production model’s results are traceable when they link to the exact model artifact, training data, code and configuration.}
 \begin{traininggrid}{3}
 \trainingcard[\mlopsBridgeCardHeight]{Track experiments}{MLflow records runs, parameters, metrics, artifacts, and relevant lineage.}
 \trainingcard[\mlopsBridgeCardHeight]{Manage model versions}{The model registry organizes versioned model artifacts and metadata used by release workflows.}
@@ -29,7 +29,7 @@
 \mlopsFrameContext{v7-day03-core-090}
 
 \begin{frame}[label=v7-day03-core-090]{Tracking Models with MLflow}
-\courseIntro{Use the run record to connect a model’s reported metrics to its parameters, dataset and saved artifacts.}
+\courseIntro{An MLflow run record links a model’s reported metrics to its parameters, dataset and saved artifacts.}
 \begin{mlfigure}
 \begin{tikzpicture}[node distance=4mm and 9mm, font=\sffamily\scriptsize]
   \node[comp, wide] (exp) {experiment\\\texttt{nlp/intent-classifier}};
@@ -55,7 +55,7 @@
 \mlopsFrameContext{v7-day03-restored-033}
 
 \begin{frame}[label=v7-day03-restored-033]{What to Log to Reproduce a Training Run}
-\courseIntro{Record enough information for another engineer to reproduce the run and explain any difference in results.}
+\courseIntro{A complete run record lets another engineer reproduce the experiment and investigate differences in the results.}
 \begin{checklist}
   \item Hyperparameters and the full resolved config (as artifact); seeds
   \item Metrics per step (loss, throughput, MFU); eval metrics per dataset digest
@@ -71,7 +71,7 @@
 \mlopsFrameContext{v7-day03-core-091}
 
 \begin{frame}[label=v7-day03-core-091]{Tracing a Deployment Back to Its Training Data}
-\courseIntro{Start from a deployed model and trace it back to the dataset, code and training run that produced it.}
+\courseIntro{Model lineage connects a deployed model to its training run, source code and dataset.}
 \begin{mlfigure}
 \begin{tikzpicture}[node distance=4mm and 7mm, font=\sffamily\scriptsize]
   \node[db, minimum width=20mm] (ds) {dataset\\v12, digest};

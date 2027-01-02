@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.6
+# Tahakom MLOps course v6.7
 # Each team's Argo CD project may deploy only its own repo into its own namespaces.
 apiVersion: argoproj.io/v1alpha1
 kind: AppProject

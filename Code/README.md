@@ -1,4 +1,4 @@
-# Production MLOps - Labs, Code and Capstone (v6.6)
+# Production MLOps - Labs, Code and Capstone (v6.7 - January 2027)
 
 Everything a learner runs during the 10-day course: 20 required labs (C10.2 is
 the capstone demonstration), 3 extension labs, the shared

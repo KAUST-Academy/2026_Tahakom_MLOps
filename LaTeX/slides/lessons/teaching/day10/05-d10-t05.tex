@@ -10,7 +10,7 @@
 
 \begin{frame}[label=v53-jurisdiction-role-applicability]{Which AI Rules Apply to Your Organization?}
 \begingroup\overviewstyle
-\overviewlead{First identify the system's purpose, the people and data involved, and the organization's role. Record which requirements apply before choosing controls.}
+\overviewlead{Which rules apply depends on the system’s purpose, the people and data involved,\hfil\break and the organization’s role. Those rules guide the choice of controls.}
 \trainingledger[dense]{
 \rowcolor{mlBg}
 \trainingrowlabel{Scope record} & Record intended use, deployment/market locations, people and data involved, sector, organizational role and the applicable date/version.\\[\mlopsLedgerGap]
@@ -31,7 +31,7 @@
 \begin{frame}[label=v7-day10-restored-052,optional]{Understanding EU AI Act Risk Categories}
 \begingroup
 \overviewstyle
-\overviewlead{Review the AI system's risk category and the general-purpose model requirements separately. Identify the obligations that apply to each role.}
+\overviewlead{Under the EU AI Act, the risk category of an AI system and the rules\hfil\break for general-purpose AI models are separate considerations when assessing an organization’s duties.}
 \begin{coursevisual}[compact]{2}
 \visualrow{%
 \visualnode{risk0}{(0,0)}{Prohibited}{Art.\ 5 examples: social scoring and manipulation meeting statutory conditions; untargeted facial scraping; criminal-risk prediction based solely on profiling or personality. Exception: AI supporting human assessment already grounded in objective criminal-activity facts. Workplace/education emotion inference is prohibited except for medical or safety reasons}
@@ -54,11 +54,11 @@
 \mlopsFrameContext{v7-day10-restored-053}
 
 \begin{frame}[label=v7-day10-restored-053]{Classifying AI Risk at Intake}
-\vspace*{-2bp}\courseIntro{Check each category separately. SMEs are small and medium-sized enterprises, including qualifying start-ups.}
+\vspace*{-2bp}\courseIntro{The intended use of an AI system helps determine which risk category and obligations apply.}
 % Cumulative intake checks; branches do not erase independent obligations.
 \begingroup\renewcommand{\mlopsVisualCompactRowGap}{.12cm}\tikzset{every picture/.append style={scale=.955,transform shape}}\vspace{.5bp}\begin{coursevisual}[compact]{3}
 \visualrow{%
-\visualnode{q1}{(0,0)}{1 Prohibited practices}{Check Art. 5 and its exceptions. If prohibited, \emphk{stop}. Art. 99 caps fines at \texteuro35M. For undertakings, compare this with 7\% of prior-year worldwide turnover. Use the higher cap, or the lower for SMEs including start-ups.}
+\visualnode{q1}{(0,0)}{1 Prohibited practices}{Check Art. 5 and its exceptions. If prohibited, \emphk{stop}. Art. 99 caps fines at \texteuro35M. For undertakings, compare this with 7\% of prior-year worldwide turnover. Use the higher cap, or the lower for SMEs. SMEs are small and medium-sized enterprises, including qualifying start-ups.}
 \visualnode{q2}{([xshift=\mlopsVisualThreeStep]q1.north west)}{2 High-risk classification}{Annex I: product/safety component plus required third-party assessment. Annex III: specified use; exception requires no significant harm and an eligible Art.\ 6(3) task, documented. Profiling remains high-risk. Qualifying high-risk uses need the provider/deployer program (internal tier 1).}
 \visualnode{q3}{([xshift=\mlopsVisualThreeStep]q2.north west)}{3 Transparency triggers}{Art.\ 50: check the actor and activity. Providers: direct interaction or synthetic outputs. Deployers: emotion/biometrics, deepfakes or public-interest text. Apply each duty's exceptions, at any risk tier.}
 }
@@ -84,7 +84,7 @@
 \mlopsFrameContext{v7-day10-restored-055}
 
 \begin{frame}[label=v7-day10-restored-055]{What Evidence Does Each Regulatory Role Require?}
-\courseIntro{Identify the organization’s role before deciding which records demonstrate that it has met the applicable duties.}
+\courseIntro{The organization’s role determines which records can demonstrate that it has met its duties.}
 \slidetablesmall
 \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}\toprule
 \headrow \colhead{Role} & \colhead{Obligation} & \colhead{Engineering artifact}\\ \midrule
@@ -104,13 +104,13 @@ GPAI provider (Art.\ 53; Art.\ 55 if systemic risk) & documentation, downstream 
 \mlopsFrameContext{v7-day10-restored-058}
 
 \begin{frame}[label=v7-day10-restored-058,optional]{Classifying Employment Screening AI Risk}
-\courseIntro{Use the résumé-screening example to distinguish the vendor’s responsibilities from those of the organization using the model.}\vspace{3bp}
+\courseIntro{Responsibilities depend on whether an organization supplies an AI system or uses it.}\vspace{3bp}
 \begingroup
 \begin{trainingflowrow}[dense]
 \trainingflowcard{Scenario}{A US SaaS vendor sells a r\'esum\'e-ranking model; your German subsidiary uses it to shortlist candidates}
 \trainingflowcard{Risk and roles}{Candidate ranking materially shapes selection under Annex III 4(a); no Art.\ 6(3) exception is established. Classify high-risk. The vendor is the \emphk{provider}; your company is the \emphk{deployer}}
-\trainingflowcard{Applicable duties}{As of the scenario date (15 August 2026), the stated start date for Annex III high-risk duties is 2 December 2027. Art. 5 already applies. Art.\ 50 requires a listed activity, not just high-risk status. GDPR Art.\ 22 constrains solely automated significant decisions, subject to exceptions}
-\trainingflowcard{Engineering}{Assign an owner and list the model in the tier 1 inventory. Obtain the vendor's technical documentation and model card. Give reviewers a UI with scores, reasons, and an override. Keep immutable logs of inputs, outputs, and reviewer decisions. Break down metrics by protected attribute.}
+\trainingflowcard{Applicable duties}{On 15 August 2026, most Art.\ 5 bans apply. Others take effect on 2 December 2026. Annex III high-risk duties start on 2 December 2027. Art.\ 50 covers listed activities. GDPR Art.\ 22 limits solely automated decisions with significant effects, subject to exceptions.}
+\trainingflowcard{Engineering}{Assign an owner and register the tier 1 model. Get the vendor's technical documentation and model card. Show reviewers scores, reasons and an override. Set retention limits for tamper-evident audit logs. Evaluate subgroup performance only where lawful and with privacy safeguards.}
 \end{trainingflowrow}
 \endgroup
 \source{European Commission AI Act Service Desk: \href{https://ai-act-service-desk.ec.europa.eu/en/ai-act/annex-3}{Annex III 4(a)}, \href{https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-50}{Art.\ 50}, \href{https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-113}{Art.\ 113}.}

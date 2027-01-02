@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Tahakom MLOps course v6.6
+# Tahakom MLOps course v6.7
 """Compare GPU_UTIL with SM_ACTIVE per pod and record the interpretation.
 
     PROM_URL=http://localhost:9090 python tools/util_report.py --live --window 5m

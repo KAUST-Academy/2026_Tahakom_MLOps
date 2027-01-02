@@ -27,7 +27,7 @@ When human approval is required, record the approver's identity and decision in 
 \mlopsFrameContext{v7-day04-core-145}
 
 \begin{frame}[label=v7-day04-core-145]{Combining Retraining Triggers and Gates}
-\courseIntro{Follow each trigger through validation and evaluation to see when a candidate needs human review.}
+\courseIntro{A retraining trigger starts a workflow. Validation and evaluation results help determine whether the candidate needs human review.}
 \begin{mlfigurefit}[0.69]%
 \renewcommand{\scriptsize}{\fontsize{8.15bp}{9bp}\selectfont}
 \begin{tikzpicture}[font=\sffamily\scriptsize]
@@ -63,7 +63,7 @@ When human approval is required, record the approver's identity and decision in 
 \begin{frame}[label=v19-tool-bridge-21]{Running Retraining Workflows on Kubernetes}
 \begingroup
 \overviewstyle
-\overviewlead{For repeatable training runs, define what triggers the workflow, how container tasks depend on one another, and which execution limits apply.}
+\overviewlead{A repeatable training workflow specifies its trigger,\hfil\break dependencies between container tasks and execution limits.}
 \begin{traininggrid}{3}
 \trainingcard[\mlopsBridgeCardHeight]{Execute with Argo Workflows}{Argo Workflows is a Kubernetes-native engine for step-based and DAG-based container workflows.}
 \trainingcard[\mlopsBridgeCardHeight]{Trigger deliberately}{CronWorkflows provide scheduled execution; Argo Events can connect external events to workflow submission.}
@@ -82,7 +82,7 @@ When human approval is required, record the approver's identity and decision in 
 
 \begin{frame}[label=v7-day04-restored-017]{Automating GPU Training and Registration}
 \begin{referencecanvas}
-\refineLead{Run inexpensive checks before allocating GPUs to training. Record the candidate, approve it for production, and route traffic to it in separate controlled steps.}
+\refineLead{Low-cost checks can prevent wasted GPU time. Recording a model candidate, approving it for production and routing traffic to it are separate steps.}
 \refineBox{f0}{0.000}{1.1}{4.45}{2.5}{dgIce}{\inlineStepTitle{1}{Pass inexpensive checks}}{Run unit, data and policy checks before the GPU training job becomes eligible.}
 \refineBox{f1}{5.075}{1.1}{4.45}{2.5}{dgLilac}{\inlineStepTitle{2}{Capture and evaluate}}{Persist candidate c42, run/data identity and reports even when it fails. Compare with the named champion.}
 \draw[refine arrow] (f0.east) -- (f1.west);

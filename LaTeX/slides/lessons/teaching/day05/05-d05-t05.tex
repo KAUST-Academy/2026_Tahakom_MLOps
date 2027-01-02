@@ -123,7 +123,7 @@
 \begin{frame}[label=v7-day05-core-192]{Prioritizing OWASP Serving Security Risks}
 \hyphenpenalty=10000\relax\exhyphenpenalty=10000\relax
 \begin{referencecanvas}
-\refineLead{Check who is calling, which models and fields they can access, and whether the deployed artifact is trusted.}
+\refineLead{\adjustbox{max width=\linewidth}{Model access depends on who is calling, which models and fields they may use and whether the deployed artifact is trusted.}}
 \path[fill=refSkyPale] (0,1.05) rectangle (14.6,1.67);
 \node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.360cm] at (0.170,1.20) {Risk family};
 \node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=5.660cm] at (2.870,1.20) {Serving failure};
@@ -156,7 +156,7 @@
 \mlopsFrameContext{v7-day05-core-193}
 
 \begin{frame}[label=v7-day05-core-193]{Protecting Model-Specific Attack Surfaces}
-\courseIntro{Some model formats and backends can execute code during loading or inference, so verify artifacts before serving them.}
+\courseIntro{Some model formats and backends can execute code during loading or inference. Artifact verification helps establish trust before serving begins.}
 \begin{securitynote}
 \begin{itemize}
   \item Loading a pickle can execute arbitrary Python code. Triton's Python backend runs code from the model directory.

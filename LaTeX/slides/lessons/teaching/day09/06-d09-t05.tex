@@ -9,7 +9,7 @@
 \mlopsFrameContext{v7-day09-core-351}
 
 \begin{frame}[label=v7-day09-core-351]{Understanding Distribution Changes Behind Drift}
-\courseIntro{First identify which distribution changed. Then determine whether you can detect the change from inputs alone or need outcome labels.}
+\courseIntro{The distribution that changed determines whether inputs alone\hfil\break can reveal drift or whether outcome labels are needed.}
 \begin{mlfigure}\begin{adjustbox}{max totalheight=0.66\textheight}%
 \begin{tikzpicture}[node distance=6mm and 10mm, font=\sffamily\scriptsize]
   \node[box=navy, minimum width=40mm] (joint) {joint $P(X,Y) = P(Y\mid X)\,P(X) = P(X\mid Y)\,P(Y)$};
@@ -39,7 +39,7 @@
 \mlopsFrameContext{v7-day09-core-352}
 
 \begin{frame}[label=v7-day09-core-352]{Matching Drift Statistics to Data}
-\courseIntro{Choose a drift statistic that suits the data type and the change you need to detect.}
+\courseIntro{A drift statistic must suit both the data type and the kind of change the team needs to detect.}
 \slidetablesmall
 \begin{tabularx}{\linewidth}{@{}lYY@{}}\toprule
 \headrow \colhead{Statistic} & \colhead{Example settings} & \colhead{Caveat}\\ \midrule
@@ -64,7 +64,7 @@ MMD (RBF, permutation) & multivariate and embeddings, $p < 0.05$ & kernel bandwi
 \begin{frame}[label=v7-day09-core-353]{Choosing Drift Windows and Thresholds}
 \begingroup
 \overviewstyle
-\overviewlead{Before using a drift alert to justify retraining, define which populations to compare, choose statistically appropriate time windows and agree on how to respond.}
+\overviewlead{A drift alert can inform a retraining decision only when the reference populations, comparison windows and response criteria are clear.}
 \begin{trainingflowrow}[standard]
 \trainingflowcard{1 Choose populations}{Choose a reference population and a comparison window.}
 \trainingflowcard{2 Account for statistics}{Account for sample size, seasonality, and the number of simultaneous tests.}
@@ -111,7 +111,7 @@ MMD (RBF, permutation) & multivariate and embeddings, $p < 0.05$ & kernel bandwi
 \mlopsFrameContext{v7-day09-core-355}
 
 \begin{frame}[label=v7-day09-core-355]{Alerting on Actionable Data Quality}
-\courseIntro{For each data check, decide which failure should stop processing and which should alert an owner.}
+\courseIntro{The impact of a failed data check determines whether processing should stop or an owner should receive an alert.}
 \begin{itemize}
   \item Schema and type, nulls and unseen categories, ranges, freshness, volume, uniqueness
   \item Run these checks at ingestion and feature materialization, then validate incoming requests at serving time.
@@ -139,7 +139,7 @@ Versioned reference; seasonality-aligned windows with a minimum $N$; importance-
 
 \mlopsFrameContext{v64-code-06-d09-t05}
 \begin{frame}[fragile,label=v64-code-06-d09-t05]{In Code: Comparing PSI and Jensen–Shannon Distance}
-\vspace*{-2bp}\courseIntro{Compare the same bins in two distributions to measure how far the observed data has moved from its reference.}
+\vspace*{-2bp}\courseIntro{Comparing corresponding bins shows how far an observed distribution has moved from its reference.}
 \mlopsCodeProfile{size6p55on7p2tight}
 \begin{code}[title={\file{src/mlopslab/metrics.py}}]{python}
 def psi(expected: np.ndarray, actual: np.ndarray, eps: float = 1e-4) -> float:

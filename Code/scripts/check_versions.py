@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Tahakom MLOps course v6.6
+# Tahakom MLOps course v6.7
 """Compare platform/versions.env pins with the latest GitHub releases.
 
 Run a week before each delivery (needs internet and optionally GITHUB_TOKEN):

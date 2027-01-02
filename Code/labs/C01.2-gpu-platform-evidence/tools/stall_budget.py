@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Tahakom MLOps course v6.6
+# Tahakom MLOps course v6.7
 """How much training time does checkpointing cost on *this* storage?
 
     python tools/stall_budget.py --params 7e9 --write-mbps 450 --interval-min 30

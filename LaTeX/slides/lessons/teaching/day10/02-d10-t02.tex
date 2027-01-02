@@ -9,13 +9,13 @@
 \mlopsFrameContext{v7-day10-core-372}
 
 \begin{frame}[label=v7-day10-core-372]{Assigning Traffic Routing Responsibilities}
-\courseIntro{Identify which routing layer controls each decision before changing where prediction requests go.}
+\courseIntro{DNS can select a region, a gateway can route by tenant or header,\hfil\break and a service mesh can direct traffic between service versions.}
 \begin{mlfigure}%
 \begin{tikzpicture}[node distance=4mm and 8mm, font=\sffamily\scriptsize]
   \node[layer, minimum width=72mm] (dns) {DNS / GSLB};
   \node[layer, minimum width=72mm, below=of dns] (gw) {Gateway (HTTPRoute)};
   \node[layer, minimum width=72mm, below=of gw] (mesh) {mesh (Envoy sidecars / ambient)};
-  \node[pod, below=10mm of mesh] (v2) {v2 canary};
+  \node[pod, below=6mm of mesh] (v2) {v2 canary};
   \node[pod, left=6mm of v2] (v1) {v1 stable};
   \node[pod, right=6mm of v2] (v3) {v3 shadow};
   \node[note, right=of dns, align=left] {owns: region, residency,\\region-by-region waves};
@@ -87,7 +87,7 @@
 \mlopsFrameContext{v7-day10-core-375}
 
 \begin{frame}[label=v7-day10-core-375]{Comparing Shadow and Production Predictions}
-\courseIntro{Compare predictions on the same requests without letting the shadow model change the response or trigger external actions.}
+\courseIntro{Shadow testing compares predictions on identical requests while keeping the shadow model from affecting users or triggering external actions.}
 \begin{mlfigure}%
 \begin{tikzpicture}[node distance=4mm and 6mm, font=\sffamily\scriptsize]
   \node[actor] (client) {\faUser\ client};
@@ -116,11 +116,13 @@
 \mlopsFrameContext{v7-day10-core-376}
 
 \begin{frame}[label=v7-day10-core-376,optional]{Sizing Canary Observation Windows}
+\courseIntro{A canary deployment must receive enough requests to detect a meaningful drop in performance with the required statistical confidence and power.}
 \begin{itemize}
   \item Detect a drop in success rate from 95\% to 94\% with 80\% power at a 5\% significance level.
   \item \(n \approx 2\bar p(1-\bar p)(z_{0.975}+z_{0.8})^2/\delta^2 \approx 2 \times 0.945 \times 0.055 \times 7.85 / 0.0001 \approx 8{,}200\) per arm
-  \item At 400 rps a 5\,\% canary accumulates that in about seven minutes
-  \item At 4 rps it takes about 11 hours. Predefine assignment unit, fixed horizon or a valid sequential rule; repeated uncorrected peeking inflates false positives
+  \item At 400 requests/s, a 5\% canary receives 8,200 requests in about seven minutes.
+  \item At 4 requests/s, the same 5\% canary needs about 11 hours.
+  \item Decide how to assign traffic and when to end the test. Use a fixed sample size or a valid sequential testing rule. Repeated significance tests without adjustment increase the risk of false positives.
 \end{itemize}
 \begin{keypoint}
 Size the observation window to the required evidence. Shadow traffic can test predictions and latency, but cannot establish all live side effects or business outcomes. A low-traffic canary may need longer controlled exposure.
@@ -133,7 +135,7 @@ Size the observation window to the required evidence. Shadow traffic can test pr
 \begin{frame}[label=v7-day10-core-377]{Releasing Models and Feature Schemas Together}
 \begingroup
 \overviewstyle
-\overviewlead{Before increasing traffic in a region, verify that the new model can use the local feature schema and meets data residency requirements.}
+\overviewlead{Regional rollout depends on local feature schema compatibility\hfil\break and compliance with data residency requirements.}
 \begin{coursevisual}[dense]{2}
 \visualcaption{(0,0)}{Release stages}
 \begin{scope}

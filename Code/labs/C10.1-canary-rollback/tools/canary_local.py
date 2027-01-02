@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Tahakom MLOps course v6.6
+# Tahakom MLOps course v6.7
 """Run the canary analysis loop locally (CPU route): two real servers, weighted traffic, abort, rollback.
 
     python tools/canary_local.py --fault latency     # v2 sleeps 200 ms on 20 % of requests

@@ -27,7 +27,7 @@
 \mlopsFrameContext{v7-day07-restored-048}
 
 \begin{frame}[label=v7-day07-restored-048]{Matching Quantization to Serving Bottlenecks}
-\courseIntro{Choose what to quantize according to whether weights, cache memory or computation limits the service.}
+\courseIntro{The best target for quantization depends on whether weights, cache memory or computation limits the service.}
 \renewcommand{\mlopsFigureMaxHeight}{.75\textheight}\begin{mlfigurefit}[1.0]%
 \mlopsReadableLabels\begin{tikzpicture}[node distance=3mm and 6mm, font=\sffamily\scriptsize]
   \node[box=navy, align=center, minimum width=34mm] (root) {serving traffic profile?};
@@ -76,7 +76,7 @@ W8A8 & 85 ms & 17 ms & 238 ms & 1,768 ms\\
 \mlopsFrameContext{v7-day07-restored-050}
 
 \begin{frame}[label=v7-day07-restored-050,optional]{Loading Quantized Checkpoints into Engines}
-\courseIntro{Check that the serving engine can interpret the checkpoint format and scaling metadata before deploying a quantized model.}
+\courseIntro{A quantized checkpoint is usable only if the serving engine understands its format and scaling metadata.}
 \begin{itemize}
   \item \tool{llm-compressor} 0.13.0: \inlinecode{compressed-tensors} checkpoints - FP8, INT8, W4A16, NVFP4, MXFP4, plus FP8/NVFP4 KV and attention scales; vLLM loads them directly
   \item \tool{TensorRT Model Optimizer} 0.45.0: HF-format exports for TRT-LLM, vLLM and SGLang
@@ -112,7 +112,7 @@ With default scales of 1.0, 128k needle-in-a-haystack accuracy collapsed from \t
 \mlopsFrameContext{v7-day07-restored-053}
 
 \begin{frame}[label=v7-day07-restored-053]{Gating Quantized Model Releases}
-\courseIntro{Evaluate quantized candidates on critical tasks as well as the overall score before accepting memory savings.}
+\courseIntro{An acceptable overall score can hide regressions on critical tasks after quantization.}
 \begin{checklist}
   \item Illustrative higher-is-better gate: retain $\geq$99\% of the BF16 primary score and limit each task to a 2-percentage-point absolute drop
   \item A \emphk{long-context retrieval slice} (needle-in-a-haystack or RULER) whenever KV quantization is on

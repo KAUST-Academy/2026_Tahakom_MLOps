@@ -1,4 +1,4 @@
-// Tahakom MLOps course v6.6
+// Tahakom MLOps course v6.7
 // Minimal CUDA workload for the probe: proves the kernel actually ran on the
 // injected device and reports the runtime/driver versions it saw.
 #include <cstdio>

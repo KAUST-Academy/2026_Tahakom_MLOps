@@ -10,7 +10,7 @@
 
 \begin{frame}[label=v7-day01-core-029]{Establishing Platform Security Baselines}
 \begin{referencecanvas}
-\toolLead{Test the permissions a workload needs and verify that other operations are blocked.}
+\toolLead{\adjustbox{max width=\linewidth}{Access tests show whether a workload can perform the operations it needs while other operations remain blocked.}}
 \fill[refPale,rounded corners=2.5pt] (0.00,0.63) rectangle +(7.18,1.64);
 \node[ref text,align=flush left,font=\toolBodyFont,text=refMuted,text width=6.80cm] at (0.19,0.78) {{\toolHeadFont\color{refPurpleInk}Least privilege}\mlopsCardBreak Allow the monitoring account to read Jobs only. Run the checks below as that account in the \texttt{training} namespace.};
 \fill[refPale,rounded corners=2.5pt] (7.42,0.63) rectangle +(7.18,1.64);
@@ -95,7 +95,8 @@
 
 \begin{frame}[label=v19-tool-bridge-5]{GitOps Cluster Reconciliation}
 \begin{referencecanvas}
-\toolLead{A manual edit cuts a Deployment from three replicas to one. How does GitOps correct this drift?}
+\refineLead{GitOps controllers detect drift and reconcile the cluster with the approved configuration in Git.}
+\node[ref text,font=\refineBodyFont,text=refMuted] at (0,.38) {\adjustbox{max width=14.6cm}{\textbf{Example}\quad A manual edit reduces a Deployment from three replicas to one. How does GitOps restore the approved count?}};
 \fill[refPale,rounded corners=2.5pt] (0.00,0.85) rectangle +(4.68,2.56);
 \node[ref text,align=flush left,font=\toolBodyFont,text=refMuted,text width=4.30cm] at (0.19,1.00) {{\toolHeadFont\color{refPurpleInk}Store desired state}\mlopsCardBreak A reviewed Git commit sets three replicas, an approved image digest and resource limits. Git records when each setting changed.};
 \fill[refPale,rounded corners=2.5pt] (4.96,0.85) rectangle +(4.68,2.56);
@@ -122,7 +123,7 @@
 
 \begin{frame}[label=v7-day01-core-031]{GitOps Drift and Emergency Changes}
 \begin{referencecanvas}
-\refineLead{To keep an emergency fix after reconciliation, follow the incident policy and commit the approved fix to Git.}
+\refineLead{GitOps reconciliation can undo an emergency fix\hfil\break unless the approved change is recorded in Git under the incident policy.}
 \def\refineBodyFont{\sffamily\fontsize{6.55bp}{7.5bp}\selectfont}
 \refineBox{desired}{0}{.70}{4.3}{1.55}{dgLilac}{Reviewed revision A}{Git declares the GPU operator configuration. Argo CD or Flux reconciles the cluster.}
 \refineBox{drift}{5.15}{.70}{4.3}{1.55}{refRosePale}{Unrecorded live edit}{A manual change creates drift. Enabled self-healing can restore revision A.}

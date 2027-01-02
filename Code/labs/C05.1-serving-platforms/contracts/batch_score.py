@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Tahakom MLOps course v6.6
+# Tahakom MLOps course v6.7
 """Batch contract: score a whole parquet file offline, idempotently.
 
     python contracts/batch_score.py --input ../../data/fixtures/test.parquet --out results/scored.parquet \

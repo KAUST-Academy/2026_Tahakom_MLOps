@@ -11,7 +11,7 @@
 \begin{frame}[label=v7-day06-core-210]{Choosing Numerical Precision for Inference}
 \begingroup
 \overviewstyle
-\overviewlead{Lower precision changes how the model stores values and performs computations. Compare the candidate with the FP32 baseline under the same conditions.}
+\overviewlead{Lower precision changes how values are stored and computations run. Testing against FP32 under identical conditions isolates the effect.}
 \begin{traininggrid}{2}
 \trainingcard[\mlopsCardGridHeight]{FP32 baseline}{FP32 is a useful baseline for the original model.}
 \trainingcard[\mlopsCardGridHeight]{INT8 representation}{INT8 represents values with fewer bits and requires an appropriate quantization method.}
@@ -44,7 +44,7 @@
 \mlopsFrameContext{v7-day06-restored-017}
 
 \begin{frame}[label=v7-day06-restored-017]{Navigating Inference Precision Tradeoffs}
-\courseIntro{Compare how number formats allocate bits to understand which values they can represent accurately.}
+\courseIntro{How a number format allocates its bits determines its precision and the range of values it can represent.}
 \begin{mlfigure}%
 % The block-scale annotations are
 % shortened and the two right-hand columns shifted so nothing overlaps when the
@@ -130,7 +130,7 @@
 \begin{frame}[label=v7-day06-core-213]{Quantizing Models After Training}
 \begingroup
 \overviewstyle
-\overviewlead{For static post-training quantization, use representative inputs to calibrate the model and separate data to evaluate it.}
+\overviewlead{Static post-training quantization uses representative inputs for calibration and separate evaluation data to measure quality.}
 \begin{tikzpicture}
 \trainingflownode{v1}{0,0}{Collect model statistics}{Start from a trained model and collect the statistics needed by the method.}
 \trainingflownode{v2}{\mlopsFlowColumn,0}{Calibration sample}{Choose examples that reflect the inputs the model will see in production.}
@@ -164,7 +164,7 @@
 \begin{frame}[label=v7-day06-restored-021]{Choosing a Quantization Method}
 \lefthyphenmin=3\relax\righthyphenmin=3\relax\uchyph=0\relax
 \begin{referencecanvas}
-\refineLead{Activation-aware weight quantization (AWQ) protects sensitive weights. GPTQ uses calibration examples to limit the effect of weight rounding on layer outputs. Check runtime support.}
+\refineLead{Activation-aware weight quantization (AWQ) protects sensitive weights. GPTQ uses calibration examples to limit rounding errors in layer outputs. Both require compatible runtime support.}
 \path[fill=refSkyPale] (0,1.02) rectangle (14.6,1.67);
 \node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=1.92cm] at (0.14,1.18) {Method};
 \node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=4.82cm] at (2.34,1.18) {Error protection};
@@ -245,7 +245,7 @@
 \begin{frame}[label=v34-day06-quantization-ecosystems]{Quantization Runtime Compatibility}
 \lefthyphenmin=3\relax\righthyphenmin=3\relax\uchyph=0\relax
 \begin{referencecanvas}
-\refineLead{Check three things before deployment: how the model was quantized, how it is stored, and whether the runtime supports that representation.}
+\refineLead{Deployment compatibility depends on the quantization method, the stored model format and runtime support.}
 \refineBox{compat0}{0.0}{1.1}{4.45}{1.4}{dgIce}{Method}{AWQ / GPTQ / SmoothQuant choose how to reduce numerical error.}
 \refineBox{compat1}{5.075}{1.1}{4.45}{1.4}{dgSand}{Checkpoint representation}{Tensor layout, scales and metadata encode the prepared model.}
 \draw[refine arrow] (compat0.east) -- (compat1.west);
@@ -302,7 +302,7 @@
 \begin{frame}[label=v7-day06-core-217]{Enforcing Optimization Accuracy Gates}
 \begingroup
 \overviewstyle
-\overviewlead{Compare the optimized model with the saved baseline using the same data and agreed thresholds for both overall and subgroup quality.}
+\overviewlead{A shared evaluation dataset and predefined thresholds reveal how optimization affects overall quality and individual groups.}
 \begin{tikzpicture}
 \trainingflownode{v1}{0,0}{Freeze evaluation}{Freeze the evaluation data and the task metrics before optimizing.}
 \trainingflownode{v2}{\mlopsFlowColumn,0}{Check overall and slices}{Check both overall metrics and important slices.}

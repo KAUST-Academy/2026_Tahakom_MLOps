@@ -1,4 +1,4 @@
-{{/* Tahakom MLOps course v6.6 */}}
+{{/* Tahakom MLOps course v6.7 */}}
 {{- if eq .Values.mode "kserve" }}
 # KServe (Standard/raw deployment mode) with the same custom container.
 apiVersion: serving.kserve.io/v1beta1

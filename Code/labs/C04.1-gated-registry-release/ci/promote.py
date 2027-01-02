@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Tahakom MLOps course v6.6
+# Tahakom MLOps course v6.7
 """Promote @challenger to @champion (keeping @previous for rollback). Run only
 from the approved release workflow (C10.1), never from training code.
 

@@ -120,7 +120,7 @@
 \begingroup
 \trainingintrostyle
 \begin{referencecanvas}
-\node[ref text,text width=14.3cm,font=\refLead] at (0,.10) {Use Trainer to configure the framework, JobSet to coordinate Jobs, and Kubernetes to place and run workers on GPU nodes.};
+\node[ref text,text width=14.3cm,font=\refLead] at (0,.10) {Trainer configures the training framework, JobSet coordinates the Jobs, and Kubernetes places and runs the worker Pods.};
 \trainingstackdiagram
 \trainingrefpanel{0}{5.35}{14.55}{.66}{refPale}
 \node[ref text,text width=13.95cm,font=\refSmall] at (.23,5.48) {\textcolor{mlBlue!65!black}{{\fontsize{7.8bp}{8.5bp}\selectfont\bfseries Key point}}\hspace{.8em} Use Trainer for reusable framework launch contracts and JobSet for coordinated Job lifecycle policies. Scheduling and application recovery remain distinct responsibilities.};
@@ -133,7 +133,8 @@
 
 \begin{frame}[fragile,label=v7-day01-restored-013]{Declaring Distributed Training Jobs}
 \begin{referencecanvas}
-\toolLead{Plan a two-node PyTorch job with one worker Pod per node and one training process per GPU.}
+\refineLead{A distributed training job defines how to launch workers, assign GPUs and connect training processes.}
+\node[ref text,font=\refineBodyFont,text=refMuted] at (0,.38) {\adjustbox{max width=14.6cm}{\textbf{Example}\quad Run a two-node PyTorch job with one worker Pod per node and one training process per GPU.}};
 \fill[refPale,rounded corners=2.5pt] (0.00,0.71) rectangle +(4.68,2.41);
 \node[ref text,align=flush left,font=\toolBodyFont,text=refMuted,text width=4.30cm] at (0.19,0.86) {{\toolHeadFont\color{refPurpleInk}Select launch runtime}\mlopsCardBreak Choose a Kubeflow Trainer runtime for PyTorch Distributed Data Parallel (DDP). It defines how workers start and join the training group.};
 \fill[refPale,rounded corners=2.5pt] (4.96,0.71) rectangle +(4.68,2.41);
@@ -156,7 +157,7 @@
 \begin{frame}[fragile,label=v7-day01-restored-033]{Placing Training Gangs Within Racks}
 \begingroup
 \overviewstyle
-\overviewlead{Admit the training gang only if all its workers can run within the required network topology, such as the same rack.}
+\overviewlead{A training gang needs enough capacity for all its required workers within the specified network topology. For example, a job may require all its workers to run in the same rack.}
 \small\def\mlopsConceptCardHeight{52bp}\vspace{-7bp}
 \begin{columns}[T,onlytextwidth]
 \column{0.317\textwidth}
@@ -301,7 +302,7 @@
 \begingroup
 \trainingintrostyle
 \begin{referencecanvas}
-\node[ref text,text=refInk,font=\refLead] at (0,.01) {Measure queue wait, startup time and execution time separately to identify where delays occur.};
+\node[ref text,text=refInk,font=\refLead] at (0,.01) {Queue wait, startup and execution contribute separately to job duration. Measuring each reveals where delays occur.};
 \foreach \top/\bottom/\heading/\detail in {
 .49/1.93/{Queue decision}/{Kueue selects the next eligible workload using the policies of the ClusterQueue referenced by the LocalQueue.},
 2.04/3.17/{Sharing policy}/{Quotas and priorities govern how workloads share cluster capacity.},
@@ -347,7 +348,8 @@
 
 \begin{frame}[label=v7-day01-core-016]{Recovering Through Retries and Checkpoints}
 \begin{referencecanvas}
-\toolLead{Training saves a checkpoint every 100 steps. The job fails during step 1,070, before that step finishes.}
+\refineLead{Retries restart failed training attempts. Checkpoints let training resume from saved progress.}
+\node[ref text,font=\refineBodyFont,text=refMuted] at (0,.38) {\adjustbox{max width=14.6cm}{\textbf{Example}\quad Training saves a checkpoint every 100 steps and fails before completing step 1,070.}};
 \fill[dgIce,rounded corners=2.5pt] (0.00,0.88) rectangle +(4.68,2.47);
 \node[ref text,align=flush left,font=\toolBodyFont,text=refMuted,text width=4.30cm] at (0.19,1.03) {{\toolHeadFont\color{refPurpleInk}\inlineStepTitle{1}{Safe retry}}\mlopsCardBreak Keep the logical run ID (run-42). Give each attempt a separate output path so a retry cannot overwrite valid files from another attempt.};
 \fill[dgLilac,rounded corners=2.5pt] (4.96,0.88) rectangle +(4.68,2.47);
@@ -392,7 +394,7 @@
 
 \begin{frame}[fragile,label=v7-day01-restored-046]{Comparing Slurm and Kubernetes Placement}
 \begin{referencecanvas}
-\canvasIntro{white}{\refLead}{14.45}{0.04}{Choose between Slurm and Kubernetes by comparing the jobs you run and the platforms your team can operate.}
+\canvasIntro{white}{\refLead}{14.45}{0.04}{The choice between Slurm and Kubernetes depends on the jobs the team runs and the platforms it can operate.}
 \infraPanel{0}{1.00}{14.60}{3.30}{white}
 \fill[refPale] (0,1.00) rectangle (3.25,1.65);
 \fill[refSkyPale] (3.25,1.00) rectangle (8.925,1.65);
@@ -421,7 +423,7 @@
 
 \mlopsFrameContext{v64-code-04-d01-t04}
 \begin{frame}[fragile,label=v64-code-04-d01-t04]{In Code: One Training Job, Two Ranks}
-\courseIntro{One Kubernetes Job can launch multiple training processes, so distinguish the number of Pods from the number of ranks.}
+\courseIntro{One Kubernetes Job can launch multiple training processes,\hfil\break so the number of Pods can differ from the number of ranks.}
 \mlopsCodeProfile{size7on8}
 \begin{code}[title={\file{labs/C03.1-training-hpo-recovery/manifests/ddp-single-node.yaml}}]{yaml}
 containers:

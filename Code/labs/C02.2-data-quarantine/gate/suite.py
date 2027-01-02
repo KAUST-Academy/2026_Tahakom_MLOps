@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.6
+# Tahakom MLOps course v6.7
 """The versioned validation suite for incoming support-message partitions.
 
 Rules are code, reviewed like code, and exported to rules/suite_<version>.json so

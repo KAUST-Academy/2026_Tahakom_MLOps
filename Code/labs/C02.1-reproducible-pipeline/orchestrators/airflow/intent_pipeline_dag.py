@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.6
+# Tahakom MLOps course v6.7
 """Airflow 3 version of the same four steps (TaskFlow API, airflow.sdk).
 
 Mount this file and ../../pipeline/steps.py into the dags folder (see

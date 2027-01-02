@@ -10,7 +10,7 @@
 
 \begin{frame}[label=v7-day08-core-288]{Decoupling Inference with Durable Logs}
 \begin{itemize}
-  \item A durable queue can absorb a temporary traffic burst up to its available capacity. Scale from lag and oldest-event age, while bounding producer admission, consumer in-flight work and retention.
+  \item A durable queue can absorb a burst until it fills. Lag and the age of the oldest event guide scaling, while admission, in-flight and retention limits bound resource use.
   \item Retry and dead-letter topics expose recovery paths. Consumers must classify failures, limit retry attempts, and ensure that repeating an operation is safe.
   \item Producers and models evolve independently under a schema-registry contract
   \item Price: milliseconds to seconds of latency, and at-least-once delivery
@@ -85,7 +85,7 @@ Fits enrichment, document and vision pipelines, batch scoring, and agent workflo
 \begin{frame}[label=v7-day08-core-291]{Kafka Partitioning, Ordering and Delivery Guarantees}
 \begingroup
 \overviewstyle
-\overviewlead{Choose a partition count that lets workers run in parallel while keeping records for the same key in order. Check how replay and sink behavior affect delivery guarantees.}
+\overviewlead{Partition count limits worker parallelism, while routing records with the same key to one partition helps preserve their order. Replay and sink behavior also affect delivery guarantees.}
 \begin{traininggrid}{2}
 \trainingcard[\mlopsCardGridHeight]{Partition count}{Choose partitions from ordering requirements and the intended worker concurrency.}
 \trainingcard[\mlopsCardGridHeight]{Ordered keys}{A record key determines which work must remain ordered together.}
@@ -97,7 +97,7 @@ Fits enrichment, document and vision pipelines, batch scoring, and agent workflo
 
 \mlopsFrameContext{v64-code-02-d08-t02}
 \begin{frame}[fragile,label=v64-code-02-d08-t02]{In Code: At-Least-Once with a DLQ}
-\courseIntro{Confirm every prediction, retry and dead-letter delivery before committing input offsets.}
+\courseIntro{Committing input offsets before confirming predictions, retries or dead-letter deliveries can leave unfinished work behind after a restart.}
 \mlopsCodeProfile{size6p55on7p2tight}
 \begin{code}[title={\file{capstone/services/stream.py}}]{python}
 try:  # ...

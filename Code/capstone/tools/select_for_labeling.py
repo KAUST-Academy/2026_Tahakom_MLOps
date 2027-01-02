@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Tahakom MLOps course v6.6
+# Tahakom MLOps course v6.7
 """Choose which production messages to send for human labelling (active learning).
 
     python capstone/tools/select_for_labeling.py --model artifacts/candidates/baseline/model.onnx \

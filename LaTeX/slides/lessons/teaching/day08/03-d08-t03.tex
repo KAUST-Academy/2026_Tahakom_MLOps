@@ -11,7 +11,7 @@
 \begin{frame}[label=v7-day08-core-293]{Dividing Edge and Cloud Responsibilities}
 \begingroup
 \overviewstyle
-\overviewlead{Plan which tasks must continue locally during an outage and which updates can wait until the device reconnects.}
+\overviewlead{An outage separates tasks that must continue locally\hfil\break from updates that can wait for the device to reconnect.}
 \begin{traininggrid}{2}
 \trainingcard[\mlopsCardGridHeight]{Local continuity}{Keep local work available when a connection is interrupted.}
 \trainingcard[\mlopsCardGridHeight]{Central telemetry}{Send versioned results and approved telemetry to central services.}
@@ -26,7 +26,7 @@
 \begin{frame}[label=v7-day08-core-294]{Packaging Artifacts for Target Runtimes}
 \begingroup
 \overviewstyle
-\overviewlead{Verify that the artifact runs on the target device and passes evaluation in the form you will deploy. Keep a compatible previous version for rollback.}
+\overviewlead{The deployed artifact must run and pass evaluation on the target device. Rollback also requires a compatible previous version.}
 \begin{trainingflowrow}[standard]
 \trainingflowcard{1 Build for the target}{Build and test the artifact for the intended runtime and architecture.}
 \trainingflowcard{2 Record compatibility}{Record runtime compatibility in the release manifest.}
@@ -60,7 +60,7 @@
 \begin{frame}[fragile,label=v7-day08-core-295]{Reconciling Desired State Across Fleets}
 \begingroup
 \overviewstyle
-\overviewlead{Check each device's artifacts against the version approved for its deployment ring. Use health checks to decide when to route work to the regional service.}
+\overviewlead{A deployment ring defines the approved artifact version for each device. Device health helps determine when work should shift to the regional service.}
 \small
 \begin{columns}[T,onlytextwidth]
 \column{0.317\textwidth}
@@ -121,7 +121,7 @@ Design protections on the assumption that an attacker may extract the model. Sec
 \begin{frame}[label=v7-day08-core-298]{Placing Sovereign and Hybrid Workloads}
 \begingroup
 \overviewstyle
-\overviewlead{Before placing a workload, check where its data may be stored and processed and how the service will operate across sites.}
+\overviewlead{Workload placement depends on where data may be stored and processed and how the service operates across sites.}
 \begin{coursevisual}[dense]{3}
 \visualbar{placement}{(0,0)}{Placement}{Keep regulated workloads on premises or in a sovereign environment and use cloud capacity for demand spikes where permitted.}
 \visualbar{federation}{([yshift=-\mlopsVisualBarGap]placement.south west)}{Federation}{At Uber's scale, a federation layer across GCP, OCI, AWS and Azure keeps clouds interchangeable}

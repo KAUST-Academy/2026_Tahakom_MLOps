@@ -25,7 +25,7 @@
 
 \begin{frame}[label=v7-day07-restored-008,optional]{Choosing an LLM for Your Deployment}
 \begin{itemize}
-  \item For MoE models, estimate computation from the active parameters and weight memory from the total parameters.
+  \item In a mixture-of-experts model, active parameters help estimate computation per token, while total parameters determine weight storage at a given precision.
   \item Attention type (MHA / GQA / MLA) sets KV cost per token - the KV Caching topic
   \item License: Apache 2.0 and MIT versus community licenses with use clauses
   \item Pre-quantized checkpoints available? FP8, NVFP4, INT4 from vendor or RedHatAI
@@ -85,7 +85,7 @@ Ranking models by aggregate score, then discovering the license forbids your use
 \mlopsFrameContext{v7-day07-restored-011}
 
 \begin{frame}[label=v7-day07-restored-011]{LLM Production Readiness Criteria}
-\courseIntro{Before accepting live traffic, verify that the exact model configuration meets quality and latency targets under realistic requests.}
+\courseIntro{Realistic requests reveal whether a specific model configuration\hfil\break can meet both quality and latency targets in production.}
 \begin{checklist}
   \item Pin the engine, model snapshot, tokenizer, and template. Avoid aliases ending in \inlinecode{-latest}.
   \item \inlinecode{max\_tokens} and context caps; sampling defaults locked server-side

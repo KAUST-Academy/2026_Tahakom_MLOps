@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.6
+# Tahakom MLOps course v6.7
 # The course Kafka cluster (Strimzi operator from platform/bootstrap.sh). Three small nodes, each controller and broker,
 # because the course topics keep 3 replicas. Ephemeral storage: a deleted pod loses its copy, a deleted cluster all data.
 apiVersion: kafka.strimzi.io/v1

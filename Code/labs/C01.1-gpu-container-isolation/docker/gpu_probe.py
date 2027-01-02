@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Tahakom MLOps course v6.6
+# Tahakom MLOps course v6.7
 """Report what the container actually received: devices, driver, CUDA runtime.
 
 Prints one JSON line (parsed by scripts/record_evidence.py). Works without a GPU:

@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.6
+# Tahakom MLOps course v6.7
 """Regression tests for dry-run fixes in C04.1, C06.2 (evidence integrity)."""
 import pytest
 

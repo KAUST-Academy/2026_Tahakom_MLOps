@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Tahakom MLOps course v6.6
+# Tahakom MLOps course v6.7
 """Reliability evidence for the capstone: a timed soak against the SLO, not a demo-window percentage.
 
     # CPU route: built-in open-loop load at the target rate; say what you did half way

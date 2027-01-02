@@ -9,7 +9,7 @@
 \mlopsFrameContext{v7-day10-core-378}
 
 \begin{frame}[label=v7-day10-core-378]{Threat Modeling Production ML Systems}
-\courseIntro{Follow data and artifacts across trust boundaries to identify where unauthorized changes could affect predictions.}
+\courseIntro{Trust boundaries reveal where unauthorized changes to data or artifacts could affect predictions.}
 \begin{mlfigure}%
 \begin{tikzpicture}[node distance=5mm and 6mm, font=\sffamily\scriptsize,
   threat/.style={box=red, font=\sffamily\scriptsize, inner sep=3pt}]
@@ -45,7 +45,7 @@
 \mlopsFrameContext{v7-day10-core-379}
 
 \begin{frame}[label=v7-day10-core-379]{Applying STRIDE to ML Systems}
-\courseIntro{Apply each STRIDE category to a concrete ML component to identify a failure that a control must prevent or detect.}
+\compactIntro{STRIDE helps teams connect threats to specific ML components and to the failures that controls must prevent or detect.}
 \slidetablesmall
 \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.0cm}>{\raggedright\arraybackslash}X@{}}\toprule
 \headrow \colhead{Category} & \colhead{What it looks like here}\\ \midrule
@@ -65,7 +65,7 @@ Denial of service & unbounded consumption; adversarial long inputs; sponge examp
 \begin{frame}[label=v7-day10-core-382,optional]{Choosing Security Frameworks for AI Systems}
 \begingroup
 \overviewstyle
-\overviewlead{Use attack taxonomies to identify threats and lifecycle guidance to decide when to review each threat.}
+\overviewlead{Threat taxonomies describe what can go wrong.\hfil\break Lifecycle guidance indicates when each threat needs review.}
 \begin{traininggrid}{2}
 \trainingcard[\mlopsCardGridHeight]{MITRE ATLAS}{MITRE ATLAS organizes adversary behavior against AI systems.}
 \trainingcard[\mlopsCardGridHeight]{NIST adversarial ML}{NIST adversarial ML guidance provides an attack and mitigation taxonomy.}
@@ -78,7 +78,7 @@ Denial of service & unbounded consumption; adversarial long inputs; sponge examp
 \mlopsFrameContext{v7-day10-restored-034}
 
 \begin{frame}[label=v7-day10-restored-034,optional]{Matching AI Frameworks to Responsibilities}
-\courseIntro{Choose the framework that matches the task, from identifying threats to assigning review responsibilities.}
+\courseIntro{Different frameworks support different tasks, from identifying threats to assigning responsibility for reviews.}
 \slidetablesmall
 \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.3cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}\toprule
 \headrow \colhead{Framework} & \colhead{Structure} & \colhead{Use it for}\\ \midrule
@@ -106,7 +106,7 @@ Improper Output Handling & LLM05 & LLM10\\\bottomrule
 \begin{frame}[label=v7-day10-core-383,optional]{Assigning Workload and Agent Identities}
 \begingroup
 \overviewstyle
-\overviewlead{Give each workload only the permissions it needs, limit credential lifetimes and require approval for consequential agent actions.}
+\overviewlead{Limited permissions and short-lived credentials restrict what a workload can do and for how long. In this design, consequential agent actions require approval.}
 \begin{coursevisual}[dense]{2}
 \visualbar{workload}{(0,0)}{Workload identity}{For access beyond the cluster, replace static keys with workload identity using IRSA, EKS Pod Identity, GKE Workload Identity Federation, Azure Workload Identity, or SPIFFE.}
 \visualrow{%
@@ -129,7 +129,7 @@ Improper Output Handling & LLM05 & LLM10\\\bottomrule
 \mlopsFrameContext{v7-day10-core-386}
 
 \begin{frame}[label=v7-day10-core-386]{Layering Security Around LLM Applications}
-\courseIntro{Trace an untrusted request from input to tool execution to see where controls can still limit harm if the model is misled.}
+\courseIntro{Controls between an untrusted input and a tool call can limit harm even if the input misleads the model.}
 \begin{mlfigure}%
 \begin{tikzpicture}[node distance=6mm and 6mm, font=\sffamily\scriptsize]
   \node[actor] (u) {\faUser\ user +\\untrusted content};
@@ -153,7 +153,7 @@ Improper Output Handling & LLM05 & LLM10\\\bottomrule
 
 \mlopsFrameContext{v64-d10-vulnscan}
 \begin{frame}[label=v64-d10-vulnscan]{Scanning Images and Model Artifacts}
-\courseIntro{Check container images, dependencies, infrastructure definitions and model files separately because they can contain different vulnerabilities.}
+\courseIntro{Container images, dependencies, infrastructure definitions and model files\hfil\break can each contain different vulnerabilities.}
 \slidetablesmall
 \begin{tabularx}{\linewidth}{@{}lYll@{}}\toprule
 \headrow \colhead{What} & \colhead{Typical findings} & \colhead{Tool examples} & \colhead{When}\\ \midrule
@@ -172,7 +172,7 @@ Software bill of materials & what is inside, for later CVE matching & Syft, Triv
 
 \mlopsFrameContext{v64-d10-vulntriage}
 \begin{frame}[label=v64-d10-vulntriage,optional]{Triaging Vulnerability Findings}
-\courseIntro{Use severity, reachability and the availability of a fix to decide whether a finding blocks the release.}
+\courseIntro{A finding’s severity, reachability and available fixes inform the decision to block or permit a release.}
 \begingroup
 \slidetablesmall
 \begin{tabularx}{\linewidth}{@{}lYl@{}}\toprule
@@ -196,7 +196,8 @@ Any severity, no fix yet & risk-register entry with a VEX statement (affected or
 
 \mlopsFrameContext{v64-code-03-d10-t03}
 \begin{frame}[fragile,label=v64-code-03-d10-t03]{In Code: A Tool Allowlist for Agents}
-\courseIntro{The lab trusts the agent ID header. In production, authenticate the caller and use the verified identity to select the tool policy.}
+\courseIntro{An allowlist restricts tool calls according to the authenticated agent’s identity and permissions.}
+{\sffamily\fontsize{7.4bp}{8.8bp}\selectfont\color{refMuted}\raggedright\noindent\textbf{Lab}\quad The lab trusts the agent ID header. In production, use the caller’s verified identity to select the tool policy.\par}\vspace{2bp}
 \mlopsCodeProfile{size7on8}
 \begin{code}[title={\file{labs/C07.2-agent-operations/services/tool\_gateway.py}}]{python}
 def call(c: Call, x_agent_id: str = Header(...)):

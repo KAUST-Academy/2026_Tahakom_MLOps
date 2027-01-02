@@ -52,7 +52,7 @@ A shared cluster needs explicit interference and capacity controls. Options incl
 \mlopsFrameContext{v7-day08-core-285}
 
 \begin{frame}[label=v7-day08-core-285]{Controlling Cost Through Scalable Design}
-\courseIntro{Separate long-lived state from replaceable workers so capacity can grow or shrink without losing work.}
+\courseIntro{Keeping long-lived state outside replaceable workers lets the service scale without losing work.}
 \begin{itemize}
   \item \emphk{Stateless serving}: weights immutable, sessions and features external, any replica serves any request
   \item \emphk{Decouple through a durable log}: buffer bounded bursts and scale on lag/age while retaining producer admission, consumer flow control and retention limits
@@ -69,7 +69,7 @@ LLM serving is the exception: the KV cache is \emph{soft} state that is expensiv
 \begin{frame}[label=v7-day08-core-286]{Applying Backpressure and Failure Isolation}
 \begingroup
 \overviewstyle
-\overviewlead{Use backpressure to limit incoming work and isolate failing dependencies so they cannot exhaust the service's resources.}
+\overviewlead{Backpressure limits incoming work, while isolating a failing dependency helps prevent it from exhausting shared resources.}
 \begin{traininggrid}{2}
 \trainingcard[\mlopsCardGridHeight]{Bounded work}{Bound queues and concurrent work at each tier.}
 \trainingcard[\mlopsCardGridHeight]{Idempotent operations}{Make repeated work safe with stable identities and idempotent operations.}
@@ -83,7 +83,7 @@ LLM serving is the exception: the KV cache is \emph{soft} state that is expensiv
 
 \begin{frame}[label=v7-day08-core-287]{Estimating Serving Capacity from Measurements}
 \begingroup\overviewstyle
-\overviewlead{Estimate replica capacity from measured batch size and service time. Little\textquotesingle s law uses mean time in the defined system, including queueing.}
+\overviewlead{Measured batch size and service time help estimate replica capacity. Little’s law uses the mean time in the system, including queueing.}
 \trainingledger[dense]{
 \rowcolor{mlBg}
 \trainingrowlabel{Measured service} & Assume full batches of $c=8$ requests take $S=0.040$ s per replica: raw capacity $c/S=200$ RPS. At 65\% utilization, each replica handles 130 RPS.\\[\mlopsLedgerGap]

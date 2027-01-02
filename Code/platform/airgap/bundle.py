@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Tahakom MLOps course v6.6
+# Tahakom MLOps course v6.7
 """Build an offline bundle on a connected machine: images, wheels, charts, model assets, repo.
 
     python platform/airgap/bundle.py --out /media/transfer/mlops-bundle            # everything

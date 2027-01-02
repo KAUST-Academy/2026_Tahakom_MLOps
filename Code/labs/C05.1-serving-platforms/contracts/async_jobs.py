@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.6
+# Tahakom MLOps course v6.7
 """Asynchronous contract: submit now, fetch the result later.
 
     MODEL_URL=http://localhost:8080 uvicorn contracts.async_jobs:app --port 8090

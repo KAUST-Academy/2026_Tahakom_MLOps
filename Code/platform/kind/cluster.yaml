@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.6
+# Tahakom MLOps course v6.7
 # CPU route cluster:  kind create cluster --config platform/kind/cluster.yaml
 # then:  platform/kind/local-registry.sh && platform/kind/fake-gpus.sh && platform/bootstrap.sh --cpu
 #        export REGISTRY=localhost:5001      # the course-wide local registry the labs use on this route

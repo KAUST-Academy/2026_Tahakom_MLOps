@@ -11,7 +11,7 @@
 \begin{frame}[label=v7-day06-core-235]{Reducing Cost with Caches and Cascades}
 \begingroup
 \overviewstyle
-\overviewlead{Reuse a prediction or route to a cheaper model only when the result remains valid for the caller and task.}
+\overviewlead{Cached predictions and lower-cost models are useful only when the result remains valid for the caller and task.}
 \begin{coursevisual}[standard]{2}
 \visualrow{%
 \visualnode{a1}{(0,0)}{Cache identity}{A cache key must identify the model, relevant data, and request semantics.\par\medskip\emphk{Cache behavior} Measure hit rate and invalidation behavior under the real workload.}
@@ -77,7 +77,7 @@
 
 \mlopsFrameContext{v64-d08-routing}
 \begin{frame}[label=v64-d08-routing]{Routing Requests to the Right Replica}
-\courseIntro{Compare routing policies by how well they handle uneven request costs and differences in replica load.}
+\courseIntro{Routing policies differ in how they distribute expensive requests and respond to uneven replica loads.}
 \slidetablesmall
 \begin{tabularx}{\linewidth}{@{}lYY@{}}\toprule
 \headrow \colhead{Policy} & \colhead{Works when} & \colhead{Fails when}\\ \midrule
@@ -109,7 +109,7 @@ Power of two choices & large fleets; cheap, nearly as good as global least-loade
 
 \mlopsFrameContext{v64-d08-noisy}
 \begin{frame}[label=v64-d08-noisy]{Isolating Noisy Neighbours}
-\courseIntro{Find which shared resource is saturated before choosing how to isolate one tenant’s workload from another.}
+\courseIntro{The shared resource causing contention determines how effectively\hfil\break a particular isolation strategy protects other tenants.}
 \slidetablesmall
 \begin{tabularx}{\linewidth}{@{}lYY@{}}\toprule
 \headrow \colhead{Shared resource} & \colhead{Symptom} & \colhead{Control}\\ \midrule
@@ -126,11 +126,11 @@ Shared dependency & a feature store or cache saturates & per-client rate limits;
 
 \mlopsFrameContext{v64-d08-bottleneck}
 \begin{frame}[label=v64-d08-bottleneck]{Finding the Fleet Bottleneck}
-\courseIntro{Trace a slow request across tiers before adding GPUs so you can identify where work actually queues.}
+\courseIntro{A request trace shows where work queues up.\hfil\break A controlled test shows whether adding GPUs reduces the delay.}
 \begingroup
 \begin{trainingflowrow}[standard]
 \trainingflowcard{1 Per tier, apply USE}{Utilization, saturation (queue), errors for ingress, model, cache, broker.}
-\trainingflowcard{2 Little's law per tier}{In-flight = arrival rate x time in tier; the tier whose in-flight grows is the constraint.}
+\trainingflowcard{2 Little's law per tier}{Over a stable interval, average in-flight work equals throughput times mean time in the tier. Queue growth is a clue. Check saturation and downstream waits.}
 \trainingflowcard{3 Change one thing}{Adjust the component causing the bottleneck, then measure end-to-end performance again.}
 \trainingflowcard{4 Recheck bottlenecks}{The bottleneck moves: the cache shifts load from the model to the cache tier.}
 \end{trainingflowrow}
@@ -143,7 +143,8 @@ Shared dependency & a feature store or cache saturates & per-client rate limits;
 \begin{frame}[label=v64-d08-regression]{Performance Regression Gates}
 \begingroup
 \overviewstyle
-\overviewlead{At the same load and target utilization, a 5\% increase in service time requires 5\% more capacity. A 5\% throughput loss needs \(1/0.95-1\approx5.26\%\) more replicas before rounding.}
+\courseIntro{Performance regression tests block a release when latency, resource use or cost exceeds an agreed limit, or throughput falls below its target.}
+{\sffamily\fontsize{7.4bp}{8.8bp}\selectfont\color{refMuted}\raggedright\noindent\textbf{Example}\quad At the same load and target utilization, a 5\% increase in service time requires 5\% more capacity. A 5\% throughput loss needs \(1/0.95-1\approx5.26\%\) more replicas before rounding.\par}\vspace{2bp}
 \begin{traininggrid}{2}
 \trainingcard[\mlopsCardGridHeight]{Fixed workload}{Same request set, arrival pattern and hardware class every run; record versions and the image digest.}
 \trainingcard[\mlopsCardGridHeight]{Baseline with uncertainty}{Repeat runs; compare throughput at the SLO and p95 with intervals, not single numbers.}

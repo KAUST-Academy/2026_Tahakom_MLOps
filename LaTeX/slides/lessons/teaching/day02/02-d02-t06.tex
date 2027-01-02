@@ -10,7 +10,7 @@
 
 \begin{frame}[label=v7-day02-core-050]{Scheduling Workflows from Data Events}
 \begin{referencecanvas}
-\refineLead{Trigger feature computation when the required inputs arrive, even if a producer finishes later than expected.}
+\refineLead{Data-driven scheduling starts feature computation\hfil\break when the required inputs arrive, even if a producer finishes late.}
 \refineBox{card0}{0.000}{0.830}{3.305}{2.490}{dgIce}{\inlineStepTitle{1}{Observe update}}{At 02:15 UTC, a producer publishes a validated partition and emits a completion event.}
 \refineBox{card1}{3.765}{0.830}{3.305}{2.490}{dgLilac}{\inlineStepTitle{2}{Declare inputs}}{Wait for both the partition and its reference data for the same interval.}
 \draw[refine arrow] (card0.east) -- (card1.west);
@@ -46,7 +46,7 @@
 \begin{frame}[label=v7-day01-core-014]{Scheduling~Kubernetes~Jobs with~CronJobs}
 \begin{referencecanvas}
 \node[ref text,font=\refLead,text=refInk,text width=14.56cm] at (0,.02)
- {Schedule a Job to run at regular intervals and specify how to handle failures and overlapping runs.};
+ {\adjustbox{max width=\linewidth}{A CronJob defines when Jobs are due and how to handle overlaps. Each Job controls its own retries.}};
 \tikzset{
  scheduled/.style={ref node,dg panel,inner sep=2pt,minimum height=1.43cm,text width=4.05cm,font=\refBody},
  run settings/.style={ref node,dg panel,inner sep=3pt,minimum height=1.86cm,align=left,font=\refBody},
@@ -121,7 +121,7 @@ Deferral lets workers run other tasks. Test late, repeated and missing events. R
 \begin{frame}[label=v7-day02-core-051]{Which Orchestrator Owns State and Retries?}
 \begingroup
 \overviewstyle
-\overviewlead{When several tools run pipeline steps, use one orchestrator to track state and decide when to retry.}
+\overviewlead{A single orchestrator tracks workflow state and coordinates retries across execution tools.}
 \trainingledger[standard]{
 \rowcolor{mlBg}
 \trainingrowlabel{Scheduling authority} & One orchestrator schedules steps and records run state in a persistent metadata database.\\[\mlopsLedgerGap]
@@ -159,7 +159,8 @@ Deferral lets workers run other tasks. Test late, repeated and missing events. R
 
 \begin{frame}[label=v56-pipeline-backfill-contract]{Validating and Publishing Backfilled Data}
 \begin{referencecanvas}
-\refineLead{Backfill January 10-12 with corrected code while consumers continue reading the approved partitions.}
+\refineLead{Backfills reprocess historical data. Validation protects consumers from receiving an incorrect replacement.}
+\node[ref text,font=\refineBodyFont,text=refMuted] at (0,.38) {\adjustbox{max width=14.6cm}{\textbf{Example}\quad Reprocess January 10-12 with corrected code while consumers continue reading the approved partitions.}};
 \refineBox{card0}{0.000}{0.760}{4.560}{2.300}{dgIce}{\inlineStepTitle{1}{Bound the replay}}{Pin the input snapshot and corrected code. Run at most two partitions at once to protect production capacity.}
 \refineBox{card1}{5.020}{0.760}{4.560}{2.300}{dgLilac}{\inlineStepTitle{2}{Isolate outputs}}{Stage each partition separately. Make retries safe and compare counts, timestamps and boundary values.}
 \draw[refine arrow] (card0.east) -- (card1.west);
@@ -205,7 +206,7 @@ Deferral lets workers run other tasks. Test late, repeated and missing events. R
 
 \mlopsFrameContext{v64-code-02-d02-t06}
 \begin{frame}[fragile,label=v64-code-02-d02-t06]{In Code: The Pipeline in KFP v2}
-\courseIntro{Compare this KFP implementation with the Airflow example to see how each system expresses dependencies between the same steps.}
+\courseIntro{KFP and Airflow express dependencies between the same pipeline steps in different ways.}
 \mlopsCodeProfile{size6p25on7p6}
 \begin{code}[title={\file{labs/C02.1-reproducible-pipeline/orchestrators/kfp/pipeline.py}}]{python}
 def _harden(task, cpu: str = "1", memory: str = "2Gi"):

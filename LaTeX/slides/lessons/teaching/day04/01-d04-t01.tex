@@ -84,7 +84,7 @@
 \mlopsFrameContext{v7-day04-core-126}
 
 \begin{frame}[label=v7-day04-core-126]{Defining Pipeline Triggers and Artifacts}
-\courseIntro{For each trigger, identify what the pipeline must validate and which artifact it can publish.}
+\courseIntro{The trigger determines what the pipeline must validate and which artifact it may publish.}
 \slidetablesmall
 \begin{coursevisual}[small]{1}
 \visualcaption{(0,0)}{Pipeline}
@@ -116,7 +116,7 @@
 
 \begin{frame}[label=v7-day04-restored-013]{Operating Dedicated GPU CI Runners}
 \begin{referencecanvas}
-\refineLead{Run GPU tests on isolated, short-lived workers. Define which events to trust, which artifacts each job can access, and when credentials expire.}
+\refineLead{Short-lived, isolated GPU workers limit what a CI job can affect. Trust rules control which events can start jobs, which artifacts they can access and when credentials expire.}
 \refineBox{event}{0}{1.15}{3.8}{1.4}{dgLilac}{Workflow event}{Apply reviewed event and permission policy.}
 \refineBox{controller}{5.0}{1.15}{4.2}{1.4}{dgLilac}{Runner controller}{Provision an ephemeral worker for the approved job.}
 \refineBox{worker}{10.2}{1.15}{4.4}{1.4}{dgCloud}{Trusted GPU test job}{Execute the pinned environment on an isolated GPU allocation.}
@@ -137,7 +137,7 @@
 \mlopsFrameContext{v7-day04-core-128}
 
 \begin{frame}[label=v7-day04-core-128]{Structuring Repositories Around Ownership}
-\courseIntro{Choose repository boundaries that let each team review, test and release the components it owns.}
+\courseIntro{Repository boundaries shape which components each team can review, test and release independently.}
 \slidetablesmall
 \begin{tabularx}{\linewidth}{@{}lYY@{}}\toprule
 \headrow \colhead{Concern} & \colhead{Monorepo} & \colhead{Multi-repo per deployable}\\ \midrule
@@ -158,7 +158,7 @@ One repository per deployable plus a shared internal feature package, so trainin
 \begin{frame}[fragile,label=v7-day04-restored-015]{Pinning Training Dependency Versions}
 \begingroup
 \overviewstyle
-\overviewlead{To reproduce training, specify dependencies and accelerator package sources, review the resolved lockfile, and enforce it in CI.}
+\overviewlead{Reproducible training depends on known package sources\hfil\break and a reviewed dependency lockfile that CI enforces.}
 \small
 \begin{columns}[T,onlytextwidth]
 \column{0.317\textwidth}

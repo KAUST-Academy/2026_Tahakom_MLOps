@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Tahakom MLOps course v6.6
+# Tahakom MLOps course v6.7
 """Step 1 on your own NVIDIA GPU: compare "GPU busy %" with power, without DCGM.
 
     python tools/own_gpu_util.py            # about 2.5 minutes; the GPU runs at full power for part of it

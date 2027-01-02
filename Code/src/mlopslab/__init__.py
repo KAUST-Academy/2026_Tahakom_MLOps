@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.6
+# Tahakom MLOps course v6.7
 """Shared helpers for the MLOps course labs.
 
 Every lab imports from here so data, tokenization, model shape and evidence

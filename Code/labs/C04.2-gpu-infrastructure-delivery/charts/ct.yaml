@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.6
+# Tahakom MLOps course v6.7
 # chart-testing:  ct lint-and-install --config charts/ct.yaml
 chart-dirs: [charts]
 target-branch: main

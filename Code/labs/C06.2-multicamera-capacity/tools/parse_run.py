@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Tahakom MLOps course v6.6
+# Tahakom MLOps course v6.7
 """Parse deepstream-app perf output, dcgmi dmon and nvidia-smi dmon into one JSON record."""
 import argparse
 import json

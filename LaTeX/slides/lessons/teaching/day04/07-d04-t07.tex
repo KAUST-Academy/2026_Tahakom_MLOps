@@ -42,7 +42,7 @@
 \begin{frame}[fragile,label=v7-day04-core-156]{Verifying Recovery Across System Layers}
 \begingroup
 \overviewstyle
-\overviewlead{Stop sending traffic to the failing release, restore compatible versions of its components and verify service recovery.}
+\overviewlead{Rollback redirects traffic away from a failing release, restores compatible components and checks that service has recovered.}
 \small
 \begin{columns}[T,onlytextwidth]
 \column{0.317\textwidth}
@@ -96,7 +96,7 @@
 \lefthyphenmin=3\relax\righthyphenmin=3\relax\uchyph=0\relax
 \begin{referencecanvas}
 \hyphenpenalty=10000\relax
-\refineLead{Before rolling back or applying a forward fix, check which data has already changed and what downstream consumers now require.}
+\refineLead{Once a release has changed stored data, downstream effects\hfil\break can make a forward fix safer than a rollback.}
 \begin{scope}[yshift=7bp]\path[fill=refSkyPale] (0,1.1) rectangle (14.6,1.72);
 \node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.860cm] at (0.170,1.28) {Change type};
 \node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=4.910cm] at (3.370,1.28) {Compatible rollback};
@@ -156,7 +156,7 @@
 
 \mlopsFrameContext{v64-code-07-d04-t07}
 \begin{frame}[fragile,label=v64-code-07-d04-t07]{In Code: Pinning the Model, Image and Configuration}
-\courseIntro{Pin the model, image and configuration so a rollback restores the exact combination you tested.}
+\courseIntro{Pinning the model, image and configuration makes it possible to restore the exact combination tested together.}
 \mlopsCodeProfile{size7on8}
 \begin{code}[title={\file{labs/C04.2-gpu-infrastructure-delivery/deploy/serving/values-staging.yaml}}]{yaml}
 # The only file a release changes. A PR that bumps model.version (or image.digest)

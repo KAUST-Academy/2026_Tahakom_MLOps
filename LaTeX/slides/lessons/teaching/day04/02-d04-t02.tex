@@ -28,7 +28,7 @@
 \mlopsFrameContext{v7-day04-restored-021}
 
 \begin{frame}[label=v7-day04-restored-021]{Validating and Applying a Terraform Plan}
-\courseIntro{Terraform reads HashiCorp Configuration Language (HCL). Open Policy Agent (OPA) checks the plan before approval. Apply the reviewed plan from the approved commit.}
+\courseIntro{\adjustbox{max width=\linewidth}{Terraform generates a plan from the HashiCorp Configuration Language (HCL) configuration in a specific commit.}\\\adjustbox{max width=\linewidth}{In this workflow, Open Policy Agent (OPA) checks the plan and reviewers approve the exact plan that will be applied.}}
 \begin{mlfigure}%
 \begin{tikzpicture}[font=\sffamily\scriptsize]
   \node[comp, small] (pr) at (0mm,0mm) {pull request\\(HCL change)};
@@ -101,7 +101,7 @@ Workspaces & Use separate configurations and access controls for stronger isolat
 
 \mlopsFrameContext{v64-d04-tf-modules}
 \begin{frame}[fragile,label=v64-d04-tf-modules]{Checking Terraform Modules, Versions and GPU Policies}
-\courseIntro{This rule checks GPU family prefixes. Validate the full instance type and regional availability separately.}\vspace{3bp}
+\compactIntro{This rule checks GPU family prefixes. The full instance type and its availability in a region require separate validation.}\vspace{3bp}
 \begin{columns}[T,onlytextwidth]
 \column{0.53\textwidth}
 \mlopsCodeProfile{size6p5on7p5}
@@ -134,13 +134,16 @@ variable "instance_types" {
 
 \mlopsFrameContext{v64-d04-tf-workflow}
 \begin{frame}[label=v64-d04-tf-workflow]{Reviewing Terraform Plans Before Applying from Main}
-\compactIntro{The lab approves the environment. If approval must cover exact changes, review and approve the final saved plan before applying it.}
+\courseIntro{Reviewing a saved Terraform plan lets approvers verify the exact infrastructure changes before applying them.}
+{\sffamily\fontsize{7.4bp}{8.8bp}\selectfont\color{refMuted}\raggedright\noindent\textbf{Lab}\quad In the lab, Terraform generates a fresh plan after environment approval. To approve the exact changes, review the final saved plan before applying it.\par}\vspace{2bp}
 \begingroup
-\begin{trainingflowrow}[standard]
+\renewcommand{\mlopsFourFlowHeight}{2.67cm}\begin{trainingflowrow}[standard]
 \trainingflowcard{1 Pull request}{Validate and scan. The planning role reads resources and state, locks state and posts a summary.}
 \trainingflowcard{2 Review}{Review the code and plan together. Check additions, replacements and deletions.}
 \trainingflowcard{3 Apply on main}{After environment approval, the apply role generates and applies a fresh plan.}
-\trainingflowcard{4 Nightly drift}{With \cmd{-detailed-exitcode}, 2 means a successful plan with changes. Investigate the cause.}
+% Drift detection runs independently on a nightly schedule.
+\renewcommand{\trainingarrow}{\path}
+\trainingflowcard{4 Scheduled Drift Check}{Runs nightly. With \cmd{-detailed-exitcode}, 2 means a successful plan with changes. Investigate the cause.}
 \end{trainingflowrow}
 \vspace{3pt}
 \begin{traininggrid}{2}
@@ -188,7 +191,7 @@ variable "instance_types" {
 
 \begin{frame}[label=v7-day04-core-130]{Packaging Serving Infrastructure with Helm}
 \begin{referencecanvas}
-\refineLead{Helm packages Kubernetes resources into a chart. Use reviewed values and pinned image and model versions to install and test the same release consistently.}
+\refineLead{Helm packages Kubernetes resources into a chart. Reviewed values and pinned image and model versions make the release repeatable across installations and tests.}
 \refineBox{flow0}{0.0}{1.2}{4.45}{2.55}{dgIce}{\inlineStepTitle{1}{Package the service}}{Chart.yaml, values.yaml and templates define the resources. Include required CRDs and test hooks where applicable.}
 \refineBox{flow1}{5.075}{1.2}{4.45}{2.55}{dgLilac}{\inlineStepTitle{2}{Resolve environment values}}{Apply reviewed environment settings. Validate values.schema.json and pin model/image identities with resource and routing policy.}
 \refineBox{flow2}{10.15}{1.2}{4.45}{2.55}{dgMint}{\inlineStepTitle{3}{Test the installed contract}}{Lint and render the chart, then install it in an isolated target environment. Send a golden test request and check the prediction against the expected response.}
@@ -248,7 +251,7 @@ variable "instance_types" {
 
 \begin{frame}[label=v7-day04-core-133]{GitOps Synchronization Policy}
 \begin{referencecanvas}
-\refineLead{Identify what triggers a comparison, a Git sync or a repair of manual cluster changes.}
+\refineLead{A comparison detects differences, a sync applies Git changes\hfil\break and a repair corrects drift. Each can have a different trigger.}
 \refineBox{argo}{0}{1.0}{7.0}{1.62}{dgLilac}{Argo CD reference}{v3.5.1: ApplicationSets, sync waves, Helm 4 and commit-signature verification. Source Hydrator beta exposes rendered manifests for review.}
 \refineBox{flux}{7.6}{1.0}{7.0}{1.62}{dgLilac}{Flux reference}{v2.9.4: GitRepository / OCIRepository feed Kustomization and HelmRelease controllers. Review each controller's dependency and reconciliation policy.}
 \refineBox{poll}{0}{3.0}{4.3}{1.7}{dgMint}{Detect revisions}{Default reconciliation polling is 120 s plus up to 60 s jitter. Webhooks can notify changes.}
@@ -265,7 +268,7 @@ variable "instance_types" {
 \begin{frame}[label=v19-tool-bridge-19]{Enforcing Policy at Kubernetes Admission}
 \begingroup
 \overviewstyle
-\overviewlead{Even if CI checks pass, someone could bypass them by deploying directly. Enforce the required policies when Kubernetes receives the request.}
+\overviewlead{Direct deployment can bypass CI checks. Kubernetes admission policies enforce requirements when the deployment request arrives.}
 \begin{traininggrid}{3}
 \trainingcard[\mlopsBridgeCardHeight]{Intercept resource changes}{Kubernetes admission evaluates create and update requests before accepted resources are persisted.}
 \trainingcard[\mlopsBridgeCardHeight]{Apply policy with Kyverno}{Kyverno expresses Kubernetes policy, including validation and artifact-verification controls supported by the selected policy type.}

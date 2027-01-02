@@ -9,7 +9,7 @@
 \mlopsFrameContext{v7-day06-restored-032}
 
 \begin{frame}[label=v7-day06-restored-032]{Diagnosing GPU Roofline Bottlenecks}
-\courseIntro{Compare arithmetic intensity with each device’s ridge point, shown in parentheses in FLOP/byte.}
+\courseIntro{A device’s ridge point marks where the roofline model shifts from a memory bandwidth limit to a compute limit. Both the ridge point and arithmetic intensity are measured in FLOP/byte.}
 \renewcommand{\mlopsFigureMaxHeight}{156bp}\begin{mlfigure}[1.0]%
 % The legend moves into the empty upper-left
 % region and drops the peak/bandwidth text (it is on the GPU reference table two
@@ -86,11 +86,11 @@
 \mlopsFrameContext{v7-day06-restored-034}
 
 \begin{frame}[label=v7-day06-restored-034]{Choosing a GPU Optimization for the Bottleneck}
-\courseIntro{Choose an optimization based on whether kernel launches, memory transfers or computation account for most of the delay.}
+\courseIntro{The right optimization depends on whether kernel launches,\hfil\break memory transfers or computation cause most of the delay.}
 \begin{itemize}
   \item Fusion reduces kernel launches and round trips to HBM.
   \item Canonical fusions: GEMM+bias+activation, LayerNorm/RMSNorm, attention, Q/DQ folded into the GEMM
-  \item CUDA graphs remove 5-10\,\(\mu\)s of launch overhead per kernel - decisive at small batch
+  \item CUDA Graphs can reduce host launch overhead for repeated GPU work. The benefit depends on the workload, runtime and hardware.
   \item \cmd{trtexec} captures graphs by default in 11.x; ORT has \inlinecode{enable\_cuda\_graph}; PyTorch has \inlinecode{mode="reduce-overhead"}
   \item \emphk{TF32 defaults differ by runtime and operation.} PyTorch 2.14 defaults: TF32 off for FP32 matrix multiplication, permitted for cuDNN convolution. Set and record both precision controls; verify ORT/TensorRT settings separately.
 \end{itemize}
@@ -104,7 +104,7 @@ A graph-on/off comparison is a clue. Confirm host enqueue time, GPU execution, s
 \mlopsFrameContext{v7-day06-restored-036}
 
 \begin{frame}[label=v7-day06-restored-036]{Choosing GPU Concurrency and Sharing}
-\courseIntro{Decide how much isolation and predictable performance each workload needs before sharing a GPU.}
+\courseIntro{GPU sharing methods differ in how well they isolate workloads and keep performance predictable.}
 \slidetablesmall
 \begin{tabularx}{\linewidth}{@{}YYYY@{}}\toprule
 \headrow \colhead{Mechanism} & \colhead{Execution behavior} & \colhead{Isolation and limits} & \colhead{Suitable workload}\\ \midrule
@@ -155,7 +155,7 @@ MIG + MPS & MPS clients inside a MIG instance & MIG boundary plus MPS sharing co
 \begin{frame}[fragile,label=v7-day06-restored-038]{Measuring Work with DCGM Profiling}
 \begingroup
 \overviewstyle
-\overviewlead{Compare GPU activity with completed requests and latency before deciding whether a tuning change helped.}
+\overviewlead{Higher GPU activity does not necessarily mean faster service. Throughput and latency show how the change affects requests.}
 \small
 \begin{columns}[T,onlytextwidth]
 \column{0.317\textwidth}
@@ -207,7 +207,7 @@ MIG + MPS & MPS clients inside a MIG instance & MIG boundary plus MPS sharing co
 \begin{frame}[label=v7-day06-restored-039,optional]{Optimizing Attention Beyond Compilation}
 \begingroup
 \overviewstyle
-\overviewlead{Tune attention for the sequence lengths and hardware you use. Memory access and scheduling costs can outweigh gains from graph compilation.}
+\overviewlead{Attention performance depends on sequence length and hardware. Memory access and scheduling costs can outweigh gains from graph compilation.}
 \trainingledger[dense]{
 \rowcolor{mlBg}
 \trainingrowlabel{FA2} & FlashAttention-2 (2.8.3) is the stable Ampere/Ada/Hopper kernel\\[\mlopsLedgerGap]
@@ -228,7 +228,7 @@ MIG + MPS & MPS clients inside a MIG instance & MIG boundary plus MPS sharing co
 \begin{frame}[label=v7-day06-core-229]{Reducing Serialization and Data Movement}
 \begingroup
 \overviewstyle
-\overviewlead{Avoid unnecessary serialization and data copies to reduce inference latency. Keep tensor types and payload meanings consistent so clients can use the same API.}
+\overviewlead{Unnecessary serialization and data copies add inference latency. Preserving tensor types and payload meanings keeps the client API stable.}
 \begin{traininggrid}{2}
 \trainingcard[\mlopsCardGridHeight]{Copy reduction}{Convert inputs once where possible and avoid repeated copies.}
 \trainingcard[\mlopsCardGridHeight]{Input dtypes}{Match input dtypes to the model contract.}
@@ -240,7 +240,7 @@ MIG + MPS & MPS clients inside a MIG instance & MIG boundary plus MPS sharing co
 
 \mlopsFrameContext{v64-code-05-d06-t03}
 \begin{frame}[fragile,label=v64-code-05-d06-t03]{In Code: Building a TensorRT Engine}
-\vspace*{-2bp}\courseIntro{For TensorRT 11.x, use ModelOpt to set precision in the ONNX graph before building the engine.}
+\vspace*{-2bp}\courseIntro{In this TensorRT 11.x workflow, ModelOpt specifies precision in the ONNX graph before the engine is built.}
 \mlopsCodeProfile{size6p3on7tight}
 \begin{code}[title={\file{labs/C06.1-optimization-gates/gpu/trt\_lane.sh}}]{bash}
 polygraphy surgeon sanitize "$MODEL" --fold-constants -o "$OUT/model.sanitized.onnx"

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Tahakom MLOps course v6.6
+# Tahakom MLOps course v6.7
 """Detect -> quarantine -> drain -> (mock) reboot -> re-validate -> return to service.
 
     python tools/remediate.py --node <node>                 # act on a GPUXidError condition

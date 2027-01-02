@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tahakom MLOps course v6.6
+# Tahakom MLOps course v6.7
 # CPU route: a throwaway Git server on the kind network, so Argo CD (C04.2 Step 6, capstone M3) has a
 # repository it can reach without a GitHub fork. Anonymous git:// protocol, for the lab only.
 #

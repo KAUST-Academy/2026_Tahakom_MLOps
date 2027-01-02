@@ -98,7 +98,7 @@
 \begin{frame}[label=v7-day01-core-011]{Tenant Isolation Beyond Kubernetes Namespaces}
 \begin{referencecanvas}
 \node[ref text,font=\refLead,text=refInk,text width=14.55cm] at (0,.02)
- {To isolate tenants, combine namespaces with API permissions, network policies and application checks.};
+ {\adjustbox{max width=\linewidth}{Tenant isolation depends on namespaces, API permissions, network policies and application-level access controls working together.}};
 \tikzset{tenant box/.style={ref node,dg panel,inner sep=3pt,minimum height=1.45cm,font=\refBody},
  tenant control/.style={tenant box,minimum height=2.78cm,text width=4.30cm,inner sep=4.5pt,align=left},
  tenant arrow/.style={ref arrow,draw=dgPlum}}
@@ -186,7 +186,7 @@
 \begin{frame}[label=v29-gpu-node-runtime-foundations]{How Containers Get Access to GPUs}
 \begingroup
 \toolcontextstyle
-\overviewlead{To run a GPU workload, select a suitable node, give the container access to the GPU, and limit its use of host resources.}
+\overviewlead{A GPU workload needs a compatible node and access to the GPU inside its container.\hfil\break Host controls can limit CPU, memory and I/O use.}
 \begin{traininggrid}{3}
 \trainingcard[\mlopsBridgeCardHeight]{Discover capabilities}{Node Feature Discovery (NFD) detects node hardware and system features and publishes labels that controllers and schedulers can select.}
 \trainingcard[\mlopsBridgeCardHeight]{Run containers}{containerd manages images and container lifecycles. The kubelet communicates with containerd through the Container Runtime Interface (CRI). GPU runtime integration supplies the selected devices and libraries.}

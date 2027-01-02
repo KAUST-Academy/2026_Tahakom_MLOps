@@ -1,4 +1,4 @@
 #!/usr/bin/env bash
-# Tahakom MLOps course v6.6
+# Tahakom MLOps course v6.7
 set -euo pipefail
 exec python "$(dirname "$0")/stage.py" "$@"

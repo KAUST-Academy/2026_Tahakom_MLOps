@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Tahakom MLOps course v6.6
+# Tahakom MLOps course v6.7
 """Record which orchestrator ran the pipeline and how it was triggered.
 
     python pipeline/record_orchestrator.py --engine kfp --artifact intent_pipeline.yaml \

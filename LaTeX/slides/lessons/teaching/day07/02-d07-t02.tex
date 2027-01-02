@@ -9,7 +9,7 @@
 \mlopsFrameContext{v7-day07-core-245}
 
 \begin{frame}[label=v7-day07-core-245]{How an LLM Request Moves Through Service Tiers}
-\courseIntro{Trace a request through authentication, application logic and token generation.}
+\courseIntro{A generation request passes through authentication and application logic before the model generates tokens.}
 \begin{mlfigure}%
 \begin{tikzpicture}[node distance=5mm and 5mm, font=\sffamily\fontsize{9.8bp}{10.5bp}\selectfont]
   % main request path, left to right
@@ -55,7 +55,7 @@
 
 \begin{frame}[label=v7-day07-core-248]{Measuring LLM Retries and Fallbacks}
 \begin{referencecanvas}
-\refineLead{For each model alias, define approved routes, limit retries and specify what to return if no compatible backend is available.}
+\refineLead{A model alias can have its own approved routes, retry limits\hfil\break and fallback response when no compatible backend is available.}
 \node[anchor=north west,inner sep=0pt] at (0,1.1) {\resizebox{8.1cm}{!}{%
 \begin{tikzpicture}[x=1mm,y=-1mm,
   cell/.style={inner sep=2pt,minimum height=9mm,font=\sffamily\fontsize{9.4bp}{10.72bp}\selectfont,align=center},
@@ -106,7 +106,7 @@
 \mlopsFrameContext{v7-day07-core-249}
 
 \begin{frame}[label=v7-day07-core-249]{Versioning and Evaluating Prompt Artifacts}
-\courseIntro{A prompt change can alter responses without changing model weights, so test and track the exact prompt used for each release.}
+\courseIntro{A prompt change can affect responses without changing model weights. Tracking and testing the exact prompt makes release differences easier to explain.}
 \begin{itemize}
   \item Registry model: immutable versions plus mutable labels (\inlinecode{production}, \inlinecode{staging}, per tenant)
   \item Reassigning a label changes the prompt version it points to in the registry without redeploying code. SDK caches and refresh policies determine when each client adopts it.
@@ -126,7 +126,7 @@ Apply Day 3's model release process to prompts. Evaluate the new version before 
 \begin{frame}[label=v60-rag-publication-foundations]{Building a Retrieval Index and Evaluating Results}
 \lefthyphenmin=3\relax\righthyphenmin=3\relax\uchyph=0\relax
 \begin{referencecanvas}
-\refineLead{One pipeline builds a versioned index from documents. A second uses that index to retrieve context for each query. Evaluate both before release.}
+\refineLead{One pipeline builds a versioned document index. Another retrieves context from it. Both affect release quality.}
 \refineBox{rag0}{0.0}{1.15}{4.45}{2.0}{dgLilac}{Prepare trusted content}{Ingest authorized documents. Clean, chunk and retain document/chunk identities.}
 \refineBox{rag1}{5.075}{1.15}{4.45}{2.0}{dgMint}{Publish an index revision}{Embed with a pinned encoder. Build and validate a corpus/index snapshot.}
 \draw[refine arrow] (rag0.east) -- (rag1.west);
@@ -199,7 +199,7 @@ Apply Day 3's model release process to prompts. Evaluate the new version before 
 \mlopsFrameContext{v7-day07-core-251}
 
 \begin{frame}[label=v7-day07-core-251]{Enforcing Guardrails Around Model Execution}
-\courseIntro{Check inputs, retrieved content, tool calls and outputs separately because each can introduce a different failure.}
+\courseIntro{Inputs, retrieved content, tool calls and outputs can each introduce different failures, so each needs its own checks.}
 \begin{mlfigure}%
 \mlopsReadableLabels
 \begin{tikzpicture}[node distance=5mm and 8mm, font=\sffamily\scriptsize]
@@ -238,7 +238,7 @@ Apply Day 3's model release process to prompts. Evaluate the new version before 
 \begin{frame}[label=v7-day07-core-253,optional]{Caching LLM Application Results}
 \begingroup
 \overviewstyle
-\overviewlead{Before reusing a cached result, check what it contains, which inputs produced it and who may access it.}
+\overviewlead{A cached result is safe to reuse only when its contents, original inputs and access permissions fit the current request.}
 \begin{traininggrid}{3}
 \trainingcard[\mlopsCardChainHeight]{Response cache}{A response cache stores a completed answer and defines which equivalent requests may reuse it.}
 \trainingcard[\mlopsCardChainHeight]{Retrieval cache}{A retrieval cache stores versioned retrieval results or intermediate work.}
@@ -252,7 +252,7 @@ Apply Day 3's model release process to prompts. Evaluate the new version before 
 \mlopsFrameContext{v7-day07-core-254}
 
 \begin{frame}[label=v7-day07-core-254,optional]{Hardening LLM Application Architecture}
-\courseIntro{Protect provider credentials and keep routing and failure handling consistent when applications use multiple model backends.}\vspace{6bp}
+\courseIntro{Applications that use several model backends need consistent routing and error handling and a secure way to manage provider credentials.}\vspace{6bp}
 \pairedcards[0.5]{%
 \begin{bestpractice}
 \begin{itemize}

@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.6
+# Tahakom MLOps course v6.7
 """Agent-assist drafting service: retrieve policy, draft a grounded reply, check it, return it with lineage.
 
     LLM_URL=http://vllm-qwen3.team-a:8000/v1 uvicorn capstone.services.assist:app --port 8200

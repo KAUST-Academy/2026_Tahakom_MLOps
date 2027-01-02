@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.6
+# Tahakom MLOps course v6.7
 # Remote state with native S3 locking (Terraform >= 1.10). The instructor creates
 # the bucket once per cohort with versioning and SSE enabled; each team uses its
 # own key. Local state is not allowed: C04.2 depends on locked shared state.

@@ -57,7 +57,7 @@
 \begin{frame}[label=v7-day03-core-113]{Allocating a Labeling Budget in Active Learning}
 \begin{referencecanvas}
 \hyphenpenalty=10000\relax
-\refineLead{Compare labeling strategies on an independent holdout to see which delivers more improvement for the same budget.}
+\refineLead{An independent holdout shows which labeling strategy improves the model more for a given budget.}
 \path[fill=refSkyPale] (0,1.05) rectangle (14.6,1.67);
 \node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.960cm] at (0.170,1.20) {Candidate group};
 \node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=4.860cm] at (3.470,1.20) {Uncertainty-only choice};
@@ -86,7 +86,7 @@
 \begingroup
 \overviewstyle
 \trainingfontprofile{dense-card}
-\overviewlead{Use a versioned labeling rubric, review disagreements and record how each example received its final label.}
+\overviewlead{A versioned rubric and a record of how disagreements were resolved explain how each example received its final label.}
 \begin{traininggrid}{2}
 \trainingcard[1.78cm]{1 Labeling contract}{Version the rubric, classes, ambiguous-case examples, and acceptance criteria before assigning a labeling batch.}
 \trainingcard[1.78cm]{2 Annotation quality}{Use task-appropriate annotator agreement, hidden gold checks, and sampled reviews to detect inconsistent judgments and annotator drift.}
@@ -133,7 +133,7 @@
 \begin{frame}[label=v34-synthetic-data-red-teaming]{Synthetic Data and Red-Teaming}
 \begingroup
 \toolcontextstyle
-\overviewlead{When expert labels are costly or failures are rare, generate targeted examples and evaluate the resulting model independently.}
+\overviewlead{Synthetic examples can target rare failures or reduce demand for expert labels. Independent evaluation shows whether they improve the model.}
 \begin{traininggrid}{2}
 \trainingcard[3.75cm]{Generate and curate}{%
 \textbf{Teacher models} simulate domain tasks, edge cases and adversarial dialogues.\par\vspace{\mlopsGapSmall}
@@ -185,7 +185,7 @@ def select(probs: np.ndarray, budget: int, per_intent: int, random_share: float,
 
 \mlopsFrameContext{v64-code-06-d03-t06-2}
 \begin{frame}[fragile,label=v64-code-06-d03-t06-2]{In Code: Active Learning vs. Random Sampling}
-\vspace*{-2bp}\courseIntro{Compare active and random sampling at equal labeling budgets to isolate the effect of the selection strategy.}
+\vspace*{-2bp}\courseIntro{Comparing active and random sampling under the same labeling budget\hfil\break and evaluation protocol helps isolate the effect of sample selection.}
 \mlopsCodeProfile{size6p55on7p2tight}
 \begin{code}[title={\file{labs/C03.2-candidate-evaluation/active/al\_round.py}}]{python}
     al_idx, n_unc = select(probs, a.budget, a.per_intent, a.random_share)

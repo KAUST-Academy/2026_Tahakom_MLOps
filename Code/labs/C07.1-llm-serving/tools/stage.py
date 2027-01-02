@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.6
+# Tahakom MLOps course v6.7
 """Populate the RWO volumes before serving. Run only on the reserved lab sandbox."""
 import argparse
 import json

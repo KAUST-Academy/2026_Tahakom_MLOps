@@ -29,7 +29,7 @@ Report \emphk{label latency} and \emphk{label coverage} with the estimate. At 15
 
 \begin{frame}[label=v30-intro-nannyml,optional]{NannyML Production Performance Estimation}
 \begin{referencecanvas}
-\refineLead{Use confidence-based performance estimation (CBPE) for classification and direct loss estimation (DLE) for regression. Check assumptions against labeled data.}
+\refineLead{For unlabeled data, confidence-based performance estimation (CBPE) applies to classification\hfil\break and direct loss estimation (DLE) to regression. Labeled data helps test their assumptions.}
 \path[fill=refSkyPale] (0,1.05) rectangle (14.6,1.67);
 \node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.760cm] at (0.170,1.20) {Method};
 \node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=5.410cm] at (3.270,1.20) {Required evidence};
@@ -56,7 +56,7 @@ Report \emphk{label latency} and \emphk{label coverage} with the estimate. At 15
 \mlopsFrameContext{v7-day09-core-342}
 
 \begin{frame}[label=v7-day09-core-342]{Estimating Quality Before Labels Arrive}
-\courseIntro{Track estimates and confirmed outcomes separately so a provisional quality signal can be checked when labels arrive.}
+\courseIntro{Separating estimates from confirmed outcomes lets teams check early quality signals when labels arrive.}
 \begin{mlfigure}\begin{adjustbox}{max totalheight=0.68\textheight}%
 \begin{tikzpicture}[font=\sffamily\scriptsize,every node/.append style={execute at begin node={\fontsize{8.4bp}{9.5bp}\selectfont}}]
   \node[svc, small, minimum width=32mm] (srv) at (0,0) {serving pods\\prediction\_id, score,\\model\_version, trace\_id};
@@ -90,7 +90,7 @@ Report \emphk{label latency} and \emphk{label coverage} with the estimate. At 15
 \mlopsFrameContext{v7-day09-core-343}
 
 \begin{frame}[label=v7-day09-core-343]{Using Quality Proxies Until Labels Arrive}
-\courseIntro{Choose an early signal that relates to the outcome you care about, then check that relationship when labels become available.}
+\courseIntro{An early signal is useful only if it predicts the outcome of interest.\hfil\break Later labels reveal how well that relationship holds.}
 \begin{itemize}
   \item Recommenders: click-through, conversion, add-to-cart, watch time, acceptance rate
   \item LLM features: thumbs, regenerate rate, edit distance, follow-up rate, abandonment
@@ -125,7 +125,7 @@ Booking.com's KDD 2019 retrospective on 150 production models found that offline
 
 \begin{frame}[label=v7-day09-core-344]{Detecting Prediction Shifts Without Labels}
 \begin{itemize}
-  \item Compare score histograms and class proportions across versions to detect a change in the operating point after retraining.
+  \item Changes in score distributions and predicted class proportions can reveal a shift in the model’s operating point after retraining.
   \item Without labels, inspect score shifts and disagreement. On mature labeled cohorts, compare mean prediction with realized base rate
   \item Confidence and uncertainty (entropy, margin, ensemble variance, conformal set size)
   \item Champion, challenger, and shadow disagreement on the same traffic
@@ -142,7 +142,7 @@ A model can improve on every slice while the traffic mix shifts to its worst sli
 \begin{frame}[fragile,label=v7-day09-core-345]{Confirming Quality Estimates with Labels}
 \begingroup
 \overviewstyle
-\overviewlead{Treat quality estimates based on unlabeled data as provisional. When labels arrive, compare the estimates with measured performance.}
+\overviewlead{Quality estimates based on unlabeled data are provisional\hfil\break until they can be compared with measured performance.}
 \small\def\mlopsConceptCardHeight{68bp}\vspace{-7bp}
 \begin{columns}[T,onlytextwidth]
 \column{0.317\textwidth}
@@ -186,7 +186,7 @@ A model can improve on every slice while the traffic mix shifts to its worst sli
 \mlopsFrameContext{v7-day09-core-346}
 
 \begin{frame}[label=v7-day09-core-346]{Hardening Production Quality Monitoring}
-\courseIntro{Design monitoring around which predictions eventually receive labels and how representative those cases are.}
+\courseIntro{Monitoring results depend on which predictions receive labels\hfil\break and how well those cases represent the wider population.}
 \begin{bestpractice}
 Log an ID for every prediction and version the label-join logic. Monitor label delays and coverage. Estimate quality daily and verify it when labels arrive. Check protected groups and business segments separately. Define a KPI guardrail for each model and maintain a shadow comparison.
 \end{bestpractice}
@@ -197,7 +197,7 @@ If only approved transactions receive labels, errors on declined transactions ma
 
 \mlopsFrameContext{v64-code-04-d09-t03}
 \begin{frame}[fragile,label=v64-code-04-d09-t03]{In Code: Pinned Drift Thresholds}
-\vspace*{-2bp}\courseIntro{Fix the reference data, drift measure and response thresholds before comparing monitoring periods.}
+\vspace*{-2bp}\courseIntro{A fixed reference dataset, drift measure and response thresholds make monitoring periods comparable.}
 \mlopsCodeProfile{size6p55on7p2tight}
 \begin{code}[title={\file{labs/C09.1-telemetry-drift-eval/drift/thresholds.yaml}}]{yaml}
 # Review changes to the pinned reference, method or thresholds.

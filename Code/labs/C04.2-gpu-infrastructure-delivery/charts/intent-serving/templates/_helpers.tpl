@@ -1,4 +1,4 @@
-{{/* Tahakom MLOps course v6.6 */}}
+{{/* Tahakom MLOps course v6.7 */}}
 {{- define "intent.fullname" -}}{{ .Release.Name }}-intent{{- end -}}
 
 {{- define "intent.labels" -}}

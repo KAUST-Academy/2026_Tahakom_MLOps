@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Tahakom MLOps course v6.6
+# Tahakom MLOps course v6.7
 """Measure the data path a training job will actually use.
 
     python tools/io_bench.py --dir /data/bench --shards 16 --shard-mb 128      # on the GPU node's PVC

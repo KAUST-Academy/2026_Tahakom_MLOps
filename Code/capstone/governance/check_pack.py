@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Tahakom MLOps course v6.6
+# Tahakom MLOps course v6.7
 """Check the governance pack is complete (no TODO left) and record it.
 
     python capstone/governance/check_pack.py --model-card ../docs/model_card.md

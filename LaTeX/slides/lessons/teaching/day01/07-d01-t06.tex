@@ -39,8 +39,8 @@
 \begin{frame}[label=v30-intro-node-problem-detector,optional]{Node Problem Detector}
 \begin{referencecanvas}
 
-\canvasIntro{white}{\refLead}{14.4}{0.04}{Report operating-system faults as Kubernetes conditions or events so a remediation policy can determine how to respond.}
-\evidenceIntro{Node Problem Detector turns configured host faults into Kubernetes conditions and events.}
+\canvasIntro{white}{\refLead}{14.4}{0.04}{Node Problem Detector reports operating-system faults\hfil\break as Kubernetes conditions or events that remediation policies can act on.}
+\evidenceIntro{Node readiness and node health describe different aspects of a node’s condition.}
 \evidenceCell{0}{1.90}{5.90}{.98}{refSkyPale}{\textbf{Node Ready}\par A node can report Ready even while kernel or filesystem faults persist.}{ready-signal}
 \evidenceCell{0}{3.10}{5.90}{.98}{refPurplePale}{\textbf{Additional problem evidence}\par Tested rules tell Node Problem Detector which operating-system and hardware symptoms to report.}{problem-signal}
 \evidenceText{0}{4.35}{5.80}{Reporting does not isolate a node}{A separate policy must cordon, drain or repair it. Test detectors and assign explicit remediation ownership.}
@@ -63,7 +63,7 @@
 
 \begin{frame}[label=v7-day01-core-032]{When to Take a GPU Node Out of Service}
 \begin{referencecanvas}
-\refineLead{Planned maintenance and unexpected faults require different initial actions. In both cases, verify the node before returning it to service.}
+\refineLead{Planned maintenance and unexpected faults require different initial actions. Both require verification before the node returns to service.}
 \refineBox{planned}{0}{1.1}{6.7}{1.15}{dgIce}{Planned maintenance}{Cordon first. Confirm spare capacity, workload recovery and disruption rules before draining.}
 \refineBox{degraded}{0}{2.70}{6.7}{1.37}{dgLilac}{Unexpected degradation}{Capture first-failure evidence. Isolate affected nodes and decide which ones to drain, reset or escalate for investigation.}
 \refineBox{verified}{7.8}{1.85}{6.8}{1.7}{dgLilac}{Verified return}{Repair or upgrade. Repeat supported diagnostics and a representative workload. Authorize production admission only after checks pass.}
@@ -79,7 +79,7 @@
 
 \begin{frame}[label=v7-day01-restored-060]{Managing a GPU Node from Provisioning to Recovery}
 \begin{referencecanvas}
-\refineLead{Test new nodes before admitting workloads, isolate degraded nodes and\\verify repairs before returning them to service.}
+\refineLead{Teams test new nodes before use, isolate degraded nodes\hfil\break and verify repairs before returning nodes to service.}
 \refineBox{provision}{0}{.81}{4.3}{1.7}{dgLilac}{Provisioning}{Allocate the reviewed node configuration. Keep production workloads off new nodes until validation passes.}
 \refineBox{burn}{5.15}{.81}{4.3}{1.7}{dgLilac}{Burn-in}{Run supported dcgmi diagnostics, nccl-tests and HBM stress. Validate the node before admission.}
 \refineBox{service}{10.3}{.81}{4.3}{1.7}{refGreenPale}{In service}{After all checks pass, uncordon the node and admit approved workloads.}
@@ -97,7 +97,7 @@
 
 \begin{frame}[label=v7-day01-restored-061]{Responding to GPU Xid Failures}
 \begingroup\overviewstyle
-\overviewlead{Use the Xid code as a starting point, then check logs and device health before choosing a recovery action.}
+\overviewlead{An Xid code identifies a reported GPU error. Logs and device health help determine the appropriate recovery action.}
 \trainingledger[dense]{
 \rowcolor{mlBg}
 \trainingrowlabel{13 / 31 / 43 / 45} & Engine, page or processing errors. Xid 45 can indicate cleanup. Compare the first failure with rank, application and driver logs. Check the application, driver and device.\\[\mlopsLedgerGap]
@@ -141,7 +141,7 @@
 \begin{frame}[fragile,label=v7-day01-restored-064]{Planning GPU Driver Upgrades}
 \begingroup
 \overviewstyle
-\overviewlead{To limit disruption, drain selected nodes, upgrade a canary pool, and expand the rollout only after workload checks pass.}
+\overviewlead{A canary rollout limits disruption by testing a driver upgrade on a small pool of drained nodes first.}
 \small\def\mlopsConceptCardHeight{54bp}\vspace{-7bp}
 \begin{columns}[T,onlytextwidth]
 \column{0.317\textwidth}
@@ -210,7 +210,7 @@
 \mlopsFrameContext{v7-day01-restored-066}
 
 \begin{frame}[label=v7-day01-restored-066,optional]{Choosing GPU Capacity and Pricing Options}
-\courseIntro{Compare GPU-hour prices and commitment periods against the amount of training demand you can predict.}\vspace{6bp}
+\courseIntro{A GPU pricing plan is cost-effective only if the savings justify the commitment for the expected training demand.}\vspace{6bp}
 \twocol[0.47]{%
 \slidetablesmall
 \begin{tabular}{@{}lll@{}}\toprule
@@ -263,7 +263,7 @@ p6-b300 (8x B300) & 112.32 & 14.04\\
 
 \begin{frame}[label=v7-day01-core-035]{Testing Service Recovery and Data Restoration}
 \begin{referencecanvas}
-\toolLead{Use a controlled drill to verify service availability, recoverable data and model behavior.}
+\toolLead{\adjustbox{max width=\linewidth}{A recovery drill reveals whether the service returns, the data can be restored and the model behaves as expected.}}
 \fill[refPale,rounded corners=2.5pt] (0.00,0.62) rectangle +(7.18,1.67);
 \node[ref text,align=flush left,font=\toolBodyFont,text=refMuted,text width=6.80cm] at (0.19,0.77) {{\toolHeadFont\color{refPurpleInk}Replica failure}\mlopsCardBreak Stop one of three replicas under load. Measure errors, latency and time until the new replica is ready.};
 \fill[refPale,rounded corners=2.5pt] (7.42,0.62) rectangle +(7.18,1.67);
@@ -287,7 +287,7 @@ p6-b300 (8x B300) & 112.32 & 14.04\\
 
 \mlopsFrameContext{v64-code-07-d01-t06}
 \begin{frame}[fragile,label=v64-code-07-d01-t06]{In Code: From Xid to Quarantine}
-\courseIntro{When a node reports a GPU fault, stop new placements and preserve diagnostic evidence before attempting recovery.}
+\courseIntro{Blocking new placements on a faulty GPU node limits disruption while diagnostic evidence is collected for recovery.}
 \mlopsCodeProfile{size6p7on7p6}
 \begin{code}[title={\file{labs/C01.2-gpu-platform-evidence/tools/remediate.py}}]{python}
 cond = kube.condition(node)

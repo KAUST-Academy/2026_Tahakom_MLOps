@@ -11,7 +11,7 @@
 \begin{frame}[label=v7-day06-core-218]{What~to~Record~for a~Reproducible~Benchmark}
 \begingroup
 \overviewstyle
-\overviewlead{Record the model, hardware, load and treatment of failed requests so another team can reproduce the benchmark.}
+\overviewlead{Reproducible benchmarks document the model, hardware, load and treatment of failed requests.}
 \begin{traininggrid}{2}
 \trainingcard[\mlopsCardGridHeight]{Artifacts and hardware}{Specify model identity, runtime version, input distribution, and hardware.}
 \trainingcard[\mlopsCardGridHeight]{Load and warmup}{State concurrency, arrival pattern, batch size, and warm-up policy.}
@@ -47,7 +47,7 @@
 \begin{frame}[label=v7-day06-core-226]{Profiling Across Inference System Layers}
 \begingroup
 \overviewstyle
-\overviewlead{Use profiling to identify which layer causes the delay. After the change, rerun the original benchmark to verify the improvement.}
+\overviewlead{Profiling locates the source of a delay. Repeating the original benchmark shows whether a change reduced it.}
 \begin{trainingflowrow}[standard]
 \trainingflowcard{1 Locate service delay}{Start at the service and identify where elapsed time is spent.}
 \trainingflowcard{2 Inspect system layers}{Inspect the process, preprocessing, model runtime, and downstream dependencies.}
@@ -62,7 +62,7 @@
 \begin{frame}[label=v7-day06-core-227]{Profiling CPU and Python Execution}
 \begingroup
 \overviewstyle
-\overviewlead{Use a CPU profile to see how much time a typical request spends running Python code, running native operators and waiting for shared resources.}
+\overviewlead{A request profile can distinguish time spent in Python and native operators from time spent waiting for shared resources.}
 \begin{traininggrid}{2}
 \trainingcard[\mlopsCardGridHeight]{Representative request path}{Profile the relevant request path with representative inputs.}
 \trainingcard[\mlopsCardGridHeight]{Python versus native work}{Distinguish Python overhead from time inside native runtime operators.}
@@ -110,7 +110,7 @@
 
 \begin{frame}[label=v30-intro-nsight-compute,optional]{Nsight Compute Kernel Analysis}
 \begin{referencecanvas}
-\toolLead{Use Nsight Compute to measure a selected kernel and determine what limits its performance.}
+\toolLead{Nsight Compute measures individual GPU kernels to help explain what limits their performance.}
 \node[ref text,font=\toolSmallFont,text=brandaccent,text width=3.55cm] at (0.2,.85) {Bottleneck};
 \node[ref text,font=\toolSmallFont,text=brandaccent,text width=4.05cm] at (4.05,.85) {Evidence};
 \node[ref text,font=\toolSmallFont,text=brandaccent,text width=5.75cm] at (8.6,.85) {Investigation};
@@ -137,7 +137,7 @@
 \mlopsFrameContext{v7-day06-restored-073}
 
 \begin{frame}[label=v7-day06-restored-073]{Selecting the Right Profiling Tools}
-\courseIntro{Match the profiling tool to the question you need to answer about the model, runtime or GPU.}
+\courseIntro{Different profiling tools reveal delays at different levels, from model execution to runtime activity and GPU kernels.}
 \slidetablesmall
 \begin{center}
 \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.2cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}\toprule
@@ -160,7 +160,7 @@ Nsight Systems 2026.4.1 & process timeline, GPU metrics, PyTorch shapes & \inlin
 
 \mlopsFrameContext{v64-code-01-d06-t06}
 \begin{frame}[fragile,label=v64-code-01-d06-t06]{In Code: Cold Start, Latency, Throughput}
-\vspace*{-2bp}\courseIntro{Measure startup separately from repeated inference so the first request does not distort steady-state latency.}
+\vspace*{-2bp}\courseIntro{Startup time can inflate latency estimates when the first request is included in steady-state measurements.}
 \mlopsCodeProfile{size6p55on6p94tight}
 \begin{code}[listing options app={breakatwhitespace=true},title={\file{labs/C06.1-optimization-gates/opt/ep\_ladder.py}}]{python}
 def lane(model: str, ep: str, batches: list[int], warmup: int, iters: int, trt_cache: str) -> dict:

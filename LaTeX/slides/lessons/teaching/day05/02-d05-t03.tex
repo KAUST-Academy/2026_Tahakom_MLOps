@@ -11,7 +11,7 @@
 \begin{frame}[label=v7-day05-core-177]{Choosing RPC Transports and Client Behavior}
 \begingroup
 \overviewstyle
-\overviewlead{Choose a transport that suits the client and payload, then define how the application handles deadlines and failures.}
+\overviewlead{The client and payload influence transport choice. The application contract defines how deadlines and failures are handled.}
 \begin{traininggrid}{2}
 \trainingcard[\mlopsCardGridHeight]{HTTP and JSON}{HTTP and JSON provide broad reach for browsers and external integrations.}
 \trainingcard[\mlopsCardGridHeight]{gRPC}{gRPC provides typed contracts and a binary message representation.}
@@ -148,7 +148,7 @@ Design the gateway so OIP for tensors and OpenAI-compatible endpoints for genera
 \begin{frame}[fragile,label=v7-day05-core-183]{Turning Events into Inference Requests}
 \begingroup
 \overviewstyle
-\overviewlead{Specify how consumers receive events, how adapters build inference requests, and how retries avoid duplicate effects.}
+\overviewlead{An event-driven inference contract defines event delivery, conversion into model requests and protection against duplicate effects during retries.}
 \small
 \begin{columns}[T,onlytextwidth]
 \column{0.317\textwidth}

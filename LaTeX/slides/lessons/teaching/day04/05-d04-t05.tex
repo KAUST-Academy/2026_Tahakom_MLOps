@@ -49,7 +49,7 @@
 \mlopsFrameContext{v7-day04-core-148}
 
 \begin{frame}[label=v7-day04-core-148]{Promoting Model Releases Through Git}
-\courseIntro{Track the approved artifact from Git to the cluster. Each rollout wave updates a group of targets, here one region at a time.}
+\courseIntro{Git records the approved artifact for deployment. Each rollout wave updates a group of targets, here one region at a time.}
 \begin{mlfigurefit}[0.78]%
 \begin{tikzpicture}[font=\sffamily\scriptsize]
   \node[comp, small, text width=24mm] (ci) at (0mm,0mm) {CI: build image,\\scan, attest, sign};
@@ -107,7 +107,7 @@
 
 \begin{frame}[label=v7-day04-core-149]{Comparing Staging and Production Releases in GitOps}
 \begin{referencecanvas}
-\refineLead{Check how the production artifact and configuration differ from those approved in staging.}
+\refineLead{Differences between staging and production can invalidate earlier tests\hfil\break if the artifact or its configuration has changed.}
 \refineBox{staging}{0}{1.2}{4.3}{1.85}{dgMint}{Staging evidence}{Record the Git revision, image/model digests, tests, service health and compatible configuration.}
 \refineBox{pr}{5.15}{1.2}{4.3}{1.85}{dgLilac}{Promotion request}{A reviewed PR pins those identities in production values. Record owners and environment-specific differences.}
 \refineBox{sync}{10.3}{1.2}{4.3}{1.85}{dgLilac}{Production reconciliation}{The controller applies the approved state under the permitted sync, pruning and self-heal policies.}
@@ -123,7 +123,7 @@
 
 \begin{frame}[label=v7-day04-core-150]{When Should a Canary Advance?}
 \begin{referencecanvas}
-\refineLead{Advance a candidate only if it passes every required check during an observation period that meets the sampling rules.}
+\refineLead{A canary can advance only after it passes all required checks\hfil\break over an observation period that satisfies the sampling rules.}
 \refineBox{sample}{0}{1.05}{4.3}{2.1}{dgIce}{Illustrative observation}{Route 5\% of traffic to the candidate and observe 500 eligible requests during the agreed window. Keep a compatible stable target warm.}
 \refineBox{verdicts}{5.15}{1.05}{4.3}{2.1}{dgLilac}{Independent verdicts}{Error rate: 1/500 = 0.2\%, within 0.5\%.\par p95: 110 ms, within 120 ms.\par Shadow agreement: 97\%, below the illustrative 98\% guardrail.}
 \refineBox{decision}{10.3}{1.05}{4.3}{2.1}{refRosePale}{Abort exposure}{The hard guardrail fails despite acceptable service metrics. Restore stable traffic, retain the analysis and investigate the disagreement.}

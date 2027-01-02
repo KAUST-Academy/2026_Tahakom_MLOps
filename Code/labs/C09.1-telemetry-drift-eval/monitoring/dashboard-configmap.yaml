@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.6
+# Tahakom MLOps course v6.7
 # yamllint disable rule:line-length
 # Loaded by the Grafana sidecar (label grafana_dashboard=1). Regenerate from dashboard-intent.json.
 apiVersion: v1

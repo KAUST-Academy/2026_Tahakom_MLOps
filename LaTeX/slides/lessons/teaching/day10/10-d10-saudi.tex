@@ -7,7 +7,7 @@
 
 \mlopsFrameContext{v65-sa-map}
 \begin{frame}[label=v65-sa-map]{Saudi Data and Cybersecurity Rules for ML Platforms}
-\courseIntro{Check scope and authority. SDAIA is the Saudi Data and AI Authority, NDMO the National Data Management Office and NCA the National Cybersecurity Authority.}
+\courseIntro{\adjustbox{max width=\linewidth}{The scope of each Saudi data or cybersecurity rule and the authority that issued it help determine its relevance to an ML platform.}\\\adjustbox{max width=\linewidth}{SDAIA is the Saudi Data and AI Authority, NDMO the National Data Management Office and NCA the National Cybersecurity Authority.}}
 \slidetablesmall\fontsize{6.65bp}{7.5bp}\selectfont\renewcommand{\arraystretch}{1.06}\setlength{\tabcolsep}{3bp}
 \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}p{0.09\linewidth}>{\raggedright\arraybackslash}p{0.20\linewidth}Y@{}}\toprule
 \headrow \colhead{Instrument} & \colhead{Issuer} & \colhead{Status} & \colhead{What it asks of the platform}\\ \midrule
@@ -26,7 +26,7 @@ Generative AI Guidelines (2024) & SDAIA & government: binding checklist & output
 
 \mlopsFrameContext{v65-sa-pdpl}
 \begin{frame}[label=v65-sa-pdpl]{PDPL Obligations as Controls}
-\courseIntro{A data protection officer (DPO) advises on data protection. Link each PDPL duty to a control and evidence of its use.}\vspace{3bp}
+\courseIntro{A data protection officer (DPO) advises on data protection. Linking each PDPL duty to a control and its evidence shows how the duty is addressed.}\vspace{3bp}
 \slidetablesmall
 \begin{tabularx}{\linewidth}{@{}lYl@{}}\toprule
 \headrow \colhead{Obligation} & \colhead{Control in the course platform} & \colhead{Evidence}\\ \midrule
@@ -45,7 +45,7 @@ Breach notification & Potential harm to data or people, or conflict with rights 
 
 \mlopsFrameContext{v65-sa-draft}
 \begin{frame}[label=v65-sa-draft,optional]{PDPL Proposals and Existing Requirements}
-\courseIntro{Distinguish consultation proposals from existing requirements before changing the platform’s compliance controls.}
+\courseIntro{A consultation proposal may describe a future change. Existing requirements determine which compliance controls apply today.}
 \slidetablesmall
 \begin{tabularx}{\linewidth}{@{}lYY@{}}\toprule
 \headrow \colhead{Consultation proposal} & \colhead{Existing regulation} & \colhead{Engineering response}\\ \midrule
@@ -66,7 +66,7 @@ Requests deemed rejected after 30 days & 30 days, extendable & request tracking 
 \begin{frame}[label=v65-sa-transfer]{When an API Call Can Transfer Personal Data Abroad}
 \begingroup
 \overviewstyle
-\overviewlead{Trace personal data in prompts, logs, backups and support access. Processing abroad can trigger Saudi transfer rules even when the main API is hosted locally.}
+\overviewlead{Personal data can cross borders through prompts, logs, backups or support access even when the main API runs locally. Processing abroad can trigger Saudi transfer rules.}
 \begin{traininggrid}{2}
 \trainingcard[\mlopsCardGridHeight]{Conditions today}{Check permitted purpose, minimum data and national interests. Document adequacy, appropriate safeguards or an applicable exemption.}
 \trainingcard[\mlopsCardGridHeight]{Engineering choices}{Redact before any external call; self-host the judge and embeddings; choose in-Kingdom regions; record every endpoint and its region in the RoPA.}
@@ -79,7 +79,7 @@ Requests deemed rejected after 30 days & 30 days, extendable & request tracking 
 
 \mlopsFrameContext{v65-sa-nca}
 \begin{frame}[label=v65-sa-nca]{NCA Cybersecurity Controls and NDMO Data Classification}
-\courseIntro{Identify which cybersecurity controls apply to the organization and how the data is classified before choosing where to operate the workload.}\vspace{6bp}
+\courseIntro{Applicable cybersecurity controls and data classification constrain where a workload can operate.}\vspace{6bp}
 \begin{columns}[T,onlytextwidth]
 \column{0.52\textwidth}
 \footnotesize
@@ -107,7 +107,7 @@ Low & Restricted\\
 
 \mlopsFrameContext{v65-sa-ethics}
 \begin{frame}[label=v65-sa-ethics]{SDAIA AI Ethics in Practice}
-\courseIntro{Translate each ethical principle into a test or review that the team can document for the deployed system.}
+\courseIntro{A documented test or review makes an ethical principle concrete enough to assess in a deployed system.}
 \slidetablesmall
 \begin{tabularx}{\linewidth}{@{}lY@{}}\toprule
 \headrow \colhead{Principle} & \colhead{How the course tests each principle}\\ \midrule
@@ -126,7 +126,7 @@ Accountability and responsibility & PR-only releases with named approvers, PRR, 
 
 \mlopsFrameContext{v64-code-10-d10-saudi}
 \begin{frame}[fragile,label=v64-code-10-d10-saudi]{In Code: Checking RoPA Configuration}
-\courseIntro{Compare declared processing activities with the actual platform settings to find gaps in retention or location records.}
+\courseIntro{Comparing declared processing activities with platform settings can reveal gaps in retention or location records.}
 \mlopsCodeProfile{size6p2on7p6}
 \begin{code}[title={\file{labs/X3-pdpl-compliance/pdpl\_check.py}}]{python}
 for st in act["stores"]:

@@ -1,4 +1,4 @@
-# MLOps labs and capstone v6.6, student edition: Overleaf project
+# MLOps labs and capstone v6.7, student edition: Overleaf project
 
 1. Overleaf: **New Project > Upload Project**, choose this zip (files are at the zip root).
 2. **Menu > Compiler: XeLaTeX** (the included `latexmkrc` forces XeLaTeX anyway).

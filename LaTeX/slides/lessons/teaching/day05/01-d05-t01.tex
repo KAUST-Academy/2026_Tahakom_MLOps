@@ -24,7 +24,7 @@
 \mlopsFrameContext{v7-day05-core-170}
 
 \begin{frame}[label=v7-day05-core-170]{Define SLOs Before Choosing a Serving Pattern}
-\courseIntro{Specify when a prediction must arrive and what happens if delivery fails before selecting a serving pattern.}
+\courseIntro{The serving pattern depends on when a prediction is due and how the application handles delivery failures.}
 \begin{bestpractice}
 Batch: idempotent, partitioned, versioned outputs. Streaming: set latency limits and handle late events. Make payment retries idempotent or commit the payment and its checkpoint in one transaction. Async: durable job id first, no caller blocked on a socket beyond \(\sim\)30\,s, signed webhooks, TTL, dead-letter queue.
 \end{bestpractice}
@@ -40,7 +40,7 @@ Batch: idempotent, partitioned, versioned outputs. Streaming: set latency limits
 \mlopsFrameContext{v7-day05-core-165}
 
 \begin{frame}[label=v7-day05-core-165]{How Serving Patterns Affect Cost and Freshness}
-\courseIntro{Compare what triggers each serving pattern, how fresh its predictions are and which costs continue when demand falls.}
+\courseIntro{Serving patterns differ in what triggers a prediction, how fresh it is and which costs persist when demand falls.}
 \slidetablesmall
 \begin{tabularx}{\linewidth}{@{}lYYY@{}}\toprule
 \headrow \colhead{Pattern} & \colhead{Trigger / latency} & \colhead{Freshness} & \colhead{Cost profile}\\ \midrule

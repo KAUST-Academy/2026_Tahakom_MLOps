@@ -1,7 +1,7 @@
 \mlopsFrameContext{v64-d07-recap}
 \begin{frame}[label=v64-d07-recap]{Day 7 Recap}
 \begin{itemize}
-  \item Choose a GPU layout by calculating weight memory, KV-cache bytes per token and the number of sequences each GPU can support.
+  \item After weights and runtime overhead, the remaining GPU memory\hfil\break limits how many sequences fit at a given length and KV-cache precision.
   \item Measure the effects of prefix caching and multi-LoRA against a control.
   \item Agents with side effects need idempotent tools, approvals and an allowlist.
   \item Measure tokenization cost and the effect of normalization on retrieval. Test quality on Arabic examples written by native speakers.

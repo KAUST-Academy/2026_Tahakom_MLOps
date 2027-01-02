@@ -11,7 +11,7 @@
 \begin{frame}[label=v7-day06-core-222]{Balancing Throughput and Latency}
 \begingroup
 \overviewstyle
-\overviewlead{Measure how much work the service can complete per second while meeting both throughput and latency targets.}
+\overviewlead{Service capacity depends on how much work the system can complete per second while meeting its performance targets.}
 \begin{traininggrid}{2}
 \trainingcard[\mlopsCardGridHeight]{Throughput}{Throughput counts completed work per unit time.}
 \trainingcard[\mlopsCardGridHeight]{Latency}{Latency measures elapsed time for an individual unit of work.}
@@ -30,7 +30,7 @@
 \begin{frame}[label=v7-day06-core-223]{Interpreting Percentiles and Sample Sizes}
 \begingroup
 \overviewstyle
-\overviewlead{To compare latency percentiles fairly, sample requests consistently and report how timeouts and failures are counted.}
+\overviewlead{Latency percentiles are comparable only when sampling methods and the treatment of timeouts and failures are consistent.}
 \begin{traininggrid}{2}
 \trainingcard[\mlopsCardGridHeight]{Median}{A median describes the middle of the observations.}
 \trainingcard[\mlopsCardGridHeight]{Tail percentile}{With 100 requests, only about one observation lies in the upper 1\%. A p99 estimate is unstable at that size.}
@@ -45,7 +45,7 @@
 \begin{frame}[label=v7-day06-core-224]{Detecting Saturation Through Queue Growth}
 \begingroup
 \overviewstyle
-\overviewlead{Increase the request rate in steps and watch queue length and tail latency. Use the onset of saturation to set capacity headroom and decide when to reject excess requests.}
+\overviewlead{Rising queue lengths and tail latency under increasing load reveal when the service approaches saturation. That point helps determine how much capacity to reserve and when to reject excess requests.}
 \begin{trainingflowrow}[standard]
 \trainingflowcard{1 Increase offered load}{Increase offered load until additional arrivals stop increasing completed throughput.}
 \trainingflowcard{2 Track queue and tail}{Watch queue wait and tail latency near that point.}
@@ -76,7 +76,7 @@
 \begin{frame}[label=v7-day06-core-228]{Decomposing Inference Request Latency}
 \begingroup
 \overviewstyle
-\overviewlead{Trace one request across the service to check whether speeding up one stage reduces the caller's total wait.}
+\overviewlead{An end-to-end trace shows where a request spends time.\hfil\break Comparable traces before and after a change show whether the caller waits less.}
 \begin{trainingflowrow}[standard]
 \trainingflowcard{1 Account for segments}{Account for gateway time, queue wait, preprocessing, prediction, and postprocessing.}
 \trainingflowcard{2 Match request IDs}{Trace the segments for the same request identity.}
@@ -89,7 +89,7 @@
 \mlopsFrameContext{v7-day06-core-230}
 
 \begin{frame}[label=v7-day06-core-230]{Budgeting Inference Request Latency}
-\courseIntro{Assign each stage a share of the end-to-end deadline so a queue or downstream call cannot consume the entire budget unnoticed.}
+\courseIntro{A latency budget divides the request deadline among stages.\hfil\break Measured times show where queues or downstream calls exceed their share.}
 \begingroup
 \begin{trainingflowrow}[standard]
 \trainingflowcard{1 Deadline}{Divide the time available before the deadline among the caller, gateway, queue, and prediction stages.}

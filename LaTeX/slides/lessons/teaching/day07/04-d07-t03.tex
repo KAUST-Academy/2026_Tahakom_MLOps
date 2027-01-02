@@ -30,7 +30,7 @@
 \begin{frame}[fragile,label=v7-day07-restored-028,optional]{Running Inference with TensorRT-LLM}
 \begingroup
 \overviewstyle
-\overviewlead{Pin the model and TensorRT-LLM runtime versions. Use representative traffic to verify token and memory limits on the target hardware.}
+\overviewlead{Token and memory limits depend on the model version, TensorRT-LLM version and target hardware. Representative traffic tests those limits.}
 \small
 \begin{columns}[T,onlytextwidth]
 \column{0.317\textwidth}
@@ -85,7 +85,7 @@
 \mlopsFrameContext{v7-day07-restored-030}
 
 \begin{frame}[label=v7-day07-restored-030]{Selecting LLM Engines and Platforms}
-\courseIntro{Compare engines against the model features, hardware and traffic patterns your service actually needs.}
+\courseIntro{An inference engine’s suitability depends on the model features, hardware and traffic patterns the service needs.}
 \slidetablesmall
 \begin{center}
 \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.2cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}\toprule
