@@ -25,11 +25,11 @@
 
 \begin{frame}[label=v34-day05-inference-gateway-selection]{Choosing an Inference Gateway}
 \toolcontextstyle
-\overviewlead{An inference gateway controls access to shared endpoints and routes requests before inference begins. Select gateway policies and the serving runtime together.}
+\overviewlead{The gateway decides who can use a model and where each request goes. The runtime batches requests and schedules model execution on the available hardware.}
 \begin{coursevisual}[compact]{2}
-  \visualbar{gateway}{(0,0)}{Agent Router (formerly Envoy AI Gateway)}{Identity, authorization and model routing; token metering, quotas and failover through AI and Envoy Gateway policies.}
-  \visualnode{vllm}{(0,-1.37)}{vLLM runtime}{High-throughput LLM execution with continuous batching, PagedAttention and concurrent streaming.}
-  \visualnode{triton}{(7.35,-1.37)}{Triton server}{Multi-framework serving; optional OpenAI frontend over a supported vLLM or TensorRT-LLM backend.}
+  \visualbar{gateway}{(0,0)}{Agent Router (formerly Envoy AI Gateway)}{Authentication, authorization, quotas, token metering, model routing and failover through gateway policies.}
+  \visualnode{vllm}{(0,-1.37)}{vLLM runtime}{Continuous batching, GPU scheduling, PagedAttention and streamed LLM responses.}
+  \visualnode{triton}{(7.35,-1.37)}{Triton server}{Multi-framework serving with an optional OpenAI frontend for vLLM or TensorRT-LLM.}
   \visualanchor{backends}{(vllm)(triton)}
   \visualbar{resources}{(0,-3.02)}{Execution resources}{Weights, kernels, CPU/GPU memory and the key–value (KV) cache for past tokens.}
   \foreach \b in {vllm,triton}{
@@ -40,10 +40,9 @@
   \node[course label] at ($(backends.south)!.5!(resources.north)$) {Execute model work};
   \end{coursevisual}
 \vspace{\mlopsGapSmall}
-\trainingband{API adapter boundary}{The OpenAI frontend adapts the API; its selected backend owns token scheduling and paged attention.}
+\trainingband{Request example}{The gateway verifies the caller and checks the tenant's quota. It routes the authorized request to vLLM, which schedules it with other requests on the GPU.}
 \vspace{\mlopsGapSmall}
-{\trainingfont\textbf{Selection rule}\quad Choose gateway policies for tenant access and quotas. Select a runtime that supports the model and hardware and meets the measured service target.\par}
+{\trainingfont\textbf{Shared API, different execution}\quad Two backends can accept the same OpenAI request format yet use different batching and memory policies. Their latency can differ on the same hardware.\par}
 \source{\href{https://theagentrouter.ai/docs/capabilities/}{Agent Router capabilities}; \href{https://docs.vllm.ai/en/latest/}{vLLM}; \href{https://docs.nvidia.com/deeplearning/triton-inference-server/user-guide/docs/client_guide/openai_readme.html}{Triton OpenAI frontend}.}
-
 \end{frame}
 

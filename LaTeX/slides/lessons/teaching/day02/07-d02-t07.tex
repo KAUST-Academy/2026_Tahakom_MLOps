@@ -256,6 +256,8 @@
 
 \mlopsFrameContext{v64-code-07-d02-t07}
 \begin{frame}[fragile,label=v64-code-07-d02-t07]{In Code: Retrying Transient Pipeline Failures}
+\courseIntro{A retry may succeed after a brief outage. Invalid input still fails on the next attempt.}
+{\small The lab simulates an outage with \inlinecode{RuntimeError}. The handler retries every such error, even a permanent one.\par}
 \mlopsCodeProfile{size7on8}
 \begin{code}[listing options app={breakatwhitespace=true},title={\file{labs/C02.1-reproducible-pipeline/pipeline/run\_local.py}}]{python}
 def with_retry(fn, *args, retries: int = 2, backoff_s: float = 1.0, attempts_log: list, **kw):
@@ -265,17 +267,21 @@ def with_retry(fn, *args, retries: int = 2, backoff_s: float = 1.0, attempts_log
             attempts_log.append({"step": fn.__name__, "attempt": attempt,
                 "status": "success", "cached": res.cached})
             return res
-        except RuntimeError as exc:  # Retry transient errors only. Never retry ValueError.
+        except RuntimeError as exc:  # Lab simulates transient faults. ValueError is not retried.
             attempts_log.append({"step": fn.__name__, "attempt": attempt,
                 "status": "failed", "error": str(exc)})
             if attempt > retries:
                 raise
             time.sleep(backoff_s * attempt)
 \end{code}
-\vspace{3pt}
-\begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}{\scriptsize\textbf{1}\enspace The lab uses \inlinecode{RuntimeError} to simulate a temporary failure. A \inlinecode{ValueError} stops the run immediately.\par}
-\column{0.48\textwidth}{\scriptsize\textbf{2}\enspace In production, retry only transient failures. The lab’s idempotent, content-addressed steps make retries safe.\par}
-\end{columns}
+
+\begin{tikzpicture}[box/.style={rounded corners=2pt,minimum height=14bp,minimum width=2.85cm,font=\small\bfseries,draw=mlTeal,fill=mlTeal!10}]
+\node[box] (a) at (0,0) {Attempt 1};
+\node[box] (b) at (5.78,0) {Attempt 2};
+\node[box] (c) at (11.56,0) {Attempt 3 (last)};
+\draw[course flow] (a.east) -- node[midway,fill=white,inner sep=1bp,font=\scriptsize]{Failure: wait 1 s} (b.west);
+\draw[course flow] (b.east) -- node[midway,fill=white,inner sep=1bp,font=\scriptsize]{Failure: wait 2 s} (c.west);
+\end{tikzpicture}\par
+{\small Two retries allow up to three attempts. Success or a \inlinecode{ValueError} ends the loop immediately. In production, only temporary failures warrant retries. Idempotent writes prevent duplicate results.\par}
 \source{\file{Code/labs/C02.1-reproducible-pipeline/pipeline/run\_local.py}}
 \end{frame}

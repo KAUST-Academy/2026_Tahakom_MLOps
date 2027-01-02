@@ -11,21 +11,21 @@
 \begin{frame}[label=v7-day10-core-395]{Production Readiness for ML Systems}
 \begingroup
 \overviewstyle
-\overviewlead{Site reliability engineering (SRE) reviewers check whether teams can detect failures and restore service. Review data dependencies, evaluations, governance and cost.}
+\overviewlead{A production readiness review checks whether a team can operate and recover an ML service. It also examines how the team detects and reverses harmful data or model changes.}
 \begin{coursevisual}[compact]{2}
 \visualcaption{(0,0)}{Lifecycle}
 \begin{scope}
 \def\mlopsVisualWidth{\mlopsVisualThreeWidth}
 \visualrow{%
-\visualnode{prr1}{(0,-0.38)}{Phases: engagement with SLOs agreed}{}
-\visualnode{prr2}{([xshift=1*\mlopsVisualThreeStep]prr1.north west)}{analysis against a checklist}{}
-\visualnode{prr3}{([xshift=2*\mlopsVisualThreeStep]prr1.north west)}{improvements}{}
+\visualnode{prr1}{(0,-0.38)}{Agree on service targets}{}
+\visualnode{prr2}{([xshift=1*\mlopsVisualThreeStep]prr1.north west)}{Review test evidence}{}
+\visualnode{prr3}{([xshift=2*\mlopsVisualThreeStep]prr1.north west)}{Close readiness gaps}{}
 }
 \visualanchor{prrrow}{(prr1)(prr2)(prr3)}
 \visualrow{%
-\visualnode{prr4}{([xshift=2*\mlopsVisualThreeStep,yshift=-\mlopsVisualRowGap]prrrow.south west)}{training}{}
-\visualnode{prr5}{([xshift=1*\mlopsVisualThreeStep,yshift=-\mlopsVisualRowGap]prrrow.south west)}{onboarding}{}
-\visualnode{prr6}{([yshift=-\mlopsVisualRowGap]prrrow.south west)}{continuous improvement}{}
+\visualnode{prr4}{([xshift=2*\mlopsVisualThreeStep,yshift=-\mlopsVisualRowGap]prrrow.south west)}{Train on-call staff}{}
+\visualnode{prr5}{([xshift=1*\mlopsVisualThreeStep,yshift=-\mlopsVisualRowGap]prrrow.south west)}{Transfer ownership}{}
+\visualnode{prr6}{([yshift=-\mlopsVisualRowGap]prrrow.south west)}{Review incidents}{}
 }
 \end{scope}
 \draw[course flow] (prr1.east) -- (prr2.west |- prr1.east);
@@ -35,13 +35,13 @@
 \draw[course flow] (prr5.west) -- (prr6.east |- prr5.west);
 \visualanchor{prrall}{(prr1)(prr2)(prr3)(prr4)(prr5)(prr6)}
 \visualrow{%
-\visualnode{review0}{([yshift=-\mlopsVisualRowGap]prrall.south west)}{Acceptance}{The SRE production readiness review verifies that a service ``meets accepted standards of production setup and operational readiness'' before SRE takes it on}
-\visualnode{review1}{([xshift=\mlopsVisualTwoStep]review0.north west)}{Scope}{It examines architecture and dependencies, instrumentation and monitoring, emergency response, capacity planning, change management and performance}
+\visualnode{review0}{([yshift=-\mlopsVisualRowGap]prrall.south west)}{Reliability and recovery}{Load tests show whether the service meets latency targets. A rollback drill records how long it takes to restore the previous model and its dependencies.}
+\visualnode{review1}{([xshift=\mlopsVisualTwoStep]review0.north west)}{Model quality and data}{Evaluation results show whether the model meets approved thresholds. Schema and freshness checks reveal broken or stale inputs.}
 }
 \visualanchor{reviewrow1}{(review0)(review1)}
 \visualrow{%
-\visualnode{review2}{([yshift=-\mlopsVisualRowGap]reviewrow1.south west)}{Early engagement}{In the Early Engagement model, SRE joins design and development and uses dark launches to test the service before users see the new version.}
-\visualnode{review3}{([xshift=\mlopsVisualTwoStep]review2.north west)}{ML adaptation}{\emphk{The ML adaptation adds}: data dependencies, evaluation evidence, drift, labels, documentation, supply chain, compliance and cost}
+\visualnode{review2}{([yshift=-\mlopsVisualRowGap]reviewrow1.south west)}{Ownership and escalation}{A named service owner and an escalation path clarify who responds. Site reliability engineers can test recovery with the team before launch.}
+\visualnode{review3}{([xshift=\mlopsVisualTwoStep]review2.north west)}{Governance and cost}{The review links the approved model and dataset to their release records. Drift alerts, capacity estimates and cost limits guide the operating team.}
 }
 \visualanchor{reviewrow2}{(review2)(review3)}
 \visualanchor{reviewall}{(review0)(review1)(review2)(review3)}

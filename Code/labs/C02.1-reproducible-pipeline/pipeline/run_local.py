@@ -32,7 +32,7 @@ def with_retry(fn, *args, retries: int = 2, backoff_s: float = 1.0, attempts_log
             res = fn(*args, **kw)
             attempts_log.append({"step": fn.__name__, "attempt": attempt, "status": "success", "cached": res.cached})
             return res
-        except RuntimeError as exc:      # transient: retry. ValueError (bad data) is never retried.
+        except RuntimeError as exc:  # Lab simulates transient faults. ValueError is not retried.
             attempts_log.append({"step": fn.__name__, "attempt": attempt, "status": "failed", "error": str(exc)})
             if attempt > retries:
                 raise

@@ -167,13 +167,20 @@ How much does each team spend? & DCGM: power and energy. Kubernetes: Pod and nam
 \mlopsFrameContext{v7-day09-restored-072}
 
 \begin{frame}[label=v7-day09-restored-072]{Avoiding Misleading GPU Monitoring Practices}
-\begin{bestpractice}
-Enable profiling, ECC, and violation fields. Scrape every 15 s and label by Pod, namespace, and team. Compare GPU metrics with the serving queue. Follow approved recovery playbooks within their scope. Page for urgent impact, uncertain safety, or failed recovery. Report GPU-hours, effective utilization, and allocated but idle devices weekly.
+\courseIntro{A busy GPU can still serve too few requests. Comparing GPU activity, memory use and queue length helps distinguish a slow kernel from a bottleneck elsewhere.}
+\begin{bestpractice}[What the measurements can mean]
+\renewcommand{\arraystretch}{1.07}
+\begin{tabularx}{\linewidth}{@{}p{.36\linewidth}X@{}}
+\textbf{High activity, low throughput} & Kernels may spend much of their time waiting for memory.\\
+\textbf{High memory use, stable latency} & vLLM may reserve memory for its key-value cache.\\
+\textbf{Low activity, growing queue} & Input processing or scheduling may be delaying GPU work.\\
+\textbf{Rising hardware error counts} & Severe or recurring faults may require GPU isolation and recovery.
+\end{tabularx}
 \end{bestpractice}
-\begin{antipattern}[Utilization theater]
-Dashboards showing only \inlinecode{GPU\_UTIL}; alerting on temperature alone; running Nsight while relying on DCGM profiling; reading 95\,\% framebuffer as pressure on a vLLM pod; no named owner for GPU node health; rules written against another exporter version's label names.
+\begin{antipattern}[How dashboards can mislead]
+Sampling every 15 seconds can miss spikes. Faster sampling costs more. Temperature alone cannot establish service impact. Nsight and DCGM profiling can compete for counters.
 \end{antipattern}
-
+\trainingband{Operational checks}{Pod and team labels help owners trace errors and throttling. Service impact, safety concerns or failed recovery warrant escalation.}
 \end{frame}
 
 \mlopsFrameContext{v64-code-03-d09-t06}

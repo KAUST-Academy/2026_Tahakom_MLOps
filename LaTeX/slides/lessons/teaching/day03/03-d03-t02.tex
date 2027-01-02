@@ -176,27 +176,28 @@ PBT / PB2 & population & inherent & schedules, not fixed values\\
 \mlopsFrameContext{v7-day03-core-089}
 
 \begin{frame}[label=v7-day03-core-089]{How to Keep Hyperparameter Trials Comparable}
+\courseIntro{Trials are comparable when they use the same data splits and evaluation rules. Repeatedly choosing settings on the test set can make performance look better than it is.}
 \pairedcards[0.5]{%
 \begin{bestpractice}
 \begin{itemize}
-  \item Optimize on validation, never on test
-  \item Fixed splits and seeds; grace epochs
-  \item Shared RDB storage with heartbeats
-  \item Persist study DB, seed, SHA, digest
+\item Validation scores guide tuning. The test set measures final performance.
+\item Shared splits and the same seed schedule reduce variation between trials.
+\item A grace period gives slow starters time to improve before early stopping.
+\item A shared study database records trials. Heartbeats help detect stalled workers.
 \end{itemize}
 \end{bestpractice}
 }{%
 \begin{antipattern}
 \begin{itemize}
-  \item Treating the best trial's score as an unbiased estimate of performance (optimizer's curse)
-  \item Mixed code versions in one study
-  \item Tiny proxies that do not transfer
-  \item HPO before the pipeline is stable
+\item Treating the winning validation score as an unbiased estimate of future performance
+\item Changing the code or data between trials without recording the change
+\item Ranking trials on a small sample that misses important cases
+\item Tuning before the pipeline produces consistent results
 \end{itemize}
 \end{antipattern}
 }
-\begin{interview}
-How do you make an HPO study auditable? - Persist storage, seeds, code SHA, data digest, per-trial run IDs.
+\begin{interview}[Are the trials comparable?]
+Trial A scores 92\% on an easier split and B scores 89\% on a harder one. The gap could reflect the data. A fair rerun uses the same split and records the seed, code commit, data digest and run ID for each trial.
 \end{interview}
 \end{frame}
 
