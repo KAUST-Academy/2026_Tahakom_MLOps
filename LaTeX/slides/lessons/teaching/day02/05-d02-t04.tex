@@ -10,7 +10,7 @@
 
 \begin{frame}[label=v7-day02-core-063]{Validating Data at Pipeline Boundaries}
 \begin{referencecanvas}
-\refineLead{Test inputs, computed features and online values separately. Define a response for each failure.}
+\refineLead{Separate checks on inputs, computed features and online values\hfil\break reveal where a failure occurred and which response is appropriate.}
 \refineBox{card0}{0.000}{0.940}{4.560}{1.880}{dgIce}{\inlineStepTitle{1}{Incoming data}}{Require a valid schema and an \texttt{entity\_id} on each record. Isolate rows that cannot be linked to an entity.}
 \refineBox{card1}{5.020}{0.940}{4.560}{1.880}{dgLilac}{\inlineStepTitle{2}{Transformed features}}{Before training or publication, check the computed values for missing or nonfinite results.}
 \draw[refine arrow] (card0.east) -- (card1.west);
@@ -73,7 +73,7 @@ Every row can pass validation even when the dataset as a whole is unusable. Data
 
 \begin{frame}[label=v19-tool-bridge-11]{Enforcing Data Contracts Before Training}
 \begin{referencecanvas}
-\refineLead{A batch can pass most checks and still be unsafe for training. Define mandatory rules before the run.}
+\refineLead{A batch can pass most checks and still be unsafe for training. Mandatory rules defined in advance determine which failures block it.}
 \fill[dgCloud,rounded corners=2pt] (0.000,0.860) rectangle +(4.713,1.700);
 \node[ref text,align=flush left,font=\refineBodyFont,text=refMuted,text width=4.353cm] at (0.180,1.005) {{\refineHeadFont\color{refPurpleInk}Declare expectations}\mlopsCardBreak Group mandatory rules into a versioned Great Expectations suite.};
 \fill[dgCloud,rounded corners=2pt] (4.943,0.860) rectangle +(4.713,1.700);
@@ -135,7 +135,7 @@ Every row can pass validation even when the dataset as a whole is unusable. Data
 
 \begin{frame}[label=v34-day02-continuous-data-observability]{Continuous Data Observability}
 \begin{referencecanvas}
-\refineLead{Compare runs to detect declining data quality before a fixed threshold is crossed.}
+\refineLead{Trends across runs can reveal declining data quality before a fixed threshold is crossed.}
 \fill[dgCloud,rounded corners=2pt] (0.000,0.790) rectangle +(7.185,1.540);
 \node[ref text,align=flush left,font=\refineBodyFont,text=refMuted,text width=6.825cm] at (0.180,0.935) {{\refineHeadFont\color{refPurpleInk}Static contract gate}\mlopsCardBreak All four runs pass the 2\% missing-value limit. Run 4 fails a separate five-minute freshness limit.};
 \fill[dgCloud,rounded corners=2pt] (7.415,0.790) rectangle +(7.185,1.540);
@@ -202,7 +202,7 @@ Every row can pass validation even when the dataset as a whole is unusable. Data
 
 \begin{frame}[label=v7-day02-core-067]{Enforcing Producer Data Contracts}
 \begin{referencecanvas}
-\refineLead{A field can change meaning while its name and type stay the same. Check units as well as types.}
+\refineLead{A field can change meaning without changing its name or type.\hfil\break Unit checks can catch changes that type checks miss.}
 \node[ref text,align=flush left,font=\refineBodyFont,text=refMuted,text width=6.940cm] at (0.000,0.940) {{\refineHeadFont\color{brandaccent}Version the agreement}\mlopsCardBreak Specify field types, measurement units, allowed ranges and delivery deadlines. Record the owner and service-level agreement (SLA).};
 \node[ref text,align=flush left,font=\refineBodyFont,text=refMuted,text width=6.940cm] at (0.000,2.540) {{\refineHeadFont\color{brandaccent}Test before deployment}\mlopsCardBreak Run contract tests in continuous integration. For a known 2.5-second interval, require the producer to emit 2,500 milliseconds.};
 \node[ref text,align=flush left,font=\refineBodyFont,text=refMuted,text width=6.940cm] at (0.000,4.170) {{\refineHeadFont\color{brandaccent}Monitor after deployment}\mlopsCardBreak Check schema compatibility and compare value distributions. Version incompatible changes and give consumers time to migrate.};
@@ -242,7 +242,7 @@ Every row can pass validation even when the dataset as a whole is unusable. Data
 
 \begin{frame}[label=v7-day02-core-068]{Quarantining and Reconciling Invalid Data}
 \begin{referencecanvas}
-\refineLead{Lab C02.2 keeps failed partitions out of the published dataset until an approved repair passes validation.}
+\refineLead{Quarantine keeps invalid records out of published data until they have been corrected and pass validation.}
 \node[dg panel,dg input,minimum width=2.985cm,minimum height=1.050cm,align=center,font=\toolNodeFont,inner sep=1pt,outer sep=0pt] (flow0) at (1.645,1.380) {\textbf{1\quad Validate}\\Apply versioned rules};
 \node[dg panel,draw=refRose,fill=refRose!9,text=dgInk,minimum width=2.985cm,minimum height=1.050cm,align=center,font=\toolNodeFont,inner sep=1pt,outer sep=0pt] (flow1) at (5.415,1.380) {\textbf{2\quad Quarantine}\\Save ID and reason};
 \node[dg panel,dg logic,minimum width=2.985cm,minimum height=1.050cm,align=center,font=\toolNodeFont,inner sep=1pt,outer sep=0pt] (flow2) at (9.185,1.380) {\textbf{3\quad Repair}\\Keep output isolated};
@@ -316,7 +316,7 @@ Every row can pass validation even when the dataset as a whole is unusable. Data
 \node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (8.750,5.954) {None};
 \fill[dgCloud!35] (11.400,5.758) rectangle +(3.194,0.389);
 \node[inner sep=0pt,font=\refineBodyFont\bfseries,text=refGreenInk] at (13.000,5.954) {Published};
-\node[ref text,align=flush left,font=\refineBodyFont,text=refMuted,text width=14.600cm] at (0.000,6.400) {\textbf{Reconciliation}\quad For partition 04, confirm that the published rows plus the 33 rejected rows account for every input.};
+\node[ref text,align=flush left,font=\refineBodyFont,text=refMuted,text width=14.600cm] at (0.000,6.315) {\textbf{Lab C02.2}\quad Publish only after an approved repair passes validation. For partition 04, reconcile published rows plus 33 rejects with the input count.};
 \end{referencecanvas}
 \end{frame}
 

@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.6
+# Tahakom MLOps course v6.7
 terraform {
   required_version = ">= 1.10"
   required_providers {

@@ -28,10 +28,10 @@
 
 \fill[white] (-0.08,-0.10) rectangle (14.68,6.02);
 \fill[refSkyPale,rounded corners=4pt] (0,0.10) rectangle (14.60,4.02);
-\node[ref text,font=\bfseries\fontsize{10bp}{13bp}\selectfont,text=refInk,text width=12.2cm] at (0.45,0.68) {Connect GPU health, node conditions, metrics, logs, traces, and cost allocation across Kubernetes training and serving workloads.};
-\node[ref text,font=\refBody,text=refMuted,text width=12.5cm] at (0.45,2.55) {Store GPU health data, metrics, logs and traces in their respective backends and link them to the workload and its owner.};
+\node[ref text,font=\bfseries\fontsize{10bp}{13bp}\selectfont,text=refInk,text width=12.2cm] at (0.45,0.68) {GPU health data, metrics, logs and traces\hfil\break can come from different systems.};
+\node[ref text,font=\refBody,text=refMuted,text width=12.5cm] at (0.45,2.55) {Linking them to Kubernetes workloads and owners helps teams diagnose node problems and allocate costs.};
 \obsNode{2.34}{4.87}{4.40}{1.08}{dgCloud}{Health and Runtime Evidence}{DCGM and Node Problem Detector}
-\obsNode{7.30}{4.87}{4.40}{1.08}{dgLilac}{Operational Diagnosis}{Prometheus, Thanos, Loki and OpenTelemetry}
+\obsNode{7.30}{4.87}{4.40}{1.08}{dgLilac}{Operational Diagnosis}{Prometheus, Thanos,\hfil\break \mbox{Loki} and OpenTelemetry}
 \obsNode{12.25}{4.87}{4.40}{1.08}{dgMint}{Financial Accountability}{OpenCost allocation and ownership views}
 \canvasSource{Architecture preview: detection, storage, remediation, and cost policy remain distinct responsibilities.}
 

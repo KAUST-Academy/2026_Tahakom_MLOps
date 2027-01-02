@@ -10,7 +10,7 @@
 
 \begin{frame}[label=v7-day01-core-017]{Building Immutable Runtime Images}
 \begin{referencecanvas}
-\toolLead{Build once and promote the verified image. Rebuilding between stages can introduce untested changes.}
+\toolLead{Promoting the same verified image keeps the tested software consistent across environments.\hfil\break Rebuilding between stages can introduce untested changes.}
 \fill[dgIce,rounded corners=2.5pt] (0.00,0.83) rectangle +(3.35,3.17);
 \node[ref text,align=flush left,font=\toolBodyFont,text=refMuted,text width=2.97cm] at (0.19,0.98) {{\toolHeadFont\color{refPurpleInk}\inlineStepTitle{1}{Pin dependencies}}\mlopsCardBreak Pin the CUDA base image by digest. Install Python packages from a lock file. A tag such as \texttt{latest} can point to a different image later.};
 \fill[dgLilac,rounded corners=2.5pt] (3.75,0.83) rectangle +(3.35,3.17);
@@ -63,7 +63,7 @@
 \mlopsFrameContext{v7-day01-restored-015}
 
 \begin{frame}[label=v7-day01-restored-015]{Host GPU Drivers and Container CUDA Libraries}
-\courseIntro{When a GPU container fails to start, check which libraries come from the image and which depend on the host driver.}\vspace{6bp}
+\courseIntro{GPU containers depend on libraries from both the image and the host driver. A mismatch can prevent startup.}\vspace{6bp}
 \twocol[0.46]{%
 \begin{itemize}
   \item Host owns \inlinecode{nvidia.ko} and \inlinecode{libcuda.so} (driver 580.x/595.x branches)

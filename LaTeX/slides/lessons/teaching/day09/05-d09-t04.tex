@@ -9,7 +9,7 @@
 \mlopsFrameContext{v7-day09-core-347}
 
 \begin{frame}[label=v7-day09-core-347]{Choosing Online Evaluation Designs}
-\courseIntro{Choose the evaluation design according to what you need to learn and how much user traffic you can expose to the change.}
+\courseIntro{The evaluation question and the amount of user traffic that can safely be exposed to a change determine the evaluation design.}
 \begin{coursevisual}[dense]{3}
 \visualcaption{(0,0)}{Design / Measures / Use when}
 \visualrow{%
@@ -31,7 +31,7 @@
 \begin{frame}[label=v56-evaluation-sampling-contract]{Production Evaluation Sampling}
 \lefthyphenmin=3\relax\righthyphenmin=3\relax\uchyph=0\relax
 \begin{referencecanvas}
-\refineLead{Decide how to sample and compare requests before drawing conclusions about the wider user population.}
+\refineLead{How requests are sampled and compared determines\hfil\break whether the results generalize to the wider user population.}
 \path[fill=refSkyPale] (0,1.1) rectangle (14.6,1.72);
 \node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.860cm] at (0.170,1.28) {Design choice};
 \node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=4.910cm] at (3.370,1.28) {Record before collection};
@@ -54,7 +54,7 @@
 \mlopsFrameContext{v7-day09-core-348}
 
 \begin{frame}[label=v7-day09-core-348]{Evaluating LLM Systems in Production}
-\courseIntro{Follow a production response from logging to human review to see how the team checks whether automated scores remain reliable.}
+\courseIntro{Human review of logged production responses helps establish whether automated scores remain reliable.}
 \begin{mlfigure}\begin{adjustbox}{max totalheight=0.68\textheight}%
 \renewcommand{\scriptsize}{\fontsize{8.38bp}{9.2bp}\selectfont}
 \begin{tikzpicture}[font=\sffamily\scriptsize]
@@ -92,7 +92,7 @@
 
 \begin{frame}[label=v7-day09-core-349]{Checking Whether an LLM Judge Is Still Calibrated}
 \begin{referencecanvas}
-\refineLead{Before attributing a score change to the application, check whether the judge, rubric or sampled traffic changed.}
+\refineLead{A score can change because the judge, rubric or traffic sample changed,\hfil\break even when the application stayed the same.}
 \refineBox{identity}{0}{1.08}{4.3}{2.05}{dgIce}{Pin the measurement}{Record judge model/version, rubric prompt hash, application release, cohort, sampling policy and label provenance with each score.}
 \refineBox{agreement}{5.15}{1.08}{4.3}{2.05}{dgLilac}{Monitor agreement}{Use representative random or stratified human-reviewed samples. Track agreement, uncertainty and performance on important slices over time.}
 \refineBox{change}{10.3}{1.08}{4.3}{2.05}{dgSand}{When to recalibrate}{Replay a fixed labeled anchor set when the judge or rubric changes. Review disagreements and version the accepted measurement contract.}
@@ -108,7 +108,7 @@
 
 \begin{frame}[label=v56-evaluation-delayed-outcomes]{Evaluation With Delayed Outcomes}
 \begin{referencecanvas}
-\refineLead{Match predictions to outcomes and give each group the same time to collect labels.}
+\refineLead{Matching predictions to outcomes over equal follow-up periods makes comparisons between groups fairer.}
 \refineBox{flow0}{0.0}{1.2}{4.45}{2.55}{dgIce}{\inlineStepTitle{1}{Record the prediction}}{Retain request/entity identity, time, release, score and permitted evaluation metadata.}
 \refineBox{flow1}{5.075}{1.2}{4.45}{2.55}{dgLilac}{\inlineStepTitle{2}{Wait and reconcile}}{Match each permitted outcome label to its prediction using the recorded identifier. Track label delay, missingness, coverage and provenance.}
 \refineBox{flow2}{10.15}{1.2}{4.45}{2.55}{dgMint}{\inlineStepTitle{3}{Evaluate mature cohorts}}{Give each cohort the same amount of time for outcomes to arrive. Report uncertainty and results for critical slices.}

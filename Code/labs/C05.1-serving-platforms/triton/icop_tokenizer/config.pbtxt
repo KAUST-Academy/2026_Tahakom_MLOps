@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.6
+# Tahakom MLOps course v6.7
 # Python backend: raw text -> token ids, so clients can send strings (ensemble step 1).
 name: "icop_tokenizer"
 backend: "python"

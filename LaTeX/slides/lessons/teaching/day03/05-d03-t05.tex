@@ -9,7 +9,7 @@
 \mlopsFrameContext{v7-day03-core-104}
 
 \begin{frame}[label=v7-day03-core-104]{Governing Deployable Model Versions}
-\courseIntro{Keep the model version ID fixed and move the deployment alias when the release changes. This preserves the release history.}
+\courseIntro{A deployment alias can move between fixed model versions.\hfil\break Recording each change preserves the deployment history.}
 \begin{mlfigure}
 \begin{tikzpicture}[node distance=4mm and 9mm, font=\sffamily\scriptsize]
   \node[comp, wide] (rm) {registered model\\name, owner, tags};
@@ -36,7 +36,7 @@
 \mlopsFrameContext{v7-day03-core-108}
 
 \begin{frame}[label=v7-day03-core-108]{When~to~Change a~Model’s~Version~Number}
-\courseIntro{Choose the version increment according to what downstream consumers must change to use the release.}
+\courseIntro{The impact on downstream consumers determines which part of a model version number changes.}
 \slidetablesmall
 \begin{center}
 \begin{tabular}{@{}lll@{}}\toprule
@@ -81,7 +81,7 @@ PATCH & repackaging, dependency fix, identical weights & CVE bump; runtime image
 
 \begin{frame}[label=v7-day03-core-109]{Verifying the Model Package and Its Signer}
 \begin{referencecanvas}
-\refineLead{Before loading a model, verify the exact package and confirm that the signer was authorized to release it.}
+\refineLead{Verifying the package and the signer’s authority helps establish whether a model is approved for loading.}
 \refineBox{manifest}{0}{1.1}{4.3}{1.8}{dgIce}{Signed package}{An illustrative model directory contains weights, tokenizer and configuration. Its signed manifest identifies the approved files.}
 \refineBox{verify}{5.15}{1.1}{4.3}{1.8}{dgLilac}{Verification policy}{Resolve the model identity and verify file digests, signature, expected signer and issuer. Retain the trust evidence.}
 \refineBox{gate}{10.3}{1.1}{4.3}{1.8}{dgLilac}{Loader admission}{Verify package identity and release gates before loading. Keep the provenance record.}
@@ -124,7 +124,7 @@ PATCH & repackaging, dependency fix, identical weights & CVE bump; runtime image
 
 \mlopsFrameContext{v64-code-05-d03-t05}
 \begin{frame}[fragile,label=v64-code-05-d03-t05]{In Code: Registering a Challenger}
-\courseIntro{Register a candidate separately so it can be evaluated without changing the model currently serving users.}
+\courseIntro{Registering a candidate separately allows evaluation to proceed without changing the model in production.}
 \mlopsCodeProfile{size7on8}
 \begin{code}[title={\file{labs/C04.1-gated-registry-release/ci/register.py}}]{python}
 mv = mlflow.register_model(f"models:/{meta['model_id']}", MODEL_NAME)

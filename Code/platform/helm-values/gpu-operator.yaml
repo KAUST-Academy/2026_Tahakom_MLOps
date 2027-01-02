@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.6
+# Tahakom MLOps course v6.7
 # GPU Operator values for the EKS sandbox. The AL2023 NVIDIA AMI already ships the
 # driver and container toolkit, so the operator manages the device plugin, GFD,
 # DCGM exporter, MIG manager and validator only. On a bare node (or a kind node

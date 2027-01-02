@@ -9,7 +9,7 @@
 \mlopsFrameContext{v7-day08-core-313}
 
 \begin{frame}[label=v7-day08-core-313]{Automating Fault Detection and Recovery}
-\courseIntro{Follow a fault from detection to verified recovery to identify which actions can safely run automatically.}
+\courseIntro{The stages between fault detection and verified recovery reveal which actions can safely run automatically.}
 \begin{mlfigure}[1.0]%
 \begin{tikzpicture}[x=1mm,y=-1mm,
   cell/.style={inner sep=2pt,minimum height=9mm,font=\sffamily\fontsize{7.9bp}{9.01bp}\selectfont,align=center},
@@ -45,7 +45,7 @@
 
 \begin{frame}[label=v7-day08-core-315]{Recovering Work Through Durable State}
 \begin{referencecanvas}
-\refineLead{Use durable progress records to identify completed operations and replay only the work that still needs to finish.}
+\refineLead{Durable progress records distinguish completed operations from work that still needs to be replayed.}
 \refineBox{f0}{0.000}{1.1}{4.45}{2.5}{dgIce}{\inlineStepTitle{1}{Classify and retry}}{Use bounded exponential backoff with jitter, delayed retry topics and a DLQ. Separate transient failures from poison records.}
 \refineBox{f1}{5.075}{1.1}{4.45}{2.5}{dgLilac}{\inlineStepTitle{2}{Coordinate the effect}}{Use one key for the effect, result and committed progress. Publish both outputs atomically where supported. Define concurrency and deduplication.}
 \draw[refine arrow] (f0.east) -- (f1.west);
@@ -104,7 +104,7 @@
 \begin{frame}[label=v7-day08-core-312]{Testing How Inference Services Recover from Failure}
 \begingroup
 \overviewstyle
-\overviewlead{Inject a controlled fault and measure whether the service stays within its limits and recovers as expected.}
+\overviewlead{Controlled fault injection tests whether a service stays\hfil\break within its operating limits and recovers as expected.}
 \trainingledger[dense]{
 \rowcolor{mlBg}
 \trainingrowlabel{Faults} & Chaos Mesh 2.8.3 and LitmusChaos 3.31.0 inject pod, network, I/O and stress faults\\[\mlopsLedgerGap]

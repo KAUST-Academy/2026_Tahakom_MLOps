@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.6
+# Tahakom MLOps course v6.7
 # C04.2 Step 1: complete this module. Read ../../../solution only after the review.
 # The node role and its policies are given; the node group is yours.
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Tahakom MLOps course v6.6
+# Tahakom MLOps course v6.7
 """Distributed training with DDP or FSDP2, async DCP checkpoints, resume and MLflow lineage.
 
 CPU route (gloo, 2 processes):

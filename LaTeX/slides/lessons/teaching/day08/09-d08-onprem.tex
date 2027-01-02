@@ -25,7 +25,7 @@ On premises, connected & steady GPU utilization, data that must stay on site & h
 
 \mlopsFrameContext{v65-op-bundle}
 \begin{frame}[label=v65-op-bundle]{What to Transfer Before Disconnecting a Site}
-\courseIntro{Before disconnecting a site, inventory everything needed to install, run, verify and update the service.}
+\courseIntro{A disconnected site needs local access to every dependency required to install, run, verify and update the service.}
 \begingroup
 \begin{trainingflowrow}[standard]
 \trainingflowcard{1 Inventory}{Images, charts, wheels, model weights, scanner databases, Terraform providers, OS and driver packages.}
@@ -68,7 +68,7 @@ image: nvcr.io/nvidia/tritonserver@sha256:...
 
 \mlopsFrameContext{v65-op-operate}
 \begin{frame}[label=v65-op-operate]{Operating a Disconnected ML Platform}
-\courseIntro{Identify every operation that assumes internet access and assign a local replacement before the site goes live.}
+\courseIntro{Each operation that depends on internet access needs a local alternative for the site to operate offline.}
 \slidetablesmall
 \begin{tabularx}{\linewidth}{@{}lYY@{}}\toprule
 \headrow \colhead{Concern} & \colhead{Online habit that breaks} & \colhead{Disconnected practice}\\ \midrule
@@ -86,7 +86,7 @@ Time and certificates & public NTP and ACME & internal time source and certifica
 
 \mlopsFrameContext{v64-code-09-d08-onprem}
 \begin{frame}[fragile,label=v64-code-09-d08-onprem]{In Code: Verifying Image Digests After Import}
-\vspace*{-2bp}\courseIntro{Verify the offline bundle before importing it, then check that the destination registry preserved each image digest.}
+\vspace*{-2bp}\courseIntro{Bundle verification checks what enters the site. Comparing image digests confirms that the destination registry preserved the images.}
 \mlopsCodeProfile{size6p3on7p2tight}
 \begin{code}[listing options app={breakatwhitespace=true},title={\file{platform/airgap/load.py}}]{python}
     bad = [f for f, h in man["files"].items() if not (b / f).exists() or sha256(b / f) != h]

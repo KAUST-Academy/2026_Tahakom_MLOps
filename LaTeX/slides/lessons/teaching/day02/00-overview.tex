@@ -31,7 +31,7 @@
 
 \begin{frame}[label=v56-intro-pipeline-contract]{What a Pipeline Must Publish for Each Data Interval}
 \begin{referencecanvas}
-\refineLead{Record what arrived, what passed validation and which version downstream jobs may use.}
+\refineLead{A pipeline’s record of arrivals, validation results and approved versions tells downstream jobs which data they can safely use.}
 \refineBox{card0}{0.000}{0.700}{4.560}{2.410}{dgIce}{\inlineStepTitle{1}{Identify source work}}{For the January 15 interval, record the source snapshot, the 100,000 input records and transformation revision a91f2c.}
 \refineBox{card1}{5.020}{0.700}{4.560}{2.410}{dgLilac}{\inlineStepTitle{2}{Validate and publish}}{Quarantine 250 invalid rows. Publish the remaining 99,750 only if the contract allows partial acceptance.}
 \draw[refine arrow] (card0.east) -- (card1.west);

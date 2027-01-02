@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.6
+# Tahakom MLOps course v6.7
 """Offline regression tests. Run from Code/ with unittest discovery."""
 
 import json

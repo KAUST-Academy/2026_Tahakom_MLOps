@@ -3,19 +3,19 @@
 \subsection{Optimization in Practice}
 \mlopsFrameContext{v64-d06-order}
 \begin{frame}[label=v64-d06-order]{Which Inference Optimization to Try First}
-\courseIntro{Identify the bottleneck, then choose a change whose effect on performance and model quality you can measure.}
+\courseIntro{An effective optimization reduces a measured bottleneck while keeping model quality within agreed limits.}
 \slidetablesmall
 \begin{tabularx}{\linewidth}{@{}rlYl@{}}\toprule
 \headrow \colhead{\#} & \colhead{Lever} & \colhead{Typical effect and risk} & \colhead{Gate}\\ \midrule
-1 & Measure and profile & finds the real bottleneck (I/O, tokenizer, queue) before touching the model & benchmark contract\\
-\lightrow 2 & Serving configuration & measure throughput and tail latency across batch sizes and instance counts & output checks and latency SLO\\
-3 & Runtime and graph & ORT or TensorRT, fused kernels, engine cache: lower latency, cold-start risk & output parity\\
-\lightrow 4 & Precision & check FP16/BF16 support and quality. Calibrate static scales on representative inputs. Measure dynamic scaling overhead. & per-item agreement\\
-5 & Model architecture & distillation, pruning, a smaller model: largest gains, needs retraining & full evaluation\\
+1 & Measure and profile & Profiling shows whether I/O, tokenization or queueing limits performance. & Benchmark contract\\
+\lightrow 2 & Serving configuration & Batch size and instance count affect throughput and tail latency. & Output checks and latency SLO\\
+3 & Runtime and graph & ONNX Runtime, TensorRT and kernel fusion can reduce latency. Engine initialization can delay startup. & Output parity\\
+\lightrow 4 & Precision & FP16/BF16 require hardware support and quality checks. Quantization may require calibration for static scales or add runtime overhead for dynamic scaling. & Per-item agreement\\
+5 & Model architecture & Distillation, pruning or a smaller model can yield large gains and may require retraining or fine-tuning. & Full evaluation\\
 \bottomrule
 \end{tabularx}
 \vspace{\mlopsGapBlock}
-\trainingband{Rule}{Go down the list only while the measured bottleneck is still the model; stop when the SLO and cost targets are met.}
+\trainingband{Rule}{After each optimization, measure performance again. Address the remaining bottleneck until latency, quality and cost targets are met.}
 \end{frame}
 
 \mlopsFrameContext{v64-d06-worked}

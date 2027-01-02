@@ -143,7 +143,7 @@
 \mlopsFrameContext{v7-day02-core-052}
 
 \begin{frame}[label=v7-day02-core-052]{Matching Ingestion to Freshness Requirements}
-\courseIntro{Start with the longest delay the application can tolerate, then choose how often to process incoming events.}
+\courseIntro{The longest delay an application can tolerate determines how frequently incoming events need processing.}
 \begin{mlfigure}
 \begin{tikzpicture}[node distance=2.2mm, font=\sffamily\scriptsize]
   \node[layer, minimum width=104mm] (l4) {continuous / event-at-a-time - Flink; Spark RTM (stateless): sub-second decisions};
@@ -169,63 +169,66 @@
 \begin{frame}[label=v7-day02-core-053]{Capturing Source Data Changes}
 \begin{referencecanvas}
 \refineLead{Change data capture (CDC) combines an initial snapshot with an ordered stream of changes for each key.}
-\refineBox{card0}{0.000}{0.750}{4.560}{1.870}{dgIce}{\inlineStepTitle{1}{Snapshot and handoff}}{Read a consistent snapshot and keep the connector checkpoint for resuming the change log.}
-\refineBox{card1}{5.020}{0.750}{4.560}{1.870}{dgLilac}{\inlineStepTitle{2}{Publish changes}}{Include the key, operation, source position and schema ID. Preserve order for each key.}
+\refineBox{card0}{0.000}{0.510}{4.560}{1.880}{dgIce}{\inlineStepTitle{1}{Snapshot and handoff}}{Read a consistent snapshot and keep the connector checkpoint for resuming the change log.}
+\refineBox{card1}{5.020}{0.510}{4.560}{1.880}{dgLilac}{\inlineStepTitle{2}{Publish changes}}{Include the key, operation, source position and schema ID. Preserve order for each key.}
 \draw[refine arrow] (card0.east) -- (card1.west);
-\refineBox{card2}{10.040}{0.750}{4.560}{1.870}{dgMint}{\inlineStepTitle{3}{Apply and recover}}{Apply updates and deletes. Keep the last position for each key, even after deletion.}
+\refineBox{card2}{10.040}{0.510}{4.560}{1.880}{dgMint}{\inlineStepTitle{3}{Apply and recover}}{Apply each change and remember its log position for that key. Retain this position after deletion to reject older updates during replay.}
 \draw[refine arrow] (card1.east) -- (card2.west);
+\begin{scope}[shift={(0,-0.30)}]
 \fill[refSkyPale] (0.000,3.120) rectangle +(3.859,0.436);
 \node[inner sep=0pt,font=\refineBodyFont\bfseries,text=refMuted] at (1.932,3.340) {Operation};
-\fill[refSkyPale] (3.865,3.120) rectangle +(1.712,0.436);
-\node[inner sep=0pt,font=\refineBodyFont\bfseries,text=refMuted] at (4.724,3.340) {Key};
-\fill[refSkyPale] (5.582,3.120) rectangle +(2.570,0.436);
-\node[inner sep=0pt,font=\refineBodyFont\bfseries,text=refMuted] at (6.871,3.340) {Position};
-\fill[refSkyPale] (8.159,3.120) rectangle +(2.141,0.436);
-\node[inner sep=0pt,font=\refineBodyFont\bfseries,text=refMuted] at (9.232,3.340) {Value};
+\fill[refSkyPale] (3.865,3.120) rectangle +(1.512,0.436);
+\node[inner sep=0pt,font=\refineBodyFont\bfseries,text=refMuted] at (4.624,3.340) {Key};
+\fill[refSkyPale] (5.382,3.120) rectangle +(2.970,0.436);
+\node[inner sep=0pt,font=\refineBodyFont\bfseries,text=refMuted] at (6.871,3.340) {Source log position};
+\fill[refSkyPale] (8.359,3.120) rectangle +(1.941,0.436);
+\node[inner sep=0pt,font=\refineBodyFont\bfseries,text=refMuted] at (9.332,3.340) {Value};
 \fill[refSkyPale] (10.306,3.120) rectangle +(4.288,0.436);
-\node[inner sep=0pt,font=\refineBodyFont\bfseries,text=refMuted] at (12.453,3.340) {Sink action};
+\node[inner sep=0pt,font=\refineBodyFont\bfseries,text=refMuted] at (12.453,3.340) {Destination action};
 \fill[dgCloud!70] (0.000,3.560) rectangle +(3.859,0.436);
 \node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (1.932,3.780) {Snapshot};
-\fill[dgCloud!70] (3.865,3.560) rectangle +(1.712,0.436);
-\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (4.724,3.780) {42};
-\fill[dgCloud!70] (5.582,3.560) rectangle +(2.570,0.436);
+\fill[dgCloud!70] (3.865,3.560) rectangle +(1.512,0.436);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (4.624,3.780) {42};
+\fill[dgCloud!70] (5.382,3.560) rectangle +(2.970,0.436);
 \node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (6.871,3.780) {L09};
-\fill[dgCloud!70] (8.159,3.560) rectangle +(2.141,0.436);
-\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (9.232,3.780) {10};
+\fill[dgCloud!70] (8.359,3.560) rectangle +(1.941,0.436);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (9.332,3.780) {10};
 \fill[dgCloud!70] (10.306,3.560) rectangle +(4.288,0.436);
 \node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (12.453,3.780) {Insert};
 \fill[dgCloud!35] (0.000,4.000) rectangle +(3.859,0.436);
 \node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (1.932,4.220) {Update};
-\fill[dgCloud!35] (3.865,4.000) rectangle +(1.712,0.436);
-\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (4.724,4.220) {42};
-\fill[dgCloud!35] (5.582,4.000) rectangle +(2.570,0.436);
+\fill[dgCloud!35] (3.865,4.000) rectangle +(1.512,0.436);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (4.624,4.220) {42};
+\fill[dgCloud!35] (5.382,4.000) rectangle +(2.970,0.436);
 \node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (6.871,4.220) {L10};
-\fill[dgCloud!35] (8.159,4.000) rectangle +(2.141,0.436);
-\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (9.232,4.220) {15};
+\fill[dgCloud!35] (8.359,4.000) rectangle +(1.941,0.436);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (9.332,4.220) {15};
 \fill[dgCloud!35] (10.306,4.000) rectangle +(4.288,0.436);
 \node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (12.453,4.220) {Update};
 \fill[dgCloud!70] (0.000,4.440) rectangle +(3.859,0.436);
 \node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (1.932,4.660) {Delete};
-\fill[dgCloud!70] (3.865,4.440) rectangle +(1.712,0.436);
-\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (4.724,4.660) {42};
-\fill[dgCloud!70] (5.582,4.440) rectangle +(2.570,0.436);
+\fill[dgCloud!70] (3.865,4.440) rectangle +(1.512,0.436);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (4.624,4.660) {42};
+\fill[dgCloud!70] (5.382,4.440) rectangle +(2.970,0.436);
 \node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (6.871,4.660) {L11};
-\fill[dgCloud!70] (8.159,4.440) rectangle +(2.141,0.436);
-\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (9.232,4.660) {None};
+\fill[dgCloud!70] (8.359,4.440) rectangle +(1.941,0.436);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (9.332,4.660) {None};
 \fill[dgCloud!70] (10.306,4.440) rectangle +(4.288,0.436);
 \node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (12.453,4.660) {Remove key};
 \fill[dgCloud!35] (0.000,4.880) rectangle +(3.859,0.436);
 \node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (1.932,5.100) {Replayed update};
-\fill[dgCloud!35] (3.865,4.880) rectangle +(1.712,0.436);
-\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (4.724,5.100) {42};
-\fill[dgCloud!35] (5.582,4.880) rectangle +(2.570,0.436);
+\fill[dgCloud!35] (3.865,4.880) rectangle +(1.512,0.436);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (4.624,5.100) {42};
+\fill[dgCloud!35] (5.382,4.880) rectangle +(2.970,0.436);
 \node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (6.871,5.100) {L10};
-\fill[dgCloud!35] (8.159,4.880) rectangle +(2.141,0.436);
-\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (9.232,5.100) {15};
+\fill[dgCloud!35] (8.359,4.880) rectangle +(1.941,0.436);
+\node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (9.332,5.100) {15};
 \fill[dgCloud!35] (10.306,4.880) rectangle +(4.288,0.436);
 \node[inner sep=0pt,font=\refineBodyFont,text=refMuted] at (12.453,5.100) {Ignore stale update};
-\fill[brandaccent!13,rounded corners=2pt] (0,5.590) rectangle +(14.6,0.860);
-\node[font=\refineBodyFont,text=dgInk,align=flush left,text width=14.16cm,inner sep=0pt] at (7.3,6.020) {\textbf{Replay}\quad L10 precedes L11, so the deleted record stays absent. A database delete records the change. A Kafka tombstone supports log compaction.};
+\end{scope}
+\fill[brandaccent!13,rounded corners=2pt] (0,5.150) rectangle +(14.6,1.370);
+\node[font=\refineBodyFont,text=dgInk,align=flush left,text width=14.16cm,inner sep=0pt] at (7.3,5.835) {\textbf{Replay protection}\quad The destination remembers that key 42 was deleted at L11. When the earlier update at L10 arrives again, the destination ignores it to prevent the deleted record from being recreated.\\[1.5pt]
+\textbf{Kafka tombstone}\quad After reporting the deletion, Debezium can publish key 42 with a \texttt{null} value. This allows Kafka to remove older records for that key during log compaction.};
 \canvasSource{Source: \href{https://debezium.io/documentation/reference/stable/connectors/postgresql.html}{Debezium event and snapshot semantics}}
 \end{referencecanvas}
 \end{frame}
@@ -233,13 +236,13 @@
 \mlopsFrameContext{v7-day02-core-054}
 
 \begin{frame}[label=v7-day02-core-054]{Preventing Duplicate Writes During Stream Replay}
-\courseIntro{Prevent replay duplicates by coordinating source offsets, checkpoints and sink writes.}
+\courseIntro{Coordinating source offsets, checkpoints and sink writes\hfil\break helps prevent duplicate outputs when a stream is replayed.}
 \renewcommand{\mlopsFigureMaxHeight}{153bp}\begin{mlfigure}
 \begin{tikzpicture}[node distance=4mm and 11mm, font=\sffamily\scriptsize]
   \node[queue,inner ysep=3.5pt,path picture={\foreach \i in {1,...,4}{\draw[mlAmber!85!black,line width=.5pt] ([xshift=\i*3.2mm-8mm]path picture bounding box.south) -- ++(0,.7mm);}}, wide] (kafka) {Kafka topic\\replayable offsets};
   \node[comp, right=of kafka, wide] (job) {streaming job\\deterministic transform};
   \node[storage, right=of job, wide] (table) {Delta / Iceberg table\\transactional commit};
-  \node[db, below=11mm of job] (chk) {checkpoint:\\offsets + commit log};
+  \node[db, below=7.8mm of job] (chk) {checkpoint:\\offsets + commit log};
   \node[bad, left=of chk, wide] (del) {checkpoint deleted};
   \draw[flow] (kafka) -- (job);
   \draw[flow] (job) -- (table);
@@ -249,7 +252,7 @@
 \end{tikzpicture}
 \end{mlfigure}
 \begin{itemize}
-  \item Within Kafka, commit output records and consumed offsets in one transaction. Consumers use \inlinecode{read\_committed} to skip aborted records. For external sinks, use idempotent writes or coordinated transactions.
+  \item Kafka can commit output and consumed offsets in one transaction. Consumers use \inlinecode{read\_committed} to skip aborted records. For external sinks, use idempotent writes or coordinated transactions.
   \item Flink coordinates checkpoints with sinks. Spark resumes from checkpointed offsets.
   \item Without a checkpoint, Spark defaults to Kafka’s \inlinecode{latest} and may skip data. Using \inlinecode{earliest} can replay it.
 \end{itemize}

@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.6
+# Tahakom MLOps course v6.7
 # Sensor metadata for event messages. Camera ids are opaque; no location text.
 [sensor0]
 enable=1

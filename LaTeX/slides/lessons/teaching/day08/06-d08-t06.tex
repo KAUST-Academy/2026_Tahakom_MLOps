@@ -9,7 +9,7 @@
 \mlopsFrameContext{v7-day08-core-306}
 
 \begin{frame}[label=v7-day08-core-306]{Calculating End-to-End Availability}
-\courseIntro{Translate the availability target into allowable downtime before deciding how much of that budget each dependency can consume.}
+\courseIntro{A time-based availability target sets a downtime budget that the service and its dependencies must share.}
 \slidetablesmall
 \begin{tabularx}{\linewidth}{@{}lYYY@{}}\toprule
 \headrow \colhead{Availability} & \colhead{Per year} & \colhead{Per 90 days} & \colhead{Per 30 days}\\ \midrule
@@ -47,7 +47,7 @@ Gateway 99.99\,\% \(\rightarrow\) router 99.99\,\% \(\rightarrow\) model tier 99
 \mlopsFrameContext{v7-day08-core-308}
 
 \begin{frame}[label=v7-day08-core-308]{Designing Regional and Zonal Redundancy}
-\compactIntro{Trace what happens when a zone or region fails to see which requests can continue and which data must be restored.}
+\compactIntro{A zone or region failure reveals which requests can continue and which data must be restored.}
 \renewcommand{\mlopsFigureMaxHeight}{142bp}\begin{mlfigure}[0.73]%
 \begin{tikzpicture}[node distance=4mm and 6mm, font=\sffamily\scriptsize,every node/.append style={execute at begin node={\fontsize{9bp}{9.3bp}\selectfont}}]
   \node[svc, wide] (gslb) {global steering\\anycast / DNS / GSLB};
@@ -94,7 +94,7 @@ Gateway 99.99\,\% \(\rightarrow\) router 99.99\,\% \(\rightarrow\) model tier 99
 \begingroup
 \overviewstyle
 \trainingfontprofile{dense-card}
-\def\trainingfont{\fontsize{6.8bp}{7.8bp}\selectfont}\def\mlopsOverviewSidePadding{4pt}\def\mlopsBandVerticalPadding{1.6pt}\def\mlopsOverviewTopPadding{2pt}\compactIntro{Set separate limits for acceptable data loss and time to restore service. Check how much event history is available for replay.}
+\def\trainingfont{\fontsize{6.8bp}{7.8bp}\selectfont}\def\mlopsOverviewSidePadding{4pt}\def\mlopsBandVerticalPadding{1.6pt}\def\mlopsOverviewTopPadding{2pt}\compactIntro{Recovery plans set separate limits for data loss and restoration time. Available event history determines how much work can be replayed.}
 \begin{traininggrid}{3}
 \trainingcard[65bp]{Recovery point objective (RPO)}{Set the maximum acceptable data-loss interval per asset and failure scenario. Test which backup or checkpoint at the recovery site gives you the most recent restorable data.}
 \trainingcard[65bp]{Recovery time objective (RTO)}{Set the maximum restoration delay. Include detection, failover, provisioning, replay, model warmup, and service validation.}
@@ -141,7 +141,7 @@ Gateway 99.99\,\% \(\rightarrow\) router 99.99\,\% \(\rightarrow\) model tier 99
 
 \begin{frame}[label=v7-day08-core-309]{Model Service Recovery Decisions}
 \begin{referencecanvas}
-\node[ref text,font=\refBody,text=refInk] at (0,0) {Match the response to the fault so a health check does not make the outage worse by repeatedly restarting workers.};
+\node[ref text,font=\refBody,text=refInk] at (0,0) {A health check can worsen an outage if it repeatedly restarts workers for a fault that a restart cannot resolve.};
 \refineBox{load}{0}{1.28}{4.3}{2.55}{dgLilac}{Startup probe}{Slow startup. Allow time for model loading. Readiness and liveness probes begin after startup succeeds. Keep traffic off the replica until it is ready.}
 \refineBox{dependency}{5.15}{1.28}{4.3}{2.55}{dgLilac}{Readiness probe}{A required dependency fails. If the service cannot handle requests, mark it unready and use the approved fallback. Restarts add cold starts and cannot fix the dependency.}
 \refineBox{stuck}{10.3}{1.28}{4.3}{2.55}{refRosePale}{Liveness probe}{Stuck process. Repeated probe failures can restart the container in the same Pod. Limit restart loops and check model loading, warmup and readiness before serving.}
@@ -173,7 +173,7 @@ Gateway 99.99\,\% \(\rightarrow\) router 99.99\,\% \(\rightarrow\) model tier 99
 \mlopsFrameContext{v7-day08-core-310}
 
 \begin{frame}[label=v7-day08-core-310]{Choosing How to Handle Dependency Failures}
-\courseIntro{Choose a resilience pattern according to how a dependency fails and how long the caller can wait.}
+\courseIntro{The right resilience pattern depends on how the dependency fails and how long the caller can wait.}
 \slidetablesmall
 \begin{tabularx}{\linewidth}{@{}lYY@{}}\toprule
 \headrow \colhead{Pattern} & \colhead{Mechanism and defaults} & \colhead{Rule for ML}\\ \midrule
@@ -191,7 +191,7 @@ Outlier detection & 5 consecutive 5xx, 10\,s interval, 30\,s ejection, 10\,\% ma
 \mlopsFrameContext{v7-day08-core-311}
 
 \begin{frame}[label=v7-day08-core-311]{Shedding Excess Load Before Latency Spikes}
-\courseIntro{Decide which requests to defer or reject before an overloaded queue threatens deadlines for all users.}
+\courseIntro{Deferring or rejecting selected requests during overload can protect deadlines for the remaining users.}
 \begin{itemize}
   \item Admission control: bounded queues per model, per-tenant token buckets, 429/503 with \inlinecode{Retry-After}
   \item Priority shedding drops shadow and batch traffic before user traffic
@@ -210,7 +210,8 @@ Stateless tiers are only as available as the stateful ones behind them: feature 
 \begin{frame}[label=v56-zonal-failover-capacity]{Zonal Failover Capacity Example}
 \begin{referencecanvas}
 \hyphenpenalty=10000\relax
-\refineLead{Illustrative design: peak demand is 450 requests/s and each ready replica sustains 100 requests/s within the agreed latency target.}
+\refineLead{If one zone fails, the remaining zones must still have enough capacity to serve peak demand.}
+\node[ref text,font=\refineBodyFont,text=refMuted] at (0,.38) {\adjustbox{max width=14.6cm}{\textbf{Example}\quad Peak demand is 450 requests/s. Each ready replica serves 100 requests/s within the latency target.}};
 \path[fill=refSkyPale] (0,1.1) rectangle (14.6,1.72);
 \node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.860cm] at (0.170,1.28) {Uniform placement};
 \node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=4.910cm] at (3.370,1.28) {Normal ready capacity};

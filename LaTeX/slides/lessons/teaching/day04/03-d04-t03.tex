@@ -11,7 +11,7 @@
 \begin{frame}[label=v7-day04-core-135]{Designing the ML Test Pyramid}
 \begingroup
 \overviewstyle
-\overviewlead{Run fast, low-cost tests before integration and hardware tests. Keep the results from each layer of the ML test pyramid.}
+\overviewlead{Fast, low-cost tests catch failures before expensive integration and hardware tests run. Each layer contributes evidence about the release.}
 \begin{coursevisual}[small]{2}
 \def\mlopsVisualWidth{6.45cm}
 \visualnode{a4}{(3.675,0)}{4 Production evidence}{Use shadow and canary results to check how the complete service behaves under production traffic.}
@@ -29,7 +29,7 @@
 
 \begin{frame}[label=v7-day04-core-136]{Assessing the ML Test Score}
 \begingroup\overviewstyle
-\overviewlead{Use the ML Test Score to find gaps in production readiness and assign someone to close each gap.}
+\overviewlead{The ML Test Score highlights gaps in production readiness and helps teams assign responsibility for closing them.}
 \trainingledger[dense]{
 \rowcolor{mlBg}
 \trainingrowlabel{Original rubric} & 28 tests cover data/features, model development, infrastructure and monitoring. Each test scores 0 for missing evidence, 0.5 for documented manual execution or 1 for repeated automation.\\[\mlopsLedgerGap]
@@ -95,7 +95,7 @@
 
 \begin{frame}[label=v7-day04-core-138]{CheckList Sentiment Regression Example}
 \begin{referencecanvas}
-\refineLead{Before release, specify how each change to the input text should affect the model's prediction.}
+\refineLead{A behavioral test defines how a model’s prediction should respond to a specific change in the input text.}
 \refineBox{mft}{0}{1.1}{4.3}{2.25}{dgIce}{MFT case}{Input: ``The service was not good.''\par\smallskip Expected: negative sentiment. A focused negation example tests a required capability.}
 \refineBox{inv}{5.15}{1.1}{4.3}{2.25}{dgMint}{INV case}{Compare ``The service was good.'' with its approved punctuation-only rewrite.\par\smallskip Expected: preserve the positive label within the stated tolerance.}
 \refineBox{dir}{10.3}{1.1}{4.3}{2.25}{dgMint}{DIR case}{Change ``The service was good.'' to ``The service was bad.''\par\smallskip Expected: the positive-sentiment score decreases under this task contract.}
@@ -112,7 +112,7 @@
 \begin{frame}[label=v30-intro-pytest]{Running Automated Tests with pytest}
 \lefthyphenmin=3\relax\righthyphenmin=3\relax\uchyph=0\relax
 \begin{referencecanvas}
-\toolLead{Use pytest to check that ML code handles known inputs correctly and reports failures before release.}
+\toolLead{Automated pytest checks show whether ML code handles known inputs correctly before release.}
 \toolNode{n0}{0.0}{1.35}{4.467}{1.65}{dgLilac}{Arrange fixtures}{Create controlled inputs, services or test doubles}
 \toolNode{n1}{5.067}{1.35}{4.467}{1.65}{dgLilac}{Execute assertions}{Exercise transformations, APIs and integration behavior}
 \toolNode{n2}{10.133}{1.35}{4.467}{1.65}{dgMint}{Report in CI}{Expose failures before candidate promotion}
@@ -151,7 +151,7 @@
 \mlopsFrameContext{v7-day04-core-143}
 
 \begin{frame}[label=v7-day04-core-143]{Validating Data Across CI and Pipelines}
-\courseIntro{Test the rules in CI and apply them to incoming data so invalid records cannot silently reach training.}
+\courseIntro{CI tests verify validation rules. Applying those rules to incoming records helps keep invalid data out of training.}
 \begin{itemize}
   \item Types, ranges, null rates, category sets, referential integrity, freshness
   \item Distribution distance to the last \emph{approved} training set: PSI, KS, JS
@@ -168,7 +168,7 @@ If two PRs use different evaluation sets, a change in test data can look like a 
 
 \mlopsFrameContext{v64-code-03-d04-t03}
 \begin{frame}[fragile,label=v64-code-03-d04-t03]{In Code: Setting Model Acceptance Criteria}
-\courseIntro{Agree on the conditions for accepting a candidate before examining its results.}
+\courseIntro{The team sets acceptance criteria before evaluation.\hfil\break The candidate’s results determine whether it passes.}
 \mlopsCodeProfile{size7on8}
 \begin{code}[title={\file{labs/C03.2-candidate-evaluation/gate/acceptance\_rule.yaml}}]{yaml}
 # The written acceptance rule for promoting an intent-model candidate.

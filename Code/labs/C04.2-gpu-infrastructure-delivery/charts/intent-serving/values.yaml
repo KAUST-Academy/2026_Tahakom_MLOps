@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.6
+# Tahakom MLOps course v6.7
 # Every field below is checked by values.schema.json: a typo or a tag fails `helm lint`.
 mode: deployment            # deployment | kserve
 

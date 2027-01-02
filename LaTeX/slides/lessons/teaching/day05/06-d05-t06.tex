@@ -9,7 +9,8 @@
 \mlopsFrameContext{v7-day05-restored-064}
 
 \begin{frame}[label=v7-day05-restored-064]{Increasing Throughput with Dynamic Batching}
-\courseIntro{An available instance starts a batch when four requests are queued or the oldest has waited 2 ms. A busy instance can delay execution further.}
+\courseIntro{Dynamic batching combines compatible requests to improve throughput while limiting the wait for a batch.}
+{\sffamily\fontsize{7.4bp}{8.8bp}\selectfont\color{refMuted}\raggedright\noindent\textbf{Example}\quad An idle instance starts a batch at four queued requests or when the oldest has waited 2 ms. Busy instances may start later.\par}\vspace{2bp}
 \begin{mlfigure}[0.92]
 \begin{tikzpicture}[x=1.05cm,y=1cm,font=\sffamily\scriptsize]
   \draw[timeline,-{Stealth[length=2mm]}] (0,0)--(11.6,0) node[right,lbl dark]{ms};
@@ -43,13 +44,13 @@
 \begin{frame}[label=v7-day05-restored-067]{Configuring Inference Instances and Shapes}
 \begingroup
 \overviewstyle
-\overviewlead{When tuning concurrent inference, vary the number of model instances and the input tensor shapes. Measure how much work overlaps and where resources run out.}
+\overviewlead{Model instance counts and tensor shapes affect inference concurrency.\hfil\break Execution timelines and resource measurements help identify the bottleneck.}
 
 \begingroup
 \trainingcompactcode
 \begin{traininggrid}{3}
 \trainingcard[\mlopsCardTallHeight]{Overlapping execution}{\inlinecode{instance\_group.count > 1} allows concurrent execution. Profile the timeline to see if copies and kernels overlap.}
-\trainingcard[\mlopsCardTallHeight]{Instance count limits}{Returns diminish beyond roughly two to four instances per GPU - measure, do not assume}
+\trainingcard[\mlopsCardTallHeight]{Instance count limits}{Additional instances help only while the GPU has spare capacity. Benchmark instance counts under the target load and compare throughput and tail latency.}
 \trainingcard[\mlopsCardTallHeight]{Variable length shapes}{Bucket inputs by length. Use \inlinecode{allow\_ragged\_batch} only if the model and backend can interpret packed inputs and sequence boundaries.}
 \end{traininggrid}
 \endgroup
@@ -63,7 +64,7 @@
 \begin{frame}[label=v7-day05-core-194]{Serving Stateful Prediction Sequences}
 \begingroup
 \overviewstyle
-\overviewlead{Track which requests belong to each sequence and when that sequence ends. Keep its model state isolated from other callers.}
+\overviewlead{Sequence identifiers and end markers help the server keep each sequence’s model state separate and release it at the right time.}
 \begin{trainingflowrow}[standard]
 \trainingflowcard{1 Identify sequence}{A sequence identity links requests that share model state.}
 \trainingflowcard{2 Define lifecycle}{Define start, continue, end, and timeout behavior.}
@@ -78,7 +79,7 @@
 \begin{frame}[label=v7-day05-core-195]{Batching Requests Without Mixing Sequence State}
 \begingroup
 \overviewstyle
-\overviewlead{Batch only compatible requests, keep each sequence's state separate, and match each output to the correct request.}
+\overviewlead{Correct batching combines compatible requests, isolates sequence state and returns each output to its original caller.}
 \begin{traininggrid}{2}
 \trainingcard[\mlopsCardGridHeight]{Sequence isolation}{Use the sequence ID to look up the correct state for each request.}
 \trainingcard[\mlopsCardGridHeight]{Safe batches}{Check that the runtime can process the requested input shapes together.}
@@ -149,7 +150,7 @@
 \begin{frame}[label=v7-day05-restored-070]{Prioritizing Requests and Shedding Overload}
 \begingroup
 \overviewstyle
-\overviewlead{When the service is overloaded, use deadlines and priorities to decide which requests to queue or reject.}
+\overviewlead{During overload, deadlines and priorities help determine\hfil\break which requests can wait and which must be rejected.}
 \trainingledger[dense]{
 \rowcolor{mlBg}
 \trainingrowlabel{Priority} & \inlinecode{priority\_levels} plus a per-request \inlinecode{priority}: tier-1 traffic jumps the shared queue\\[\mlopsLedgerGap]
@@ -170,7 +171,7 @@
 \begin{frame}[fragile,label=v7-day05-core-196]{Benchmarking Changes to Model Serving Settings}
 \begingroup
 \overviewstyle
-\overviewlead{For each tuning change, run two tests. Vary client concurrency in one and set a fixed request arrival rate in the other. Record enough detail to reproduce both tests.}
+\overviewlead{A concurrency test limits requests in flight. A fixed-rate test shows how the same configuration handles a specified arrival rate. Repeating both tests requires a record of the configuration and load settings for each change.}
 \small
 \begin{columns}[T,onlytextwidth]
 \column{0.317\textwidth}

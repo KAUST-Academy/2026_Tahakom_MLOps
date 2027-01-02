@@ -28,7 +28,7 @@ On-call engineers need to limit harm before they know the root cause. Approve, w
 \mlopsFrameContext{v7-day09-restored-076}
 
 \begin{frame}[label=v7-day09-restored-076]{Defining Which Requests Count Toward an SLO}
-\courseIntro{Decide which events count and which outcomes are acceptable before promising a service level.}
+\courseIntro{A service level objective depends on which events count and which outcomes qualify as successful.}
 \slidetablesmall
 \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{1.75cm}Y>{\raggedright\arraybackslash}p{1.65cm}>{\raggedright\arraybackslash}p{1.65cm}@{}}\toprule
 \headrow \colhead{Objective} & \colhead{Eligible and good events} & \colhead{Routing} & \colhead{Owner}\\ \midrule
@@ -46,7 +46,7 @@ Cost & Dollars per 1,000 valid requests, or tokens per resolved task, measured o
 
 \begin{frame}[label=v7-day09-core-356,optional]{Calculating an Error Budget from Request Counts}
 \begin{referencecanvas}
-\refineLead{Work through an example to check which events count, how to calculate the SLI, and when to respond.}
+\refineLead{The share of eligible requests that succeed gives the SLI.\hfil\break The SLO sets the allowed failures for the window, and each failure uses part of that budget.}
 \refineBox{f0}{0.000}{1.1}{4.45}{2.5}{dgIce}{\inlineStepTitle{1}{Define eligible events}}{Example: 10,000 valid inference requests in a stated window. Capacity-caused errors and timeouts remain eligible.}
 \refineBox{f1}{5.075}{1.1}{4.45}{2.5}{dgLilac}{\inlineStepTitle{2}{Count good events}}{Target: 99\% succeed within 300 ms. Observed: 9,800 good, 120 slow and 80 timeouts. SLI = 98\%.}
 \draw[refine arrow] (f0.east) -- (f1.west);
@@ -63,7 +63,7 @@ Cost & Dollars per 1,000 valid requests, or tokens per resolved task, measured o
 
 \begin{frame}[label=v7-day09-core-357]{Calculating Error Budgets and Burn Rates}
 \begingroup\overviewstyle
-\overviewlead{Express the error budget in the same units as the SLI, such as minutes for a time-based SLI or failed requests for a request-based SLI. Request counts and downtime minutes describe different objectives.}
+\overviewlead{An error budget can be expressed in minutes for a time-based indicator or in failed requests for a request-based indicator.}
 \trainingledger[dense]{
 \rowcolor{mlBg}
 \trainingrowlabel{Request budget} & At 99.9\% success and 1,000,000 eligible requests, allow 1,000 bad events. If 400 are used, 600 remain.\\[\mlopsLedgerGap]
@@ -83,7 +83,8 @@ Cost & Dollars per 1,000 valid requests, or tokens per resolved task, measured o
 \mlopsFrameContext{v7-day09-restored-078}
 
 \begin{frame}[label=v7-day09-restored-078]{Detecting SLO Burn Across Windows}
-\courseIntro{In this 30-day example, an alert fires only when the burn rate exceeds the specified threshold in both the long and short windows. A sustained burn above $6\times$ triggers a page.}\vspace{3bp}
+\courseIntro{Multiwindow alerts detect when a service consumes its error budget too quickly over both short and long periods.}
+{\sffamily\fontsize{7.4bp}{8.8bp}\selectfont\color{refMuted}\raggedright\noindent\textbf{Example}\quad In this 30-day example, an alert fires only when the burn rate exceeds the specified threshold in both the long and short windows. A sustained burn above $6\times$ triggers a page.\par}\vspace{2bp}
 \slidetablesmall
 \begin{tabular}{@{}lllll@{}}\toprule
 \headrow \colhead{Burn rate} & \colhead{Long window} & \colhead{Short window} & \colhead{Budget used} & \colhead{Action}\\ \midrule
@@ -104,7 +105,8 @@ Cost & Dollars per 1,000 valid requests, or tokens per resolved task, measured o
 \mlopsFrameContext{v7-day09-restored-079}
 
 \begin{frame}[label=v7-day09-restored-079]{When Multiwindow Burn-Rate Alerts Clear}
-\courseIntro{In this example, the shorter window in each pair determines when the alert clears after mitigation.}
+\courseIntro{After recovery, an alert can stay active until the burn rate drops below the threshold in at least one window.}
+{\sffamily\fontsize{7.4bp}{8.8bp}\selectfont\color{refMuted}\raggedright\noindent\textbf{Example}\quad In the chart, the shorter window in each pair determines when the alert clears after mitigation.\par}\vspace{2bp}
 \renewcommand{\mlopsFigureMaxHeight}{0.65\textheight}\begin{mlfigure}\begin{adjustbox}{max totalheight=0.65\textheight}%
 \mlopsReadableLabels
 \begin{tikzpicture}
@@ -141,7 +143,7 @@ Cost & Dollars per 1,000 valid requests, or tokens per resolved task, measured o
 \mlopsFrameContext{v7-day09-restored-081}
 
 \begin{frame}[label=v7-day09-restored-081]{Enforcing Policies Against Error Budgets}
-\courseIntro{Decide in advance which releases to pause if the service exhausts its error budget.}
+\courseIntro{An error budget policy specifies which releases pause when the service exhausts its budget.}
 \begin{bestpractice}
 Once the error budget is exhausted, suspend automatic promotion of retrained models, keep canary traffic shares unchanged, defer feature-pipeline changes, and focus engineering work on reliability. The document names who can override it - in writing - and how the weekly SLO review runs.
 \end{bestpractice}
@@ -152,7 +154,8 @@ SLOs on GPU utilization; paging on drift scores; 100\,\% quality targets; alerts
 
 \mlopsFrameContext{v64-code-07-d09-t07}
 \begin{frame}[fragile,label=v64-code-07-d09-t07]{In Code: Multiwindow Burn-Rate Alerts}
-\courseIntro{The lab uses a 28-day budget and a ticket for sustained burn above $6\times$. The previous 30-day policy pages at that level.}
+\courseIntro{Burn-rate rules determine when rapid error budget consumption triggers a ticket or an urgent page.}
+{\sffamily\fontsize{7.4bp}{8.8bp}\selectfont\color{refMuted}\raggedright\noindent\textbf{Lab}\quad Under the 28-day policy in this lab, a sustained burn rate above $6\times$ triggers a ticket. The earlier 30-day policy triggers an on-call alert at the same rate.\par}\vspace{2bp}
 \mlopsCodeProfile{size6p6on7p6}
 \begin{code}[title={\file{labs/C09.2-incident-response/alerts/slo-alerts.yaml}}]{yamlExpr}
 - alert: IntentErrorBudgetBurnFast

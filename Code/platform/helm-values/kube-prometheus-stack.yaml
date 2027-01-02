@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.6
+# Tahakom MLOps course v6.7
 # Small-footprint monitoring stack for one team cluster.
 prometheus:
   prometheusSpec:

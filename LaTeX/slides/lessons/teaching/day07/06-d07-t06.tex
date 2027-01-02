@@ -9,7 +9,7 @@
 \mlopsFrameContext{v7-day07-restored-057}
 
 \begin{frame}[label=v7-day07-restored-057]{Identifying Multi-GPU Serving Requirements}
-\courseIntro{Identify whether weights, active requests or latency limits are driving the need for more GPUs.}
+\courseIntro{A service may need more GPUs to fit model weights, handle concurrent requests or meet latency targets.}
 \begin{enumerate}
   \item \emphk{The weights do not fit} $\rightarrow$ shard with tensor or pipeline parallelism, or quantize
   \item \emphk{The KV pool or concurrency is insufficient} $\rightarrow$ replicate with data parallelism, or disaggregate
@@ -24,7 +24,7 @@ Exhaust single-GPU levers first - quantization, KV quantization, offloading - be
 
 \begin{frame}[label=v7-day07-restored-058]{Choosing a Distributed LLM Serving Strategy}
 \begin{referencecanvas}
-\refineLead{Identify the bottleneck first. Add distributed communication and recovery mechanisms only when measurements justify their cost.}
+\refineLead{Distributed inference adds communication and recovery costs. Measurements show whether the performance gain justifies them.}
 \def\refineBodyFont{\sffamily\fontsize{7bp}{8.0bp}\selectfont}
 \refineBox{fit}{0}{1.1}{4.3}{2.1}{dgIce}{Weights exceed capacity}{Consider TP across fast links or PP across layer stages. Inspect the resulting latency, memory layout and topology.}
 \refineBox{demand}{5.15}{1.1}{4.3}{2.1}{dgIce}{Requests exceed SLO capacity}{Use DP to replicate a fitting model and split requests. Each replica has its own KV-cache capacity. Specify when to add or remove replicas.}
@@ -41,7 +41,8 @@ Exhaust single-GPU levers first - quantization, KV quantization, offloading - be
 
 \begin{frame}[label=v7-day07-restored-059]{Combining Tensor and Pipeline Parallelism}
 \begin{referencecanvas}
-\refineLead{An illustrative 32-layer GQA model combines two pipeline stages with four-way tensor parallelism inside each node.}
+\refineLead{Tensor parallelism splits computations within layers across GPUs. Pipeline parallelism assigns groups of layers to different stages.}
+\node[ref text,font=\refineBodyFont,text=refMuted] at (0,.72) {\adjustbox{max width=14.6cm}{\textbf{Example}\quad A 32-layer GQA model uses two pipeline stages and four-way tensor parallelism within each node.}};
 \refineBox{stagea}{0}{1.12}{7.0}{1.9}{dgCloud}{Node A with TP4}{Pipeline stage 1 owns layers 1-16. Four GPU ranks split each layer's matrices and frequently exchange data through collectives over fast local links.}
 \refineBox{stageb}{7.6}{1.12}{7.0}{1.9}{dgCloud}{Node B with TP4}{Pipeline stage 2 owns layers 17-32. Stage-to-stage activations use point-to-point transfer. Microbatches help fill the pipeline.}
 \draw[refine arrow] (stagea.east)--(stageb.west);
@@ -72,10 +73,11 @@ Exhaust single-GPU levers first - quantization, KV quantization, offloading - be
 \begin{frame}[label=v7-day07-restored-060]{Placing a 70B Model}
 \begingroup
 \overviewstyle
-\overviewlead{Subtract weights and runtime overhead from each GPU's engine budget. Divide by KV bytes per token, then by 8,192. Round down to count full context slots.}
+\courseIntro{Model weights, runtime overhead and the KV cache for concurrent requests share the GPU memory budget.}
+{\sffamily\fontsize{7.4bp}{8.8bp}\selectfont\color{refMuted}\raggedright\noindent\textbf{Context capacity}\quad Divide the memory available for the KV cache by the memory required for one 8,192-token sequence. Round down to obtain the number of full-length sequences.\par}\vspace{4bp}
 {\mlopsfont{detail}\raggedright
 Illustrative inputs: BF16 weights 141\,GB; FP8 weights 70.5\,GB; engine budget \(u=0.90\); non-weight/non-KV reserve \(R=5\)\,GB per GPU. GB is decimal.\par}
-\slidetablesmall
+\vspace{3bp}\slidetablesmall
 \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{4.25cm}*{3}{>{\raggedright\arraybackslash}X}@{}}
 \toprule
 \headrow \colhead{Memory term} & \colhead{\shortstack[l]{TP2 BF16\\2\(\times\)80\,GB}} & \colhead{\shortstack[l]{TP4 BF16\\4\(\times\)80\,GB}} & \colhead{\shortstack[l]{FP8 weights\\1\(\times\)141\,GB H200}}\\\midrule
@@ -104,7 +106,7 @@ Ideal BF16 KV token pool & no fit & 387.6k & 156.9k\\
 \begin{frame}[label=v7-day07-restored-063,optional]{Operating Distributed Tensor Parallel Groups}
 \begingroup
 \overviewstyle
-\overviewlead{Place tensor-parallel workers where they can communicate over compatible links. If the group fails, restore the full replica.}
+\overviewlead{Tensor-parallel workers communicate during inference.\hfil\break If the group fails, the platform may need to restart the entire replica.}
 \begin{coursevisual}[dense]{1}
 \visualbar{n1}{(0,0)}{Operators}{Compatible KServe multi-node and NIM Operator paths can use LWS; the selected service and release determine the implementation.}
 \visualbar{n2}{([yshift=-\mlopsVisualBarGap]n1.south west)}{LWS group}{\emphk{LeaderWorkerSet}: one leader plus $n-1$ workers that scale, roll and fail as one group}
@@ -123,7 +125,7 @@ Ideal BF16 KV token pool & no fit & 387.6k & 156.9k\\
 \begin{frame}[fragile,label=v7-day07-restored-064,optional]{Managing Groups with LeaderWorkerSet}
 \begingroup
 \overviewstyle
-\overviewlead{The workers in a distributed replica communicate as a group. Preserve their topology when scaling or restarting the service.}
+\overviewlead{Workers in a distributed replica communicate as a group, so their communication topology matters during scaling and restarts.}
 \small
 \begin{columns}[T,onlytextwidth]
 \column{0.317\textwidth}

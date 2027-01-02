@@ -46,7 +46,7 @@
 \begin{frame}[label=v7-day09-restored-087]{Declaring Incident Severity and Roles}
 \begingroup
 \overviewstyle
-\overviewlead{Assign an incident lead, technical responders and a communications owner so the response can continue across shifts.}
+\overviewlead{Clear responsibility for leadership, technical work and communications helps incident response continue across shifts.}
 \begin{coursevisual}[dense]{3}
 \visualbar{severity}{(0,0)}{Severity}{SEV-1 critical and customer-facing; SEV-2 major impact; SEV-3 minor, needs attention now}
 \visualrow{%
@@ -67,7 +67,7 @@
 \mlopsFrameContext{v7-day09-restored-088}
 
 \begin{frame}[label=v7-day09-restored-088]{Choosing Safe Incident Mitigations}
-\courseIntro{Check that the fallback is safe for the affected workload before using it to reduce user impact.}
+\courseIntro{A fallback can reduce user impact only if it is safe for the affected workload.}
 \vspace{-1pt}\begin{coursevisual}[dense]{2}
 \visualcaption{(0,0)}{Question / Mitigation (minutes) / Precondition}
 \visualrow{%
@@ -116,9 +116,9 @@
 \mlopsFrameContext{v7-day09-restored-091}
 
 \begin{frame}[label=v7-day09-restored-091]{Documenting a Retraining Regression Postmortem}
-\courseIntro{Trace how a retrained model passed release checks and still caused incorrect declines in this illustrative incident.}
+\courseIntro{A postmortem explains how a regression escaped release checks.\hfil\break In this example, a retrained model incorrectly declined valid transactions.}
 \begin{casestudy}[PM-2026-08-14: v42 raised the false-positive rate 3$\times$ (SEV-2, illustrative)]
-Impact 09:12-11:40 UTC: 41k transactions wrongly declined (0.9\,\% of volume), support tickets +240. Detection at 09:41 by the \emphk{decline-rate guardrail} - MTTD 29 min; the SLO burn alert never fired because availability and latency were fine. Rollback started at 09:55, seven minutes after SEV declaration. Healthy v41 traffic was verified at 10:05; delayed retries and affected-transaction reconciliation ended at 11:40.
+Impact 09:12-11:40 UTC: 41k transactions wrongly declined (0.9\,\% of volume), support tickets +240. The \emphk{decline-rate guardrail} detected the incident at 09:41 UTC, 29 minutes after it began. The SLO burn alert never fired because availability and latency were fine. Rollback started at 09:55, seven minutes after SEV declaration. Healthy v41 traffic was verified at 10:05; delayed retries and affected-transaction reconciliation ended at 11:40.
 \end{casestudy}
 \begin{itemize}
   \item Root cause: feature schema v3 in training, v2 in serving - training/serving skew
@@ -131,7 +131,7 @@ Impact 09:12-11:40 UTC: 41k transactions wrongly declined (0.9\,\% of volume), s
 \mlopsFrameContext{v7-day09-restored-092}
 
 \begin{frame}[label=v7-day09-restored-092]{Responding to LLM Production Incidents}
-\courseIntro{Different LLM failures can produce similar user complaints, so use the observed signal to choose the first response.}
+\compactIntro{Different LLM failures can produce similar complaints. The observed failure signal helps responders choose the first action.}
 \begin{coursevisual}[dense]{2}
 \visualcaption{(0,0)}{Incident / Signal / First response}
 \visualrow{%
@@ -153,7 +153,7 @@ Impact 09:12-11:40 UTC: 41k transactions wrongly declined (0.9\,\% of volume), s
 \mlopsFrameContext{v7-day09-restored-093}
 
 \begin{frame}[label=v7-day09-restored-093]{Detection Times and Alert Quality}
-\courseIntro{Compare detection and recovery times by incident type to identify alerts that arrive too late or prompt no useful action.}
+\courseIntro{Detection and recovery times by incident type reveal which alerts arrive too late or fail to prompt useful action.}
 \begin{itemize}
   \item Report detection, acknowledgement, mitigation and resolution times by incident class using the same event boundaries.
   \item Track the share of incidents detected by monitoring before users report them.
@@ -169,7 +169,7 @@ Diagnosing before mitigating; rolling forward a retrain to fix a retrain; silenc
 
 \mlopsFrameContext{v64-code-08-d09-t08}
 \begin{frame}[fragile,label=v64-code-08-d09-t08]{In Code: Predicting When Alert Conditions Are Met}
-\courseIntro{Replay an error burst to find the first minute when both windows exceed their thresholds. Evaluation and delivery delays can postpone the notification.}
+\courseIntro{Replaying an error burst reveals when both windows first exceed their thresholds. Evaluation and delivery delays can postpone notification.}
 \mlopsCodeProfile{size6p45on7p6}
 \begin{code}[title={\file{labs/C09.2-incident-response/incident/predict\_alert.py}}]{python}
 def window_ratio(series: list[float], t: int, w: int) -> float:

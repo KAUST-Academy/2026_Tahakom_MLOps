@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.6
+# Tahakom MLOps course v6.7
 """Version-aware prediction cache (Redis in the cluster, in-memory LRU locally).
 
 key = H(model name, model version, tokenizer version, normalized text)

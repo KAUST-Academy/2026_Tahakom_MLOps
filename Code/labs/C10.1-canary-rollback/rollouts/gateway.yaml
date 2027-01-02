@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.6
+# Tahakom MLOps course v6.7
 # The Gateway the HTTPRoute attaches to (the same object C05.2's cluster step creates; applying both is harmless).
 # GatewayClass `eg` comes from platform/bootstrap.sh (envoy-gateway step).
 apiVersion: v1

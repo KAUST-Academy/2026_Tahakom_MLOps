@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Tahakom MLOps course v6.6
+# Tahakom MLOps course v6.7
 """Data subject request drill: find, report and erase one customer across the ML data stores.
 
     python dsr_drill.py init                         # copy the stores into data/work/x3 (the drill never edits fixtures)

@@ -29,7 +29,7 @@
 \mlopsFrameContext{v7-day03-restored-010}
 
 \begin{frame}[label=v7-day03-restored-010]{Calculating Communication Volume for Ring All-Reduce}
-\courseIntro{Track one chunk through both phases of ring all-reduce to calculate how many bytes each rank sends.}
+\courseIntro{Each rank sends one chunk per step in both phases of ring all-reduce.\hfil\break With \(N\) ranks and a message of \(S\) bytes, each chunk contains \(S/N\) bytes.}
 \begin{mlfigure}
 \begin{tikzpicture}[node distance=8mm and 14mm, font=\sffamily\scriptsize]
   \node[gpu, minimum width=16mm] (g0) {GPU 0};
@@ -47,7 +47,7 @@
 \end{tikzpicture}
 \end{mlfigure}
 \begin{itemize}
-  \item Bytes sent per rank \(= 2(N-1)/N \times S\) - receives the same amount; algorithm choice depends on message size and topology
+  \item Each rank transfers \(2(N-1)S/N\) bytes each way. Message size and topology guide algorithm choice.
   \item Supported NCCL topologies can use NVLS/SHARP; overlap communication via streams and buckets
   \item Ops: \envvar{NCCL\_DEBUG=WARN}, flight recorder; pre-flight \cmd{dcgmi diag} + \cmd{nccl-tests}
 \end{itemize}
@@ -62,7 +62,7 @@
 
 \begin{frame}[label=v7-day03-restored-006]{Sharding Training State with ZeRO}
 \begin{referencecanvas}
-\refineLead{DeepSpeed ZeRO partitions training state across data-parallel ranks; select the smallest stage that meets memory and throughput needs.}
+\refineLead{DeepSpeed ZeRO partitions training state across data-parallel ranks. The appropriate stage is the lowest one that meets memory and throughput requirements.}
 \path[fill=refSkyPale] (0,1.1) rectangle (7.6,1.7);
 \node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=1.8cm] at (0.15,1.27) {Stage};
 \node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=3.1cm] at (2.25,1.27) {Newly sharded state};
@@ -123,7 +123,7 @@
 \mlopsFrameContext{v7-day03-restored-009}
 
 \begin{frame}[label=v7-day03-restored-009]{Matching Training Parallelism to Topology}
-\courseIntro{Match the communication pattern of each parallelism strategy to the fastest links available between the participating GPUs.}
+\courseIntro{Parallelism strategies differ in how often GPUs exchange data and which links carry the most traffic.}
 \slidetablesmall
 \begin{center}
 \begin{tabular}{@{}lllll@{}}\toprule
@@ -167,7 +167,7 @@ Use DDP as the baseline if the full training state fits on each GPU. Compare FSD
 \mlopsFrameContext{v7-day03-restored-011}
 
 \begin{frame}[label=v7-day03-restored-011]{Choosing Distributed Training Precision}
-\courseIntro{Choose a training format by balancing numerical range, scaling requirements and hardware support.}
+\courseIntro{Training formats differ in numerical range, scaling requirements and hardware support.}
 \slidetablesmall
 \begin{center}
 \begin{tabular}{@{}lllll@{}}\toprule
@@ -214,7 +214,7 @@ MXFP8 & 8 & block-of-32, E4M3 & Blackwell & TE 2.18 recipe\\
 \begin{frame}[fragile,label=v7-day03-restored-016]{Launching Training Across Cluster Platforms}
 \begingroup
 \overviewstyle
-\overviewlead{Before launching distributed training, reserve capacity, configure worker rendezvous, and verify that workers can restart from valid checkpoints.}
+\overviewlead{Distributed training needs enough resources and a way for workers to find one another.\hfil\break A valid checkpoint lets them resume from saved progress.}
 \small
 \begin{columns}[T,onlytextwidth]
 \column{0.317\textwidth}
@@ -261,7 +261,7 @@ MXFP8 & 8 & block-of-32, E4M3 & Blackwell & TE 2.18 recipe\\
 \begin{frame}[label=v7-day03-restored-018]{Hardening Training for Production}
 \lefthyphenmin=3\relax\righthyphenmin=3\relax\uchyph=0\relax
 \begin{referencecanvas}
-\refineLead{Establish a reproducible training baseline and test checkpoint recovery. If training fails, check the application, communication links and hardware to isolate the cause.}
+\refineLead{A reproducible baseline and a tested recovery procedure\hfil\break help distinguish application failures from communication and hardware problems.}
 \refineText{0}{1.05}{7.05}{Run evidence and preflight}{Pin NCCL, driver and CUDA. Validate supported DCGM diagnostics and nccl-tests before large runs. Record rank seeds, source/config and framework version. Measure MFU, tokens/s/GPU and stragglers.}
 \refineText{7.55}{1.05}{7.05}{Checkpoint and restoration}{Blocking writes: \(T\approx\sqrt{2CM}\) (pause C, job MTBF M, same units). Choose an async interval that meets the durable storage deadline. Use DCP for sharded state and test restores.}
 \refineBox{diag0}{0.0}{2.85}{4.45}{2.2}{dgIce}{\inlineStepTitle{1}{Application evidence}}{Find the first failed rank. Inspect exceptions/OOM, collective order, shapes and rank participation.}

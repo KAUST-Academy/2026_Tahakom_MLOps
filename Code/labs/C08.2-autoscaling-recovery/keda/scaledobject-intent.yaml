@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.6
+# Tahakom MLOps course v6.7
 # Concurrency target per replica. Fallback changes the HPA target, not readiness.
 apiVersion: keda.sh/v1alpha1
 kind: ScaledObject

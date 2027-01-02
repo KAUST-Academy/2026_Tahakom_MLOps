@@ -10,7 +10,7 @@
 
 \begin{frame}[label=v7-day10-restored-063]{Applying GDPR Principles to ML Design}
 \begingroup\overviewstyle
-\overviewlead{Identify why personal data is processed, which lawful basis applies and whose rights the system must support before choosing controls.}
+\overviewlead{The purpose of processing, its lawful basis and the rights of the people involved guide the choice of privacy controls.}
 \trainingledger[dense]{
 \rowcolor{mlBg}
 \trainingrowlabel{Lawful basis} & Choose and document the applicable Article 6 basis. Legitimate interest alone uses the purpose, necessity and balancing test; consent and contract have their own conditions.\\[\mlopsLedgerGap]
@@ -30,7 +30,7 @@
 \begin{frame}[label=v7-day10-restored-064]{Assessing Privacy Risks in Trained Models}
 \begingroup
 \overviewstyle
-\overviewlead{Before claiming that a trained model is anonymous, document the risk of extracting personal data and the results of attack tests. Transforming identifiers alone is insufficient.}
+\overviewlead{An anonymity assessment considers the risk of extracting personal data and the results of attack tests. Changing identifiers alone is insufficient.}
 \trainingledger[narrow]{
 \rowcolor{mlBg}
 \trainingrowlabel{Anonymity} & \emphk{EDPB Opinion 28/2024} (18 December 2024): a model may be treated as anonymous only if both extracting personal data and obtaining it through queries are ``very unlikely'' - assessed case by case, with documentation and attack testing\\[\mlopsLedgerGap]
@@ -78,7 +78,7 @@
 \mlopsFrameContext{v7-day10-restored-066}
 
 \begin{frame}[label=v7-day10-restored-066,optional]{Evaluating Privacy Technique Tradeoffs}
-\courseIntro{Compare the protection each method provides with its cost in computation, accuracy or operational complexity.}
+\courseIntro{Privacy methods differ in how much protection they offer and how they affect accuracy, computing cost and operational complexity.}
 \slidetablesmall
 \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.9cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}\toprule
 \headrow \colhead{Technique} & \colhead{Protects against} & \colhead{Cost}\\ \midrule
@@ -96,7 +96,7 @@ Confidential computing & cloud operator or co-tenant reading data or weights & P
 
 \begin{frame}[label=v7-day10-restored-068,optional]{Budgeting Differential Privacy Guarantees}
 \begin{referencecanvas}
-\refineLead{Define the protected unit. Epsilon (ε) limits how much output probabilities can change between neighboring datasets, with an additive allowance delta (δ).}
+\refineLead{The privacy unit and the allowed change define neighboring datasets. For the same output event,\hfil\break the probability on one dataset is at most $e^{\varepsilon}$ times the probability on its neighbor, plus $\delta$.}
 \node[ref text,font=\refineHeadFont,text width=14.6cm] at (0,1.02) {$\Pr[M(D)\in S]\leq e^{\varepsilon}\Pr[M(D^{\prime})\in S]+\delta$ for every allowed neighboring pair $D,D^{\prime}$ and measurable output set $S$.};
 \refineBox{unit}{0}{1.72}{7.05}{1.61}{dgLilac}{Privacy unit and adjacency}{State record-level or user-level protection and add/remove versus replace adjacency. Ten records from one person need user-level contribution control for a user-level claim.}
 \refineBox{mechanism}{7.55}{1.72}{7.05}{1.61}{dgLilac}{Training mechanism}{Clip contributions at the declared unit and add calibrated noise. Per-example DP-SGD normally protects individual records. User-level protection requires a design that accounts for each user's contributions.}
@@ -110,7 +110,7 @@ Confidential computing & cloud operator or co-tenant reading data or weights & P
 \mlopsFrameContext{v7-day10-restored-070}
 
 \begin{frame}[label=v7-day10-restored-070]{Verifying Privacy Claims with Evidence}
-\courseIntro{For each privacy claim, identify the evidence a reviewer could use to verify it.}
+\courseIntro{A privacy claim is verifiable when reviewers can identify evidence that supports it.}
 \begin{bestpractice}
 Complete the DPIA and map the data before training. Minimize and redact data at ingestion. Isolate tenants in vector stores. Use DP for user-level telemetry and models trained on sensitive data. Test membership inference and extraction before claiming anonymity. Set retention limits for prompts and embeddings. Pin all data to the required region, including logs.
 \end{bestpractice}
@@ -122,7 +122,7 @@ Complete the DPIA and map the data before training. Minimize and redact data at 
 \mlopsFrameContext{v7-day10-core-394}
 
 \begin{frame}[label=v7-day10-core-394]{Isolating Tenants During Retrieval in RAG Systems}
-\courseIntro{Check the requesting tenant's permissions before including retrieved text or cached results in a response.}
+\courseIntro{A tenant’s permissions determine which retrieved passages and cached results may appear in a response.}
 \begin{itemize}
   \item Per-tenant indexes or row-level ACLs propagated from source systems; application-side filtering alone is the anti-pattern
   \item Cache keys include the tenant; memory features are scoped per user
@@ -170,7 +170,7 @@ PromptArmor showed that a message planted in a public channel could steer Slack 
 
 \mlopsFrameContext{v64-code-06-d10-t06}
 \begin{frame}[fragile,label=v64-code-06-d10-t06]{In Code: Redacting Personal Data}
-\courseIntro{Redact personal identifiers before they reach downstream systems that do not need the original values.}
+\courseIntro{Redacting personal identifiers limits what downstream systems receive when they do not need the original values.}
 \mlopsCodeProfile{size7on8}
 \begin{code}[title={\file{src/mlopslab/redact.py}}]{python}
 PATTERNS = [

@@ -79,7 +79,7 @@
 \begin{frame}[label=v7-day10-core-397]{Recording Release Tests and Approvals by Version}
 \begingroup
 \overviewstyle
-\overviewlead{Record the release version, supporting test results and approver so automation can enforce the decision for that version.}
+\overviewlead{A release record links a specific version, its test results and its approver\hfil\break so automation can enforce the decision.}
 \begin{trainingflowrow}[standard]
 \trainingflowcard{1 Identify artifacts}{Identify the reviewed model, runtime image, configuration, and data contract.}
 \trainingflowcard{2 Attach evidence}{Attach service, quality, security, and recovery evidence.}
@@ -94,7 +94,7 @@
 \begin{frame}[label=v56-readiness-exception-governance,optional]{Production Readiness Exceptions}
 \begin{referencecanvas}
 \hyphenpenalty=10000\relax
-\refineLead{Record the release decision. For any accepted residual risk, name an owner, define limits, and specify when to review it.}
+\refineLead{A release decision records who owns each accepted risk, what limits apply and when the risk will be reviewed.}
 \path[fill=refSkyPale] (0,1.1) rectangle (14.6,1.72);
 \node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.860cm] at (0.170,1.28) {Decision};
 \node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=4.910cm] at (3.370,1.28) {Required evidence};
@@ -117,11 +117,12 @@
 \mlopsFrameContext{v7-capstone-restored-008}
 
 \begin{frame}[label=v7-capstone-restored-008]{Designing the Capstone Reference Architecture}
-\compactIntro{Follow a support message through the system. Access control lists (ACLs) limit which documents retrieval can return.}
-\renewcommand{\mlopsFigureMaxHeight}{.697\textheight}\begin{mlfigurefit}[1.0]%
-\begin{tikzpicture}[x=1mm, y=1mm, font=\sffamily\fontsize{9.55bp}{9.8bp}\selectfont,
-  n/.style={font=\sffamily\fontsize{9.55bp}{9.8bp}\selectfont, text width=31mm, minimum height=10mm, inner sep=2pt},
-  w/.style={font=\sffamily\fontsize{9.55bp}{9.8bp}\selectfont, text width=46mm, minimum height=10mm, inner sep=2pt}]
+\compactIntro{Reliable ML services depend on coordination across data ingestion, retrieval, model serving, access control and monitoring.}
+{\sffamily\fontsize{7.4bp}{8.8bp}\selectfont\color{refMuted}\raggedright\noindent\textbf{Example}\quad Trace a support message. Access control lists (ACLs) limit which documents retrieval can return.\par}\vspace{2bp}
+\renewcommand{\mlopsFigureMaxHeight}{.655\textheight}\begin{mlfigurefit}[1.0]%
+\begin{tikzpicture}[x=1.33mm, y=1mm, font=\sffamily\fontsize{10.9bp}{10.6bp}\selectfont,
+  n/.style={font=\sffamily\fontsize{10.9bp}{10.6bp}\selectfont, text width=41mm, minimum height=10mm, inner sep=2pt},
+  w/.style={font=\sffamily\fontsize{10.9bp}{10.6bp}\selectfont, text width=59mm, minimum height=10mm, inner sep=2pt}]
   % - row 0: streaming ingress and the online intent path
   \node[external, n] (rep) at (0,0)   {replay script\\banking77 events};
   \node[queue, n, minimum height=13mm] (kin) at (36,0)     {Kafka topic\\support.requests};
@@ -134,13 +135,13 @@
   \node[comp, n] (rt) at (72,-20)     {router\\intent / agent path};
   \node[llm, n] (llm) at (108,-20)    {Orchestrator\\Prompt and tools\\Guardrails and retrieval};
   \node[storage, n] (rag) at (150,-20) {retrieval service\\ACL-filtered index\\pgvector / Qdrant};
-  \node[box=red, n,text width=33mm] (guard) at (108,-39) {vLLM engine\\Qwen3-0.6B + LoRA\\token generation};
+  \node[box=red, n,text width=41mm] (guard) at (108,-39) {vLLM engine\\Qwen3-0.6B + LoRA\\token generation};
   \node[comp, n] (trace) at (150,-39) {Trace export\\and evaluation\\Langfuse / MLflow};
   % - row 2: offline path and CI/CD
   \node[comp, w] (pipe) at (24,-59)   {pipeline (KFP / Airflow):\\ingest, GX gate, features,\\train, evaluate};
   \node[storage, n] (reg) at (72,-59) {MLflow registry\\candidate digest\\Data and run IDs};
   \node[comp, n] (ci) at (108,-59)    {Release checks\\tests, scan, sign\\release artifacts};
-  \node[comp, n,text width=35mm] (cd) at (150,-59)    {GitOps + rollout\\Argo CD sync\\Argo Rollouts canary};
+  \node[comp, n,text width=43mm] (cd) at (150,-59)    {GitOps + rollout\\Argo CD sync\\Argo Rollouts canary};
   % - row 3: cross-cutting rails
   \node[box=gray, w] (obs) at (24,-77) {Observability: Prometheus,\\DCGM, Grafana, Evidently,\\LLM evals};
   \node[box=gray, w] (gov) at (84,-77) {governance: model card,\\PRR, risk register,\\ESO secrets, Kyverno};
@@ -151,7 +152,7 @@
   \draw[flow] (cls) -- (kout);
   \draw[flow] (usr) -- (gw);
   \draw[flow] (gw) -- (rt);
-\draw[flow] ([xshift=6mm]rt.north) -- ++(0,3.35mm) -| node[edge label,font=\sffamily\fontsize{9.4bp}{10bp}\selectfont,pos=.20,above=.2mm,inner sep=.1mm]{Synchronous call} ([xshift=-6mm]cls.south);
+\draw[flow] ([xshift=6mm]rt.north) -- ++(0,2.7mm) -| node[edge label,font=\sffamily\fontsize{10.6bp}{11bp}\selectfont,pos=.20,above=.2mm,inner sep=.1mm]{Synchronous call} ([xshift=-6mm]cls.south);
   \draw[flow] (rt) -- (llm);
   \draw[flow both,{Stealth[length=1.8mm]}-{Stealth[length=1.8mm]}] (llm) -- (rag);
   \draw[flow both,{Stealth[length=1.8mm]}-{Stealth[length=1.8mm]}] (llm) --  (guard);
@@ -159,10 +160,10 @@
   \draw[flow] (pipe) -- (reg);
   \draw[flow] (reg) -- (ci);
   \draw[flow] (ci) -- (cd);
-  \draw[flow teal, dashed] (cd.north) -- ++(0,2.8) -| node[edge label,font=\sffamily\fontsize{9.7bp}{10bp}\selectfont, pos=0.3,below=.05mm]{Deploy services} (rt.south);
-  \draw[flow gray, dashed] (kout.east) -- ++(4,0) |- ($(obs.south)+(0,-4)$) node[edge label,font=\sffamily\fontsize{9.7bp}{10bp}\selectfont, pos=0.75]{drift job reads predictions} -- (obs.south);
-  \draw[flow gray, dashed] (obs.north) -- node[edge label,font=\sffamily\fontsize{9.7bp}{10bp}\selectfont, anchor=west, xshift=1mm]{CT trigger} (pipe.south);
-  \draw[flow gray, dashed] (gov.east) -| node[edge label,font=\sffamily\fontsize{9.7bp}{10bp}\selectfont, pos=0.3]{evidence gates} (cd.south);
+  \draw[flow teal, dashed] (cd.north) -- ++(0,2.8) -| node[edge label,font=\sffamily\fontsize{11bp}{11bp}\selectfont, pos=0.397,above=.35mm,inner sep=.15mm]{Deploy services} (rt.south);
+  \draw[flow gray, dashed] (kout.east) -- ++(4,0) |- ($(obs.south)+(0,-4)$) node[edge label,font=\sffamily\fontsize{11bp}{11bp}\selectfont, pos=0.75]{drift job reads predictions} -- (obs.south);
+  \draw[flow gray, dashed] (obs.north) -- node[edge label,font=\sffamily\fontsize{11bp}{11bp}\selectfont, anchor=west, xshift=1mm]{CT trigger} (pipe.south);
+  \draw[flow gray, dashed] (gov.east) -| node[edge label,font=\sffamily\fontsize{11bp}{11bp}\selectfont, pos=0.3]{evidence gates} (cd.south);
 \end{tikzpicture}
 \end{mlfigurefit}
 \source{Course architecture synthesis; Argo CD sync and Argo Rollouts progressive delivery documentation.}
@@ -187,7 +188,7 @@
 
 \mlopsFrameContext{v64-code-09-d10-t07}
 \begin{frame}[fragile,label=v64-code-09-d10-t07]{In Code: A Production Readiness Review}
-\vspace*{-2bp}\courseIntro{Use the checklist to verify each readiness claim against a specific record before signing off on the service.}
+\vspace*{-2bp}\courseIntro{A readiness checklist links each release claim to evidence that reviewers can verify before sign-off.}
 \mlopsCodeProfile{size6p55on7p2tight}
 \begin{code}[title={\file{capstone/governance/prr.md}}]{text}
 # Production readiness review: <service> <release tuple>

@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.6
+# Tahakom MLOps course v6.7
 """Hashing tokenizer shared by training, export, serving and monitoring.
 
 It needs no vocabulary download, so the CPU and air-gapped routes work. It

@@ -54,7 +54,7 @@ Multi-LoRA is Day 5's multi-model density problem solved at the tensor level: hu
 
 \begin{frame}[label=v7-day07-restored-069,optional]{Accelerating Heterogeneous LoRA Batches}
 \begin{itemize}
-  \item To batch adapter matrix multiplications, group requests by adapter instead of running a separate GEMM for each request.
+  \item Grouping requests by adapter lets the runtime batch matrix multiplications instead of running a separate GEMM for each request.
   \item \tool{Punica}'s \emphk{SGMV} kernel groups batch rows by adapter, one gathered GEMM per segment: about 12$\times$ prior multi-tenant systems, $\approx$ 2\,ms per token of overhead
   \item \tool{S-LoRA} added \emphk{unified paging}: one pool for KV blocks and adapter weights
 \end{itemize}
@@ -69,12 +69,12 @@ About \textbf{2{,}000 concurrent adapters on one GPU} at roughly 5\,\% throughpu
 \mlopsFrameContext{v7-day07-restored-070}
 
 \begin{frame}[label=v7-day07-restored-070]{Tuning Multi-LoRA Serving in vLLM}
-\courseIntro{Choose adapter limits that fit the available GPU memory and the mix of requests expected in one batch.}
+\courseIntro{Available GPU memory and the expected mix of requests in a batch\hfil\break determine how many adapters the service can support.}
 \slidetablesmall
 \begin{center}
 \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{4.4cm}Y@{}}\toprule
 \headrow \colhead{Flag or endpoint} & \colhead{Meaning and operational note}\\ \midrule
-\inlinecode{--enable-lora} & turns on adapter support; adapters stay 16-bit on quantized bases\\
+\inlinecode{--enable-lora} & Enables LoRA support. The \inlinecode{--lora-dtype} option controls adapter precision. With \inlinecode{auto}, vLLM uses the base model’s configured data type.\\
 \lightrow \inlinecode{--max-loras} & distinct adapters per \emph{batch}; \emphk{default 1}. Tenants using the same adapter can batch together\\
 \inlinecode{--max-lora-rank} & fleet rank ceiling; memory is reserved for the maximum\\
 \lightrow \inlinecode{--max-cpu-loras} & size of the host-RAM LRU behind the GPU active set\\
@@ -91,7 +91,7 @@ About \textbf{2{,}000 concurrent adapters on one GPU} at roughly 5\,\% throughpu
 \begin{frame}[label=v7-day07-restored-072]{Routing and Governing LoRA Fleets}
 \begingroup
 \overviewstyle
-\overviewlead{Route requests only to authorized adapters, enforce cache and capacity limits, and record which release served each request.}
+\overviewlead{A shared service must restrict adapter access, enforce cache and capacity limits and record the release used for each request.}
 \begin{coursevisual}[dense]{2}
 \visualrow{%
 \visualnode{registry}{(0,0)}{Registry}{Registry: an adapter pins base model name and revision hash, rank, target modules, data lineage}
@@ -142,7 +142,7 @@ About \textbf{2{,}000 concurrent adapters on one GPU} at roughly 5\,\% throughpu
 
 \mlopsFrameContext{v64-code-07-d07-t07}
 \begin{frame}[fragile,label=v64-code-07-d07-t07]{In Code: Serving Several LoRA Adapters}
-\courseIntro{Follow the mapping from adapter names to files so clients can select the intended adapter on a shared model.}
+\courseIntro{Mapping adapter names to files lets clients select the intended adapter on a shared model.}
 \mlopsCodeProfile{size7on8}
 \renewcommand{\mlopsCodeGap}{1.5pt}
 \renewcommand{\mlopsCodeVerticalPadding}{2pt}

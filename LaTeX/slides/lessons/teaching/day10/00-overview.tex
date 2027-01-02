@@ -10,7 +10,7 @@
 \begin{frame}[label=v21-day10-part-1-intro]{Releasing Models with Bounded Risk}
 \begingroup
 \overviewstyle
-\overviewlead{Limit how much traffic reaches a candidate. Use service metrics and model-quality results to decide whether to increase its share.}
+\overviewlead{A limited rollout reduces initial exposure. Service metrics and model quality determine whether the candidate can handle more traffic.}
 \begin{traininggrid}{3}
 \trainingcard[\mlopsPartIntroCardHeight]{1 Choose the exposure strategy}{Compare shadow, canary, blue-green, rolling, and recreate approaches using containment needs, capacity cost, and rollback behavior.}
 \trainingcard[\mlopsPartIntroCardHeight]{2 Automate traffic decisions}{Combine rollout analysis, routing controls, observation windows, and verified rollback artifacts before promotion.}
@@ -26,7 +26,7 @@
 \begin{frame}[label=v21-day10-part-3-intro]{Checking Artifact Trust, Credentials and Recovery}
 \begingroup
 \overviewstyle
-\overviewlead{Before launch, check that the service uses trusted artifacts, protects credentials and can recover from failure.}
+\overviewlead{Launch readiness depends on trusted artifacts, protected credentials\hfil\break and the ability to recover from failure.}
 \begin{traininggrid}{3}
 \trainingcard[\mlopsPartIntroCardHeight]{1 Establish artifact trust}{Trace build provenance and component inventory, verify signatures and expected identities, and enforce policy at workload admission.}
 \trainingcard[\mlopsPartIntroCardHeight]{2 Control runtime access}{Prefer short-lived workload credentials, rotate and audit secrets, and promote configuration through reviewed release controls.}

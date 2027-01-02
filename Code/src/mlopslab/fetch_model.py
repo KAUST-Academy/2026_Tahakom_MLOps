@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.6
+# Tahakom MLOps course v6.7
 """Fetch a registered model's ONNX artifact and verify it before serving.
 
     python -m mlopslab.fetch_model --name icop-intent --version 3 --out /models/model.onnx

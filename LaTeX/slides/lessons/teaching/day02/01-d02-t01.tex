@@ -9,7 +9,7 @@
 \mlopsFrameContext{v7-day02-core-045}
 
 \begin{frame}[label=v7-day02-core-045]{Comparing Workflow Orchestrator Families}
-\courseIntro{Choose an orchestrator by deciding whether the workflow revolves around tasks, data assets or model artifacts.}
+\courseIntro{Workflow orchestrators can organize work around tasks, data assets or model artifacts.}
 \begin{mlfigure}
 \begin{tikzpicture}[font=\sffamily\scriptsize]
   \draw[link] (-4.6,0) -- (4.6,0);
@@ -174,34 +174,42 @@
 \mlopsFrameContext{v7-day02-core-049}
 
 \begin{frame}[label=v7-day02-core-049]{How Airflow Schedules and Runs a Task}
-\courseIntro{Follow one Airflow task from scheduling to execution to see which service owns each step.}
-\begin{mlfigure}
-\begin{tikzpicture}[node distance=5mm and 7mm, font=\sffamily\scriptsize]
-  \node[svc, wide] (api) {API server\\REST + React UI};
-  \node[comp, right=of api, wide] (sch) {Scheduler\\with executor};
-  \node[comp, right=of sch, wide] (dagp) {DAG processor\\(separate parsing)};
-  \node[comp, right=of dagp, wide] (trg) {triggerer\\deferred waits, watchers};
-  \node[db, below=12mm of sch] (db) {metadata\\DB};
-  \node[pod, below=12mm of dagp, wide] (wk) {Worker or task Pod\\Celery / K8s / Edge};
-  \node[note, right=6mm of wk,yshift=-4.5mm, text width=34mm] (n) {Task SDK (\texttt{airflow.sdk}): tasks reach state only via the Task Execution API - remote workers, Java/Go SDKs (3.3)};
-  \draw[flow thin] ([xshift=7mm]api.south) |- (db.west);
-  \draw[flow thin] (sch) -- (db);
-  \draw[flow thin] ([xshift=-6mm]dagp.south) -- ++(0,-2mm) -| ([xshift=2.8mm]db.north);
-  \draw[flow thin] (trg.south) -- ++(0,-4.6mm) -| ([xshift=6mm]db.north);
-  \draw[flow teal,preaction={draw=white,line width=2pt,-}] ([xshift=-3mm]sch.south east) |- node[edge label,pos=.75,above=1mm]{Dispatch} (wk.west);
-  \draw[flow both] (wk.south) -- ++(0,-10mm) -| node[edge label,pos=.25]{Task Execution API} (api.south);
-  \draw[flow teal,dashed] (api.north) -- ++(0,5mm) -| node[edge label,pos=.25]{asset events} (sch.north);
+\courseIntro{Airflow 3.x separates DAG parsing, scheduling and task execution. The scheduler reads task states and asset events from the metadata database. Workers use the Task Execution API.}
+\begin{mlfigurefit}
+\begin{tikzpicture}[x=1mm,y=-1mm,
+  af/.style={font=\sffamily\fontsize{7.4bp}{8.5bp}\selectfont,align=center,inner sep=1.5pt,outer sep=0pt},
+  card/.style={af,rounded corners=2pt,line width=.48pt,minimum height=9mm},
+  route/.style={draw=dgPlum,line width=.52pt,>={Stealth[length=1.55mm,width=1.15mm]}},
+  caption/.style={af,font=\sffamily\fontsize{6.8bp}{7.5bp}\selectfont,text=dgSlate,inner sep=1pt}]
+  \node[card,dg logic,minimum width=29mm] (parser) at (15,7) {\textbf{DAG Processor}\\Parse DAG files};
+  \node[db,af,aspect=.12,minimum width=45mm,minimum height=13mm] (db) at (68,7) {\textbf{Metadata database}\\DAGs, states, events, triggers};
+  \node[card,dg logic,minimum width=31mm,minimum height=13.5mm,inner ysep=3pt] (trigger) at (112.5,7) {\textbf{Triggerer}\\Run asynchronous\\triggers and monitor\\external events};
+  \node[card,dg outside,minimum width=16mm] (events) at (142.5,7) {External\\events};
+  \node[card,dg object,minimum width=26mm] (bundle) at (13.5,40) {\textbf{DAG Bundle}\\Workflow code};
+  \node[card,dg logic,minimum width=34mm] (scheduler) at (49,23) {\textbf{Scheduler}\\Select ready tasks};
+  \node[card,dg input,minimum width=34mm] (api) at (87,23) {\textbf{API Server}\\REST API and UI};
+  \node[card,dg component,minimum width=72mm] (worker) at (68,40) {\textbf{Worker or task Pod}\\Run task code with the Task SDK};
+  \node[note,af,align=left,text width=41mm,inner sep=3pt,execute at begin node={\raggedright}] at (129,31) {\textbf{Task SDK} (\texttt{airflow.sdk})\\Tasks use the Execution API to report status and access XComs, Variables and Connections.\\[2pt]Airflow 3.3 introduced experimental task SDKs for Java and Go.};
+  \draw[route,->] (parser.east) -- node[caption,above]{Serialized} node[caption,below]{DAGs} (db.west);
+  \draw[route,<->] (db.east) -- (trigger.west);
+  \draw[route,->,dashed,draw=dgControl] (events.west) -- (trigger.east);
+  \draw[route,->] ([xshift=1.5mm]bundle.north) -- node[caption,right]{DAG files} (parser.south);
+  \draw[route,->] (bundle.east) -- (worker.west);
+  \draw[route,<->] ([xshift=-14mm]db.south) -- ([xshift=5mm]scheduler.north);
+  \draw[route,<->] ([xshift=14mm]db.south) -- ([xshift=-5mm]api.north);
+  \draw[route,->,draw=dgControl] ([xshift=-14mm]scheduler.south) -- node[caption,right]{Dispatch via executor} ([xshift=-33mm]worker.north);
+  \draw[route,<->] ([xshift=15mm]api.south) -- node[caption,left]{Task Execution API (HTTP)} ([xshift=34mm]worker.north);
 \end{tikzpicture}
-\end{mlfigure}
+\end{mlfigurefit}
 \begin{itemize}
-  \item In Airflow 2.x, workers wrote directly to the metadata database. After migration, custom hooks that still write directly to the metadata database will fail.
+  \item \textbf{Migrating from Airflow 2.x to 3.x?} Direct access to the metadata database from task code is unsupported in 3.x. Update custom operators and hooks to use the Task SDK.
 \end{itemize}
-\source{Airflow architecture and release notes. Lab image 3.1.0 predates asset partitions (3.2) and fan-out mapping (3.3).}
+\source{Airflow architecture and release notes. Lab image 3.1.0 predates asset partitions (3.2) and asset partition fan-out mapping (3.3).}
 \end{frame}
 
 \mlopsFrameContext{v64-code-01-d02-t01}
 \begin{frame}[fragile,label=v64-code-01-d02-t01]{In Code: The Pipeline in Airflow 3}
-\courseIntro{Trace the task dependencies to see how Airflow passes the result of one pipeline step to the next.}
+\courseIntro{Airflow task dependencies determine execution order.\hfil\break Downstream tasks can use results produced by earlier tasks.}
 \mlopsCodeProfile{size6p6on7p6}
 \begin{code}[title={\file{labs/C02.1-reproducible-pipeline/orchestrators/airflow/intent\_pipeline\_dag.py}}]{python}
 def c021_intent_pipeline():

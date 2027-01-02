@@ -36,7 +36,7 @@
 \begin{frame}[fragile,label=v7-day10-core-388,optional]{What to Document for Each Deployed Model}
 \begingroup
 \overviewstyle
-\overviewlead{For each deployed model version, record its intended use, the evidence reviewers examined, the approval conditions and any restrictions on use.}
+\overviewlead{A model version’s release record links its intended use to the evidence reviewed, approval conditions and restrictions.}
 \small
 \begin{columns}[T,onlytextwidth]
 \column{0.317\textwidth}
@@ -65,7 +65,7 @@
 \begin{frame}[label=v7-day10-core-389]{Matching Governance Depth to Risk}
 \begingroup
 \overviewstyle
-\overviewlead{Use the model’s risk level to decide how much documentation and independent review it needs. Assign separate responsibilities for development, validation, approval, and deployment.}
+\overviewlead{Model risk determines the depth of documentation and independent review. Development, validation, approval and deployment have distinct responsibilities.}
 \trainingledger[dense]{
 \rowcolor{mlBg}
 \trainingrowlabel{Risk controls} & The tier sets documentation depth, validation independence, approval quorum, monitoring cadence and retention\\[\mlopsLedgerGap]
@@ -86,7 +86,7 @@
 \mlopsFrameContext{v7-day10-core-390}
 
 \begin{frame}[label=v7-day10-core-390]{Separating Model Governance Duties}
-\courseIntro{Separate development, validation and approval so the person proposing a release cannot authorize it alone.}
+\courseIntro{Separating development, validation and approval prevents one person from proposing and authorizing the same release alone.}
 \begin{mlfigure}%
 \begin{tikzpicture}[node distance=10mm and 18mm, font=\sffamily\scriptsize]
   \node[actor] (dev) {\faUser\ developer};
@@ -115,7 +115,7 @@
 \begin{frame}[label=v7-day10-core-391]{Managing the Governance Evidence Lifecycle}
 \begingroup
 \overviewstyle
-\overviewlead{Keep records of how a model was built, approved, monitored and retired so later reviewers can reconstruct its history.}
+\overviewlead{Records of development, approval, monitoring and retirement\hfil\break let reviewers reconstruct the model’s history.}
 \begin{trainingflowrow}[dense]
 \trainingflowcard{Reproduction}{Reproducibility: pinned code SHA, data snapshot, locked environment, seeds, hardware notes, and a re-train test in CI for tier-1 models}
 \trainingflowcard{Sources}{Assemble the trail from sources that already exist: registry events, Git commits, Argo CD and Rollouts events, Kubernetes audit logs, cloud IAM logs}
@@ -129,7 +129,7 @@
 
 \mlopsFrameContext{v64-code-04-d10-t04}
 \begin{frame}[fragile,label=v64-code-04-d10-t04,optional]{In Code: A Governance Pack Check}
-\vspace*{-2bp}\courseIntro{Check whether the required records exist before sending a release package for review.}
+\vspace*{-2bp}\courseIntro{A completeness check reveals which required records are missing before a release package goes to review.}
 \mlopsCodeProfile{size6p55on7p2tight}
 \begin{code}[title={\file{capstone/governance/check\_pack.py}}]{python}
 files = [Path(a.model_card), HERE / "datasheet.md", HERE / "prr.md", HERE / "risk_register.yaml",
@@ -160,7 +160,7 @@ record("capstone", "governance_pack", {"files": report, "complete": complete})
 
 \mlopsFrameContext{v64-code-04-d10-t04-2}
 \begin{frame}[fragile,label=v64-code-04-d10-t04-2]{In Code: The Governance Gate}
-\courseIntro{Use the recorded checks to decide whether the candidate may advance or must remain blocked.}
+\courseIntro{Recorded checks provide the evidence for advancing a candidate or keeping it blocked.}
 \mlopsCodeProfile{size6p6on7p6}
 \begin{code}[title={\file{labs/C10.1-canary-rollback/tools/governance\_gate.py}}]{python}
 failed = [c for c in pdpl.get("checks", []) if not c["pass"]]

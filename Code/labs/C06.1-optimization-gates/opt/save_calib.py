@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Tahakom MLOps course v6.6
+# Tahakom MLOps course v6.7
 """Save calibration token ids for ModelOpt / trtexec (GPU route).
 
     python opt/save_calib.py --recipe indomain --out results/calib_indomain.npz

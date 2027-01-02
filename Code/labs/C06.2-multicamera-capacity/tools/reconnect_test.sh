@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tahakom MLOps course v6.6
+# Tahakom MLOps course v6.7
 # Drop camera 2 for 20 s while the pipeline runs, then measure how long reconnection took.
 # Pipeline: deepstream-app with deepstream/ds_rtsp.txt (type=4 sources, rtsp-reconnect-interval-sec=5).
 set -euo pipefail

@@ -1,7 +1,8 @@
 \mlopsFrameContext{v64-d02-recap}
 \begin{frame}[label=v64-d02-recap]{Day 2 Recap}
 \begin{referencecanvas}
-\refineLead{A run quarantines 250 of 100,000 rows and crashes after writing output but before logging success.}
+\refineLead{\adjustbox{max width=\linewidth}{Safe recovery depends on knowing which steps ran, which outputs were published and which operations can be repeated.}}
+\node[ref text,font=\refineBodyFont,text=refMuted] at (0,.38) {\adjustbox{max width=14.6cm}{\textbf{Scenario}\quad A run quarantines 250 of 100,000 rows and crashes after writing output but before logging success.}};
 \node[ref text,align=flush left,font=\refineBodyFont,text=refMuted,text width=14.600cm] at (0.000,0.850) {\textbf{Recovery drill}\quad The contract allows partial acceptance. The source can deliver the same records again.};
 \fill[refSkyPale] (0.000,1.460) rectangle +(4.914,0.451);
 \node[anchor=west,inner sep=0pt,font=\refineBodyFont\bfseries,text=refMuted] at (0.160,1.688) {Question};

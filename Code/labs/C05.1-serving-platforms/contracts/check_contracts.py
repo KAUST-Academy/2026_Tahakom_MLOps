@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Tahakom MLOps course v6.6
+# Tahakom MLOps course v6.7
 """Exercise the three request contracts and write results/contracts.json.
 
     python contracts/check_contracts.py --online http://localhost:8000 --online-target triton \

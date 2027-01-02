@@ -158,6 +158,14 @@ python bench/record.py lora --max-loras-4 results/lora4.json --max-loras-1 resul
   --adapters tone-formal tone-arabic tone-brief
 ```
 
+Run the benchmark separately for each server configuration. Each new LoRA run
+has a unique `run_id`. The recorder rejects reused runs and checks that both
+summaries report the LoRA scenario, the requested adapters, consistent request
+counts and complete token counts for all successful requests. Each adapter
+needs at least one successful request. If an adapter was never sampled,
+rerun with more requests. For older results without IDs, use distinct files
+with different results. The server setting itself must be verified at deployment.
+
 CPU route: `llama-server --lora` loads GGUF adapters, not the PEFT safetensors that
 `make_adapters.py` writes (conversion needs `convert_lora_to_gguf.py` from a llama.cpp
 source checkout), and it does not select adapters by the `model` name that the

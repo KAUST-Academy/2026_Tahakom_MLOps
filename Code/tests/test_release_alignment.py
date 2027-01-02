@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.6
+# Tahakom MLOps course v6.7
 """Offline regression tests. No cloud account, live rollout or accelerator required."""
 import copy
 import os

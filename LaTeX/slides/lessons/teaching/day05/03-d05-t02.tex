@@ -11,7 +11,7 @@
 \begin{frame}[label=v19-tool-bridge-23]{The Roles of Triton, KServe and Ray Serve}
 \begingroup
 \overviewstyle
-\overviewlead{Separate the code that runs predictions from the application that combines them and the platform that deploys them.}
+\overviewlead{The runtime executes predictions, the application combines them and the platform manages deployment.}
 \begin{traininggrid}{3}
 \trainingcard[\mlopsBridgeCardHeight]{Triton serves models}{NVIDIA Triton Inference Server exposes inference APIs, loads model backends, and schedules model execution.}
 \trainingcard[\mlopsBridgeCardHeight]{KServe manages services}{KServe provides Kubernetes resources and controllers for inference-service deployment and lifecycle management.}
@@ -105,7 +105,7 @@
 \begin{frame}[label=v7-day05-restored-021]{Safe Triton Model Loading}
 \lefthyphenmin=3\relax\righthyphenmin=3\relax\uchyph=0\relax
 \begin{referencecanvas}
-\refineLead{Before routing traffic, verify the model files, confirm that loading succeeded and test a representative prediction.}
+\refineLead{A successful load alone cannot establish that Triton has\hfil\break the intended model files and can produce a valid prediction.}
 \refineBox{load0}{0.00}{1.1}{3.2}{2.30}{dgIce}{\inlineStepTitle{1}{Publish model}}{Resolve signed digests. Complete and verify the model version before publication.}
 \refineBox{load1}{3.80}{1.1}{3.2}{2.30}{dgLilac}{\inlineStepTitle{2}{Load model}}{Use the selected control mode and an authorized controller to load the approved version.}
 \draw[refine arrow] (load0.east) -- (load1.west);
@@ -145,7 +145,7 @@
 \begin{frame}[label=v7-day05-core-174]{Understanding the~KServe~Control~Plane}
 \begingroup
 \overviewstyle
-\overviewlead{Configure the predictor separately from its model files so you can track which version receives traffic and how it scales.}
+\overviewlead{Separate predictor configuration and model files make it easier to track which version receives traffic and how it scales.}
 \begin{traininggrid}{2}
 \trainingcard[\mlopsCardGridHeight]{Predictor resource}{Describe the predictor and its runtime through a reviewed service resource.}
 \trainingcard[\mlopsCardGridHeight]{Artifact separation}{Separate service configuration from the model artifact.}
@@ -160,7 +160,7 @@
 \begin{frame}[label=v7-day05-restored-024]{Selecting KServe Runtimes and Modes}
 \begingroup
 \overviewstyle
-\overviewlead{Choose a runtime that supports the model format and a deployment mode that meets routing and scaling requirements.}
+\overviewlead{The model format limits the available runtimes. Routing and scaling requirements determine which deployment modes are suitable.}
 \trainingfontprofile{dense-card}
 \begin{traininggrid}{2}
 \trainingcard[\mlopsCardRuntimeHeight]{\textbf{Serving runtimes} map format \(\rightarrow\) container}{sklearn, xgboost, lightgbm, pmml, MLServer (incl.\ MLflow), TF Serving, Triton, Paddle\par\vspace{\mlopsGapSmall}Hugging Face with a vLLM backend for generative tasks; OpenVINO (0.17), AutoGluon (0.20)\par\vspace{\mlopsGapSmall}KServe removed support for TorchServe when the TorchServe project was archived.}
@@ -174,7 +174,7 @@
 
 \begin{frame}[label=v29-nvidia-nim-inference-services]{NVIDIA NIM Inference Services}
 \begin{referencecanvas}
-\refineLead{NVIDIA NIM provides a documented inference API for a supported model. Check that the model, hardware and runtime profile meet your service requirements.}
+\refineLead{NVIDIA NIM provides a documented inference API for a supported model. Suitability depends on whether the model, hardware and runtime profile meet service requirements.}
 \refineBox{nim0}{0.0}{1.18}{3.2}{1.48}{dgIce}{Client or gateway}{Send requests through the documented API.}
 \refineBox{nim1}{3.8}{1.18}{3.2}{1.48}{dgMint}{NIM API service}{Expose the model's inference API and operational interfaces.}
 \draw[refine arrow] (nim0.east) -- (nim1.west);
@@ -215,7 +215,7 @@
 \mlopsFrameContext{v7-day05-restored-027}
 
 \begin{frame}[label=v7-day05-restored-027]{Replicating Python Services with Ray Serve}
-\courseIntro{Trace a request from the Ray Serve proxy to a replica to see where requests wait and how replicas share the load.}
+\courseIntro{The path from a Ray Serve proxy to a replica shows where requests can queue and how replicas share the load.}
 \begin{mlfigure}%
 \begin{tikzpicture}[node distance=6mm and 12mm, font=\sffamily\scriptsize]
   \node[user=client] (c) {\faUser};
@@ -246,7 +246,7 @@
 \begin{frame}[fragile,label=v7-day05-restored-028-b]{Batching and Composing Ray Services}
 \begingroup
 \overviewstyle
-\overviewlead{Ray Serve can batch requests and combine several deployments into one application. Specify GPU requirements for each deployment and plan how to upgrade the application.}
+\overviewlead{Ray Serve can batch requests and combine deployments into one application. Each deployment can request GPUs independently, and upgrades need coordination across the application.}
 
 \begingroup
 \begin{traininggrid}{2}
@@ -294,7 +294,7 @@ dynamic_batching {
 
 \mlopsFrameContext{v64-code-03-d05-t02-2}
 \begin{frame}[fragile,label=v64-code-03-d05-t02-2]{In Code: A Fair Serving Benchmark}
-\vspace*{-2bp}\compactIntro{Give each platform the same workload and resource budget so the test setup does not distort the comparison.}
+\vspace*{-2bp}\compactIntro{A common workload and resource budget make platform comparisons less sensitive to differences in test setup.}
 \mlopsCodeProfile{size6p55on7p2tight}
 \begin{code}[title={\file{labs/C05.1-serving-platforms/bench/protocol.yaml}}]{yaml}
 compute:                         # declared per run with --cpus / --gpu; must match across platforms

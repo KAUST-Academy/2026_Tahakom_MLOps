@@ -32,7 +32,7 @@
 
 \begin{frame}[label=v7-day01-core-006]{Operational MLOps Lifecycle}
 \begin{referencecanvas}
-\canvasIntro{white}{\foundLead}{14.45}{0.02}{Before deployment, define when to approve a model, expand its rollout or roll it back. The targets below are examples.}
+\canvasIntro{white}{\foundLead}{14.45}{0.02}{Release criteria define when a model is ready for deployment, when it can serve more traffic and when a rollback is necessary. The targets below are examples.}
 \foundPillar[3.92]{lifecycle-contract}{0}{.76}{3.25}{1}{Define the Contract}{Recall measures the share of actual positives the model detects.}
 \foundPillar[3.92]{lifecycle-candidate}{3.78}{.76}{3.25}{2}{Build a Candidate}{Train on versioned data. Compare both models on the same held-out test set.}
 \foundPillar[3.92]{lifecycle-operate}{7.56}{.76}{3.25}{3}{Deploy and Monitor}{Route 5\% of traffic to the new model. Monitor enough requests and labeled predictions to assess both targets.}

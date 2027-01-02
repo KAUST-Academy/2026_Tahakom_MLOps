@@ -9,7 +9,7 @@
 \mlopsFrameContext{v7-day03-core-095}
 
 \begin{frame}[label=v7-day03-core-095]{Designing the Model Evaluation Pyramid}
-\courseIntro{Start with inexpensive checks and reserve live traffic for questions that offline evaluation cannot answer.}
+\compactIntro{Inexpensive offline checks can rule out weak candidates before live traffic is needed to answer the remaining questions.}
 \begin{mlfigure}
 \begin{tikzpicture}[node distance=1.4mm, font=\sffamily\scriptsize]
   \node[layer, minimum height=8mm, minimum width=30mm, dg component] (l5) {online: shadow, canary, A/B};
@@ -30,7 +30,7 @@
 \mlopsFrameContext{v7-day03-core-096}
 
 \begin{frame}[label=v7-day03-core-096]{Versioning Model Evaluation Datasets}
-\courseIntro{Keep a stable comparison set and separate high-risk cases so an average score cannot hide important regressions.}
+\courseIntro{A fixed evaluation dataset helps isolate differences between releases.\hfil\break Separate results for high-risk cases reveal failures that averages can hide.}
 \begin{itemize}
   \item \emphk{Golden set}: fixed, representative, statistically sized; every candidate runs it
   \item \emphk{Hard-slice sets}: cohorts where failure is expensive; minimum support per slice
@@ -48,7 +48,7 @@ Changing the eval set silently between candidates - the comparison becomes meani
 \begin{frame}[label=v7-day03-core-097]{Measuring Slice Performance and Calibration}
 \begingroup
 \overviewstyle
-\overviewlead{Overall accuracy can hide costly errors. Check performance for each relevant subgroup, examine incorrect decisions and assess probability calibration.}
+\overviewlead{Overall accuracy can hide costly errors. Subgroup results, incorrect decisions and probability calibration reveal different weaknesses.}
 \begin{traininggrid}{2}
 \trainingcard[\mlopsCardGridHeight]{Hidden subgroup errors}{An overall score can hide weak performance on an important subgroup.}
 \trainingcard[\mlopsCardGridHeight]{Risk-based slices}{Define slices from the deployment risks and intended users.}
@@ -64,7 +64,7 @@ Changing the eval set silently between candidates - the comparison becomes meani
 
 \begin{frame}[label=v53-evaluation-release-decisions]{Comparing a Candidate Model with the Baseline}
 \begingroup\overviewstyle
-\overviewlead{Compare the baseline and candidate on the same held-out examples. Apply predefined margins, check critical slices, and account for uncertainty before deciding whether to release.}
+\overviewlead{Evaluating both models on the same held-out examples makes it possible to judge their differences against predefined margins. The release decision also depends on uncertainty and performance on critical data slices.}
 \slidetablesmall
 \begin{tabularx}{\linewidth}{@{}YYYY@{}}\toprule
 \headrow \colhead{Illustrative fraud evidence} & \colhead{Baseline / candidate} & \colhead{Predefined gate} & \colhead{Verdict}\\ \midrule
@@ -85,7 +85,7 @@ Calibration ECE & 0.025 /0.021 & ECE at most 0.030 on stated bins & Pass\\
 \mlopsFrameContext{v7-day03-core-099}
 
 \begin{frame}[label=v7-day03-core-099]{Calibrating and Auditing LLM Judges}
-\courseIntro{Test whether a judge changes its scores when presentation changes but answer quality stays the same.}
+\courseIntro{A judge that scores equivalent answers differently\hfil\break when only the presentation changes may be sensitive to formatting.}
 \slidetablesmall
 \begin{center}
 \begin{tabular}{@{}lll@{}}\toprule
@@ -111,7 +111,7 @@ Self-preference & favors own model family & different judge family; human audit\
 \begin{frame}[label=v19-tool-bridge-16]{Testing LLM Behavior Before Release}
 \begingroup
 \overviewstyle
-\overviewlead{Run repeatable behavior tests before releasing prompt or provider changes to users.}
+\overviewlead{Behavior tests can catch regressions caused by a new prompt or a change of model provider.}
 \begin{traininggrid}{3}
 \trainingcard[\mlopsBridgeCardHeight]{Define test cases}{promptfoo is an LLM application evaluation framework for running prompts against configured providers and test inputs.}
 \trainingcard[\mlopsBridgeCardHeight]{Evaluate multiple dimensions}{Combine deterministic assertions, reviewed judging rubrics, and operational checks such as latency.}
@@ -131,7 +131,7 @@ Self-preference & favors own model family & different judge family; human audit\
 \begin{frame}[label=v7-day03-core-103]{Making Model Evaluations Repeatable and Fair}
 \begingroup
 \overviewstyle
-\overviewlead{For a fair comparison, freeze the evaluation data, version the evaluation method, and record the release decision.}
+\overviewlead{A fixed evaluation dataset and a versioned evaluation method make model comparisons reproducible. The release record documents the decision.}
 \begin{trainingflowrow}[standard]
 \trainingflowcard{1 Freeze evaluation data}{Freeze the evaluation set and record its identity.}
 \trainingflowcard{2 Version the scorer}{Version the metric implementation and any judge configuration.}

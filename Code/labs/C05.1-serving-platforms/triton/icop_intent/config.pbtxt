@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.6
+# Tahakom MLOps course v6.7
 # Ensemble: TEXT -> icop_tokenizer -> icop_intent_onnx -> logits. One request, two models.
 name: "icop_intent"
 platform: "ensemble"

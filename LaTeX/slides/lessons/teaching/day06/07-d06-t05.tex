@@ -9,7 +9,7 @@
 \mlopsFrameContext{v7-day06-restored-055}
 
 \begin{frame}[label=v7-day06-restored-055]{How Many Camera Streams Can One GPU Handle?}
-\courseIntro{Estimate how many streams each resource can support, then apply the headroom allowance to the lowest limit.}
+\courseIntro{The resource with the lowest stream capacity limits the system. Reserving headroom reduces the safe stream count further.}
 \begingroup
 \begin{coursevisual}[dense]{4}
 \tikzset{course node/.append style={minimum height=2.62cm}}
@@ -37,7 +37,7 @@
 \begin{frame}[label=v7-day06-restored-058]{Batching Video Streams Across Cameras}
 \begingroup
 \overviewstyle
-\def\mlopsVisualRowGap{5bp}\compactIntro{Batch frames from different cameras within each stream’s latency budget and keep each frame linked to its source.}
+\def\mlopsVisualRowGap{5bp}\compactIntro{Batching frames across cameras requires each frame to retain its source identity and meet its stream’s latency budget.}
 \begin{coursevisual}[small]{2}
 \visualrow{%
 \visualnode{a1}{(0,0)}{Mux policy}{\inlinecode{nvstreammux} pushes a batch when it fills \emphk{or} the formation timeout expires. Benchmark batch size against source count, rates and inference capacity.\par\smallskip\emphk{Wait time} A finite \inlinecode{batched-push-timeout} starts with the first buffer. A full batch can leave earlier. The illustrative 33\,ms is a formation budget, not a minimum delay.\par\smallskip\emphk{GPU utilization} Batching frames can increase the size of matrix operations and improve Tensor Core utilization. Gains depend on the model and GPU.}
@@ -80,7 +80,7 @@
 \mlopsFrameContext{v7-day06-restored-059}
 
 \begin{frame}[label=v7-day06-restored-059,optional]{Selecting Trackers Through Camera Benchmarks}
-\courseIntro{Benchmark trackers on representative footage to see how much compute is needed to maintain object identities.}
+\courseIntro{Tests on representative footage reveal how much computation a tracker needs to maintain object identities.}
 \slidetablesmall
 \begin{center}
 \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}\toprule
@@ -144,7 +144,7 @@ MaskTracker & SAM2-based mask tracking & segmentation cases; expensive\\
 \begin{frame}[fragile,label=v7-day06-restored-061]{Managing Dynamic Video Stream Lifecycles}
 \begingroup
 \overviewstyle
-\overviewlead{When adding, removing or reconnecting cameras, preserve each camera's ID and isolate failures so other streams keep running.}
+\overviewlead{Stable camera IDs and failure isolation help other streams continue running\hfil\break when cameras join, leave or reconnect.}
 \small
 \begin{columns}[T,onlytextwidth]
 \column{0.317\textwidth}
@@ -236,7 +236,7 @@ Avoid a single 200-source \inlinecode{nvstreammux} unless you have bounded and t
 
 \mlopsFrameContext{v64-code-07-d06-t05}
 \begin{frame}[fragile,label=v64-code-07-d06-t05]{In Code: Estimating Stream Capacity with Headroom}
-\courseIntro{Estimate stream capacity with headroom. A throughput shortfall alone cannot identify the limiting stage.}
+\courseIntro{Capacity estimates need room for changes in load. A throughput shortfall alone cannot reveal which stage limits the pipeline.}
 \mlopsCodeProfile{size6p15on6p35}
 \begin{code}[listing options app={breakatwhitespace=true},title={\file{labs/C06.2-multicamera-capacity/tools/capacity.py}}]{python}
 for r in rows:

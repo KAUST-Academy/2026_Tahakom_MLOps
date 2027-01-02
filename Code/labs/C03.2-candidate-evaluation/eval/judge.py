@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Tahakom MLOps course v6.6
+# Tahakom MLOps course v6.7
 """Position-swapped pairwise LLM judge, checked against human labels.
 
     # any OpenAI-compatible endpoint (vLLM, llama-server, a hosted API)

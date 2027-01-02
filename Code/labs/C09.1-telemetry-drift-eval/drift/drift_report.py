@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Tahakom MLOps course v6.6
+# Tahakom MLOps course v6.7
 """Compare a current window against the pinned reference: input drift, prediction drift, realized quality.
 
     python drift/drift_report.py --current replay_shifted --model ../../artifacts/candidates/baseline/model.onnx

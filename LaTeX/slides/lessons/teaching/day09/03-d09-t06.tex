@@ -9,7 +9,7 @@
 \mlopsFrameContext{v7-day09-restored-064}
 
 \begin{frame}[label=v7-day09-restored-064]{Connecting Telemetry to Remediation}
-\courseIntro{Follow a GPU signal from collection to the person or controller responsible for acting on it.}
+\courseIntro{GPU monitoring connects each collected signal to a person or controller responsible for responding.}
 \begin{mlfigure}\begin{adjustbox}{max totalheight=0.70\textheight}%
 \renewcommand{\scriptsize}{\fontsize{8.1bp}{9.2bp}\selectfont}\begin{tikzpicture}[font=\sffamily\scriptsize]
   \node[gpu, minimum width=22mm, minimum height=9mm] (g) at (0,0) {GPU\\NVML counters};
@@ -45,7 +45,7 @@
 \begin{frame}[label=v7-day09-restored-065]{Interpreting GPU Utilization Signals}
 \begingroup
 \overviewstyle
-\overviewlead{Compare GPU activity with request throughput and latency before concluding that the GPU is overloaded or underused.}
+\overviewlead{GPU activity is easier to interpret alongside request throughput and latency, especially when diagnosing overload or underuse.}
 \begin{coursevisual}[dense]{1}
 \visualnode{n1}{(0,0)}{NVML GPU utilization}{GPU utilization measures the fraction of the sampling interval during which any kernel ran. It does not show how many SMs were active.}
 \visualnode{n2}{([yshift=-\mlopsVisualBarGap]n1.south west)}{SM activity / Use thresholds / Tensor and DRAM}{\inlinecode{PROF\_SM\_ACTIVE}: time at least one warp was active, averaged over all SMs\par SM-active is a device-activity signal. Calibrate thresholds to the workload and correlate with useful throughput and latency\par \inlinecode{PROF\_PIPE\_TENSOR\_ACTIVE} and \inlinecode{PROF\_DRAM\_ACTIVE} expose different limits. Their numerical scales are not interchangeable}
@@ -60,7 +60,7 @@
 \mlopsFrameContext{v7-day09-restored-066}
 
 \begin{frame}[label=v7-day09-restored-066]{Distinguishing GPU Activity from Useful Work}
-\courseIntro{Compare the fraction of time any kernel runs on the GPU with the average fraction of SMs running at least one warp.}
+\courseIntro{GPU utilization measures the fraction of time any kernel runs.\hfil\break SM activity averages the fraction of cycles with at least one active warp across streaming multiprocessors.}
 \renewcommand{\mlopsFigureMaxHeight}{0.645\textheight}\begin{mlfigure}\begin{adjustbox}{max totalheight=0.645\textheight}%
 \renewcommand{\scriptsize}{\fontsize{8.3bp}{9bp}\selectfont}
 \begin{tikzpicture}[font=\sffamily\scriptsize]
@@ -101,7 +101,7 @@
 \mlopsFrameContext{v7-day09-restored-067}
 
 \begin{frame}[label=v7-day09-restored-067]{Diagnosing GPU and Serving Bottlenecks}
-\courseIntro{Start with the symptom users experience, then choose measurements that distinguish GPU limits from queueing or other delays.}
+\compactIntro{GPU activity and queue times help distinguish GPU saturation from delays elsewhere in the serving path.}
 \slidetablesmall
 \begin{tabularx}{\linewidth}{@{}lYY@{}}\toprule
 \headrow \colhead{Question} & \colhead{Measurement source} & \colhead{Reading}\\ \midrule
@@ -122,7 +122,7 @@ How much does each team spend? & DCGM: power and energy. Kubernetes: Pod and nam
 \begin{frame}[label=v7-day09-restored-068,optional]{Responding to GPU Xid Events}
 \lefthyphenmin=3\relax\righthyphenmin=3\relax\uchyph=0\relax
 \begin{referencecanvas}
-\toolLead{After an Xid event, preserve the first failure records, contain the fault according to its impact, and verify recovery before returning the GPU to service.}
+\toolLead{The first failure records after an Xid event help guide containment. Recovery checks establish whether the GPU can safely return to service.}
 \toolNode{xidobserve}{0}{1.05}{4.35}{1.9}{dgCloud}{Evidence capture}{Record first Xid, recovery action, UUID and time. Correlate app/rank, driver/firmware, ECC/remap, PCIe and fabric evidence. Preserve data before reset.}
 \toolNode{xidcontain}{5.1}{1.05}{4.35}{1.9}{dgLilac}{Scoped containment}{Follow the platform-specific recovery action. Cordon blocks new placement. Drain/restart/reset depends on workload impact and disruption policy.}
 \toolNode{xidverify}{10.2}{1.05}{4.35}{1.9}{dgMint}{Verified recovery}{Run the supported diagnostic and workload checks. Confirm health and service SLIs before reuse. Escalate recurrence with the evidence bundle.}
@@ -141,7 +141,7 @@ How much does each team spend? & DCGM: power and energy. Kubernetes: Pod and nam
 \begin{frame}[fragile,label=v7-day09-restored-069]{Classifying GPU Alerts by Action}
 \begingroup
 \overviewstyle
-\overviewlead{Route each GPU alert to the team that can repair the hardware, investigate slow requests or reclaim idle capacity.}
+\overviewlead{GPU alerts need different owners depending on whether the response requires hardware repair, latency investigation or capacity recovery.}
 \small
 \begin{columns}[T,onlytextwidth]
 \column{0.317\textwidth}
@@ -178,7 +178,7 @@ Dashboards showing only \inlinecode{GPU\_UTIL}; alerting on temperature alone; r
 
 \mlopsFrameContext{v64-code-03-d09-t06}
 \begin{frame}[fragile,label=v64-code-03-d09-t06]{In Code: Comparing GPU Utilization and SM Activity}
-\vspace*{-2bp}\courseIntro{Use GPU and SM readings together. If either is missing or invalid, report the gap before interpreting the workload.}
+\vspace*{-2bp}\courseIntro{GPU and SM activity describe different aspects of a workload. Missing or invalid readings limit what the two measurements can establish.}
 \mlopsCodeProfile{size7on8tight}
 \begin{code}[listing options app={breakatwhitespace=true},title={\file{labs/C01.2-gpu-platform-evidence/tools/util\_report.py}}]{python}
 import math

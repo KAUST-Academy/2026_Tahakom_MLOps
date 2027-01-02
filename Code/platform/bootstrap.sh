@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tahakom MLOps course v6.6
+# Tahakom MLOps course v6.7
 # Install the course add-ons into the current kubectl context.
 #
 #   platform/bootstrap.sh                 # everything for the GPU cloud sandbox

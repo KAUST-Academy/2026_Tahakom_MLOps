@@ -11,7 +11,7 @@
 \begin{frame}[label=v7-day06-core-205]{Validating an Exported Model Before Deployment}
 \begingroup
 \overviewstyle
-\overviewlead{Before deploying an exported model, verify its version and check that its schema, tensor shapes and numerical results meet the serving requirements.}
+\overviewlead{An exported model is ready for serving only if its version, schema, tensor shapes and numerical results meet deployment requirements.}
 \begin{traininggrid}{2}
 \trainingcard[\mlopsCardGridHeight]{Input and output contract}{Record input names, shapes, dtypes, and output meaning.}
 \trainingcard[\mlopsCardGridHeight]{Baseline parity}{Compare the exported model with the training-framework baseline.}
@@ -26,7 +26,7 @@
 \begin{frame}[label=v19-tool-bridge-26]{Separating Model Formats from Execution}
 \begingroup
 \overviewstyle
-\overviewlead{To run an exported model, match its inputs and operators to a runtime that supports the target hardware.}
+\overviewlead{An exported model needs a runtime that supports its inputs and operators on the target hardware.}
 \begin{traininggrid}{3}
 \trainingcard[\mlopsBridgeCardHeight]{Represent with ONNX}{Open Neural Network Exchange represents model graphs, operators, and associated parameters in a standardized format.}
 \trainingcard[\mlopsBridgeCardHeight]{Execute with ONNX Runtime}{ONNX Runtime loads supported models and executes their graphs.}
@@ -145,7 +145,7 @@
 \mlopsFrameContext{v7-day06-restored-013}
 
 \begin{frame}[label=v7-day06-restored-013]{When Can You Reuse a TensorRT Engine?}
-\courseIntro{Check which changes a serialized engine can tolerate before reusing it on another system.}
+\courseIntro{The compatibility limits of a serialized engine determine whether another system can reuse it.}
 \slidetablesmall
 \begin{center}
 \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{4.2cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}\toprule
@@ -167,7 +167,7 @@ JetPack / DriveOS & - & hardware compatibility unsupported\\
 \begin{frame}[label=v7-day06-core-207,optional]{Optimizing Model Computation Graphs}
 \begingroup
 \overviewstyle
-\overviewlead{Before assuming a graph optimization will speed up inference, check that the runtime supports it for the input shapes you serve.}
+\overviewlead{A graph optimization can speed up inference\hfil\break only when the runtime supports it for the input shapes in use.}
 \begin{traininggrid}{2}
 \trainingcard[\mlopsCardGridHeight]{Reduced graph work}{Constant folding and operator fusion can reduce runtime work.}
 \trainingcard[\mlopsCardGridHeight]{Shape information}{Shape information influences which optimizations are available.}
@@ -182,7 +182,7 @@ JetPack / DriveOS & - & hardware compatibility unsupported\\
 \begin{frame}[label=v7-day06-core-204]{Optimizing CPU Inference Systematically}
 \begingroup
 \overviewstyle
-\overviewlead{Change one CPU setting at a time and measure its effect on model quality and service performance under the same workload.}
+\overviewlead{Varying one CPU setting at a time under the same load helps isolate its effect on performance and model quality.}
 \begin{trainingflowrow}[standard]
 \trainingflowcard{1 Establish baseline}{Start with a correct baseline and a stated service objective.}
 \trainingflowcard{2 Measure segments}{Measure preprocessing, runtime execution, and response handling separately.}
@@ -196,7 +196,7 @@ JetPack / DriveOS & - & hardware compatibility unsupported\\
 
 \begin{frame}[label=v7-day06-core-209]{CPU Thread and Worker Budgets}
 \begin{referencecanvas}
-\refineLead{Server workers and runtime thread pools consume the same CPU budget. Tune both under representative request concurrency.}
+\refineLead{Server workers and runtime thread pools share the CPU budget.\hfil\break Their interaction depends on how many requests run concurrently.}
 \refineBox{workers}{0}{1.15}{6.9}{0.84}{dgMint}{Server workers}{Four processes can execute requests concurrently.}
 \refineBox{pools}{0}{2.45}{6.9}{0.84}{dgCloud}{Runtime thread pools}{Each worker allows four computation threads.}
 \refineBox{quota}{0}{3.75}{6.9}{0.84}{dgMint}{Shared CPU quota}{All workers compete for a container budget of four CPUs.}
@@ -212,7 +212,7 @@ JetPack / DriveOS & - & hardware compatibility unsupported\\
 
 \mlopsFrameContext{v64-code-02-d06-t01}
 \begin{frame}[fragile,label=v64-code-02-d06-t01]{In Code: Providers and Engine Cache}
-\vspace*{-2bp}\courseIntro{ONNX Runtime assigns operators by provider priority and support. Reuse engines only with compatible models, settings and hardware.}
+\vspace*{-2bp}\courseIntro{ONNX Runtime assigns operators by provider priority and support. Reusing an engine requires compatible models, settings and hardware.}
 \mlopsCodeProfile{size6p55on6p94tight}
 \begin{code}[listing options app={breakatwhitespace=true},title={\file{labs/C06.1-optimization-gates/opt/ep\_ladder.py}}]{python}
 PROVIDERS = {

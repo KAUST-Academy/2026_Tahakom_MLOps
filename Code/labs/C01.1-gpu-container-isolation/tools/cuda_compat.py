@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Tahakom MLOps course v6.6
+# Tahakom MLOps course v6.7
 """Explain whether a CUDA container image can run on a given host driver.
 
     python tools/cuda_compat.py --driver 570.124.06 --cuda 13.0

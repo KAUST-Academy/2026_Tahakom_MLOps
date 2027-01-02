@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.6
+# Tahakom MLOps course v6.7
 # Course-wide entry points. Each lab README lists its own targets too.
 PY ?= python3
 VENV ?= .venv

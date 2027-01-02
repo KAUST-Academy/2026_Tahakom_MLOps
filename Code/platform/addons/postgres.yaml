@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.6
+# Tahakom MLOps course v6.7
 # Shared PostgreSQL for MLflow tracking, Optuna studies (C03.1) and LangGraph
 # checkpoints (C07.2). The password Secret is created by ESO in the capstone; for
 # Day 1, platform/bootstrap.sh creates it when it is missing (random password, never in git):

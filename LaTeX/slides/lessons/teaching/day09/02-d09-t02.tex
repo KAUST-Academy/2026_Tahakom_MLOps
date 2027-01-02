@@ -12,7 +12,7 @@
 \hyphenpenalty=10000\relax\exhyphenpenalty=10000\relax
 \begin{referencecanvas}
 
-\canvasIntro{white}{\refLead}{14.4}{0.04}{Use stored logs to trace a change in a metric to a request path or release.}
+\canvasIntro{white}{\refLead}{14.4}{0.04}{Stored logs can connect a change in a metric to a particular request path or release.}
 \evidenceIntro{Loki separates a selective label index from compressed log-message chunks.}
 \evidenceText{0}{1.80}{2.70}{Index labels}{Stable namespace, service and environment fields.}
 \evidenceText{3.15}{1.80}{2.70}{Message content}{Diagnostic events and request IDs.}
@@ -73,7 +73,7 @@ The \inlinecode{trace\_id} field is not optional - it is the join key from a log
 \mlopsFrameContext{v7-day09-core-332}
 
 \begin{frame}[label=v7-day09-core-332]{Capturing Payloads for Production Evaluation}
-\courseIntro{For production evaluation, capture only approved input and output data and link each sample to its model version and trace ID.}
+\courseIntro{Production evaluation uses approved input and output samples\hfil\break linked to the model version and trace ID for each request.}
 \begin{itemize}
   \item \emphk{Payload fields}: Approved examples may include features or a prompt, the prediction and its score.
   \item \emphk{Sampling}: 100\,\% of errors and canary traffic, 1-10\,\% of successes, rate as a runtime knob
@@ -92,7 +92,7 @@ Logging full prompts and completions by default can expose PII, increase costs, 
 \begin{frame}[label=v7-day09-core-333]{Tracing a Prediction Request}
 \begingroup
 \overviewstyle
-\overviewlead{Propagate trace context across services so operators can follow a prediction request from start to finish. Include safe model metadata so operators can locate delays in dependencies.}
+\overviewlead{Shared trace context lets operators follow a prediction request across services from start to finish. Safe model metadata helps operators locate delays in dependencies.}
 \begin{traininggrid}{3}
 \trainingcard[56bp]{Span coverage}{Link gateway, feature access, preprocessing, prediction, and response spans.}
 \trainingcard[56bp]{Request correlation}{Keep the trace ID. Give each span its own ID and link it to its parent.}
@@ -127,7 +127,7 @@ Logging full prompts and completions by default can expose PII, increase costs, 
 \mlopsFrameContext{v7-day09-core-337}
 
 \begin{frame}[label=v7-day09-core-337,optional]{Tracing Typed Agent Operations}
-\courseIntro{Follow a single agent task to see how model calls, retrieval, tool use and evaluation results appear in a trace.}
+\courseIntro{An agent trace links model calls, retrieval, tool use and evaluation results to the same task.}
 \begin{mlfigure}\begin{adjustbox}{max totalheight=0.72\textheight}%
 \mlopsReadableLabels
 \begin{tikzpicture}[font=\sffamily\scriptsize]
@@ -159,7 +159,7 @@ Logging full prompts and completions by default can expose PII, increase costs, 
 \mlopsFrameContext{v7-day09-core-335}
 
 \begin{frame}[label=v7-day09-core-335]{Routing Traces Through Collector Tiers}
-\courseIntro{Trace each signal from the application to its storage backend to see where collectors filter, sample or forward it.}
+\courseIntro{Collectors can filter, sample or forward each signal before it reaches its storage backend.}
 \begin{mlfigure}%
 \begin{tikzpicture}[font=\sffamily\scriptsize,every node/.append style={execute at begin node={\fontsize{8.4bp}{9.8bp}\selectfont}}]
   \node[pod, minimum width=26mm] (p1) at (0,1.0) {predictor pod\\OTel SDK, /metrics};
@@ -198,7 +198,7 @@ Logging full prompts and completions by default can expose PII, increase costs, 
 
 \mlopsFrameContext{v64-code-02-d09-t02}
 \begin{frame}[fragile,label=v64-code-02-d09-t02]{In Code: Redacting at the Collector}
-\courseIntro{Remove sensitive attributes before telemetry leaves the trusted boundary, including when it goes to multiple exporters.}
+\courseIntro{The Collector removes the listed span attributes\hfil\break before this trace pipeline sends data to either exporter.}
 \mlopsCodeProfile{size7on8}
 \begin{code}[title={\file{labs/C09.1-telemetry-drift-eval/monitoring/otel-collector.yaml}}]{yaml}
     processors:

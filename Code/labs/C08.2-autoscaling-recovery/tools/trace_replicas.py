@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Tahakom MLOps course v6.6
+# Tahakom MLOps course v6.7
 """Sample replicas, readiness, in-flight load and p95 every 10 s while a test runs.
 
     PROM_URL=http://localhost:9090 python tools/trace_replicas.py --namespace team-a-staging \

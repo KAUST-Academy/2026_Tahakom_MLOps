@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.6
+# Tahakom MLOps course v6.7
 # Offline policy tests:  kyverno test policies/tests
 apiVersion: cli.kyverno.io/v1alpha1
 kind: Test

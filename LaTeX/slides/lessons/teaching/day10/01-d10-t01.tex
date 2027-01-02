@@ -9,7 +9,7 @@
 \mlopsFrameContext{v7-day10-core-364}
 
 \begin{frame}[label=v7-day10-core-364]{Separating Model Deployment from Release}
-\courseIntro{A new version can run before it serves users. Compare when each strategy sends traffic to it and how to switch back.}
+\courseIntro{A new version can run before it serves users. Rollout strategies differ in when traffic shifts and how it returns to the previous version.}\vspace{-1.4bp}
 \begin{mlfigure}%
 \begin{tikzpicture}[node distance=5mm and 5mm, font=\sffamily\scriptsize]
   \node[box=teal, wide, minimum height=17.8mm] (shadow) {shadow / dark launch\\Mirror requests.\\Compare predictions offline.\\Discard shadow responses.};
@@ -59,7 +59,7 @@ A canary gate must be measurable inside the pause window. If the metric needs 45
 \mlopsFrameContext{v7-day10-core-368}
 
 \begin{frame}[label=v7-day10-core-368]{Operating Progressive Delivery Feedback Loops}
-\courseIntro{Follow a traffic increase from its Git revision through metric checks to the decision to advance or abort.}
+\courseIntro{A rollout connects a traffic change in Git to the metrics that determine whether the release advances or stops.}
 \begin{mlfigure}%
 \begin{tikzpicture}[x=1mm,y=-1mm,
   cell/.style={inner sep=2pt,minimum height=9mm,font=\sffamily\fontsize{8bp}{9.12bp}\selectfont,align=center},
@@ -97,7 +97,7 @@ A canary gate must be measurable inside the pause window. If the metric needs 45
 \mlopsFrameContext{v7-day10-core-370}
 
 \begin{frame}[label=v7-day10-core-370]{Sizing Canary Steps by Traffic}
-\courseIntro{Use the request rate, traffic share and observation time to estimate how many requests each rollout step will receive.}\vspace{3bp}
+\courseIntro{Request rate, traffic share and observation time determine how many requests a rollout step is likely to receive.}\vspace{3bp}
 \begingroup
 \def\mlopsVisualPadding{2pt}
 \begin{coursevisual}[small]{3}
@@ -128,7 +128,7 @@ A canary gate must be measurable inside the pause window. If the metric needs 45
 \begin{frame}[label=v7-day10-core-371]{Preparing Verified Rollback Artifacts}
 \begingroup
 \overviewstyle
-\overviewlead{Rehearse restoring compatible versions of the previous artifacts, then use service and model metrics to verify recovery.}
+\overviewlead{A rollback rehearsal tests whether compatible artifacts can be restored and whether service and model metrics recover.}
 \trainingledger[standard]{
 \rowcolor{mlBg}
 \trainingrowlabel{Rollback control} & One command, rehearsed: \cmd{abort}, \cmd{undo}, \inlinecode{canaryTrafficPercent: 0}, an alias re-point (Day 3), or a flag flip - never a new build; Day 4 covered the CI/CD mechanics\\[\mlopsLedgerGap]
@@ -143,7 +143,7 @@ A canary gate must be measurable inside the pause window. If the metric needs 45
 
 \mlopsFrameContext{v64-d10-strategies}
 \begin{frame}[label=v64-d10-strategies]{Choosing a Rollout Strategy}
-\courseIntro{Compare how many users each strategy exposes to a faulty release and what it takes to restore the previous version.}\vspace{3bp}
+\courseIntro{Release strategies differ in how many users encounter a faulty version and how quickly the previous version can be restored.}\vspace{3bp}
 \slidetablesmall
 \begin{tabularx}{\linewidth}{@{}lYYl@{}}\toprule
 \headrow \colhead{Strategy} & \colhead{How traffic moves} & \colhead{Rollback} & \colhead{Extra cost}\\ \midrule
@@ -161,7 +161,8 @@ Shadow & copy of live traffic, responses discarded & nothing to roll back & full
 
 \mlopsFrameContext{v64-d10-bluegreen}
 \begin{frame}[fragile,label=v64-d10-bluegreen,optional]{Configuring Rolling and Blue-Green Deployments}
-\courseIntro{The rolling update targets four available Pods and allows one extra Pod. A new Pod counts after 20 seconds continuously Ready without a container crash. Allow GPU capacity for terminating Pods.}\vspace{3bp}
+\courseIntro{Rolling updates replace Pods gradually. Blue-green deployments switch traffic to a new environment.}
+{\sffamily\fontsize{7.4bp}{8.8bp}\selectfont\color{refMuted}\raggedright\noindent\textbf{Example}\quad The rolling update targets four available Pods and allows one extra Pod. A new Pod counts after 20 seconds continuously Ready without a container crash. Allow GPU capacity for terminating Pods.\par}\vspace{1bp}
 \begin{columns}[T,onlytextwidth]
 \column{0.47\textwidth}
 \mlopsCodeProfile{size7on8}
@@ -203,7 +204,8 @@ strategy:
 
 \mlopsFrameContext{v64-code-01-d10-t01}
 \begin{frame}[fragile,label=v64-code-01-d10-t01]{In Code: A Canary Rollout with Analysis}
-\courseIntro{Analysis starts at step 1 during the two-minute pause at 10\%. An abort routes traffic back to the stable version.}
+\courseIntro{A canary uses a small share of traffic to test a release before expanding it or rolling it back.}
+{\sffamily\fontsize{7.4bp}{8.8bp}\selectfont\color{refMuted}\raggedright\noindent\textbf{Example}\quad Analysis starts at step 1 during the two-minute pause at 10\%. An abort returns traffic to the stable version.\par}\vspace{2bp}
 \mlopsCodeProfile{size7on8}
 \renewcommand{\mlopsCodeGap}{1.5pt}
 \renewcommand{\mlopsCodeVerticalPadding}{2pt}

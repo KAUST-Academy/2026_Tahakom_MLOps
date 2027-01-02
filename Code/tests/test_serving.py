@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.6
+# Tahakom MLOps course v6.7
 """Reference server, gateway and tiers, exercised in-process with TestClient."""
 import subprocess
 import sys

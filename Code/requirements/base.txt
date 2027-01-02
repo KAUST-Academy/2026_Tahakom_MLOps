@@ -1,4 +1,4 @@
-# Tahakom MLOps course v6.6
+# Tahakom MLOps course v6.7
 # CPU route: everything a participant needs on a laptop or CPU node.
 # Floors are the versions the labs were tested with; pin exact versions in
 # requirements/lock-cpu.txt with `make lock` before a delivery.

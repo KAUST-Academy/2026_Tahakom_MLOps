@@ -10,15 +10,16 @@
 
 \begin{frame}[label=v7-day02-core-056]{Aligning Training and Serving Features}
 \begin{referencecanvas}
-\refineLead{Compare \texttt{event\_count\_5m} for the same entity, prediction time and feature version in both paths.}
-\fill[dgCloud,rounded corners=2pt] (0.000,0.760) rectangle +(7.185,1.680);
+\refineLead{Training and serving must use the same feature definitions and calculation rules to produce consistent values for the same inputs and prediction time.}
+\fill[dgCloud,rounded corners=2pt] (0.000,0.760) rectangle +(7.185,1.530);
 \node[ref text,align=flush left,font=\refineBodyFont,text=refMuted,text width=6.825cm] at (0.180,0.905) {{\refineHeadFont\color{refPurpleInk}Feature definition}\mlopsCardBreak Count distinct events in the preceding five minutes. Use the same window boundaries for training and serving.};
-\fill[dgCloud,rounded corners=2pt] (7.415,0.760) rectangle +(7.185,1.680);
+\fill[dgCloud,rounded corners=2pt] (7.415,0.760) rectangle +(7.185,1.530);
 \node[ref text,align=flush left,font=\refineBodyFont,text=refMuted,text width=6.825cm] at (7.595,0.905) {{\refineHeadFont\color{refPurpleInk}Time and source identity}\mlopsCardBreak Record the entity ID, source version, event time and when the value became available for prediction.};
-\fill[dgCloud,rounded corners=2pt] (0.000,2.610) rectangle +(7.185,1.680);
-\node[ref text,align=flush left,font=\refineBodyFont,text=refMuted,text width=6.825cm] at (0.180,2.755) {{\refineHeadFont\color{refPurpleInk}Historical correctness}\mlopsCardBreak For a 10:00 prediction, use events from 09:55 up to but excluding 10:00 that were available by 10:00.};
-\fill[dgCloud,rounded corners=2pt] (7.415,2.610) rectangle +(7.185,1.680);
-\node[ref text,align=flush left,font=\refineBodyFont,text=refMuted,text width=6.825cm] at (7.595,2.755) {{\refineHeadFont\color{refPurpleInk}Parity and freshness}\mlopsCardBreak Compare a logged online value with an offline reconstruction. Check the five-minute freshness target separately.};
+\fill[dgCloud,rounded corners=2pt] (0.000,2.440) rectangle +(7.185,1.530);
+\node[ref text,align=flush left,font=\refineBodyFont,text=refMuted,text width=6.825cm] at (0.180,2.585) {{\refineHeadFont\color{refPurpleInk}Historical correctness}\mlopsCardBreak For a 10:00 prediction, use events from 09:55 up to but excluding 10:00 that were available by 10:00.};
+\fill[dgCloud,rounded corners=2pt] (7.415,2.440) rectangle +(7.185,1.530);
+\node[ref text,align=flush left,font=\refineBodyFont,text=refMuted,text width=6.825cm] at (7.595,2.585) {{\refineHeadFont\color{refPurpleInk}Parity and freshness}\mlopsCardBreak Compare a logged online value with an offline reconstruction. Check the five-minute freshness target separately.};
+\node[ref text,font=\refineBodyFont,text=refMuted] at (0,4.075) {\adjustbox{max width=14.6cm}{\textbf{Example}\quad Compare \texttt{event\_count\_5m} for the same entity, prediction time and feature version in the offline and online systems.}};
 \fill[refSkyPale] (0.000,4.520) rectangle +(3.644,0.413);
 \node[inner sep=0pt,font=\refineBodyFont\bfseries,text=refMuted] at (1.825,4.728) {Entity};
 \fill[refSkyPale] (3.650,4.520) rectangle +(3.644,0.413);
@@ -59,7 +60,7 @@
 
 \begin{frame}[label=v7-day02-core-057]{Joining Features Without Future Leakage}
 \begin{referencecanvas}
-\toolLead{For each historical training example, use only features available to the production system at prediction time.}
+\toolLead{Historical training examples can leak future information\hfil\break if they include features unavailable at prediction time.}
 \toolNode{event}{0}{1.05}{4.25}{1.5}{dgIce}{Feature event}{Event time 09:55\\Value exists in the source system.}
 \toolNode{decision}{5.15}{1.05}{4.25}{1.5}{dgLilac}{Prediction cutoff}{Decision time 10:00\\This is the historical prediction time, not label-arrival time.}
 \toolNode{available}{10.3}{1.05}{4.25}{1.5}{dgMint}{Feature availability}{Available time 10:05\\The 09:55 event is ineligible for the 10:00 prediction.}
@@ -105,7 +106,7 @@
 
 \begin{frame}[label=v10-day02-feature-scale-1]{Distributing Feature Computation by Entity}
 \begin{referencecanvas}
-\refineLead{Group events by entity before aggregation. Equal numbers of entity keys can hide large differences in work.}
+\refineLead{Entity-based aggregation groups related events together.\hfil\break Evenly distributed keys can still produce uneven workloads.}
 \node[dg panel,dg input,minimum width=2.720cm,minimum height=1.060cm,align=center,font=\toolNodeFont,inner sep=1pt,outer sep=0pt] (raw) at (1.380,2.210) {\textbf{Valid events}\\Deduplicated};
 \node[dg panel,dg logic,minimum width=2.910cm,minimum height=1.060cm,align=center,font=\toolNodeFont,inner sep=1pt,outer sep=0pt] (part) at (4.670,2.210) {\textbf{Partition}\\By entity ID};
 \draw[refine arrow] (raw.east) -- (part.west);
@@ -225,12 +226,12 @@
 \mlopsFrameContext{v7-day02-core-062}
 
 \begin{frame}[label=v7-day02-core-062]{Managing Feature Freshness and Identity}
-\courseIntro{Feature parity checks need to compare the same entity at the same time using the same definition.}\vspace{6bp}
+\courseIntro{Feature parity means that offline and online feature values agree\hfil\break for the same entity, prediction time and feature definition.}\vspace{6bp}
 \pairedcards[0.5]{%
 \begin{bestpractice}
 \begin{itemize}
-  \item One definition \(\rightarrow\) both paths; if paths are separate code, \emph{test} parity on samples and alert on divergence
-  \item Track event and actual availability time; distinguish created/deduplication fields
+  \item Use the same feature definition for training and serving. If they use separate implementations, compare sample outputs and raise an alert when they differ.
+  \item Record when each event occurred and when its data became available. Keep creation timestamps separate from fields used for deduplication.
   \item For online misses, use approved defaults, defer or fail closed according to feature risk; log miss rates
 \end{itemize}
 \end{bestpractice}
@@ -240,7 +241,7 @@
   \item Duplicating feature business logic inside serving without a shared definition or parity tests
   \item \inlinecode{entity\_df} built with \inlinecode{SELECT *} over the label table (leaks future columns)
   \item Sharing one Redis instance for features without separate namespaces or clear owners
-  \item Backfilling streaming features with subtly different batch SQL
+  \item Backfilling streaming features with batch SQL that uses different calculation rules.
 \end{itemize}
 \end{antipattern}
 }

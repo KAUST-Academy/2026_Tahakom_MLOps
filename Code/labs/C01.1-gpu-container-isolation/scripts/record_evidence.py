@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Tahakom MLOps course v6.6
+# Tahakom MLOps course v6.7
 """Collect C01.1 evidence from the live cluster into evidence/C01.1/*.json.
 
     python scripts/record_evidence.py runtime   --probe-log probe.json --compat compat.json

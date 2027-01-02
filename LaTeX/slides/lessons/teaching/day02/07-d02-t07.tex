@@ -54,7 +54,7 @@
 \mlopsFrameContext{v7-day02-core-075}
 
 \begin{frame}[label=v7-day02-core-075]{Routing Pipeline Failures by Type}
-\courseIntro{Decide whether another attempt could succeed before retrying a failed pipeline step.}
+\compactIntro{A retry may succeed after a temporary outage clears. Invalid input usually causes the same failure until the data is corrected.}
 \slidetablesmall
 \begin{coursevisual}[dense]{1}
 \visualcaption{(0,0)}{Failure class $\rightarrow$ Right response / Mechanism}
@@ -94,7 +94,7 @@
 
 \begin{frame}[label=v7-day02-core-076]{Building Cache Keys from Data Identity}
 \begin{referencecanvas}
-\refineLead{Reuse a result only when every input that affects it matches and the cached output is still valid.}
+\refineLead{A cached result is reusable only if all relevant inputs still match and the output remains valid and available.}
 \fill[dgCloud,rounded corners=2pt] (0.000,0.740) rectangle +(4.713,1.510);
 \node[ref text,align=flush left,font=\refineBodyFont,text=refMuted,text width=4.353cm] at (0.180,0.885) {{\refineHeadFont\color{refPurpleInk}Immutable inputs}\mlopsCardBreak Include the data digest, code, parameters and runtime settings.};
 \fill[dgCloud,rounded corners=2pt] (4.943,0.740) rectangle +(4.713,1.510);
@@ -222,9 +222,10 @@
 
 \begin{frame}[label=v7-day02-core-077]{Tracing Pipeline Incidents with OpenLineage}
 \begin{referencecanvas}
-\refineLead{A defect in dataset-v12 is discovered after publication. Trace which runs read it before deciding what to rebuild.}
+\refineLead{Data lineage shows which runs, datasets and models use faulty data and which outputs to regenerate.}
+\node[ref text,font=\refineBodyFont,text=refMuted] at (0,.38) {\adjustbox{max width=14.6cm}{\textbf{Example}\quad A defect appears in dataset-v12 after publication. Trace the runs that read it before deciding what to rebuild.}};
 \node[dg panel,draw=refRose,fill=refRose!9,text=dgInk,minimum width=2.570cm,minimum height=1.090cm,align=center,font=\toolNodeFont,inner sep=1pt,outer sep=0pt] (src) at (1.310,2.020) {\textbf{Dataset v12}\\Bad partition};
-\node[dg panel,dg outside,minimum width=2.570cm,minimum height=.51cm,align=center,font=\toolNodeFont,inner sep=1pt,outer sep=0pt] (producer) at (1.310,.955) {Producer run};
+\node[dg panel,dg outside,minimum width=2.570cm,minimum height=.51cm,align=center,font=\toolNodeFont,inner sep=1pt,outer sep=0pt] (producer) at (1.310,1.075) {Producer run};
 \draw[refine arrow] (producer.south) -- (src.north);
 \node[dg panel,dg logic,minimum width=2.480cm,minimum height=1.090cm,align=center,font=\toolNodeFont,inner sep=1pt,outer sep=0pt] (job) at (4.280,2.020) {\textbf{Feature job}\\Run 042};
 \path[dg object,line width=.48pt] (5.955,1.605) -- ++(0,0.830) arc[start angle=180,end angle=360,x radius=1.065cm,y radius=.11cm] -- ++(0,-0.830) -- cycle;

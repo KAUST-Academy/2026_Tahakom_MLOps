@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Tahakom MLOps course v6.6
+# Tahakom MLOps course v6.7
 """Incident timeline for the scribe: every entry timestamped, MTTD/MTTM computed at the end.
 
     python incident/timeline.py inject   --scenario S3 --by instructor      # only writes the entry: incident/inject.sh S3 injects

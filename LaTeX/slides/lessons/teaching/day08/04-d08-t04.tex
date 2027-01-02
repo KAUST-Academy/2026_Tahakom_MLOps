@@ -68,7 +68,7 @@
 
 \begin{frame}[label=v7-day08-core-302]{Matching Autoscalers to Workload Behavior}
 \begin{referencecanvas}
-\refineBox{question}{0}{0.08}{14.6}{1.0}{dgMint}{Choose an autoscaler that can measure demand for the workload and adjust the capacity it needs, such as worker replicas or nodes.}{}
+\refineBox{question}{0}{0.08}{14.6}{1.0}{dgMint}{An autoscaler needs a signal that reflects demand and control over the resource that can meet it, such as worker replicas or nodes.}{}
 \refineBox{w0}{0.0}{1.65}{2.64}{1.1}{dgSand}{Queue / Kafka consumers}{}
 \refineBox{a0}{0.0}{3.25}{2.64}{1.52}{dgLilac}{KEDA ScaledObject}{Kafka lag, SQS or Pub/Sub}
 \draw[refine arrow] (question.south) -- (7.3,1.48) -| (w0.north);
@@ -106,7 +106,7 @@
 \begin{frame}[label=v27-autoscaling-signals]{Choosing an Autoscaling Signal}
 \begingroup
 \overviewstyle
-\overviewlead{Check key–value (KV) cache occupancy for memory pressure and streaming multiprocessor (SM) activity for GPU use. Compare both with queue delay before scaling.}
+\overviewlead{Key-value (KV) cache occupancy indicates memory pressure, while streaming multiprocessor (SM) activity reflects GPU use. Queue delay puts both signals in context for scaling decisions.}
 \trainingledger[compact]{
 \rowcolor{mlBg}
 \trainingrowlabel{Queue depth and lag} & Measure waiting work against processing rate and deadlines. Zero lag does not guarantee acceptable request latency.\\[\mlopsLedgerGap]
@@ -126,7 +126,7 @@
 
 \mlopsFrameContext{v64-code-04-d08-t04}
 \begin{frame}[fragile,label=v64-code-04-d08-t04]{In Code: Scaling on In-Flight Requests}
-\courseIntro{Count each in-flight HTTP request once, including its time in the queue.}
+\courseIntro{In-flight HTTP requests include both queued requests and requests being processed. Each counts once.}
 \mlopsCodeProfile{size7on8}
 \renewcommand{\mlopsCodeGap}{0pt}
 \renewcommand{\mlopsCodeVerticalPadding}{2pt}

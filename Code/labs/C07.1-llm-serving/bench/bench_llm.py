@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Tahakom MLOps course v6.6
+# Tahakom MLOps course v6.7
 """Streaming benchmark for any OpenAI-compatible server (vLLM, llama-server, TGI, the gateway).
 
     python bench/bench_llm.py --url http://localhost:8000/v1 --model Qwen/Qwen3-0.6B \
@@ -7,11 +7,22 @@
     python bench/bench_llm.py ... --scenario unique  --out results/unique_on.json
     python bench/bench_llm.py ... --scenario lora --adapters tone-formal tone-arabic tone-brief --mix 60 30 10
 
-Measures per request: TTFT (first content token), inter-token latency (gaps
+Measures per request: TTFT (first nonempty content or reasoning chunk), inter-token latency (gaps
 between streamed chunks), output tokens/s; per run: aggregate output tokens/s
 and goodput (requests that met --slo-ttft-ms and --slo-itl-ms per second).
 If the server exposes Prometheus metrics (--metrics-url) the KV-cache usage and
 preemption counters are captured before and after.
+
+A successful chat stream must contain output and end with [DONE]. A malformed,
+failed or incomplete stream records an error and contributes no performance samples.
+Only successful requests with a measured chunk gap can satisfy both latency
+targets. Single-chunk responses are counted separately in ok_without_itl.
+Per-request tok_per_s_user divides reported completion tokens by elapsed
+seconds from submission through stream completion, including time to first
+token. Aggregate throughput uses the full run's wall time.
+Output chunks are not tokens. Missing completion counts yield null token
+rates for that request and for the aggregate. The user median uses only
+requests with measured rates.
 """
 from __future__ import annotations
 
@@ -24,6 +35,7 @@ import re
 import statistics
 import time
 from pathlib import Path
+from uuid import uuid4
 
 import httpx
 
@@ -92,37 +104,97 @@ def build_requests(a) -> list[dict]:
     return reqs
 
 
+class StreamError(ValueError):
+    """The server did not supply a complete, valid chat stream."""
+
+
+async def validated_events(response: httpx.Response):
+    """Yield validated deltas and usage. Only [DONE] ends the stream normally."""
+    async for line in response.aiter_lines():
+        if line.startswith("event:") and line[6:].strip() == "error":
+            raise StreamError("server_error_event")
+        if not line.startswith("data:"):
+            continue
+        payload = line[5:].strip()
+        if not payload:
+            continue
+        if payload == "[DONE]":
+            return
+        try:
+            event = json.loads(payload)
+        except (ValueError, RecursionError) as exc:
+            raise StreamError("invalid_json") from exc
+        if not isinstance(event, dict):
+            raise StreamError("invalid_event")
+        if event.get("error") is not None or event.get("type") == "error":
+            raise StreamError("server_error_event")
+        counts = event.get("usage")
+        if counts is not None and not isinstance(counts, dict):
+            raise StreamError("invalid_usage")
+        choices = event.get("choices", [])
+        if not isinstance(choices, list):
+            raise StreamError("invalid_choices")
+        if not choices:
+            if counts is None and "choices" not in event:
+                raise StreamError("missing_choices")
+            yield {}, counts
+            continue
+        choice = choices[0]
+        if not isinstance(choice, dict):
+            raise StreamError("invalid_choice")
+        if choice.get("finish_reason") == "error" or choice.get("error") is not None:
+            raise StreamError("server_error_event")
+        delta = choice.get("delta")
+        if not isinstance(delta, dict):
+            raise StreamError("invalid_delta")
+        for field in ("content", "reasoning", "reasoning_content"):
+            if delta.get(field) is not None and not isinstance(delta[field], str):
+                raise StreamError("invalid_delta_field")
+        yield delta, counts
+    raise StreamError("incomplete_stream")
+
+
 async def one(client: httpx.AsyncClient, url: str, body: dict) -> dict:
     t0 = time.perf_counter()
     first, last, gaps, chunks, usage, status = None, None, [], 0, None, 0
+    completed, error = False, None
     try:
         async with client.stream("POST", f"{url}/chat/completions", json=body) as r:
             status = r.status_code
-            async for line in r.aiter_lines():
-                if not line.startswith("data: ") or line == "data: [DONE]":
-                    continue
-                d = json.loads(line[6:])
-                if d.get("usage"):
-                    usage = d["usage"]
-                delta = (d.get("choices") or [{}])[0].get("delta", {})
-                if delta.get("content") or delta.get("reasoning_content"):
+            r.raise_for_status()
+            async for delta, counts in validated_events(r):
+                if counts is not None:
+                    usage = counts
+                if any(delta.get(k) for k in ("content", "reasoning", "reasoning_content")):
                     now = time.perf_counter()
-                    if first is None:
-                        first = now
-                    elif last is not None:
+                    if last is not None:
                         gaps.append((now - last) * 1000)
+                    first = now if first is None else first
                     last = now
                     chunks += 1
-    except httpx.HTTPError:
-        status = 0
+            completed = True
+        if first is None:
+            error = "no_output"
+    except StreamError as exc:
+        error = str(exc)
+    except httpx.HTTPError as exc:
+        error = type(exc).__name__
+    if error is not None:
+        return {"status": status, "model": body["model"], "completed": False, "error": error,
+                "ttft_ms": None, "itl_ms_mean": None, "itl_ms_p95": None,
+                "e2e_ms": None, "output_tokens": None, "output_chunks": chunks,
+                "prompt_tokens": None, "tok_per_s_user": None}
     end = time.perf_counter()
-    out_tokens = (usage or {}).get("completion_tokens", chunks)
-    return {"status": status, "model": body["model"], "ttft_ms": round((first - t0) * 1000, 2) if first else None,
+    out_tokens = (usage or {}).get("completion_tokens")
+    if type(out_tokens) is not int or out_tokens < 0:
+        out_tokens = None
+    return {"status": status, "model": body["model"], "completed": completed, "error": None,
+            "ttft_ms": round((first - t0) * 1000, 2) if first is not None else None,
             "itl_ms_mean": round(statistics.mean(gaps), 2) if gaps else None,
             "itl_ms_p95": nearest_rank(gaps, 0.95),
-            "e2e_ms": round((end - t0) * 1000, 2), "output_tokens": out_tokens,
+            "e2e_ms": round((end - t0) * 1000, 2), "output_tokens": out_tokens, "output_chunks": chunks,
             "prompt_tokens": (usage or {}).get("prompt_tokens"),
-            "tok_per_s_user": round(out_tokens / (end - first), 1) if first and end > first else None}
+            "tok_per_s_user": round(out_tokens / (end - t0), 1) if out_tokens is not None and end > t0 else None}
 
 
 async def scrape(url: str | None) -> dict:
@@ -159,16 +231,25 @@ async def main_async(a) -> dict:
         results = await asyncio.gather(*[run(b) for b in reqs])
         wall = time.perf_counter() - t0
     after = await scrape(a.metrics_url)
-    ok = [r for r in results if r["status"] == 200 and r["ttft_ms"] is not None]
-    good = [r for r in ok if r["ttft_ms"] <= a.slo_ttft_ms and (r["itl_ms_p95"] or 0) <= a.slo_itl_ms]
+    ok = [r for r in results if r["completed"] and r["error"] is None]
+    eligible = [r for r in ok if r["itl_ms_p95"] is not None]
+    good = [r for r in eligible if r["ttft_ms"] <= a.slo_ttft_ms and r["itl_ms_p95"] <= a.slo_itl_ms]
+    missing = sum(r["output_tokens"] is None for r in ok)
+    aggregate = None
+    if ok and not missing:
+        aggregate = round(sum(r["output_tokens"] for r in ok) / wall, 1)
     summary = {"scenario": a.scenario, "concurrency": a.concurrency, "requests": len(results), "ok": len(ok),
+               "failed": len(results) - len(ok),
                "ttft_ms_p50": pct([r["ttft_ms"] for r in ok], 0.5), "ttft_ms_p95": pct([r["ttft_ms"] for r in ok], 0.95),
                "itl_ms_p95": pct([r["itl_ms_p95"] for r in ok], 0.95),
                "tok_per_s_user_p50": pct([r["tok_per_s_user"] for r in ok], 0.5),
-               "aggregate_tok_per_s": round(sum(r["output_tokens"] for r in ok) / wall, 1),
+               "aggregate_tok_per_s": aggregate, "ok_without_token_count": missing,
+               "output_chunks": sum(r["output_chunks"] for r in ok),
+               "ok_without_itl": len(ok) - len(eligible), "goodput_eligible": len(eligible),
                "goodput_rps": round(len(good) / wall, 3), "slo": {"ttft_ms": a.slo_ttft_ms, "itl_ms": a.slo_itl_ms},
                "wall_s": round(wall, 2), "metrics_before": before, "metrics_after": after}
     if a.scenario == "lora":
+        summary["run_id"] = str(uuid4())
         by = {}
         for r in ok:
             by.setdefault(r["model"], []).append(r["ttft_ms"])

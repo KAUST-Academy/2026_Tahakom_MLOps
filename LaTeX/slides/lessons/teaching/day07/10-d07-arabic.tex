@@ -25,7 +25,7 @@
 
 \mlopsFrameContext{v65-ar-landscape}
 \begin{frame}[label=v65-ar-landscape,optional]{Arabic-Capable Models to Evaluate}
-\vspace*{-2bp}\compactIntro{Shortlist models by language coverage and deployment requirements before testing them on your own Arabic tasks.}
+\vspace*{-2bp}\compactIntro{Language coverage and deployment constraints narrow the list of models worth testing on the application’s Arabic tasks.}
 \slidetablesmall\setlength{\tabcolsep}{3.6pt}\renewcommand{\arraystretch}{0.97}
 \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.15\linewidth}>{\raggedright\arraybackslash}p{0.19\linewidth}>{\raggedright\arraybackslash}p{0.25\linewidth}Y@{}}\toprule
 \headrow \colhead{Family} & \colhead{Origin} & \colhead{Published sizes} & \colhead{Notes for operations}\\ \midrule
@@ -44,7 +44,7 @@ Multilingual models & various & many & often strong on MSA; measure dialects and
 
 \mlopsFrameContext{v65-ar-tokens}
 \begin{frame}[label=v65-ar-tokens]{How Tokenization Affects Arabic Processing Costs}
-\courseIntro{Compare how much text each tokenizer fits into the same token budget to understand differences in processing cost.}\vspace{6bp}
+\courseIntro{Tokenizers can fit different amounts of text into the same token budget, changing processing costs.}\vspace{6bp}
 \begin{columns}[T,onlytextwidth]
 \column{0.50\textwidth}
 \slidetablesmall
@@ -73,7 +73,8 @@ trained on English only & 1.15 & 9.65\\
 
 \mlopsFrameContext{v65-ar-serving}
 \begin{frame}[label=v65-ar-serving]{Serving ALLaM-7B on One or Four L4 GPUs}
-\courseIntro{Use \texttt{--models allam-7b --max-model-len 4096 --min-seqs 1 --hardware l4x1}. Add \texttt{--kv-cache-dtype fp8} for row 3. Keep FP8 KV, switch to \texttt{l4x4} and add \texttt{--tp 2} for row 4.}\vspace{3bp}
+\courseIntro{GPU count, tensor parallelism and KV-cache precision affect memory use and how many requests ALLaM-7B can serve concurrently.}
+{\sffamily\fontsize{7.4bp}{8.8bp}\selectfont\color{refMuted}\raggedright\noindent\textbf{Commands}\quad Use \texttt{--models allam-7b --max-model-len 4096 --min-seqs 1 --hardware l4x1}. Add \texttt{--kv-cache-dtype fp8} for row 3. Keep FP8 KV, switch to \texttt{l4x4} and add \texttt{--tp 2} for row 4.\par}\vspace{2bp}
 \slidetablesmall
 \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.30\linewidth}rrrY@{}}\toprule
 \headrow \colhead{Configuration} & \colhead{Weights} & \colhead{KV pool} & \colhead{Sequences} & \colhead{Comment}\\ \midrule
@@ -93,7 +94,7 @@ FP8 weights, FP8 KV & 6.5 GiB & 12.6 GiB & 12 & re-check Arabic quality\\
 
 \mlopsFrameContext{v65-ar-normalize}
 \begin{frame}[label=v65-ar-normalize,optional]{How Arabic Text Normalization Affects Retrieval}
-\courseIntro{Compare retrieval results for the same Arabic questions with and without normalization to see how spelling variants affect matching.}\vspace{6bp}
+\courseIntro{Comparing retrieval for the same Arabic questions before and after normalization reveals how spelling variants affect matching.}\vspace{6bp}
 \begin{columns}[T,onlytextwidth]
 \column{0.50\textwidth}
 \slidetablesmall
@@ -137,7 +138,7 @@ with tatweel & 0.87 & 0.23\\
 
 \mlopsFrameContext{v64-code-10-d07-arabic}
 \begin{frame}[fragile,label=v64-code-10-d07-arabic]{In Code: An Arabic Quality Check}
-\courseIntro{Test the character-count heuristic on mixed-language replies and digits to see when it can misclassify a response.}
+\courseIntro{Mixed-language replies and digits can cause a character-count heuristic to misclassify a response.}
 \mlopsCodeProfile{size7on8}
 \begin{code}[title={\file{labs/X2-arabic-llm/arabic\_llm\_eval.py}}]{python}
 def arabic_share(s: str) -> float:

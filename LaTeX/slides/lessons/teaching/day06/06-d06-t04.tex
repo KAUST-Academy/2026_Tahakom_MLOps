@@ -111,7 +111,7 @@
 \mlopsFrameContext{v7-day06-restored-044}
 
 \begin{frame}[label=v7-day06-restored-044]{Understanding DeepStream Elements and Metadata}
-\courseIntro{Before connecting DeepStream elements, check how each one stores frames and passes metadata to the next stage.}
+\courseIntro{DeepStream elements must agree on how frames are stored and how metadata passes between stages.}
 \begin{definition}[NVMM memory]
 \inlinecode{memory:NVMM} caps backed by \inlinecode{NvBufSurface} can use CUDA memory or Jetson surface arrays. Actual copies depend on memory type, plugins, mapping, conversions and synchronization.
 \end{definition}
@@ -127,7 +127,7 @@
 \mlopsFrameContext{v7-day06-restored-045}
 
 \begin{frame}[label=v7-day06-restored-045]{Tuning DeepStream Capacity Controls}
-\courseIntro{Trace the pipeline in processing order to identify which setting controls buffering, batching or inference at each stage.}
+\courseIntro{Different settings control buffering, batching and inference at successive stages of the pipeline.}
 \slidetablesmall
 \begin{coursevisual}[dense]{2}
 \visualcaption{(0,0)}{Element / Role / Knobs - illustrative primary-inference path}
@@ -160,7 +160,7 @@
 \begin{frame}[fragile,label=v7-day06-restored-046]{Building a Multicamera DeepStream Pipeline}
 \begingroup
 \overviewstyle
-\overviewlead{As the pipeline decodes frames, tracks objects and publishes events, keep each object linked to its camera and tracking ID.}
+\overviewlead{Camera and tracking IDs link each published object event to its source throughout decoding and tracking.}
 \small
 \begin{columns}[T,onlytextwidth]
 \column{0.317\textwidth}

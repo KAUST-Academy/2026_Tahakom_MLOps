@@ -10,7 +10,7 @@
 
 \begin{frame}[label=v7-day07-core-266]{Measuring Agent Cost and Latency per Task}
 \begin{itemize}
-  \item Measure cost and latency per task. A task can take many calls, and the number of steps has a long-tailed distribution.
+  \item A single task can require many calls. A small share of unusually long tasks can account for much of the cost and latency.
   \item Enforce permissions on tools that can change external systems. Filtering model output alone cannot control those actions.
   \item State outlives the request: pauses for approval and pod restarts need a checkpoint
   \item Correctness is \emphk{task success} judged over the trajectory, not string similarity on an answer
@@ -44,7 +44,7 @@ The serving techniques covered earlier on Day 7 support each model call. AgentOp
 \mlopsFrameContext{v7-day07-core-267}
 
 \begin{frame}[label=v7-day07-core-267]{Separating Agent Workers from State}
-\courseIntro{Store task progress outside the worker Pod so another worker can resume after a restart or an approval pause.}
+\courseIntro{Saving task progress outside the worker Pod lets another worker resume after a restart or an approval pause.}
 \begin{mlfigure}%
 \begin{tikzpicture}[x=1mm,y=1mm,
   unit/.style={font=\sffamily\fontsize{9.8bp}{10.3bp}\selectfont,align=center,inner sep=3pt},
@@ -114,7 +114,7 @@ The serving techniques covered earlier on Day 7 support each model call. AgentOp
 
 \begin{frame}[label=v19-tool-bridge-33,optional]{Resuming an Approved Agent Task After a Restart}
 \begin{referencecanvas}
-\refineLead{After a restart, resume the approved task from its checkpoint and avoid repeating any external action that already succeeded.}
+\refineLead{A checkpoint identifies where an approved task can resume.\hfil\break Records of successful external actions help prevent duplicate effects.}
 \refineBox{pause}{0}{1.08}{4.3}{2.05}{dgMint}{Persist before approval}{LangGraph thread T42 reaches a refund interrupt. Save the checkpoint, graph/state schema, proposed action and release identity.}
 \refineBox{stop}{5.15}{1.08}{4.3}{2.05}{refRosePale}{Worker stops}{The Pod disappears while approval is pending. The durable checkpointer retains execution state outside the process.}
 \refineBox{resume}{10.3}{1.08}{4.3}{2.05}{dgLilac}{Resume the same task}{Authenticate the reviewer and bind approval to T42 and the proposed action. Load the compatible checkpoint and continue.}
@@ -130,7 +130,7 @@ The serving techniques covered earlier on Day 7 support each model call. AgentOp
 
 \begin{frame}[label=v7-day07-core-272]{Authorizing MCP Tool Integrations}
 \begin{referencecanvas}
-\refineLead{For each MCP tool, document its identity, permissions, transport, and execution records.}
+\refineLead{MCP describes available tools. The integration also needs\hfil\break to document the transport, enforce permissions and record each execution.}
 \refineBox{mcp-protocol}{0}{1.25}{3.3}{3.20}{dgIce}{\inlineStepTitle{1}{Protocol}}{MCP exposes tools, resources, and prompts through a client-server protocol.}
 \refineBox{mcp-trust}{3.75}{1.25}{3.3}{3.20}{dgLilac}{\inlineStepTitle{2}{Trust boundary}}{Local and remote transports have different trust and authorization boundaries.}
 \refineBox{mcp-token}{7.50}{1.25}{3.3}{3.20}{dgMint}{\inlineStepTitle{3}{Token validation}}{Validate tokens for the intended resource when using authenticated remote transport.}
@@ -162,7 +162,7 @@ Letta (MemGPT) & core / recall / archival tiers managed by the agent & self-mana
 \mlopsFrameContext{v7-day07-core-276}
 
 \begin{frame}[label=v7-day07-core-276]{Tracing Agent Tasks and Operations}
-\courseIntro{Trace one task across model and tool calls to identify which operations account for its latency and cost.}
+\courseIntro{A task trace reveals how individual model and tool calls contribute to total latency and cost.}
 \begin{mlfigurefit}[0.84]%
 \begin{tikzpicture}[x=1mm,y=-1mm,
   cell/.style={inner sep=2pt,minimum height=7mm,font=\sffamily\fontsize{7.6bp}{8.66bp}\selectfont,align=center},
@@ -196,7 +196,7 @@ Letta (MemGPT) & core / recall / archival tiers managed by the agent & self-mana
 \begin{frame}[label=v7-day07-core-277]{Evaluating Agent Execution Trajectories}
 \begingroup
 \overviewstyle
-\overviewlead{Review the outcome and the steps the agent took. Check whether it had permission for each tool call and how it recovered from failures.}
+\overviewlead{Agent evaluation covers the result, authorization for each tool call and how the agent handled failures.}
 \begin{traininggrid}{2}
 \trainingcard[\mlopsCardGridHeight]{Outcome and actions}{Evaluate the final outcome and the sequence of actions that produced it.}
 \trainingcard[\mlopsCardGridHeight]{Tool control}{Check tool choice, argument validity, permissions, and budget use.}
@@ -208,7 +208,7 @@ Letta (MemGPT) & core / recall / archival tiers managed by the agent & self-mana
 
 \mlopsFrameContext{v64-code-09-d07-t09}
 \begin{frame}[fragile,label=v64-code-09-d07-t09]{In Code: Idempotent Tools, Human Approval}
-\vspace*{-2bp}\courseIntro{A tool call may be retried after approval, so check both authorization and whether the action has already occurred.}
+\vspace*{-2bp}\courseIntro{An approved tool call may be retried. Safe execution depends on whether authorization still holds and whether the action already succeeded.}
 \mlopsCodeProfile{size6p3on7p2tight}
 \begin{code}[title={\file{labs/C07.2-agent-operations/agent/agent.py}}]{python}
     def approve(state: State, config) -> dict:

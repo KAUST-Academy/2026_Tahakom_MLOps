@@ -11,7 +11,7 @@
 \begin{frame}[label=v19-tool-bridge-37]{Proving Artifact Identity and Origin}
 \begingroup
 \overviewstyle
-\overviewlead{Before deploying an artifact, verify its contents, how it was built and who signed that exact version.}
+\overviewlead{Artifact verification connects the exact contents of a release to its build process and signer.}
 \begin{traininggrid}{3}
 \trainingcard[\mlopsBridgeCardHeight]{Inventory the contents}{A software bill of materials lists the components. Scanning checks them for known vulnerabilities under the selected policy.}
 \trainingcard[\mlopsBridgeCardHeight]{Record build provenance}{SLSA, Supply-chain Levels for Software Artifacts, defines requirements for trustworthy source and build evidence.}
@@ -30,7 +30,7 @@
 \mlopsFrameContext{v7-day10-restored-082}
 
 \begin{frame}[label=v7-day10-restored-082]{Tracing Artifact Custody with Attestations}
-\courseIntro{Trace the artifact from source to deployment to see which records establish who built and signed it.}
+\courseIntro{Build and signing records link the deployed artifact to its source, builder and signer.}
 \begin{mlfigurefit}[0.95]%
 \renewcommand{\scriptsize}{\fontsize{9.2bp}{10bp}\selectfont}
 \begin{tikzpicture}[node distance=5mm and 4mm, font=\sffamily\scriptsize,
@@ -92,7 +92,7 @@
 \begin{frame}[fragile,label=v7-day10-restored-084]{Verifying Image and Model Identities}
 \begingroup
 \overviewstyle
-\overviewlead{Identify the exact image or model files to deploy, verify who signed them, and check the applicable admission policy.}
+\overviewlead{Admission policy determines whether the exact image or model files and their verified signer meet deployment requirements.}
 \small
 \begin{columns}[T,onlytextwidth]
 \column{0.317\textwidth}
@@ -120,7 +120,7 @@
 
 \begin{frame}[label=v7-day10-restored-085]{Generating Build Provenance and SBOMs}
 \begin{referencecanvas}
-\refineLead{Check that the software inventory, build record and signature all refer to the same artifact before approving it.}
+\refineLead{A software inventory, build record and signature support the same approval decision only when they refer to the same artifact.}
 \refineBox{flow0}{0.0}{1.2}{4.45}{2.55}{dgIce}{\inlineStepTitle{1}{Build and quarantine}}{Pin dependencies and workflow actions. Publish the candidate by digest before granting production release authority.}
 \refineBox{flow1}{5.075}{1.2}{4.45}{2.55}{dgLilac}{\inlineStepTitle{2}{Inventory and inspect}}{Generate the SBOM with tools such as Syft. Scan supported packages with Trivy. Record model weights, tokenizer/config and origin.}
 \refineBox{flow2}{10.15}{1.2}{4.45}{2.55}{dgMint}{\inlineStepTitle{3}{Verify and promote}}{Attach provenance, signatures and required reports. Verify expected signer/digest and policy before promoting that same digest.}
@@ -135,7 +135,7 @@
 \mlopsFrameContext{v7-day10-restored-087}
 
 \begin{frame}[label=v7-day10-restored-087,optional]{Hardening the Production Software Supply Chain}
-\courseIntro{Protect each step from dependency resolution to deployment so an unreviewed artifact cannot replace the approved one.}
+\courseIntro{Checks from dependency resolution through deployment help prevent substitution of the approved artifact.}
 \begin{bestpractice}
 Lock dependency hashes (\inlinecode{uv lock}, \inlinecode{pip install --require-hashes}). Pin base images by digest and actions by full commit SHA. Use a private mirror with a curated allowlist, quarantine, and scanning. Rebuild distroless or minimal non-root images within the CVE remediation budget. Use OIDC throughout. Gate third-party repositories with Scorecard. Use reusable workflows for SLSA Build L3. Rebuild critical packages and compare the results.
 \end{bestpractice}

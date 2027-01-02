@@ -9,7 +9,7 @@
 
 \begin{frame}[label=v56-intro-ml-change-routes]{Which Checks Does Each ML Change Require?}
 \begin{referencecanvas}
-\refineLead{Before approving one production release, verify each change using the checks required for its type.}
+\refineLead{A release can combine several kinds of changes, each with its own approval checks.}
 \path[fill=refSkyPale] (0,1.1) rectangle (14.6,1.72);
 \node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=2.860cm] at (0.170,1.28) {Change};
 \node[ref text,font=\refineHeadFont,text=refPurpleInk,text width=4.910cm] at (3.370,1.28) {Primary verification path};
@@ -37,7 +37,7 @@
 
 \begin{frame}[label=v56-intro-release-contract]{What a Model Release Authorizes}
 \begin{referencecanvas}
-\refineLead{Limit production traffic to the reviewed service version and the conditions approved for its use.}
+\refineLead{Release approval applies to a specific service version\hfil\break and the conditions under which it may receive production traffic.}
 \refineBox{flow0}{0.0}{1.2}{4.45}{2.55}{dgIce}{\inlineStepTitle{1}{Resolve release identity}}{Pin the runtime image, model artifact, feature/schema contract and configuration.}
 \refineBox{flow1}{5.075}{1.2}{4.45}{2.55}{dgLilac}{\inlineStepTitle{2}{Attach required evidence}}{Link the test results and the quality, security, performance and recovery reports to the exact versions being released.}
 \refineBox{flow2}{10.15}{1.2}{4.45}{2.55}{dgMint}{\inlineStepTitle{3}{Control production exposure}}{Deploy the approved configuration, monitor live guardrails, and keep a compatible rollback option available.}

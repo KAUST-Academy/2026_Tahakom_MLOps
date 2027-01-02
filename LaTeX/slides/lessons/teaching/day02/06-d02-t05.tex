@@ -9,7 +9,7 @@
 \mlopsFrameContext{v7-day02-core-069}
 
 \begin{frame}[label=v7-day02-core-069]{Identifying Dataset Versions with Hashes}
-\courseIntro{A path can point to different data after a backfill, so record a content hash to identify the exact input used for training.}\vspace{6bp}
+\courseIntro{A backfill can change the data at a given path. A content hash identifies the exact input used for training.}\vspace{6bp}
 \twocol[0.54]{%
 \begin{itemize}
   \item Reproducing a model needs the exact \emph{bytes} of data, code, environment, and config
@@ -131,7 +131,7 @@
 
 \begin{frame}[label=v7-day02-core-072]{Publishing lakeFS Data and Pinning Training Versions}
 \begin{referencecanvas}
-\refineLead{Validate a lakeFS branch while training runs keep reading their pinned commit.}
+\refineLead{A lakeFS branch isolates changes for validation while training jobs continue reading their pinned commit.}
 \fill[dgCloud,rounded corners=2pt] (0.000,0.780) rectangle +(4.713,1.810);
 \node[ref text,align=flush left,font=\refineBodyFont,text=refMuted,text width=4.353cm] at (0.180,0.925) {{\refineHeadFont\color{refPurpleInk}Accepted state C0}\mlopsCardBreak The shared branch points to C0. The training manifest pins C0 even if the branch moves.};
 \fill[dgCloud,rounded corners=2pt] (4.943,0.780) rectangle +(4.713,1.810);
@@ -160,7 +160,7 @@
 
 \begin{frame}[label=v7-day02-core-073]{Keeping Reviewed Dataset Versions Reproducible}
 \begin{referencecanvas}
-\refineLead{Test whether a clean environment can retrieve the approved dataset and verify its contents.}
+\refineLead{A retrieval test in a clean environment shows whether\hfil\break the approved dataset can be recovered and its contents verified.}
 \refineBox{card0}{0.000}{0.870}{3.305}{2.570}{dgIce}{\inlineStepTitle{1}{Retain data}}{Protect the immutable dataset-v12 snapshot and its digest from premature deletion.}
 \refineBox{card1}{3.765}{0.870}{3.305}{2.570}{dgLilac}{\inlineStepTitle{2}{Link lineage}}{Link dataset-v12 to feature run 042, training run 081 and model-v8.}
 \draw[refine arrow] (card0.east) -- (card1.west);
@@ -214,7 +214,7 @@
 
 \mlopsFrameContext{v64-code-06-d02-t05}
 \begin{frame}[fragile,label=v64-code-06-d02-t05]{In Code: Content-Addressed Pipeline Steps}
-\courseIntro{This key hashes step code, inputs and parameters. Include helper and environment versions if they affect results.}
+\courseIntro{The pipeline hashes the step code, inputs and parameters to create a cache key.\hfil\break Changes to helpers or the environment also matter if they affect the result.}
 \mlopsCodeProfile{size7on8}
 \begin{code}[title={\file{labs/C02.1-reproducible-pipeline/pipeline/steps.py}}]{python}
 def _key(step_fn, inputs: dict[str, str], params: dict) -> str:
